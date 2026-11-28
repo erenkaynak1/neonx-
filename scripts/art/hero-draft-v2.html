@@ -1,0 +1,132 @@
+<!-- Draft XI ana sayfa hero görseli kaynağı (941x538, 1.5x çekilir): perspektifte neon taktik tahtası.
+     Üretmek: google-chrome --headless --no-sandbox --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1.5
+              --window-size=941,538 --virtual-time-budget=6000 --screenshot=out.png scripts/art/hero-draft-v2.html  → assets/ui/hero-draft-v2.webp -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BCX;src:url(../../assets/ui/fonts/BarlowCondensed-ExtraBoldItalic.woff)}
+@font-face{font-family:BCB;src:url(../../assets/ui/fonts/BarlowCondensed-Bold.woff)}
+html,body{margin:0;width:941px;height:538px;overflow:hidden;background:#03050a}
+#bg,#fx{position:absolute;left:0;top:0;width:941px;height:538px}
+#fx{pointer-events:none}
+.stage{position:absolute;left:0;top:0;width:941px;height:538px;perspective:900px;perspective-origin:66% 0%}
+#board{position:absolute;left:290px;top:70px;width:700px;height:453px;transform-origin:50% 50%;transform:rotateX(56deg) rotateZ(-72deg);
+  filter:drop-shadow(0 0 18px rgba(186,255,24,.35))}
+.hud{position:absolute;padding:9px 13px 10px;border-radius:12px;background:rgba(6,10,14,.9);border:1.5px solid rgba(255,255,255,.18);box-shadow:0 12px 26px rgba(0,0,0,.6);
+  font:700 11.5px/1 BCB;letter-spacing:.16em;color:#8f9ca7}
+.hud b{display:block;margin-top:5px;font:900 21px/1 BCX;letter-spacing:.02em;color:#fff}
+.hud.l{border-color:rgba(186,255,24,.75);box-shadow:0 0 18px rgba(186,255,24,.3),0 12px 26px rgba(0,0,0,.6)}.hud.l b{color:#baff18;text-shadow:0 0 10px rgba(186,255,24,.6)}
+.hud.c{border-color:rgba(0,234,255,.6)}.hud.c b{color:#00eaff}
+.bar{position:relative;height:6px;margin-top:7px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{position:absolute;inset:0;width:var(--w);border-radius:3px;background:linear-gradient(90deg,#6f9a0c,#baff18);box-shadow:0 0 8px #baff18}
+.bar.k i{background:linear-gradient(90deg,#ff8a3d,#ffd34d 45%,#baff18)}
+</style></head><body>
+<canvas id="bg" width="1882" height="1076"></canvas>
+<div class="stage"><canvas id="board" width="1400" height="906"></canvas></div>
+<canvas id="fx" width="1882" height="1076"></canvas>
+<div class="hud l" style="left:318px;top:30px;width:150px">TAKTİK<b>ÖNDE BASKI</b><div class="bar"><i style="--w:86%"></i></div></div>
+<div class="hud" style="left:478px;top:30px;width:72px">DİZİLİŞ<b>4-3-3</b></div>
+<div class="hud" style="left:426px;top:110px;width:72px">KİMYA<b>9.4</b><div class="bar k"><i style="--w:94%"></i></div></div>
+<div class="hud c" style="left:318px;top:110px;width:72px;padding-right:8px">TEMPO<b>HIZLI</b><div class="bar"><i style="--w:78%;background:linear-gradient(90deg,#0a8fa0,#00eaff);box-shadow:0 0 8px #00eaff"></i></div></div>
+<script>
+const LIME = '#baff18', CYAN = '#00eaff';
+let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const AV = ['a03','a01','a04','a13','a11','a09','a05','a10','a14','a02','a06'];
+const imgs = AV.map(id => { const i = new Image(); i.src = `../../assets/avatars/px/${id}.webp`; return i; });
+Promise.all([document.fonts.load('900 40px BCX'), document.fonts.load('700 12px BCB'), ...imgs.map(i => i.decode().catch(() => {}))]).then(draw);
+
+function draw() {
+  /* ── stadium backdrop ── */
+  const c = document.getElementById('bg').getContext('2d'); c.scale(2, 2);
+  const W = 941, H = 538;
+  let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a1222'); g.addColorStop(.5, '#060b14'); g.addColorStop(1, '#030509'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 14000; i++) {
+    const x = R() * W, y = 6 + Math.pow(R(), 1.6) * 150; const k = R();
+    c.fillStyle = k < .03 ? 'rgba(186,255,24,.9)' : k < .05 ? 'rgba(0,234,255,.85)' : k < .08 ? 'rgba(255,255,255,.7)' : `rgba(30,40,58,${.5 + R() * .4})`;
+    c.fillRect(x, y, k < .08 ? 1 : 1.6, k < .08 ? 1 : 1.6);
+  }
+  c.fillStyle = 'rgba(186,255,24,.8)'; c.shadowColor = LIME; c.shadowBlur = 12; c.fillRect(0, 150, W, 3); c.shadowBlur = 0;
+  c.fillStyle = 'rgba(0,234,255,.6)'; c.shadowColor = CYAN; c.shadowBlur = 10; c.fillRect(0, 160, W, 2); c.shadowBlur = 0;
+  c.globalCompositeOperation = 'lighter';
+  for (const [x, y] of [[120, 20], [420, 8], [930, 16]]) {
+    for (let i = 0; i < 6; i++) { const lx = x - 24 + i * 9; g = c.createRadialGradient(lx, y, 0, lx, y, 22); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(225,240,255,.5)'); g.addColorStop(1, 'rgba(200,225,255,0)'); c.fillStyle = g; c.fillRect(lx - 22, y - 22, 44, 44); }
+    g = c.createRadialGradient(x, y, 10, x, y, 360); g.addColorStop(0, 'rgba(200,225,255,.16)'); g.addColorStop(1, 'rgba(200,225,255,0)'); c.fillStyle = g; c.fillRect(x - 360, y - 20, 720, 400);
+  }
+  g = c.createRadialGradient(640, 330, 30, 640, 330, 460); g.addColorStop(0, 'rgba(186,255,24,.14)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+
+  /* ── flat tactics board (gets the CSS 3D tilt) ── */
+  const b = document.getElementById('board').getContext('2d'); b.scale(2, 2);
+  const BW = 700, BH = 453, M = 18;
+  const px = u => M + u / 105 * (BW - 2 * M), py = v => M + v / 68 * (BH - 2 * M);
+  g = b.createLinearGradient(0, 0, BW, 0); g.addColorStop(0, '#04110a'); g.addColorStop(1, '#061a0e'); b.fillStyle = g; b.fillRect(0, 0, BW, BH);
+  for (let i = 0; i < 12; i++) { if (i % 2) { b.fillStyle = 'rgba(255,255,255,.025)'; b.fillRect(px(i * 105 / 12), M, (BW - 2 * M) / 12, BH - 2 * M); } }
+  b.strokeStyle = 'rgba(186,255,24,.06)'; b.lineWidth = 1;
+  for (let x = M; x < BW; x += 22) { b.beginPath(); b.moveTo(x, 0); b.lineTo(x, BH); b.stroke(); }
+  for (let y = M; y < BH; y += 22) { b.beginPath(); b.moveTo(0, y); b.lineTo(BW, y); b.stroke(); }
+  b.globalCompositeOperation = 'lighter';
+  for (const [u, v, r, col] of [[88, 30, 70, '255,138,61'], [80, 40, 60, '255,211,77'], [92, 22, 46, '186,255,24'], [70, 24, 50, '186,255,24'], [84, 52, 40, '255,138,61']]) {
+    g = b.createRadialGradient(px(u), py(v), 0, px(u), py(v), r); g.addColorStop(0, `rgba(${col},.32)`); g.addColorStop(1, `rgba(${col},0)`); b.fillStyle = g; b.fillRect(px(u) - r, py(v) - r, r * 2, r * 2);
+  }
+  b.globalCompositeOperation = 'source-over';
+  b.save(); b.beginPath(); b.moveTo(px(64), py(8)); b.lineTo(px(96), py(4)); b.lineTo(px(98), py(38)); b.lineTo(px(70), py(44)); b.closePath();
+  b.fillStyle = 'rgba(186,255,24,.07)'; b.fill(); b.clip(); b.strokeStyle = 'rgba(186,255,24,.25)'; b.lineWidth = 1.5;
+  for (let k = -400; k < 800; k += 10) { b.beginPath(); b.moveTo(k, 0); b.lineTo(k + 300, BH); b.stroke(); } b.restore();
+  b.save(); b.setLineDash([6, 5]); b.strokeStyle = 'rgba(186,255,24,.8)'; b.lineWidth = 1.6; b.beginPath(); b.moveTo(px(64), py(8)); b.lineTo(px(96), py(4)); b.lineTo(px(98), py(38)); b.lineTo(px(70), py(44)); b.closePath(); b.stroke(); b.restore();
+  b.save(); b.font = '700 15px BCB'; b.translate(px(84), py(24)); b.rotate(72 * Math.PI / 180); b.fillStyle = '#dcff72'; b.textAlign = 'center'; b.shadowColor = LIME; b.shadowBlur = 8; b.fillText('ÖNDE BASKI', 0, 0); b.restore();
+  b.save(); b.strokeStyle = 'rgba(225,255,170,.95)'; b.lineWidth = 2; b.shadowColor = LIME; b.shadowBlur = 12;
+  b.strokeRect(px(0), py(0), px(105) - px(0), py(68) - py(0));
+  b.beginPath(); b.moveTo(px(52.5), py(0)); b.lineTo(px(52.5), py(68)); b.stroke();
+  b.beginPath(); b.ellipse(px(52.5), py(34), (px(9.15) - px(0)), (py(9.15) - py(0)), 0, 0, 7); b.stroke();
+  for (const side of [0, 1]) {
+    const x0 = side ? px(105 - 16.5) : px(0), w = px(16.5) - px(0);
+    b.strokeRect(x0, py(13.85), w, py(54.15) - py(13.85));
+    const x1 = side ? px(105 - 5.5) : px(0), w1 = px(5.5) - px(0);
+    b.strokeRect(x1, py(24.85), w1, py(43.15) - py(24.85));
+    b.beginPath(); b.arc(side ? px(105 - 11) : px(11), py(34), (px(9.15) - px(0)), side ? Math.PI * .7 : -Math.PI * .3, side ? Math.PI * 1.3 : Math.PI * .3, false); b.stroke();
+  }
+  b.restore();
+  const opp = [[100, 34], [88, 14], [86, 28], [86, 41], [87, 55], [76, 22], [74, 46], [70, 34], [62, 18], [60, 50], [58, 34]];
+  for (const [u, v] of opp) {
+    b.save(); b.strokeStyle = CYAN; b.lineWidth = 2.4; b.shadowColor = CYAN; b.shadowBlur = 10; b.fillStyle = 'rgba(0,30,40,.85)';
+    b.beginPath(); b.arc(px(u), py(v), 8, 0, 7); b.fill(); b.stroke();
+    b.lineWidth = 2; b.beginPath(); b.moveTo(px(u) - 3.5, py(v) - 3.5); b.lineTo(px(u) + 3.5, py(v) + 3.5); b.moveTo(px(u) + 3.5, py(v) - 3.5); b.lineTo(px(u) - 3.5, py(v) + 3.5); b.stroke(); b.restore();
+  }
+  const us = [[6, 34, 1], [30, 12, 3], [26, 27, 4], [26, 41, 5], [38, 58, 2], [48, 34, 6], [62, 22, 8], [64, 46, 10], [80, 10, 11], [84, 34, 9], [78, 58, 7]];
+  function arrow(pts, col, dash, w, label) {
+    b.save(); b.strokeStyle = col; b.lineWidth = w; b.shadowColor = col; b.shadowBlur = 10; b.lineCap = 'round';
+    if (dash) b.setLineDash(dash);
+    b.beginPath(); b.moveTo(px(pts[0][0]), py(pts[0][1]));
+    if (pts.length === 3) b.quadraticCurveTo(px(pts[1][0]), py(pts[1][1]), px(pts[2][0]), py(pts[2][1])); else b.lineTo(px(pts[1][0]), py(pts[1][1]));
+    b.stroke(); b.setLineDash([]);
+    const [a1, a2] = [pts[pts.length - 2], pts[pts.length - 1]]; const ang = Math.atan2(py(a2[1]) - py(a1[1]), px(a2[0]) - px(a1[0]));
+    b.translate(px(a2[0]), py(a2[1])); b.rotate(ang); b.fillStyle = col; b.beginPath(); b.moveTo(4, 0); b.lineTo(-9, -6); b.lineTo(-9, 6); b.closePath(); b.fill(); b.restore();
+    if (label) { b.save(); b.font = '700 14px BCB'; const tx = px(label[0]), ty = py(label[1]); b.translate(tx, ty); b.rotate(72 * Math.PI / 180);
+      const tw = b.measureText(label[2]).width; b.fillStyle = 'rgba(5,10,8,.9)'; b.fillRect(-tw / 2 - 5, -13, tw + 10, 18); b.strokeStyle = col; b.lineWidth = 1; b.strokeRect(-tw / 2 - 5, -13, tw + 10, 18);
+      b.fillStyle = col; b.textAlign = 'center'; b.fillText(label[2], 0, 1); b.restore(); }
+  }
+  arrow([[38, 58], [58, 66], [76, 63]], '#e8ff9e', [7, 6], 2.4, [57, 62, 'BİNDİR']);
+  arrow([[80, 10], [92, 6], [97, 20]], '#e8ff9e', [7, 6], 2.4, [90, 10, 'ARKAYA KOŞU']);
+  arrow([[84, 34], [96, 38]], '#e8ff9e', [7, 6], 2.2);
+  arrow([[48, 34], [62, 22]], CYAN, null, 2.2);
+  arrow([[62, 22], [64, 46]], CYAN, null, 2);
+  arrow([[64, 46], [95, 22]], '#ffffff', null, 3, [80, 36, 'ARA PASI']);
+  b.save(); b.beginPath(); b.moveTo(px(48), py(34)); b.lineTo(px(62), py(22)); b.lineTo(px(64), py(46)); b.closePath(); b.fillStyle = 'rgba(0,234,255,.08)'; b.fill(); b.restore();
+  us.forEach(([u, v, n], i) => {
+    const x = px(u), y = py(v), r = i === 7 ? 15 : 12;
+    b.save(); b.shadowColor = LIME; b.shadowBlur = i === 7 ? 22 : 12; b.fillStyle = '#071108'; b.beginPath(); b.arc(x, y, r + 2, 0, 7); b.fill(); b.restore();
+    b.save(); b.beginPath(); b.arc(x, y, r, 0, 7); b.clip(); const im = imgs[i]; if (im.naturalWidth) b.drawImage(im, x - r * 1.45, y - r * 1.25, r * 2.9, r * 2.9); b.restore();
+    b.save(); b.strokeStyle = LIME; b.lineWidth = i === 7 ? 3 : 2.4; b.shadowColor = LIME; b.shadowBlur = 8; b.beginPath(); b.arc(x, y, r + 1.5, 0, 7); b.stroke(); b.restore();
+    b.save(); b.font = '900 11px BCX'; b.beginPath(); b.arc(x + r * .8, y + r * .8, 6.5, 0, 7); b.fillStyle = LIME; b.fill(); b.fillStyle = '#0b1005'; b.textAlign = 'center'; b.fillText(n, x + r * .8, y + r * .8 + 4); b.restore();
+  });
+  b.save(); b.fillStyle = '#fff'; b.shadowColor = '#fff'; b.shadowBlur = 14; b.beginPath(); b.arc(px(65.5), py(48.5), 4, 0, 7); b.fill(); b.restore();
+
+  /* ── front fx ── */
+  const f = document.getElementById('fx').getContext('2d'); f.scale(2, 2);
+  f.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 60; i++) { const x = 330 + R() * 611, y = 160 + R() * 360, col = R() < .7 ? '186,255,24' : '0,234,255';
+    g = f.createRadialGradient(x, y, 0, x, y, 3 + R() * 3); g.addColorStop(0, `rgba(${col},.9)`); g.addColorStop(1, `rgba(${col},0)`); f.fillStyle = g; f.fillRect(x - 6, y - 6, 12, 12); }
+  f.globalCompositeOperation = 'source-over';
+  g = f.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(3,5,10,0)'); g.addColorStop(.82, 'rgba(3,5,10,0)'); g.addColorStop(1, 'rgba(3,5,10,.85)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
+  g = f.createRadialGradient(640, 280, 200, 640, 280, 660); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(1,2,4,.8)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
+}
+</script>
+</body></html>

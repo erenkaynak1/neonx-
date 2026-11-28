@@ -69,9 +69,9 @@
 /* ---------- Draft XI: the main game ---------- */
 .nxh-hero{position:relative;overflow:hidden;border-radius:var(--nxu-radius-l);background:var(--nxu-surface-1);box-shadow:0 20px 50px rgba(0,0,0,.45)}
 .nxh-hero-stage{position:relative;display:flex;align-items:flex-end;min-height:clamp(196px,50vw,280px);padding:var(--nxu-4) var(--nxu-4) 14px;isolation:isolate}
-.nxh-hero-art{position:absolute;top:0;left:0;z-index:-2;width:148%;max-width:none;height:100%;object-fit:cover;object-position:50% 22%}
+.nxh-hero-art{position:absolute;top:0;left:0;z-index:-2;width:100%;max-width:none;height:100%;object-fit:cover;object-position:100% 30%}
 .nxh-hero-stage::before{content:"";position:absolute;inset:0;z-index:-1;background:
-  linear-gradient(90deg,rgba(10,13,16,.9) 0%,rgba(10,13,16,.62) 38%,transparent 70%),
+  linear-gradient(90deg,rgba(10,13,16,.9) 0%,rgba(10,13,16,.5) 34%,transparent 58%),
   linear-gradient(0deg,var(--nxu-surface-1) 0%,rgba(16,21,26,.5) 30%,transparent 58%)}
 .nxh-hero-copy{display:grid;justify-items:start;gap:0;max-width:64%}
 .nxh-eyebrow{color:var(--nxu-action);font:700 12px/1 var(--nxu-display);letter-spacing:.18em}
@@ -163,7 +163,7 @@
   .nxh-wrap{max-width:680px}
   .nxh-brand img{width:200px}
   .nxh-hero-stage{min-height:380px;padding:var(--nxu-6)}
-  .nxh-hero-art{object-position:50% 20%}
+  .nxh-hero-art{object-position:100% 30%}
   .nxh-hero-copy{max-width:56%}
   .nxh-hero h1{font-size:72px}
   .nxh-hero p{font-size:16px}
@@ -185,7 +185,7 @@
   .nxh-tile{order:5;grid-column:auto}
   .nxh-foot{order:6;grid-column:1/-1}
   .nxh-hero-stage{flex:1;min-height:0;padding:12px 12px 10px}
-  .nxh-hero-art{width:100%;object-position:74% 18%}
+  .nxh-hero-art{width:100%;object-position:50% 0%} /* portrait art (hero-draft-v2-m) on phones and tablets */
   .nxh-hero-stage::before{background:linear-gradient(0deg,var(--nxu-surface-1) 0%,rgba(16,21,26,.82) 34%,rgba(16,21,26,.2) 68%,transparent 85%)}
   .nxh-hero-copy{max-width:100%;width:100%}
   .nxh-eyebrow{font-size:10px}

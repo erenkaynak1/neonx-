@@ -118,7 +118,7 @@ input,select{border-radius:8px!important}`;
           <button type="button" class="nxh-party" data-action="lobby" hidden><span class="nxh-party-faces" aria-hidden="true"></span><span class="nxh-party-copy"><b>AKTİF PARTİ</b><span></span></span>${icon("chevron")}</button>
           <section class="nxh-hero" aria-labelledby="nxh-draft-title">
             <div class="nxh-hero-stage">
-              <img class="nxh-hero-art" src="${ASSETS}hero-draft.webp" width="941" height="538" alt="" decoding="async" fetchpriority="high">
+              <picture><source media="(max-width:899px)" srcset="${ASSETS}hero-draft-v2-m.webp" width="720" height="1000"><img class="nxh-hero-art" src="${ASSETS}hero-draft-v2.webp" width="941" height="538" alt="" decoding="async" fetchpriority="high"></picture>
               <div class="nxh-hero-copy">
                 <span class="nxh-eyebrow">ANA OYUN</span>
                 <h1 id="nxh-draft-title">DRAFT XI</h1>
