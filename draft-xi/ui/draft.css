@@ -314,23 +314,16 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
 /* ══ cyberpunk saha (2026-11-28 v2): koyu zemin, takım renginde net neon çizgiler, ızgara + tarama çizgisi ══ */
 .saha{--nc:#baff18;--nc2:#e8ff9e;
   border:1px solid color-mix(in srgb,var(--nc) 55%,transparent);
+  /* gece stadyumu: lacivert-siyah zemin, üst köşelerden spot ışıkları, hafif çim şeritleri */
   background:
-    radial-gradient(ellipse 75% 28% at 50% 0,color-mix(in srgb,var(--nc) 22%,transparent),transparent 72%),
-    radial-gradient(ellipse 75% 28% at 50% 100%,color-mix(in srgb,var(--nc) 16%,transparent),transparent 72%),
-    radial-gradient(ellipse 60% 40% at 50% 50%,rgba(167,123,255,.07),transparent 75%),
-    linear-gradient(90deg,color-mix(in srgb,var(--nc) 6%,transparent) 1px,transparent 1px) 0 0/22px 22px,
-    linear-gradient(0deg,color-mix(in srgb,var(--nc) 6%,transparent) 1px,transparent 1px) 0 0/22px 22px,
-    repeating-linear-gradient(0deg,#06140c 0 7.69%,#040e09 7.69% 15.38%),
-    #040c08;
+    conic-gradient(from 155deg at 0% 0%,transparent 0deg,rgba(220,240,255,.10) 10deg,transparent 22deg),
+    conic-gradient(from 183deg at 100% 0%,transparent 0deg,rgba(220,240,255,.10) 12deg,transparent 24deg),
+    radial-gradient(ellipse 70% 50% at 50% 50%,color-mix(in srgb,var(--nc) 6%,transparent),transparent 70%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 7.69%,transparent 7.69% 15.38%),
+    linear-gradient(180deg,#0b1424,#060a14 60%,#04060c);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 0 60px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--nc) 18%,transparent),0 14px 30px rgba(0,0,0,.45)}
 .saha.b{--nc:#00eaff;--nc2:#b8f7ff;border-color:color-mix(in srgb,var(--nc) 55%,transparent);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 0 60px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--nc) 18%,transparent),0 14px 30px rgba(0,0,0,.45)}
-/* scanlines + slow light sweep, under the cards */
-.saha::after{display:block;content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border:0;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),
-    linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--nc) 10%,transparent) 50%,transparent 100%) 0 0/100% 30% no-repeat;
-  animation:dxTara 7s linear infinite}
-@keyframes dxTara{from{background-position:0 0,0 -40%}to{background-position:0 0,0 140%}}
 /* neon corner brackets */
 .saha::before{display:block;content:"";position:absolute;inset:6px;z-index:0;pointer-events:none;border:0;
   background:
