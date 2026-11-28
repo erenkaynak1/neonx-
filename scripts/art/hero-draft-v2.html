@@ -1,0 +1,89 @@
+<!-- Draft XI ana sayfa hero görseli kaynağı. Üretmek: google-chrome --headless --force-device-scale-factor=1.5 --window-size=941,538 --screenshot=out.png scripts/art/hero-draft-v2.html ; sonra assets/ui/hero-draft-v2.webp olarak kaydet. -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BCX;src:url(../../assets/ui/fonts/BarlowCondensed-ExtraBoldItalic.woff)}
+@font-face{font-family:BCB;src:url(../../assets/ui/fonts/BarlowCondensed-Bold.woff)}
+html,body{margin:0;width:941px;height:538px;overflow:hidden;background:#04060a}
+.bg{position:absolute;inset:0;background:
+  radial-gradient(ellipse 34% 30% at 14% 6%,rgba(200,225,255,.28),transparent 70%),radial-gradient(ellipse 34% 30% at 88% 4%,rgba(200,225,255,.28),transparent 70%),
+  radial-gradient(ellipse 50% 45% at 66% 58%,rgba(186,255,24,.14),transparent 70%),
+  linear-gradient(180deg,#0b1222 0%,#08101c 40%,#050a0c 100%)}
+.lights{position:absolute;top:22px;height:16px;display:flex;gap:9px}
+.lights i{width:9px;height:9px;border-radius:50%;background:#eef6ff;box-shadow:0 0 10px #fff,0 0 24px rgba(200,225,255,.9)}
+.beam{position:absolute;top:30px;width:520px;height:520px;background:conic-gradient(from 160deg at 50% 0%,transparent 0deg,rgba(210,232,255,.10) 8deg,transparent 18deg);filter:blur(2px)}
+.stand{position:absolute;left:0;right:0;height:120px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 6px),repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 2px,transparent 2px 7px);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent)}
+.ring{position:absolute;left:0;right:0;height:5px;background:linear-gradient(90deg,transparent,rgba(186,255,24,.75) 15%,rgba(186,255,24,.75) 85%,transparent);box-shadow:0 0 14px rgba(186,255,24,.7)}
+.ring.c{background:linear-gradient(90deg,transparent,rgba(0,234,255,.55) 20%,rgba(0,234,255,.55) 80%,transparent);box-shadow:0 0 12px rgba(0,234,255,.6);height:3px}
+.pv{position:absolute;left:0;right:0;top:282px;height:420px;perspective:700px}
+.pitch{position:absolute;left:66%;top:0;width:880px;height:560px;margin-left:-440px;transform:rotateX(64deg);transform-origin:50% 0;
+  background:repeating-linear-gradient(0deg,#071a10 0 40px,#05140c 40px 80px);border:3px solid #baff18;box-shadow:0 0 40px rgba(186,255,24,.4)}
+.pitch .l{position:absolute;border:3px solid rgba(220,255,140,.9);box-shadow:0 0 12px rgba(186,255,24,.8)}
+.dot{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;background:#baff18;box-shadow:0 0 14px #baff18,0 0 30px rgba(186,255,24,.7)}
+.dot.c{background:#00eaff;box-shadow:0 0 14px #00eaff,0 0 30px rgba(0,234,255,.7)}
+.link{position:absolute;height:3px;background:rgba(0,234,255,.55);transform-origin:0 50%;box-shadow:0 0 8px rgba(0,234,255,.6)}
+.fade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(0deg,#05090b,transparent)}
+.cards{position:absolute;left:640px;top:290px;transform:scale(.86);transform-origin:0 0}
+.card{position:absolute;left:-74px;top:-200px;width:148px;height:206px;border-radius:14px;background:linear-gradient(180deg,#132219,#08100c 60%,#040806);border:3px solid #31ff76;box-shadow:0 0 22px rgba(49,255,118,.35);transform-origin:50% 100%}
+.card .pos{position:absolute;left:12px;top:10px;font:900 26px/1 BCX;color:#31ff76}
+.card .bar{position:absolute;left:14px;height:8px;border-radius:4px;background:rgba(49,255,118,.35)}
+.card svg{position:absolute;left:50%;top:44px;width:84px;height:80px;margin-left:-42px}
+.card.f{width:176px;height:240px;left:-88px;top:-236px;border:4px solid #baff18;background:linear-gradient(180deg,#14281a,#071009 55%,#040806);box-shadow:0 0 34px rgba(186,255,24,.55),0 0 80px rgba(186,255,24,.25),inset 0 0 30px rgba(186,255,24,.12)}
+.card.f .pos{color:#baff18;font-size:30px}
+.card.f .xi{position:absolute;right:14px;top:10px;font:900 30px/1 BCX;color:#eaffb0;text-shadow:0 0 12px #baff18}
+.card.f .num{position:absolute;left:0;right:0;top:66px;text-align:center;font:900 92px/1 BCX;color:#c8ff3a;text-shadow:0 0 14px #baff18,0 0 34px rgba(186,255,24,.7)}
+.card.f .name{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:700 15px/1 BCB;letter-spacing:.3em;color:#e9ffd0}
+.card.c2{border-color:#00eaff;box-shadow:0 0 22px rgba(0,234,255,.35)}.card.c2 .pos{color:#00eaff}.card.c2 .bar{background:rgba(0,234,255,.35)}
+.spark{position:absolute;width:4px;height:4px;border-radius:50%;background:#baff18;box-shadow:0 0 8px #baff18}
+.crowd{position:absolute;left:0;right:0;top:84px;height:150px;background:
+  radial-gradient(circle,rgba(186,255,24,.8) 0 1.2px,transparent 2px) 0 0/23px 17px,radial-gradient(circle,rgba(0,234,255,.7) 0 1.2px,transparent 2px) 11px 8px/31px 21px,
+  radial-gradient(circle,rgba(255,255,255,.55) 0 1px,transparent 1.6px) 5px 3px/13px 11px;opacity:.45;
+  -webkit-mask:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent),linear-gradient(90deg,#000,rgba(0,0,0,.3) 40%,#000);mask:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent)}
+.chip{position:absolute;display:flex;align-items:baseline;gap:8px;padding:9px 14px;border-radius:12px;background:rgba(8,12,16,.85);border:1.5px solid rgba(255,255,255,.18);font:700 13px/1 BCB;letter-spacing:.16em;color:#aab6c0;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.chip b{font:900 22px/1 BCX;letter-spacing:.02em;color:#fff}
+.chip.l{border-color:rgba(186,255,24,.7);box-shadow:0 0 18px rgba(186,255,24,.3),0 10px 24px rgba(0,0,0,.5)}.chip.l b{color:#baff18;text-shadow:0 0 10px rgba(186,255,24,.6)}
+.chip.c{border-color:rgba(0,234,255,.6);box-shadow:0 0 18px rgba(0,234,255,.25),0 10px 24px rgba(0,0,0,.5)}.chip.c b{color:#00eaff}
+.chip i{display:block;position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:2px;background:linear-gradient(90deg,#ff8a3d,#ffd34d 45%,#baff18)}
+.stats{position:absolute;left:14px;right:14px;bottom:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.stats span{display:grid;justify-items:center;gap:2px;padding:4px 0;border-radius:6px;background:rgba(255,255,255,.05);border:1px solid rgba(186,255,24,.25);font:700 9px/1 BCB;letter-spacing:.12em;color:#7f8c97}
+.stats b{font:900 17px/1 BCX;color:#dcff72}
+.arrow{position:absolute;height:0;border-top:3px dashed rgba(220,255,140,.85);transform-origin:0 50%;filter:drop-shadow(0 0 4px #baff18)}
+.arrow::after{content:"";position:absolute;right:-4px;top:-9px;border:7px solid transparent;border-left:12px solid rgba(220,255,140,.95)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse 85% 85% at 66% 50%,transparent 55%,rgba(2,4,6,.7))}
+</style></head><body>
+<div class="bg"></div>
+<div class="beam" style="left:-120px;transform:rotate(-14deg)"></div><div class="beam" style="left:560px;transform:rotate(14deg)"></div>
+<div class="lights" style="left:70px"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="lights" style="left:770px;top:14px"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="stand" style="top:70px"></div><div class="crowd"></div><div class="ring" style="top:150px"></div>
+<div class="stand" style="top:150px;height:90px;opacity:.8"></div><div class="ring c" style="top:226px"></div>
+<div class="pv"><div class="pitch">
+  <div class="l" style="left:-3px;right:-3px;top:278px;height:0;border-width:3px 0 0"></div>
+  <div class="l" style="left:340px;top:200px;width:194px;height:154px;border-radius:50%"></div>
+  <div class="l" style="left:250px;top:-3px;width:374px;height:110px;border-top:0"></div>
+  <div class="l" style="left:340px;top:-3px;width:194px;height:44px;border-top:0"></div>
+  <div class="dot" style="left:440px;top:70px"></div><div class="dot" style="left:250px;top:150px"></div><div class="dot" style="left:630px;top:150px"></div>
+  <div class="dot" style="left:340px;top:250px"></div><div class="dot" style="left:540px;top:250px"></div><div class="dot c" style="left:440px;top:330px"></div>
+  <div class="dot" style="left:160px;top:260px"></div><div class="dot" style="left:720px;top:260px"></div><div class="dot" style="left:440px;top:190px"></div>
+  <div class="arrow" style="left:340px;top:250px;width:120px;transform:rotate(-38deg)"></div><div class="arrow" style="left:540px;top:250px;width:110px;transform:rotate(-140deg)"></div>
+  <div class="arrow" style="left:720px;top:260px;width:150px;transform:rotate(-120deg)"></div>
+  <div class="link" style="left:440px;top:70px;width:210px;transform:rotate(157deg)"></div><div class="link" style="left:440px;top:70px;width:210px;transform:rotate(23deg)"></div>
+  <div class="link" style="left:340px;top:250px;width:200px"></div>
+</div><div class="fade"></div></div>
+<div class="cards">
+  <div class="card" style="transform:rotate(-18deg) translateX(-96px)"><div class="pos">CB</div>
+    <svg viewBox="0 0 32 30"><path d="M11 2.5 4 5.6 1.5 12.4l5 2 1.4-3.2V28h16.2V11.2l1.4 3.2 5-2L28 5.6 21 2.5c-.6 2.4-2.6 3.8-5 3.8s-4.4-1.4-5-3.8Z" fill="rgba(49,255,118,.25)" stroke="#31ff76" stroke-width="1.4"/></svg>
+    <div class="bar" style="top:150px;width:110px"></div><div class="bar" style="top:168px;width:70px"></div></div>
+  <div class="card c2" style="transform:rotate(18deg) translateX(96px)"><div class="pos">ST</div>
+    <svg viewBox="0 0 32 30"><path d="M11 2.5 4 5.6 1.5 12.4l5 2 1.4-3.2V28h16.2V11.2l1.4 3.2 5-2L28 5.6 21 2.5c-.6 2.4-2.6 3.8-5 3.8s-4.4-1.4-5-3.8Z" fill="rgba(0,234,255,.25)" stroke="#00eaff" stroke-width="1.4"/></svg>
+    <div class="bar" style="top:150px;width:110px"></div><div class="bar" style="top:168px;width:80px;left:44px"></div></div>
+  <div class="card f"><div class="pos">CM</div><div class="xi">XI</div><div class="num" style="top:46px">10</div><div class="name" style="bottom:84px">NEON</div>
+    <div class="stats"><span>PAS<b>91</b></span><span>VİZ<b>89</b></span><span>KAR<b>88</b></span></div>
+    <div class="bar" style="bottom:12px;top:auto;left:30px;width:116px;background:rgba(186,255,24,.5)"></div></div>
+</div>
+<div class="chip l" style="left:610px;top:392px">DİZİLİŞ <b>4-3-3</b></div>
+<div class="chip" style="left:792px;top:256px;padding-bottom:13px">KİMYA <b>9.4</b><i></i></div>
+<div class="chip c" style="left:770px;top:54px">SIRA <b>SENDE</b></div>
+<div class="spark" style="left:380px;top:120px"></div><div class="spark" style="left:640px;top:190px;background:#00eaff;box-shadow:0 0 8px #00eaff"></div>
+<div class="spark" style="left:300px;top:260px"></div><div class="spark" style="left:700px;top:90px"></div><div class="spark" style="left:560px;top:60px"></div>
+<div class="vig"></div>
+</body></html>
