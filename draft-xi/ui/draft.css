@@ -339,7 +339,8 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
     linear-gradient(var(--nc),var(--nc)) 0 100%/16px 2px,linear-gradient(var(--nc),var(--nc)) 0 100%/2px 16px,
     linear-gradient(var(--nc),var(--nc)) 100% 100%/16px 2px,linear-gradient(var(--nc),var(--nc)) 100% 100%/2px 16px;
   background-repeat:no-repeat;filter:drop-shadow(0 0 4px var(--nc));opacity:.9}
-.saha-cizgi g{stroke:color-mix(in srgb,var(--nc) 70%,#fff);stroke-width:1.1;filter:drop-shadow(0 0 1px var(--nc)) drop-shadow(0 0 4px color-mix(in srgb,var(--nc) 45%,transparent))}
+.saha-cizgi g{stroke:color-mix(in srgb,var(--nc) 85%,#fff);stroke-width:1.2;opacity:.85;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--nc) 60%,transparent))}
+.saha-cizgi g *{vector-effect:non-scaling-stroke}
 .saha-cizgi .nokta{fill:var(--nc2);stroke:none}
 .slot{background:linear-gradient(180deg,rgba(8,12,16,.84),rgba(3,5,8,.92))}
 

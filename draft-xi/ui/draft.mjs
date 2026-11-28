@@ -175,7 +175,7 @@ function botMaybe() {
 // ── rendering ──
 // full pitch markings (own goal at the bottom); non-scaling strokes keep the lines crisp at any panel size
 const SAHA_SVG = `<svg class="saha-cizgi" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-<g fill="none" stroke-width="1.1" vector-effect="non-scaling-stroke">
+<g fill="none" stroke-width="1.2">
 <rect x="3" y="3" width="94" height="124" rx="1.2"/><path d="M3 65H97"/><ellipse cx="50" cy="65" rx="13" ry="10"/>
 <path d="M24 3v19h52V3M37 3v7h26V3M40 22a12 8 0 0 0 20 0"/><path d="M24 127v-19h52v19M37 127v-7h26v7M40 108a12 8 0 0 1 20 0"/>
 <path d="M3 6a3 2.4 0 0 0 3-3M94 3a3 2.4 0 0 0 3 3M3 124a3 2.4 0 0 1 3 3M94 127a3 2.4 0 0 1 3-3"/></g>
