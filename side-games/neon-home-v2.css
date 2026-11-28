@@ -185,7 +185,7 @@
   .nxh-tile{order:5;grid-column:auto}
   .nxh-foot{order:6;grid-column:1/-1}
   .nxh-hero-stage{flex:1;min-height:0;padding:12px 12px 10px}
-  .nxh-hero-art{width:100%;object-position:74% 18%}
+  .nxh-hero-art{width:100%;object-position:50% 0%} /* portrait art (hero-draft-v2-m) on phones and tablets */
   .nxh-hero-stage::before{background:linear-gradient(0deg,var(--nxu-surface-1) 0%,rgba(16,21,26,.82) 34%,rgba(16,21,26,.2) 68%,transparent 85%)}
   .nxh-hero-copy{max-width:100%;width:100%}
   .nxh-eyebrow{font-size:10px}

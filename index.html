@@ -36,7 +36,8 @@ html,body{margin:0;min-height:100%;background:#050708;color:#baff18;font-family:
     const headPos=html.search(/<\/head\s*>/i);
     if(headPos<0)throw new Error('Core document contract failed: </head> missing');
     html=html.slice(0,headPos)+BOOT_GUARD+HOME_SOCIAL_STYLE+DRAFT_SELECTION_GUARD_STYLE+'<link rel="stylesheet" href="./side-games/neon-entry-v1.css?v='+VERSION+'">'+
-      '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2.webp" fetchpriority="high">'+
+      '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2.webp" media="(min-width:900px)" fetchpriority="high">'+
+      '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2-m.webp" media="(max-width:899px)" fetchpriority="high">'+
       '<link rel="stylesheet" href="./side-games/neon-arcade-ui-v1.css?v='+VERSION+'">'+
       '<link rel="stylesheet" href="./side-games/neon-home-v2.css?v='+VERSION+'">'+
       '<link rel="stylesheet" href="./side-games/neon-screens-v2.css?v='+VERSION+'">'+
