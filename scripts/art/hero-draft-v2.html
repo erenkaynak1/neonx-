@@ -1,224 +1,132 @@
-<!-- Draft XI ana sayfa hero görseli kaynağı (941x538, 1.5x çekilir).
-     Üretmek: google-chrome --headless --no-sandbox --hide-scrollbars --force-device-scale-factor=1.5 --window-size=941,538
-              --virtual-time-budget=4000 --screenshot=out.png scripts/art/hero-draft-v2.html  → assets/ui/hero-draft-v2.webp -->
+<!-- Draft XI ana sayfa hero görseli kaynağı (941x538, 1.5x çekilir): perspektifte neon taktik tahtası.
+     Üretmek: google-chrome --headless --no-sandbox --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1.5
+              --window-size=941,538 --virtual-time-budget=6000 --screenshot=out.png scripts/art/hero-draft-v2.html  → assets/ui/hero-draft-v2.webp -->
 <!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:BCX;src:url(../../assets/ui/fonts/BarlowCondensed-ExtraBoldItalic.woff)}
 @font-face{font-family:BCB;src:url(../../assets/ui/fonts/BarlowCondensed-Bold.woff)}
 html,body{margin:0;width:941px;height:538px;overflow:hidden;background:#03050a}
-canvas{position:absolute;left:0;top:0;width:941px;height:538px}
-.cards{position:absolute;left:640px;top:330px;transform:scale(.95);transform-origin:0 0}
-.card{position:absolute;width:132px;height:184px;left:-66px;top:-184px;border-radius:14px;overflow:hidden;transform-origin:50% 120%;
-  background:linear-gradient(180deg,#14221a,#070d09 70%);border:2.5px solid var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent),0 18px 30px rgba(0,0,0,.6)}
-.card img{position:absolute;left:50%;top:26px;width:104px;height:104px;margin-left:-52px}
-.card .pos{position:absolute;left:10px;top:7px;font:900 22px/1 BCX;color:var(--c);text-shadow:0 0 8px var(--c)}
-.card .nm{position:absolute;left:0;right:0;bottom:30px;text-align:center;font:700 12px/1 BCB;letter-spacing:.24em;color:#e9f3ee}
-.card .kb{position:absolute;left:14px;right:14px;bottom:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
-.card .kb::after{content:"";position:absolute;inset:0;width:var(--k);border-radius:3px;background:linear-gradient(90deg,#ff8a3d,#ffd34d 45%,#baff18);box-shadow:0 0 6px #baff18}
-.card.f{width:192px;height:272px;left:-96px;top:-280px;border-width:4px;--c:#baff18;
-  background:radial-gradient(ellipse 90% 60% at 50% 30%,rgba(186,255,24,.22),transparent 70%),linear-gradient(180deg,#16301c,#06100a 65%,#030805);
-  box-shadow:0 0 34px rgba(186,255,24,.85),0 0 120px rgba(186,255,24,.45),inset 0 0 30px rgba(186,255,24,.15),0 24px 40px rgba(0,0,0,.7)}
-.card.f img{top:32px;width:154px;height:154px;margin-left:-77px}
-.card.f .pos{font-size:30px;left:12px;top:9px}
-.card.f .xi{position:absolute;right:12px;top:9px;font:900 28px/1 BCX;color:#eaffb0;text-shadow:0 0 12px #baff18}
-.card.f .nm{bottom:56px;font-size:15px}
-.card.f .st{position:absolute;left:12px;right:12px;bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.card.f .st span{display:grid;justify-items:center;gap:2px;padding:3px 0;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid rgba(186,255,24,.3);font:700 8.5px/1 BCB;letter-spacing:.12em;color:#8b98a3}
-.card.f .st b{font:900 16px/1 BCX;color:#dcff72}
-.card.f::after,.card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.16) 46%,transparent 58%);pointer-events:none}
-.chip{position:absolute;display:flex;align-items:baseline;gap:8px;padding:8px 13px 10px;border-radius:12px;background:rgba(6,10,14,.88);border:1.5px solid rgba(255,255,255,.2);
-  font:700 12px/1 BCB;letter-spacing:.16em;color:#aab6c0;box-shadow:0 10px 24px rgba(0,0,0,.55)}
-.chip b{font:900 21px/1 BCX;letter-spacing:.02em;color:#fff}
-.chip.l{border-color:rgba(186,255,24,.75);box-shadow:0 0 18px rgba(186,255,24,.35),0 10px 24px rgba(0,0,0,.5)}.chip.l b{color:#baff18;text-shadow:0 0 10px rgba(186,255,24,.6)}
-.chip.c{border-color:rgba(0,234,255,.65);box-shadow:0 0 18px rgba(0,234,255,.3),0 10px 24px rgba(0,0,0,.5)}.chip.c b{color:#00eaff}
-.chip i{position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:2px;background:linear-gradient(90deg,#ff8a3d,#ffd34d 45%,#baff18)}
+#bg,#fx{position:absolute;left:0;top:0;width:941px;height:538px}
 #fx{pointer-events:none}
+.stage{position:absolute;left:0;top:0;width:941px;height:538px;perspective:900px;perspective-origin:66% 0%}
+#board{position:absolute;left:290px;top:70px;width:700px;height:453px;transform-origin:50% 50%;transform:rotateX(56deg) rotateZ(-72deg);
+  filter:drop-shadow(0 0 18px rgba(186,255,24,.35))}
+.hud{position:absolute;padding:9px 13px 10px;border-radius:12px;background:rgba(6,10,14,.9);border:1.5px solid rgba(255,255,255,.18);box-shadow:0 12px 26px rgba(0,0,0,.6);
+  font:700 11.5px/1 BCB;letter-spacing:.16em;color:#8f9ca7}
+.hud b{display:block;margin-top:5px;font:900 21px/1 BCX;letter-spacing:.02em;color:#fff}
+.hud.l{border-color:rgba(186,255,24,.75);box-shadow:0 0 18px rgba(186,255,24,.3),0 12px 26px rgba(0,0,0,.6)}.hud.l b{color:#baff18;text-shadow:0 0 10px rgba(186,255,24,.6)}
+.hud.c{border-color:rgba(0,234,255,.6)}.hud.c b{color:#00eaff}
+.bar{position:relative;height:6px;margin-top:7px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{position:absolute;inset:0;width:var(--w);border-radius:3px;background:linear-gradient(90deg,#6f9a0c,#baff18);box-shadow:0 0 8px #baff18}
+.bar.k i{background:linear-gradient(90deg,#ff8a3d,#ffd34d 45%,#baff18)}
 </style></head><body>
 <canvas id="bg" width="1882" height="1076"></canvas>
-<div class="cards">
-  <div class="card" style="--c:#5fd4ff;--k:70%;transform:rotate(-34deg) translateX(-160px) translateY(30px)"><div class="pos">LB</div><img src="../../assets/avatars/px/a13.webp"><div class="nm">LIBERO</div><div class="kb"></div></div>
-  <div class="card" style="--c:#ff6b8a;--k:90%;transform:rotate(34deg) translateX(160px) translateY(30px)"><div class="pos">RW</div><img src="../../assets/avatars/px/a11.webp"><div class="nm">GLITCH</div><div class="kb"></div></div>
-  <div class="card" style="--c:#31ff76;--k:80%;transform:rotate(-15deg) translateX(-84px)"><div class="pos">CB</div><img src="../../assets/avatars/px/a04.webp"><div class="nm">DUVAR</div><div class="kb"></div></div>
-  <div class="card" style="--c:#00eaff;--k:100%;transform:rotate(15deg) translateX(84px)"><div class="pos">ST</div><img src="../../assets/avatars/px/a01.webp"><div class="nm">VOLT</div><div class="kb"></div></div>
-  <div class="card f"><div class="pos">CM</div><div class="xi">XI</div><img src="../../assets/avatars/px/a03.webp"><div class="nm">MAESTRO</div>
-    <div class="st"><span>PAS<b>91</b></span><span>VİZ<b>89</b></span><span>KAR<b>88</b></span></div></div>
-</div>
-<div class="chip c" style="left:778px;top:96px">SIRA <b>SENDE</b></div>
-<div class="chip" style="left:800px;top:300px">KİMYA <b>9.4</b><i></i></div>
-<div class="chip l" style="left:600px;top:400px">DİZİLİŞ <b>4-3-3</b></div>
+<div class="stage"><canvas id="board" width="1400" height="906"></canvas></div>
 <canvas id="fx" width="1882" height="1076"></canvas>
+<div class="hud l" style="left:318px;top:30px;width:150px">TAKTİK<b>ÖNDE BASKI</b><div class="bar"><i style="--w:86%"></i></div></div>
+<div class="hud" style="left:478px;top:30px;width:72px">DİZİLİŞ<b>4-3-3</b></div>
+<div class="hud" style="left:426px;top:110px;width:72px">KİMYA<b>9.4</b><div class="bar k"><i style="--w:94%"></i></div></div>
+<div class="hud c" style="left:318px;top:110px;width:72px;padding-right:8px">TEMPO<b>HIZLI</b><div class="bar"><i style="--w:78%;background:linear-gradient(90deg,#0a8fa0,#00eaff);box-shadow:0 0 8px #00eaff"></i></div></div>
 <script>
-Promise.all([document.fonts.load('900 46px BCX'),document.fonts.load('700 12px BCB')]).then(draw);
-function draw(){
-// deterministic random
-let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const W = 941, H = 538, S = 2;
-const c = document.getElementById('bg').getContext('2d'); c.scale(S, S);
 const LIME = '#baff18', CYAN = '#00eaff';
-// sky
-let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a1222'); g.addColorStop(.45, '#070d18'); g.addColorStop(1, '#03060a');
-c.fillStyle = g; c.fillRect(0, 0, W, H);
-const CX = 640; // stadium focal x
-// stands: elliptical tiers around the pitch centre
-function tier(ry0, ry1, rx0, rx1, cy, dens, dim) {
-  for (let i = 0; i < dens; i++) {
-    const t = R(), a = Math.PI + R() * Math.PI; // upper half
-    const rx = rx0 + (rx1 - rx0) * t, ry = ry0 + (ry1 - ry0) * t;
-    const x = CX + Math.cos(a) * rx * 1.25, y = cy + Math.sin(a) * ry;
-    if (y > cy - 2) continue;
-    const r = 1.1 + R() * 1.1;
-    c.fillStyle = `rgba(${18 + R() * 20},${24 + R() * 22},${36 + R() * 26},${.9 * dim})`;
-    c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-    const k = R();
-    if (k < .05) { c.fillStyle = k < .025 ? 'rgba(186,255,24,.9)' : 'rgba(0,234,255,.85)'; c.beginPath(); c.arc(x, y, .9, 0, 7); c.fill(); }
-    else if (k < .08) { c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x, y, .9, .9); }
+let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const AV = ['a03','a01','a04','a13','a11','a09','a05','a10','a14','a02','a06'];
+const imgs = AV.map(id => { const i = new Image(); i.src = `../../assets/avatars/px/${id}.webp`; return i; });
+Promise.all([document.fonts.load('900 40px BCX'), document.fonts.load('700 12px BCB'), ...imgs.map(i => i.decode().catch(() => {}))]).then(draw);
+
+function draw() {
+  /* ── stadium backdrop ── */
+  const c = document.getElementById('bg').getContext('2d'); c.scale(2, 2);
+  const W = 941, H = 538;
+  let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a1222'); g.addColorStop(.5, '#060b14'); g.addColorStop(1, '#030509'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 14000; i++) {
+    const x = R() * W, y = 6 + Math.pow(R(), 1.6) * 150; const k = R();
+    c.fillStyle = k < .03 ? 'rgba(186,255,24,.9)' : k < .05 ? 'rgba(0,234,255,.85)' : k < .08 ? 'rgba(255,255,255,.7)' : `rgba(30,40,58,${.5 + R() * .4})`;
+    c.fillRect(x, y, k < .08 ? 1 : 1.6, k < .08 ? 1 : 1.6);
   }
-}
-// stand bowl base colours
-for (const [ry, col] of [[300, '#0b1324'], [240, '#0d1729'], [185, '#0f1a2d']]) {
-  c.fillStyle = col; c.beginPath(); c.ellipse(CX, 300, ry * 1.9, ry, 0, Math.PI, 0); c.fill();
-}
-tier(190, 300, 190, 300, 300, 26000, 1);
-// LED ribbons between tiers
-function ribbon(ry, col, w) {
-  c.save(); c.strokeStyle = col; c.lineWidth = w; c.shadowColor = col; c.shadowBlur = 14;
-  c.beginPath(); c.ellipse(CX, 300, ry * 1.9, ry, 0, Math.PI, 0); c.stroke(); c.restore();
-}
-ribbon(240, 'rgba(186,255,24,.85)', 2.6); ribbon(186, 'rgba(0,234,255,.7)', 2); ribbon(300, 'rgba(186,255,24,.35)', 1.5);
-// jumbotron
-function jumbo(){
-c.save(); c.fillStyle = '#05080c'; c.strokeStyle = '#2a3440'; c.lineWidth = 2; c.fillRect(CX - 100, 6, 200, 46); c.strokeRect(CX - 100, 6, 200, 46);
-g = c.createLinearGradient(0, 10, 0, 48); g.addColorStop(0, '#0e2412'); g.addColorStop(1, '#061008'); c.fillStyle = g; c.fillRect(CX - 95, 10, 190, 38);
-c.font = '900 32px BCX'; c.textAlign = 'center'; c.fillStyle = '#e8ffb0'; c.shadowColor = LIME; c.shadowBlur = 16; c.fillText('DRAFT XI', CX, 42);
-c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(CX - 95, 10, 190, 14); c.restore();
-}
-jumbo();
-// side screens
-for (const sx of [CX - 330, CX + 250]) { c.fillStyle = '#05080c'; c.fillRect(sx, 70, 80, 40); c.fillStyle = 'rgba(0,234,255,.22)'; c.fillRect(sx + 4, 74, 72, 32);
-  c.font = '900 20px BCX'; c.textAlign = 'center'; c.fillStyle = '#9af6ff'; c.shadowColor = CYAN; c.shadowBlur = 10; c.fillText('4-3-3', sx + 40, 98); c.shadowBlur = 0; }
-// pitch (perspective trapezoid)
-c.save();
-const py0 = 300, py1 = 560;
-c.beginPath(); c.moveTo(CX - 330, py0); c.lineTo(CX + 330, py0); c.lineTo(CX + 900, py1); c.lineTo(CX - 900, py1); c.closePath(); c.clip();
-for (let i = 0; i < 14; i++) { const t0 = i / 14, t1 = (i + 1) / 14; const y0 = py0 + (py1 - py0) * t0 * t0, y1 = py0 + (py1 - py0) * t1 * t1;
-  c.fillStyle = i % 2 ? '#0b2a14' : '#0e3418'; c.fillRect(0, y0, W, y1 - y0 + 1); }
-g = c.createRadialGradient(CX, 380, 10, CX, 380, 420); g.addColorStop(0, 'rgba(186,255,24,.18)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = g; c.fillRect(0, py0, W, py1 - py0);
-c.strokeStyle = 'rgba(225,255,170,.85)'; c.lineWidth = 2; c.shadowColor = LIME; c.shadowBlur = 10;
-c.beginPath(); c.moveTo(CX - 330, py0 + 1); c.lineTo(CX + 330, py0 + 1); c.stroke();
-c.beginPath(); c.moveTo(CX - 520, 400); c.lineTo(CX + 520, 400); c.stroke();
-c.beginPath(); c.ellipse(CX, 400, 120, 26, 0, 0, 7); c.stroke();
-c.beginPath(); c.moveTo(CX - 120, py0 + 1); c.lineTo(CX - 140, 334); c.lineTo(CX + 140, 334); c.lineTo(CX + 120, py0 + 1); c.stroke();
-c.restore();
-// floodlight towers + volumetric beams
-c.globalCompositeOperation = 'lighter';
-for (const [x, y, dir] of [[70, 34, 1], [250, 18, 1], [830, 20, -1], [940, 44, -1]]) {
-  for (let k = 0; k < 3; k++) {
-    g = c.createLinearGradient(x, y, CX + dir * (60 + k * 60), 420);
-    g.addColorStop(0, 'rgba(210,232,255,.20)'); g.addColorStop(1, 'rgba(210,232,255,0)');
-    c.fillStyle = g; c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 6, y); c.lineTo(CX + dir * (100 + k * 70) + 90, 440); c.lineTo(CX + dir * (100 + k * 70) - 90, 440); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(186,255,24,.8)'; c.shadowColor = LIME; c.shadowBlur = 12; c.fillRect(0, 150, W, 3); c.shadowBlur = 0;
+  c.fillStyle = 'rgba(0,234,255,.6)'; c.shadowColor = CYAN; c.shadowBlur = 10; c.fillRect(0, 160, W, 2); c.shadowBlur = 0;
+  c.globalCompositeOperation = 'lighter';
+  for (const [x, y] of [[120, 20], [420, 8], [930, 16]]) {
+    for (let i = 0; i < 6; i++) { const lx = x - 24 + i * 9; g = c.createRadialGradient(lx, y, 0, lx, y, 22); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(225,240,255,.5)'); g.addColorStop(1, 'rgba(200,225,255,0)'); c.fillStyle = g; c.fillRect(lx - 22, y - 22, 44, 44); }
+    g = c.createRadialGradient(x, y, 10, x, y, 360); g.addColorStop(0, 'rgba(200,225,255,.16)'); g.addColorStop(1, 'rgba(200,225,255,0)'); c.fillStyle = g; c.fillRect(x - 360, y - 20, 720, 400);
   }
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) {
-    const lx = x - 22 + i * 9, ly = y + j * 9;
-    g = c.createRadialGradient(lx, ly, 0, lx, ly, 18); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(225,240,255,.55)'); g.addColorStop(1, 'rgba(200,225,255,0)');
-    c.fillStyle = g; c.fillRect(lx - 18, ly - 18, 36, 36);
+  g = c.createRadialGradient(640, 330, 30, 640, 330, 460); g.addColorStop(0, 'rgba(186,255,24,.14)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+
+  /* ── flat tactics board (gets the CSS 3D tilt) ── */
+  const b = document.getElementById('board').getContext('2d'); b.scale(2, 2);
+  const BW = 700, BH = 453, M = 18;
+  const px = u => M + u / 105 * (BW - 2 * M), py = v => M + v / 68 * (BH - 2 * M);
+  g = b.createLinearGradient(0, 0, BW, 0); g.addColorStop(0, '#04110a'); g.addColorStop(1, '#061a0e'); b.fillStyle = g; b.fillRect(0, 0, BW, BH);
+  for (let i = 0; i < 12; i++) { if (i % 2) { b.fillStyle = 'rgba(255,255,255,.025)'; b.fillRect(px(i * 105 / 12), M, (BW - 2 * M) / 12, BH - 2 * M); } }
+  b.strokeStyle = 'rgba(186,255,24,.06)'; b.lineWidth = 1;
+  for (let x = M; x < BW; x += 22) { b.beginPath(); b.moveTo(x, 0); b.lineTo(x, BH); b.stroke(); }
+  for (let y = M; y < BH; y += 22) { b.beginPath(); b.moveTo(0, y); b.lineTo(BW, y); b.stroke(); }
+  b.globalCompositeOperation = 'lighter';
+  for (const [u, v, r, col] of [[88, 30, 70, '255,138,61'], [80, 40, 60, '255,211,77'], [92, 22, 46, '186,255,24'], [70, 24, 50, '186,255,24'], [84, 52, 40, '255,138,61']]) {
+    g = b.createRadialGradient(px(u), py(v), 0, px(u), py(v), r); g.addColorStop(0, `rgba(${col},.32)`); g.addColorStop(1, `rgba(${col},0)`); b.fillStyle = g; b.fillRect(px(u) - r, py(v) - r, r * 2, r * 2);
   }
-}
-// haze
-g = c.createRadialGradient(CX, 300, 20, CX, 300, 520); g.addColorStop(0, 'rgba(186,255,24,.10)'); g.addColorStop(.5, 'rgba(80,140,255,.05)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-c.fillStyle = g; c.fillRect(0, 0, W, H);
-c.globalCompositeOperation = 'source-over';
-// ── drama layer behind the cards ──
-const FX = CX, FY = 205; // energy centre behind the front card
-c.globalCompositeOperation = 'lighter';
-// god rays
-for (let i = 0; i < 36; i++) {
-  const a = i / 36 * Math.PI * 2 + R() * .05, w = .035 + R() * .05, len = 520 + R() * 260;
-  g = c.createRadialGradient(FX, FY, 10, FX, FY, len);
-  const col = i % 5 === 0 ? '0,234,255' : '186,255,24';
-  g.addColorStop(0, `rgba(${col},.38)`); g.addColorStop(.35, `rgba(${col},.10)`); g.addColorStop(1, `rgba(${col},0)`);
-  c.fillStyle = g; c.beginPath(); c.moveTo(FX, FY); c.arc(FX, FY, len, a - w, a + w); c.closePath(); c.fill();
-}
-g = c.createRadialGradient(FX, FY, 0, FX, FY, 230); g.addColorStop(0, 'rgba(230,255,170,.75)'); g.addColorStop(.18, 'rgba(186,255,24,.4)'); g.addColorStop(.6, 'rgba(186,255,24,.08)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-c.fillStyle = g; c.beginPath(); c.arc(FX, FY, 230, 0, 7); c.fill();
-c.globalCompositeOperation = 'source-over';
-// giant angular shield behind the fan
-function shield(sc, stroke, lw, fill) {
-  const P = [[0,-1],[.62,-.72],[.92,-.18],[.74,.5],[0,1],[-.74,.5],[-.92,-.18],[-.62,-.72]];
-  c.beginPath(); P.forEach(([x,y],i) => { const X = FX + x * sc * 1.15, Y = FY + 10 + y * sc; i ? c.lineTo(X,Y) : c.moveTo(X,Y); }); c.closePath();
-  if (fill) { c.fillStyle = fill; c.fill(); }
-  c.save(); c.strokeStyle = stroke; c.lineWidth = lw; c.shadowColor = stroke; c.shadowBlur = 22; c.stroke(); c.restore();
-}
-shield(250, 'rgba(186,255,24,.95)', 5, 'rgba(4,10,6,.55)');
-shield(228, 'rgba(0,234,255,.55)', 2);
-shield(272, 'rgba(186,255,24,.35)', 1.5);
-// giant XI in the shield
-c.save(); c.font = '900 300px BCX'; c.textAlign = 'center'; c.fillStyle = 'rgba(186,255,24,.10)'; c.strokeStyle = 'rgba(186,255,24,.45)'; c.lineWidth = 2;
-c.shadowColor = LIME; c.shadowBlur = 20; c.fillText('XI', FX + 10, FY + 112); c.strokeText('XI', FX + 10, FY + 112); c.restore();
-jumbo();
-// speed lines
-c.save(); c.globalCompositeOperation = 'lighter';
-for (let i = 0; i < 70; i++) {
-  const a = R() * Math.PI * 2, r0 = 260 + R() * 120, r1 = r0 + 60 + R() * 160;
-  c.strokeStyle = R() < .7 ? 'rgba(186,255,24,.35)' : 'rgba(0,234,255,.35)'; c.lineWidth = .8 + R() * 1.6;
-  c.beginPath(); c.moveTo(FX + Math.cos(a) * r0 * 1.3, FY + Math.sin(a) * r0); c.lineTo(FX + Math.cos(a) * r1 * 1.3, FY + Math.sin(a) * r1); c.stroke();
-}
-c.restore();
-// coloured smoke rising from the pitch
-c.save(); c.globalCompositeOperation = 'lighter';
-for (let i = 0; i < 70; i++) {
-  const x = 300 + R() * 680, y = 330 + R() * 150, rr = 40 + R() * 90, col = R() < .6 ? '186,255,24' : (R() < .5 ? '0,234,255' : '120,70,255');
-  g = c.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, `rgba(${col},.055)`); g.addColorStop(1, `rgba(${col},0)`);
-  c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
-}
-c.restore();
-// foreground crowd silhouettes with raised arms and N flags
-const fy = 538;
-c.fillStyle = '#020306';
-for (let x = -10; x < W + 20; x += 14 + R() * 8) {
-  const h = 34 + R() * 34, r = 9 + R() * 3;
-  c.beginPath(); c.arc(x, fy - h, r, 0, 7); c.fill();
-  c.beginPath(); c.moveTo(x - 18, fy); c.quadraticCurveTo(x - 16, fy - h + 10, x, fy - h + 12); c.quadraticCurveTo(x + 16, fy - h + 10, x + 18, fy); c.fill();
-  if (R() < .28) { c.save(); c.strokeStyle = '#020306'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 8, fy - h + 16); c.lineTo(x + 18 + R() * 8, fy - h - 26 - R() * 16); c.stroke(); c.restore(); }
-}
-for (const [x, y, rot, col] of [[90, 420, -.25, LIME], [250, 446, .18, CYAN], [880, 430, .22, LIME], [430, 470, -.12, LIME]]) {
-  c.save(); c.translate(x, y); c.rotate(rot);
-  c.strokeStyle = '#2b333c'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 110); c.stroke();
-  c.fillStyle = '#05090c'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(40, -10, 78, 6); c.lineTo(78, 52); c.quadraticCurveTo(40, 40, 0, 50); c.closePath(); c.fill();
-  c.strokeStyle = col; c.lineWidth = 2; c.shadowColor = col; c.shadowBlur = 10; c.stroke();
-  c.font = '900 30px BCX'; c.fillStyle = col; c.textAlign = 'center'; c.fillText('N', 39, 38); c.restore();
-}
-// fx canvas: lightning, shards, confetti, vignette
-const f = document.getElementById('fx').getContext('2d'); f.scale(S, S);
-function bolt(x0, y0, x1, y1, col, wid) {
-  const pts = [[x0, y0]]; const n = 14;
-  for (let i = 1; i < n; i++) { const t = i / n; pts.push([x0 + (x1 - x0) * t + (R() - .5) * 46, y0 + (y1 - y0) * t + (R() - .5) * 30]); }
-  pts.push([x1, y1]);
-  for (const [w, a, blur] of [[wid * 4, .25, 26], [wid * 1.8, .7, 12], [wid * .7, 1, 4]]) {
-    f.save(); f.globalCompositeOperation = 'lighter'; f.strokeStyle = a === 1 ? '#f6ffe0' : col; f.globalAlpha = a; f.lineWidth = w; f.lineJoin = 'miter';
-    f.shadowColor = col; f.shadowBlur = blur; f.beginPath(); pts.forEach(([x, y], i) => i ? f.lineTo(x, y) : f.moveTo(x, y)); f.stroke(); f.restore();
+  b.globalCompositeOperation = 'source-over';
+  b.save(); b.beginPath(); b.moveTo(px(64), py(8)); b.lineTo(px(96), py(4)); b.lineTo(px(98), py(38)); b.lineTo(px(70), py(44)); b.closePath();
+  b.fillStyle = 'rgba(186,255,24,.07)'; b.fill(); b.clip(); b.strokeStyle = 'rgba(186,255,24,.25)'; b.lineWidth = 1.5;
+  for (let k = -400; k < 800; k += 10) { b.beginPath(); b.moveTo(k, 0); b.lineTo(k + 300, BH); b.stroke(); } b.restore();
+  b.save(); b.setLineDash([6, 5]); b.strokeStyle = 'rgba(186,255,24,.8)'; b.lineWidth = 1.6; b.beginPath(); b.moveTo(px(64), py(8)); b.lineTo(px(96), py(4)); b.lineTo(px(98), py(38)); b.lineTo(px(70), py(44)); b.closePath(); b.stroke(); b.restore();
+  b.save(); b.font = '700 15px BCB'; b.translate(px(84), py(24)); b.rotate(72 * Math.PI / 180); b.fillStyle = '#dcff72'; b.textAlign = 'center'; b.shadowColor = LIME; b.shadowBlur = 8; b.fillText('ÖNDE BASKI', 0, 0); b.restore();
+  b.save(); b.strokeStyle = 'rgba(225,255,170,.95)'; b.lineWidth = 2; b.shadowColor = LIME; b.shadowBlur = 12;
+  b.strokeRect(px(0), py(0), px(105) - px(0), py(68) - py(0));
+  b.beginPath(); b.moveTo(px(52.5), py(0)); b.lineTo(px(52.5), py(68)); b.stroke();
+  b.beginPath(); b.ellipse(px(52.5), py(34), (px(9.15) - px(0)), (py(9.15) - py(0)), 0, 0, 7); b.stroke();
+  for (const side of [0, 1]) {
+    const x0 = side ? px(105 - 16.5) : px(0), w = px(16.5) - px(0);
+    b.strokeRect(x0, py(13.85), w, py(54.15) - py(13.85));
+    const x1 = side ? px(105 - 5.5) : px(0), w1 = px(5.5) - px(0);
+    b.strokeRect(x1, py(24.85), w1, py(43.15) - py(24.85));
+    b.beginPath(); b.arc(side ? px(105 - 11) : px(11), py(34), (px(9.15) - px(0)), side ? Math.PI * .7 : -Math.PI * .3, side ? Math.PI * 1.3 : Math.PI * .3, false); b.stroke();
   }
-  // a branch
-  const k = 4 + Math.floor(R() * 6), [bx, by] = pts[k];
-  f.save(); f.globalCompositeOperation = 'lighter'; f.strokeStyle = col; f.lineWidth = wid * .9; f.shadowColor = col; f.shadowBlur = 10; f.globalAlpha = .8;
-  f.beginPath(); f.moveTo(bx, by); let x = bx, y = by; for (let i = 0; i < 5; i++) { x += 14 + R() * 18; y += (R() - .3) * 26; f.lineTo(x, y); } f.stroke(); f.restore();
-}
-bolt(380, -10, 560, 150, LIME, 2.2);
-bolt(960, 40, 760, 170, CYAN, 2);
-bolt(470, 538, 600, 360, LIME, 1.6);
-// shards flying out
-for (let i = 0; i < 22; i++) {
-  const a = R() * Math.PI * 2, d = 230 + R() * 190, x = FX + Math.cos(a) * d * 1.25, y = FY + Math.sin(a) * d * .8, sz = 8 + R() * 22, rot = R() * 6;
-  if (x < 330) continue;
-  const col = R() < .65 ? LIME : CYAN;
-  f.save(); f.translate(x, y); f.rotate(rot);
-  f.beginPath(); f.moveTo(0, -sz); f.lineTo(sz * .55, sz * .4); f.lineTo(-sz * .4, sz * .6); f.closePath();
-  f.fillStyle = 'rgba(10,20,14,.75)'; f.fill(); f.strokeStyle = col; f.lineWidth = 1.4; f.shadowColor = col; f.shadowBlur = 10; f.stroke(); f.restore();
-}
-for (let i = 0; i < 90; i++) {
-  const x = 330 + R() * 611, y = R() * 360, col = R() < .6 ? LIME : CYAN;
-  f.save(); f.translate(x, y); f.rotate(R() * 6); f.fillStyle = col; f.shadowColor = col; f.shadowBlur = 6; f.globalAlpha = .45 + R() * .5;
-  f.fillRect(-2.5, -1.2, 5, 2.4); f.restore();
-}
-g = f.createRadialGradient(CX, 230, 160, CX, 260, 640); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(1,2,4,.88)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
+  b.restore();
+  const opp = [[100, 34], [88, 14], [86, 28], [86, 41], [87, 55], [76, 22], [74, 46], [70, 34], [62, 18], [60, 50], [58, 34]];
+  for (const [u, v] of opp) {
+    b.save(); b.strokeStyle = CYAN; b.lineWidth = 2.4; b.shadowColor = CYAN; b.shadowBlur = 10; b.fillStyle = 'rgba(0,30,40,.85)';
+    b.beginPath(); b.arc(px(u), py(v), 8, 0, 7); b.fill(); b.stroke();
+    b.lineWidth = 2; b.beginPath(); b.moveTo(px(u) - 3.5, py(v) - 3.5); b.lineTo(px(u) + 3.5, py(v) + 3.5); b.moveTo(px(u) + 3.5, py(v) - 3.5); b.lineTo(px(u) - 3.5, py(v) + 3.5); b.stroke(); b.restore();
+  }
+  const us = [[6, 34, 1], [30, 12, 3], [26, 27, 4], [26, 41, 5], [38, 58, 2], [48, 34, 6], [62, 22, 8], [64, 46, 10], [80, 10, 11], [84, 34, 9], [78, 58, 7]];
+  function arrow(pts, col, dash, w, label) {
+    b.save(); b.strokeStyle = col; b.lineWidth = w; b.shadowColor = col; b.shadowBlur = 10; b.lineCap = 'round';
+    if (dash) b.setLineDash(dash);
+    b.beginPath(); b.moveTo(px(pts[0][0]), py(pts[0][1]));
+    if (pts.length === 3) b.quadraticCurveTo(px(pts[1][0]), py(pts[1][1]), px(pts[2][0]), py(pts[2][1])); else b.lineTo(px(pts[1][0]), py(pts[1][1]));
+    b.stroke(); b.setLineDash([]);
+    const [a1, a2] = [pts[pts.length - 2], pts[pts.length - 1]]; const ang = Math.atan2(py(a2[1]) - py(a1[1]), px(a2[0]) - px(a1[0]));
+    b.translate(px(a2[0]), py(a2[1])); b.rotate(ang); b.fillStyle = col; b.beginPath(); b.moveTo(4, 0); b.lineTo(-9, -6); b.lineTo(-9, 6); b.closePath(); b.fill(); b.restore();
+    if (label) { b.save(); b.font = '700 14px BCB'; const tx = px(label[0]), ty = py(label[1]); b.translate(tx, ty); b.rotate(72 * Math.PI / 180);
+      const tw = b.measureText(label[2]).width; b.fillStyle = 'rgba(5,10,8,.9)'; b.fillRect(-tw / 2 - 5, -13, tw + 10, 18); b.strokeStyle = col; b.lineWidth = 1; b.strokeRect(-tw / 2 - 5, -13, tw + 10, 18);
+      b.fillStyle = col; b.textAlign = 'center'; b.fillText(label[2], 0, 1); b.restore(); }
+  }
+  arrow([[38, 58], [58, 66], [76, 63]], '#e8ff9e', [7, 6], 2.4, [57, 62, 'BİNDİR']);
+  arrow([[80, 10], [92, 6], [97, 20]], '#e8ff9e', [7, 6], 2.4, [90, 10, 'ARKAYA KOŞU']);
+  arrow([[84, 34], [96, 38]], '#e8ff9e', [7, 6], 2.2);
+  arrow([[48, 34], [62, 22]], CYAN, null, 2.2);
+  arrow([[62, 22], [64, 46]], CYAN, null, 2);
+  arrow([[64, 46], [95, 22]], '#ffffff', null, 3, [80, 36, 'ARA PASI']);
+  b.save(); b.beginPath(); b.moveTo(px(48), py(34)); b.lineTo(px(62), py(22)); b.lineTo(px(64), py(46)); b.closePath(); b.fillStyle = 'rgba(0,234,255,.08)'; b.fill(); b.restore();
+  us.forEach(([u, v, n], i) => {
+    const x = px(u), y = py(v), r = i === 7 ? 15 : 12;
+    b.save(); b.shadowColor = LIME; b.shadowBlur = i === 7 ? 22 : 12; b.fillStyle = '#071108'; b.beginPath(); b.arc(x, y, r + 2, 0, 7); b.fill(); b.restore();
+    b.save(); b.beginPath(); b.arc(x, y, r, 0, 7); b.clip(); const im = imgs[i]; if (im.naturalWidth) b.drawImage(im, x - r * 1.45, y - r * 1.25, r * 2.9, r * 2.9); b.restore();
+    b.save(); b.strokeStyle = LIME; b.lineWidth = i === 7 ? 3 : 2.4; b.shadowColor = LIME; b.shadowBlur = 8; b.beginPath(); b.arc(x, y, r + 1.5, 0, 7); b.stroke(); b.restore();
+    b.save(); b.font = '900 11px BCX'; b.beginPath(); b.arc(x + r * .8, y + r * .8, 6.5, 0, 7); b.fillStyle = LIME; b.fill(); b.fillStyle = '#0b1005'; b.textAlign = 'center'; b.fillText(n, x + r * .8, y + r * .8 + 4); b.restore();
+  });
+  b.save(); b.fillStyle = '#fff'; b.shadowColor = '#fff'; b.shadowBlur = 14; b.beginPath(); b.arc(px(65.5), py(48.5), 4, 0, 7); b.fill(); b.restore();
+
+  /* ── front fx ── */
+  const f = document.getElementById('fx').getContext('2d'); f.scale(2, 2);
+  f.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 60; i++) { const x = 330 + R() * 611, y = 160 + R() * 360, col = R() < .7 ? '186,255,24' : '0,234,255';
+    g = f.createRadialGradient(x, y, 0, x, y, 3 + R() * 3); g.addColorStop(0, `rgba(${col},.9)`); g.addColorStop(1, `rgba(${col},0)`); f.fillStyle = g; f.fillRect(x - 6, y - 6, 12, 12); }
+  f.globalCompositeOperation = 'source-over';
+  g = f.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(3,5,10,0)'); g.addColorStop(.82, 'rgba(3,5,10,0)'); g.addColorStop(1, 'rgba(3,5,10,.85)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
+  g = f.createRadialGradient(640, 280, 200, 640, 280, 660); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(1,2,4,.8)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
 }
 </script>
 </body></html>
