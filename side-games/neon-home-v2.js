@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const HOME_CLASS="nx-approved-home-v1"; // compatibility contract for the boot guard and social modules
-  const VERSION="20261111-home-v2";
+  const VERSION="20261128-home-v3";
   const ASSETS="./assets/ui/";
   const UI=window.NEON_ARCADE_UI;
   const icon=name=>UI?.svg?UI.svg(name):"";
@@ -17,7 +17,7 @@
   const DRAFT="./draft-xi/draft.html";
   const MODES=[
     {action:"bot",label:"BOTA KARŞI",name:"Bota karşı",icon:"bot"},
-    {action:"local",label:"AYNI TELEFON",name:"Aynı telefonda iki kişi",icon:"single"},
+    {action:"local",label:"AYNI TELEFON",name:"Aynı telefonda iki kişi",icon:"duo"},
     {action:"online",label:"ONLINE",name:"Online",icon:"online"},
     {action:"tournament",label:"TURNUVA",name:"Turnuva modu, 4 veya 8 takım",icon:"tournament"}
   ];
@@ -130,12 +130,12 @@ input,select{border-radius:8px!important}`;
           </section>
         </div>
         <section class="nxh-quiz" aria-labelledby="nxh-quiz-title">
-          <div class="nxh-section-head"><h2 id="nxh-quiz-title">OYUNLAR <small>DRAFT XI + ${GAMES.length} YAN OYUN</small></h2><a class="nxh-more" href="./side-games/index.html" aria-label="Tüm yan oyunlar">TÜMÜ${icon("chevron")}</a></div>
+          <div class="nxh-section-head"><h2 id="nxh-quiz-title">YAN OYUNLAR <small>${GAMES.length} OYUN</small></h2><a class="nxh-more" href="./side-games/index.html" aria-label="Tüm yan oyunlar">TÜMÜ${icon("chevron")}</a></div>
           <div class="nxh-grid">${games}</div>
         </section>
         <footer class="nxh-foot">
           <a class="nxh-link" href="./side-games/how-to-play.html" data-help="how">${icon("help")}Nasıl oynanır</a>
-          <button type="button" class="nxh-link" data-action="classic">${icon("single")}Klasik Draft XI</button>
+          <button type="button" class="nxh-link" data-action="classic">${icon("classic")}Klasik Draft XI</button>
           <a class="nxh-link" href="https://github.com/erenkaynak1/neonx-/issues/new" target="_blank" rel="noopener noreferrer" data-help="feedback">${icon("message")}Şikayet ve öneri</a>
         </footer>
       </div>
@@ -193,6 +193,9 @@ input,select{border-radius:8px!important}`;
       actions[action]();
     });
     UI?.bindNavFeedback?.(nav);
+    // Desktop keeps the hero sticky; the help row sticks just below it, so it needs the hero's live height.
+    const mainBlock=stage.querySelector(".nxh-main");
+    if(mainBlock&&"ResizeObserver" in window)new ResizeObserver(([e])=>stage.style.setProperty("--nxh-main-h",Math.round(e.borderBoxSize?.[0]?.blockSize??mainBlock.offsetHeight)+"px")).observe(mainBlock);
     // Guests are no longer pushed into the profile sheet after sign-in; a dismissible card suggests linking Google instead.
     const NUDGE_KEY="nxGoogleNudgeOff";
     const nudgeOff=()=>{try{return localStorage.getItem(NUDGE_KEY)==="1"}catch{return false}};

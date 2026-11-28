@@ -23,7 +23,10 @@ chevron:'<path d="m9 6 6 6-6 6"/>',
 close:'<path d="m6 6 12 12M18 6 6 18"/>',
 search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
 help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.2 1-1.2 1.9M12 16.5h.01"/>',
-message:'<path d="M4 5h16v11H9l-5 4Z"/>'
+message:'<path d="M4 5h16v11H9l-5 4Z"/>',
+// Two players sharing one device (Aynı telefon) and a tactics board (classic Draft XI).
+duo:'<circle cx="8" cy="8.5" r="2.8"/><circle cx="16" cy="8.5" r="2.8"/><path d="M2.5 19c0-3 2.4-5 5.5-5 1.6 0 3 .5 4 1.4 1-.9 2.4-1.4 4-1.4 3.1 0 5.5 2 5.5 5"/>',
+classic:'<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.5"/><path d="M9 3.5v3h6v-3M9 20.5v-3h6v3"/>'
 };
 const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';
 const NAV_ITEMS=[

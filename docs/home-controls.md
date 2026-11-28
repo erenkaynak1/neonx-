@@ -11,14 +11,20 @@ yeni kontroller aynı düğmeleri tetikler. Böylece oyun akışları değişmed
 ## Yerleşim (mobil, yukarıdan aşağı)
 
 1. Üst çubuk: profil (sol) · bildirim zili + ayarlar (sağ)
-2. Logo
-3. Aktif parti göstergesi (yalnızca partideyken)
-4. Draft XI hero + 4 mod (Tek oyunculu · Bota karşı · Online · Turnuva)
-5. Quiz oyunları: 6 görsel karo (2 sütun) + "Tümü"
-6. Nasıl oynanır · Şikayet ve öneri
-7. Sabit alt navigasyon: Ana sayfa · Sosyal · **Oyna** · Lobi · Liderlik
+2. Logo + "FUTBOL YÖNETİMİ"
+3. Aktif parti göstergesi (yalnızca partideyken) / misafir için Google bağlama kartı
+4. **Draft XI hero — tam genişlik**, tek dolu lime eylem HEMEN BAŞLA; altında 2×2 mod listesi
+   (ikon + 14px etiket: Bota karşı · Aynı telefon · Online · Turnuva)
+5. "YAN OYUNLAR": 9 görsel karo, 2 sütun; tek kalan son karo satırı boydan kaplar
+6. Nasıl oynanır · Klasik Draft XI · Şikayet ve öneri (dikey liste)
+7. Sabit alt navigasyon: Ana sayfa · Sosyal · Oyna · Liderlik · Profil
+   (ana ekranda Oyna dolgusuz — ekrandaki tek dolu lime HEMEN BAŞLA)
 
-Tablet (≥600px): 3 sütun karo. Masaüstü (≥900px): solda hero, sağda quiz rafı, altta yüzen navigasyon.
+Tablet (≥600px): hero tam genişlik, modlar 4 sütun, karolar 3 sütun.
+Masaüstü (≥900px): solda yapışkan (sticky) hero + yardım satırı, sağda kaydırılan oyun rafı, altta yüzen navigasyon.
+
+Hero görseli %148 genişlikte sola yaslıdır: oyuncu görselin ortasında olduğu için bu, oyuncuyu ve forma yazısını
+sağa, başlığın dışına iter. Başlık hiçbir genişlikte görseldeki yazıların üstüne binmez.
 
 ## Eylem tablosu
 
