@@ -171,6 +171,14 @@ function botMaybe() {
 }
 
 // ── rendering ──
+// full pitch markings (own goal at the bottom); non-scaling strokes keep the lines crisp at any panel size
+const SAHA_SVG = `<svg class="saha-cizgi" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+<g fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke">
+<rect x="3" y="3" width="94" height="124" rx="1.2"/><path d="M3 65H97"/><ellipse cx="50" cy="65" rx="13" ry="10"/>
+<path d="M24 3v19h52V3M37 3v7h26V3M40 22a12 8 0 0 0 20 0"/><path d="M24 127v-19h52v19M37 127v-7h26v7M40 108a12 8 0 0 1 20 0"/>
+<path d="M3 6a3 2.4 0 0 0 3-3M94 3a3 2.4 0 0 0 3 3M3 124a3 2.4 0 0 1 3 3M94 127a3 2.4 0 0 1 3-3"/></g>
+<g class="nokta"><ellipse cx="50" cy="65" rx="1" ry=".8"/><ellipse cx="50" cy="15.5" rx=".8" ry=".6"/><ellipse cx="50" cy="114.5" rx=".8" ry=".6"/></g></svg>`;
+const FORMA_SVG = '<svg viewBox="0 0 32 30" focusable="false"><path d="M11 2.5 4 5.6 1.5 12.4l5 2 1.4-3.2V28h16.2V11.2l1.4 3.2 5-2L28 5.6 21 2.5c-.6 2.4-2.6 3.8-5 3.8s-4.4-1.4-5-3.8Z"/><path class="yaka" d="M11 2.5c.6 2.4 2.6 3.8 5 3.8s4.4-1.4 5-3.8"/></svg>';
 function teamPanel(t) {
   const tm = S.teams[t], cls = t === 0 ? 'a' : 'b';
   const pickOf = S.mod === 'turnuva' ? `<span class="tur-no">${t + 1}/${NT()}</span>` : '';
@@ -195,15 +203,18 @@ function teamPanel(t) {
     const p = players[slot];
     const hedef = !p && sel && uygun(sel, mevki);
     const yeni = S.last && S.last.t === t && S.last.slot === slot;
-    return `<div class="slot${p ? ' dolu' : ''}${hedef ? ' hedef' : ''}${yeni ? ' yeni' : ''}"
+    const k = chem[slot] ?? 0;
+    return `<div class="slot sg-${MEVKI_GRUP[mevki] || 'OS'}${p ? ' dolu' : ''}${hedef ? ' hedef' : ''}${yeni ? ' yeni' : ''}"
       ${hedef ? `role="button" tabindex="0" data-yer="${slot}" aria-label="${esc(sel.name)} → ${esc(label)}"` : ''} title="${esc(label)}">
-      <span class="mv">${mevki}</span>${p ? `<span class="ad">${esc(p.name.split(' ').slice(-1)[0])}</span><span class="kim">Kimya ${chem[slot] ?? 0}</span>` : '<span class="ad bos-ad">—</span>'}</div>`;
+      <span class="forma" aria-hidden="true">${FORMA_SVG}</span><span class="mv">${mevki}</span>${p
+        ? `<span class="ad">${esc(p.name.split(' ').slice(-1)[0])}</span><span class="kim" style="--k:${k * 10}%" aria-label="Kimya ${k}"><i></i><b>${k}</b></span>`
+        : `<span class="ad bos-ad">${hedef ? 'BURAYA' : 'BOŞ'}</span>`}</div>`;
   };
   const slots = lines.slice().reverse().map((ln) => `<div class="hat">${ln.map(card).join('')}</div>`).join('');
   return `<div class="${cls}" style="display:contents">
     <div class="th ${cls}"><b>${esc(tm.name)}</b>${pickOf}${canEdit ? `<select data-dizilis="${t}" aria-label="Diziliş">${FORMS.map((f) => `<option${f === tm.formation ? ' selected' : ''}>${f}</option>`).join('')}</select>` : `<span class="tur-no">${tm.formation}</span>`}</div>
-    <div class="ozet"><span>Kadro <b>${count}/11</b></span><span>Kimya <b>${avgChem}</b></span></div>
-    <div class="saha ${cls}">${slots}</div></div>`;
+    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya">Kimya <b>${avgChem}</b><i class="oz-bar" style="--p:${Math.round(avgChem * 10)}%"></i></span></div>
+    <div class="saha ${cls}">${SAHA_SVG}${slots}</div></div>`;
 }
 
 const FILTERS = ['Tümü', 'KL', 'DEF', 'OS', 'FOR', 'Uygun'];
