@@ -6,7 +6,7 @@
 @font-face{font-family:BCB;src:url(../../assets/ui/fonts/BarlowCondensed-Bold.woff)}
 html,body{margin:0;width:941px;height:538px;overflow:hidden;background:#03050a}
 canvas{position:absolute;left:0;top:0;width:941px;height:538px}
-.cards{position:absolute;left:640px;top:318px;transform:scale(.9);transform-origin:0 0}
+.cards{position:absolute;left:640px;top:330px;transform:scale(.95);transform-origin:0 0}
 .card{position:absolute;width:132px;height:184px;left:-66px;top:-184px;border-radius:14px;overflow:hidden;transform-origin:50% 120%;
   background:linear-gradient(180deg,#14221a,#070d09 70%);border:2.5px solid var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent),0 18px 30px rgba(0,0,0,.6)}
 .card img{position:absolute;left:50%;top:26px;width:104px;height:104px;margin-left:-52px}
@@ -14,10 +14,10 @@ canvas{position:absolute;left:0;top:0;width:941px;height:538px}
 .card .nm{position:absolute;left:0;right:0;bottom:30px;text-align:center;font:700 12px/1 BCB;letter-spacing:.24em;color:#e9f3ee}
 .card .kb{position:absolute;left:14px;right:14px;bottom:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
 .card .kb::after{content:"";position:absolute;inset:0;width:var(--k);border-radius:3px;background:linear-gradient(90deg,#ff8a3d,#ffd34d 45%,#baff18);box-shadow:0 0 6px #baff18}
-.card.f{width:178px;height:252px;left:-89px;top:-252px;border-width:4px;--c:#baff18;
+.card.f{width:192px;height:272px;left:-96px;top:-280px;border-width:4px;--c:#baff18;
   background:radial-gradient(ellipse 90% 60% at 50% 30%,rgba(186,255,24,.22),transparent 70%),linear-gradient(180deg,#16301c,#06100a 65%,#030805);
-  box-shadow:0 0 30px rgba(186,255,24,.65),0 0 90px rgba(186,255,24,.3),inset 0 0 30px rgba(186,255,24,.15),0 24px 40px rgba(0,0,0,.7)}
-.card.f img{top:30px;width:140px;height:140px;margin-left:-70px}
+  box-shadow:0 0 34px rgba(186,255,24,.85),0 0 120px rgba(186,255,24,.45),inset 0 0 30px rgba(186,255,24,.15),0 24px 40px rgba(0,0,0,.7)}
+.card.f img{top:32px;width:154px;height:154px;margin-left:-77px}
 .card.f .pos{font-size:30px;left:12px;top:9px}
 .card.f .xi{position:absolute;right:12px;top:9px;font:900 28px/1 BCX;color:#eaffb0;text-shadow:0 0 12px #baff18}
 .card.f .nm{bottom:56px;font-size:15px}
@@ -35,8 +35,8 @@ canvas{position:absolute;left:0;top:0;width:941px;height:538px}
 </style></head><body>
 <canvas id="bg" width="1882" height="1076"></canvas>
 <div class="cards">
-  <div class="card" style="--c:#5fd4ff;--k:70%;transform:rotate(-30deg) translateX(-150px) translateY(26px)"><div class="pos">LB</div><img src="../../assets/avatars/px/a13.webp"><div class="nm">LIBERO</div><div class="kb"></div></div>
-  <div class="card" style="--c:#ff6b8a;--k:90%;transform:rotate(30deg) translateX(150px) translateY(26px)"><div class="pos">RW</div><img src="../../assets/avatars/px/a11.webp"><div class="nm">GLITCH</div><div class="kb"></div></div>
+  <div class="card" style="--c:#5fd4ff;--k:70%;transform:rotate(-34deg) translateX(-160px) translateY(30px)"><div class="pos">LB</div><img src="../../assets/avatars/px/a13.webp"><div class="nm">LIBERO</div><div class="kb"></div></div>
+  <div class="card" style="--c:#ff6b8a;--k:90%;transform:rotate(34deg) translateX(160px) translateY(30px)"><div class="pos">RW</div><img src="../../assets/avatars/px/a11.webp"><div class="nm">GLITCH</div><div class="kb"></div></div>
   <div class="card" style="--c:#31ff76;--k:80%;transform:rotate(-15deg) translateX(-84px)"><div class="pos">CB</div><img src="../../assets/avatars/px/a04.webp"><div class="nm">DUVAR</div><div class="kb"></div></div>
   <div class="card" style="--c:#00eaff;--k:100%;transform:rotate(15deg) translateX(84px)"><div class="pos">ST</div><img src="../../assets/avatars/px/a01.webp"><div class="nm">VOLT</div><div class="kb"></div></div>
   <div class="card f"><div class="pos">CM</div><div class="xi">XI</div><img src="../../assets/avatars/px/a03.webp"><div class="nm">MAESTRO</div>
@@ -85,10 +85,13 @@ function ribbon(ry, col, w) {
 }
 ribbon(240, 'rgba(186,255,24,.85)', 2.6); ribbon(186, 'rgba(0,234,255,.7)', 2); ribbon(300, 'rgba(186,255,24,.35)', 1.5);
 // jumbotron
+function jumbo(){
 c.save(); c.fillStyle = '#05080c'; c.strokeStyle = '#2a3440'; c.lineWidth = 2; c.fillRect(CX - 100, 6, 200, 46); c.strokeRect(CX - 100, 6, 200, 46);
 g = c.createLinearGradient(0, 10, 0, 48); g.addColorStop(0, '#0e2412'); g.addColorStop(1, '#061008'); c.fillStyle = g; c.fillRect(CX - 95, 10, 190, 38);
 c.font = '900 32px BCX'; c.textAlign = 'center'; c.fillStyle = '#e8ffb0'; c.shadowColor = LIME; c.shadowBlur = 16; c.fillText('DRAFT XI', CX, 42);
 c.shadowBlur = 0; c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(CX - 95, 10, 190, 14); c.restore();
+}
+jumbo();
 // side screens
 for (const sx of [CX - 330, CX + 250]) { c.fillStyle = '#05080c'; c.fillRect(sx, 70, 80, 40); c.fillStyle = 'rgba(0,234,255,.22)'; c.fillRect(sx + 4, 74, 72, 32);
   c.font = '900 20px BCX'; c.textAlign = 'center'; c.fillStyle = '#9af6ff'; c.shadowColor = CYAN; c.shadowBlur = 10; c.fillText('4-3-3', sx + 40, 98); c.shadowBlur = 0; }
@@ -123,6 +126,50 @@ for (const [x, y, dir] of [[70, 34, 1], [250, 18, 1], [830, 20, -1], [940, 44, -
 g = c.createRadialGradient(CX, 300, 20, CX, 300, 520); g.addColorStop(0, 'rgba(186,255,24,.10)'); g.addColorStop(.5, 'rgba(80,140,255,.05)'); g.addColorStop(1, 'rgba(0,0,0,0)');
 c.fillStyle = g; c.fillRect(0, 0, W, H);
 c.globalCompositeOperation = 'source-over';
+// ── drama layer behind the cards ──
+const FX = CX, FY = 205; // energy centre behind the front card
+c.globalCompositeOperation = 'lighter';
+// god rays
+for (let i = 0; i < 36; i++) {
+  const a = i / 36 * Math.PI * 2 + R() * .05, w = .035 + R() * .05, len = 520 + R() * 260;
+  g = c.createRadialGradient(FX, FY, 10, FX, FY, len);
+  const col = i % 5 === 0 ? '0,234,255' : '186,255,24';
+  g.addColorStop(0, `rgba(${col},.38)`); g.addColorStop(.35, `rgba(${col},.10)`); g.addColorStop(1, `rgba(${col},0)`);
+  c.fillStyle = g; c.beginPath(); c.moveTo(FX, FY); c.arc(FX, FY, len, a - w, a + w); c.closePath(); c.fill();
+}
+g = c.createRadialGradient(FX, FY, 0, FX, FY, 230); g.addColorStop(0, 'rgba(230,255,170,.75)'); g.addColorStop(.18, 'rgba(186,255,24,.4)'); g.addColorStop(.6, 'rgba(186,255,24,.08)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+c.fillStyle = g; c.beginPath(); c.arc(FX, FY, 230, 0, 7); c.fill();
+c.globalCompositeOperation = 'source-over';
+// giant angular shield behind the fan
+function shield(sc, stroke, lw, fill) {
+  const P = [[0,-1],[.62,-.72],[.92,-.18],[.74,.5],[0,1],[-.74,.5],[-.92,-.18],[-.62,-.72]];
+  c.beginPath(); P.forEach(([x,y],i) => { const X = FX + x * sc * 1.15, Y = FY + 10 + y * sc; i ? c.lineTo(X,Y) : c.moveTo(X,Y); }); c.closePath();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  c.save(); c.strokeStyle = stroke; c.lineWidth = lw; c.shadowColor = stroke; c.shadowBlur = 22; c.stroke(); c.restore();
+}
+shield(250, 'rgba(186,255,24,.95)', 5, 'rgba(4,10,6,.55)');
+shield(228, 'rgba(0,234,255,.55)', 2);
+shield(272, 'rgba(186,255,24,.35)', 1.5);
+// giant XI in the shield
+c.save(); c.font = '900 300px BCX'; c.textAlign = 'center'; c.fillStyle = 'rgba(186,255,24,.10)'; c.strokeStyle = 'rgba(186,255,24,.45)'; c.lineWidth = 2;
+c.shadowColor = LIME; c.shadowBlur = 20; c.fillText('XI', FX + 10, FY + 112); c.strokeText('XI', FX + 10, FY + 112); c.restore();
+jumbo();
+// speed lines
+c.save(); c.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 70; i++) {
+  const a = R() * Math.PI * 2, r0 = 260 + R() * 120, r1 = r0 + 60 + R() * 160;
+  c.strokeStyle = R() < .7 ? 'rgba(186,255,24,.35)' : 'rgba(0,234,255,.35)'; c.lineWidth = .8 + R() * 1.6;
+  c.beginPath(); c.moveTo(FX + Math.cos(a) * r0 * 1.3, FY + Math.sin(a) * r0); c.lineTo(FX + Math.cos(a) * r1 * 1.3, FY + Math.sin(a) * r1); c.stroke();
+}
+c.restore();
+// coloured smoke rising from the pitch
+c.save(); c.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 70; i++) {
+  const x = 300 + R() * 680, y = 330 + R() * 150, rr = 40 + R() * 90, col = R() < .6 ? '186,255,24' : (R() < .5 ? '0,234,255' : '120,70,255');
+  g = c.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, `rgba(${col},.055)`); g.addColorStop(1, `rgba(${col},0)`);
+  c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+}
+c.restore();
 // foreground crowd silhouettes with raised arms and N flags
 const fy = 538;
 c.fillStyle = '#020306';
@@ -139,14 +186,39 @@ for (const [x, y, rot, col] of [[90, 420, -.25, LIME], [250, 446, .18, CYAN], [8
   c.strokeStyle = col; c.lineWidth = 2; c.shadowColor = col; c.shadowBlur = 10; c.stroke();
   c.font = '900 30px BCX'; c.fillStyle = col; c.textAlign = 'center'; c.fillText('N', 39, 38); c.restore();
 }
-// fx canvas: confetti + sparks + vignette
+// fx canvas: lightning, shards, confetti, vignette
 const f = document.getElementById('fx').getContext('2d'); f.scale(S, S);
+function bolt(x0, y0, x1, y1, col, wid) {
+  const pts = [[x0, y0]]; const n = 14;
+  for (let i = 1; i < n; i++) { const t = i / n; pts.push([x0 + (x1 - x0) * t + (R() - .5) * 46, y0 + (y1 - y0) * t + (R() - .5) * 30]); }
+  pts.push([x1, y1]);
+  for (const [w, a, blur] of [[wid * 4, .25, 26], [wid * 1.8, .7, 12], [wid * .7, 1, 4]]) {
+    f.save(); f.globalCompositeOperation = 'lighter'; f.strokeStyle = a === 1 ? '#f6ffe0' : col; f.globalAlpha = a; f.lineWidth = w; f.lineJoin = 'miter';
+    f.shadowColor = col; f.shadowBlur = blur; f.beginPath(); pts.forEach(([x, y], i) => i ? f.lineTo(x, y) : f.moveTo(x, y)); f.stroke(); f.restore();
+  }
+  // a branch
+  const k = 4 + Math.floor(R() * 6), [bx, by] = pts[k];
+  f.save(); f.globalCompositeOperation = 'lighter'; f.strokeStyle = col; f.lineWidth = wid * .9; f.shadowColor = col; f.shadowBlur = 10; f.globalAlpha = .8;
+  f.beginPath(); f.moveTo(bx, by); let x = bx, y = by; for (let i = 0; i < 5; i++) { x += 14 + R() * 18; y += (R() - .3) * 26; f.lineTo(x, y); } f.stroke(); f.restore();
+}
+bolt(380, -10, 560, 150, LIME, 2.2);
+bolt(960, 40, 760, 170, CYAN, 2);
+bolt(470, 538, 600, 360, LIME, 1.6);
+// shards flying out
+for (let i = 0; i < 22; i++) {
+  const a = R() * Math.PI * 2, d = 230 + R() * 190, x = FX + Math.cos(a) * d * 1.25, y = FY + Math.sin(a) * d * .8, sz = 8 + R() * 22, rot = R() * 6;
+  if (x < 330) continue;
+  const col = R() < .65 ? LIME : CYAN;
+  f.save(); f.translate(x, y); f.rotate(rot);
+  f.beginPath(); f.moveTo(0, -sz); f.lineTo(sz * .55, sz * .4); f.lineTo(-sz * .4, sz * .6); f.closePath();
+  f.fillStyle = 'rgba(10,20,14,.75)'; f.fill(); f.strokeStyle = col; f.lineWidth = 1.4; f.shadowColor = col; f.shadowBlur = 10; f.stroke(); f.restore();
+}
 for (let i = 0; i < 90; i++) {
   const x = 330 + R() * 611, y = R() * 360, col = R() < .6 ? LIME : CYAN;
   f.save(); f.translate(x, y); f.rotate(R() * 6); f.fillStyle = col; f.shadowColor = col; f.shadowBlur = 6; f.globalAlpha = .45 + R() * .5;
   f.fillRect(-2.5, -1.2, 5, 2.4); f.restore();
 }
-g = f.createRadialGradient(CX, 270, 200, CX, 270, 700); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(2,3,6,.75)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
+g = f.createRadialGradient(CX, 230, 160, CX, 260, 640); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(1,2,4,.88)'); f.fillStyle = g; f.fillRect(0, 0, W, H);
 }
 </script>
 </body></html>
