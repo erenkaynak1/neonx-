@@ -77,6 +77,8 @@ const round = () => Math.floor(S.pick / NT());
 const cur = () => (round() % 2 === 0 ? S.pick % NT() : NT() - 1 - (S.pick % NT()));
 const isBot = (t) => (S.mod === 'bot' && t === 1) || (S.mod === 'turnuva' && t !== 0);
 const mine = (t) => !NET.on || t === NET.me;   // online: only your own team is yours to pick for
+const FINE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;   // mouse / trackpad
+const tasinabilir = (t) => !NET.on && !isBot(t);   // rearranging placed players on the pitch (offline modes)
 const done = () => S.pick >= 11 * NT();
 // the second team panel: the opponent (tournament: the bot on the clock, or the last bot that picked)
 const ikinci = () => (S.mod !== 'turnuva' ? 1 : cur() !== 0 && !done() ? cur() : S.lastBot);
@@ -173,7 +175,7 @@ function botMaybe() {
 // ── rendering ──
 // full pitch markings (own goal at the bottom); non-scaling strokes keep the lines crisp at any panel size
 const SAHA_SVG = `<svg class="saha-cizgi" viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-<g fill="none" stroke-width="1.6" vector-effect="non-scaling-stroke">
+<g fill="none" stroke-width="1.2">
 <rect x="3" y="3" width="94" height="124" rx="1.2"/><path d="M3 65H97"/><ellipse cx="50" cy="65" rx="13" ry="10"/>
 <path d="M24 3v19h52V3M37 3v7h26V3M40 22a12 8 0 0 0 20 0"/><path d="M24 127v-19h52v19M37 127v-7h26v7M40 108a12 8 0 0 1 20 0"/>
 <path d="M3 6a3 2.4 0 0 0 3-3M94 3a3 2.4 0 0 0 3 3M3 124a3 2.4 0 0 1 3 3M94 127a3 2.4 0 0 1 3-3"/></g>
@@ -204,7 +206,8 @@ function teamPanel(t) {
     const hedef = !p && sel && uygun(sel, mevki);
     const yeni = S.last && S.last.t === t && S.last.slot === slot;
     const k = chem[slot] ?? 0;
-    return `<div class="slot sg-${MEVKI_GRUP[mevki] || 'OS'}${p ? ' dolu' : ''}${hedef ? ' hedef' : ''}${yeni ? ' yeni' : ''}"
+    const tasinir = p && FINE && tasinabilir(t);
+    return `<div class="slot sg-${MEVKI_GRUP[mevki] || 'OS'}${p ? ' dolu' : ''}${hedef ? ' hedef' : ''}${yeni ? ' yeni' : ''}" data-slot="${slot}" data-mevki="${mevki}"${tasinir ? ' draggable="true"' : ''}
       ${hedef ? `role="button" tabindex="0" data-yer="${slot}" aria-label="${esc(sel.name)} → ${esc(label)}"` : ''} title="${esc(label)}">
       <span class="forma" aria-hidden="true">${FORMA_SVG}</span><span class="mv">${mevki}</span>${p
         ? `<span class="ad">${esc(p.name.split(' ').slice(-1)[0])}</span><span class="kim" style="--k:${k * 10}%" aria-label="Kimya ${k}"><i></i><b>${k}</b></span>`
@@ -214,7 +217,7 @@ function teamPanel(t) {
   return `<div class="${cls}" style="display:contents">
     <div class="th ${cls}"><b>${esc(tm.name)}</b>${pickOf}${canEdit ? `<select data-dizilis="${t}" aria-label="Diziliş">${FORMS.map((f) => `<option${f === tm.formation ? ' selected' : ''}>${f}</option>`).join('')}</select>` : `<span class="tur-no">${tm.formation}</span>`}</div>
     <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya">Kimya <b>${avgChem}</b><i class="oz-bar" style="--p:${Math.round(avgChem * 10)}%"></i></span></div>
-    <div class="saha ${cls}">${SAHA_SVG}${slots}</div></div>`;
+    <div class="saha ${cls}" data-takim="${t}">${SAHA_SVG}${slots}</div></div>`;
 }
 
 const FILTERS = ['Tümü', 'KL', 'DEF', 'OS', 'FOR', 'Uygun'];
@@ -230,7 +233,8 @@ function poolList() {
   else if (S.filter !== 'Tümü') ps = ps.filter((p) => MEVKI_GRUP[p.positions[0]] === S.filter);
   ps = ps.map((p) => ({ p, g: guc(p), r: rankOf(p), fit: !!bestSlot(t, p) })).sort((a, b) => (b.fit - a.fit) || (b.r - a.r)).slice(0, 150);
   if (!ps.length) return '<li class="bos">Oyuncu yok.</li>';
-  return ps.map(({ p, g, fit }) => `<li class="oy${fit ? '' : ' uymaz'}${S.selected === p.id ? ' secili' : ''}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${!fit}">
+  const surukle = FINE && !isBot(t) && mine(t);
+  return ps.map(({ p, g, fit }) => `<li class="oy${fit ? '' : ' uymaz'}${S.selected === p.id ? ' secili' : ''}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${!fit}"${surukle && fit ? ' draggable="true" title="Sahaya sürükleyebilirsin"' : ''}>
     <span class="g gr-${MEVKI_GRUP[p.positions[0]]}">${p.positions[0]}</span><span class="n"><b>${esc(p.name)}</b><small>${esc(p.club)} · ${p.age} · ${p.foot === 'L' ? 'Sol' : 'Sağ'} ayak</small>
     <span class="oz">${(ANA_OZELLIK[p.positions[0]] || []).map((k) => `<span class="${seviye(p.attrs[k])}"><em>${ATTR_KISA[k]}</em>${p.attrs[k]}</span>`).join('')}</span></span>
     <span class="m">${p.positions.map((m) => `<i>${m}</i>`).join('')}</span></li>`).join('');
@@ -298,6 +302,7 @@ function render() {
   $('panelHavuz').classList.toggle('acik', S.tab === 'havuz');
   document.querySelectorAll('[data-sekme="A"]').forEach((b) => { b.textContent = S.teams[0].name; });
   document.querySelectorAll('[data-sekme="B"]').forEach((b) => { b.textContent = S.mod === 'turnuva' ? 'Rakipler' : S.teams[1].name; });
+  if (DRAG.kind) hedefleriYak();   // a bot pick re-rendered the pitch mid-drag: keep the drop targets lit
 }
 
 // ── interaction ──
@@ -332,6 +337,75 @@ document.addEventListener('click', (e) => {
   sec(cur(), S.selected, y.dataset.yer);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest?.('[data-yer]')) e.target.click(); });
+
+// ── drag & drop (mouse / trackpad only; touch keeps tap → card → pitch) ──
+// pool row → pitch: drop on a glowing slot, or anywhere on your pitch for the best free slot.
+// slot → slot inside your own team: move to a free fitting slot or swap two players (offline modes; online picks
+// stay host-authoritative and team layouts are not synced, so rearranging is off there).
+const DRAG = { kind: null, id: null, from: null, t: null };
+function dragTemizle() {
+  document.querySelectorAll('.birak-uygun,.birak-ust,.surukleniyor').forEach((el) => el.classList.remove('birak-uygun', 'birak-ust', 'surukleniyor'));
+  document.querySelectorAll('.saha.birak-alan').forEach((el) => el.classList.remove('birak-alan'));
+  Object.assign(DRAG, { kind: null, id: null, from: null, t: null });
+}
+const sahaOf = (t) => document.querySelector(`.saha[data-takim="${t}"]`);
+function uygunHedef(el) {
+  if (!DRAG.kind || !el) return false;
+  const tm = S.teams[DRAG.t], slot = el.dataset.slot, mevki = el.dataset.mevki;
+  if (DRAG.kind === 'havuz') return !tm.slots[slot] && uygun(HAVUZ_BY_ID[DRAG.id], mevki);
+  if (slot === DRAG.from) return false;
+  const p = HAVUZ_BY_ID[tm.slots[DRAG.from]], q = tm.slots[slot] && HAVUZ_BY_ID[tm.slots[slot]];
+  const fromM = FORMATIONS[tm.formation].find((x) => x[0] === DRAG.from)[2];
+  return uygun(p, mevki) && (!q || uygun(q, fromM));
+}
+function hedefleriYak() {
+  const saha = sahaOf(DRAG.t); if (!saha) return;
+  saha.classList.add('birak-alan');
+  saha.querySelectorAll('.slot').forEach((el) => { if (uygunHedef(el)) el.classList.add('birak-uygun'); });
+}
+/** move or swap two slots of one team (formation change already reshuffles freely, so this is within the rules) */
+function tasi(t, from, to) {
+  const sl = S.teams[t].slots, a = sl[from], b = sl[to];
+  if (b) sl[from] = b; else delete sl[from];
+  sl[to] = a;
+  S.last = { t, slot: to };
+  render();
+}
+document.addEventListener('dragstart', (e) => {
+  if (!S) return;
+  const li = e.target.closest?.('.oy[draggable="true"]');
+  const sl = e.target.closest?.('.slot[draggable="true"]');
+  if (li) {
+    const t = cur();
+    if (isBot(t) || !mine(t) || !bestSlot(t, HAVUZ_BY_ID[li.dataset.id])) { e.preventDefault(); return; }
+    Object.assign(DRAG, { kind: 'havuz', id: li.dataset.id, t });
+    kartKapat();
+  } else if (sl) {
+    const t = Number(sl.closest('.saha').dataset.takim);
+    Object.assign(DRAG, { kind: 'saha', from: sl.dataset.slot, t });
+  } else return;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', DRAG.id || DRAG.from);
+  (li || sl).classList.add('surukleniyor');
+  requestAnimationFrame(hedefleriYak);
+});
+document.addEventListener('dragover', (e) => {
+  if (!DRAG.kind) return;
+  const saha = e.target.closest?.('.saha'); if (!saha || Number(saha.dataset.takim) !== DRAG.t) return;
+  const el = e.target.closest('.slot');
+  document.querySelectorAll('.birak-ust').forEach((x) => { if (x !== el) x.classList.remove('birak-ust'); });
+  if (el ? uygunHedef(el) : DRAG.kind === 'havuz') { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; el?.classList.add('birak-ust'); }
+});
+document.addEventListener('drop', (e) => {
+  if (!DRAG.kind) return;
+  const saha = e.target.closest?.('.saha'); if (!saha || Number(saha.dataset.takim) !== DRAG.t) { dragTemizle(); return; }
+  e.preventDefault();
+  const el = e.target.closest('.slot'), d = { ...DRAG };
+  dragTemizle();
+  if (d.kind === 'havuz') sec(d.t, d.id, el && uygun(HAVUZ_BY_ID[d.id], el.dataset.mevki) && !S.teams[d.t].slots[el.dataset.slot] ? el.dataset.slot : undefined);
+  else if (el) { Object.assign(DRAG, d); const ok = uygunHedef(el); dragTemizle(); if (ok) tasi(d.t, d.from, el.dataset.slot); }
+});
+document.addEventListener('dragend', dragTemizle);
 document.addEventListener('change', (e) => {
   const sel = e.target.closest('[data-dizilis]'); if (!sel) return;
   const t = Number(sel.dataset.dizilis), old = S.teams[t].formation;

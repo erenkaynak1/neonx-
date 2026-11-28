@@ -310,3 +310,42 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
   .hat:has(.slot:nth-child(5)) .slot{flex-basis:62px;min-height:66px}
   .hat:has(.slot:nth-child(5)) .slot .forma{width:24px;height:22px}
 }
+
+/* ══ cyberpunk saha (2026-11-28 v2): koyu zemin, takım renginde net neon çizgiler, ızgara + tarama çizgisi ══ */
+.saha{--nc:#baff18;--nc2:#e8ff9e;
+  border:1px solid color-mix(in srgb,var(--nc) 55%,transparent);
+  /* gece stadyumu: lacivert-siyah zemin, üst köşelerden spot ışıkları, hafif çim şeritleri */
+  background:
+    conic-gradient(from 155deg at 0% 0%,transparent 0deg,rgba(220,240,255,.10) 10deg,transparent 22deg),
+    conic-gradient(from 183deg at 100% 0%,transparent 0deg,rgba(220,240,255,.10) 12deg,transparent 24deg),
+    radial-gradient(ellipse 70% 50% at 50% 50%,color-mix(in srgb,var(--nc) 6%,transparent),transparent 70%),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 7.69%,transparent 7.69% 15.38%),
+    linear-gradient(180deg,#0b1424,#060a14 60%,#04060c);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 0 60px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--nc) 18%,transparent),0 14px 30px rgba(0,0,0,.45)}
+.saha.b{--nc:#00eaff;--nc2:#b8f7ff;border-color:color-mix(in srgb,var(--nc) 55%,transparent);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 0 60px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--nc) 18%,transparent),0 14px 30px rgba(0,0,0,.45)}
+/* neon corner brackets */
+.saha::before{display:block;content:"";position:absolute;inset:6px;z-index:0;pointer-events:none;border:0;
+  background:
+    linear-gradient(var(--nc),var(--nc)) 0 0/16px 2px,linear-gradient(var(--nc),var(--nc)) 0 0/2px 16px,
+    linear-gradient(var(--nc),var(--nc)) 100% 0/16px 2px,linear-gradient(var(--nc),var(--nc)) 100% 0/2px 16px,
+    linear-gradient(var(--nc),var(--nc)) 0 100%/16px 2px,linear-gradient(var(--nc),var(--nc)) 0 100%/2px 16px,
+    linear-gradient(var(--nc),var(--nc)) 100% 100%/16px 2px,linear-gradient(var(--nc),var(--nc)) 100% 100%/2px 16px;
+  background-repeat:no-repeat;filter:drop-shadow(0 0 4px var(--nc));opacity:.9}
+.saha-cizgi g{stroke:color-mix(in srgb,var(--nc) 85%,#fff);stroke-width:1.2;opacity:.85;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--nc) 60%,transparent))}
+.saha-cizgi g *{vector-effect:non-scaling-stroke}
+.saha-cizgi .nokta{fill:var(--nc2);stroke:none}
+.slot{background:linear-gradient(180deg,rgba(8,12,16,.84),rgba(3,5,8,.92))}
+
+/* drag & drop (mouse) */
+.oy[draggable="true"]{cursor:grab}
+.oy[draggable="true"]:active{cursor:grabbing}
+.slot[draggable="true"]{cursor:grab}
+.oy.surukleniyor,.slot.surukleniyor{opacity:.45;outline:2px dashed var(--a);outline-offset:2px}
+.saha.birak-alan .slot:not(.birak-uygun):not(.surukleniyor){opacity:.38;filter:saturate(.5);transition:opacity .15s}
+.slot.birak-uygun{border:2px solid #dcff72;box-shadow:0 0 16px rgba(220,255,114,.55);animation:nab 1.1s ease-in-out infinite}
+.saha.b .slot.birak-uygun{border-color:#9adfff;box-shadow:0 0 16px rgba(0,234,255,.55)}
+.slot.birak-uygun .bos-ad::after{content:" · BIRAK"}
+.slot.birak-ust{transform:scale(1.08);background:linear-gradient(180deg,rgba(186,255,24,.32),rgba(6,12,10,.88));box-shadow:0 0 26px rgba(220,255,114,.9)}
+.saha.b .slot.birak-ust{background:linear-gradient(180deg,rgba(0,234,255,.3),rgba(6,12,10,.88));box-shadow:0 0 26px rgba(0,234,255,.9)}
+.slot{transition:transform .12s,opacity .15s,border-color .2s,box-shadow .2s}
