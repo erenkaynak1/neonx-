@@ -36,8 +36,17 @@ for(const page of [
   const html=read(page);
   assert(html.includes('neon-arcade-ui-v1.js')&&html.includes('neon-arcade-ui-v1.css'),'Shared nav not loaded in '+page);
 }
+// Futbol XOX uses the shared side-game menu (.sgm, CLAUDE.md) with its emblem; no duplicate footer
+{
+  const js=read('side-games/football-xox/game-v2.js'),html=read('side-games/football-xox/index.html');
+  assert(!js.includes("'menuNav'")&&!js.includes('navItem('),'Duplicate 3-item footer still rendered: XOX');
+  assert(js.includes('class="sgm"')&&js.includes('sgm-mode')&&js.includes('sgm-how'),'XOX must render the shared .sgm menu');
+  assert(js.includes('../assets/xox-emblem-v1.svg')&&fs.existsSync(path.join(root,'side-games/assets/xox-emblem-v1.svg')),'XOX emblem missing');
+  assert(js.includes('ARKADAŞLARINLA OYNA')&&js.includes('RAKİP ARA'),'Online modes must be preserved: XOX');
+  assert(html.includes('sidegame-skin-v2.css'),'XOX must load the shared menu skin');
+  new Function(js);
+}
 for(const [script,style] of [
-  ['side-games/football-xox/game-v2.js','side-games/football-xox/unified-menu.css'],
   ['side-games/career-twin/game.js','side-games/career-twin/premium-mobile.css']
 ]){
   const js=read(script),css=read(style);

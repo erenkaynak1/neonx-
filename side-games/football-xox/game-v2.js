@@ -29,33 +29,21 @@
   function shell(){app.innerHTML='';const top=E('div','top topbar'),back=E('a','back'),copy=E('span','backCopy','YAN OYUNLAR');back.href='../index.html';back.setAttribute('aria-label','Yan oyunlara dön');back.append(menuIcon('gamepad','backIcon'),copy);top.append(back);app.appendChild(top)}
   function brand(sub='İki koşulu aynı anda sağlayan futbolcuyu bul.'){const h=E('section','hero brand');h.innerHTML='<div class="eyebrow">NEON XI · YAN OYUN</div><h1>FUTBOL <span>XOX</span></h1><div class="desc subtitle">'+esc(sub)+'</div>';app.appendChild(h)}
   function field(label,placeholder,value,max){const w=E('div','fieldWrap');w.appendChild(E('div','label',esc(label)));const i=E('input','field');i.placeholder=placeholder;i.value=value||'';if(max)i.maxLength=max;w.appendChild(i);return[w,i]}
-  function render(){window.scrollTo(0,0);document.body.dataset.ctScreen=S.screen;document.body.dataset.ctRole=S.role||'';document.body.dataset.xoxTurn=S.game?.turn||'';shell();if(S.screen==='boot')return renderBoot();if(S.screen==='menu')return renderMenu();if(S.screen==='lobby')return renderLobby();if(S.screen==='game'){reportOnlineResult(S.game);return renderGame()}}
+  function render(){window.scrollTo(0,0);document.body.dataset.ctScreen=S.screen;document.body.classList.toggle('sg-skin',S.screen==='menu');document.body.dataset.ctRole=S.role||'';document.body.dataset.xoxTurn=S.game?.turn||'';shell();if(S.screen==='boot')return renderBoot();if(S.screen==='menu')return renderMenu();if(S.screen==='lobby')return renderLobby();if(S.screen==='game'){reportOnlineResult(S.game);return renderGame()}}
   function renderBoot(){brand('Oyuncu havuzu ve online sistem yükleniyor…');app.appendChild(E('div','card center','<div class="spinner"></div><div class="hint">NEON XI gerçek zamanlı oda servisi hazırlanıyor.</div>'))}
+  // Standard NEON XI side-game menu (side-games/sidegame-skin-v2.css · .sgm); handlers unchanged.
+  const SGM_ICONS={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/>',friends:'<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.3 2.6-5 5.5-5s4.9 1.7 5.5 5M16 5.5a2.6 2.6 0 0 1 0 5M17 14c2 .4 3.2 1.9 3.6 4.4"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',arrow:'<path d="m9 5 7 7-7 7"/>'};
+  const sgmIcon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+SGM_ICONS[n]+'</svg>';
   function renderMenu(){
-    // Menu-only presentation; existing local/social/matchmaking handlers stay shared.
-    app.querySelector('.topbar')?.remove();
-    const logo=E('a','xoxMenuLogo');logo.href='../index.html';logo.setAttribute('aria-label','Yan oyunlara dön');
-    logo.innerHTML='<div class="xoxLogoArt"><img src="../../assets/ui/logo-neon-xi.svg" alt="NEON XI"></div><span>YAN OYUNLAR</span>';
-    app.appendChild(logo);
-    brand();
-    const motif=E('img','xoxMenuMotif');
-    motif.src='./assets/xox-grid-approved-v3.webp';motif.alt='';motif.setAttribute('aria-hidden','true');app.appendChild(motif);
-    const panel=E('section','menuPanel'),title=E('h2','menuPanelTitle','OYUN MODU'),grid=E('div','modeGrid');
-    panel.setAttribute('aria-label','Oyun modu seç');
-    const modes=[
-      ['TEK TELEFON','mobile','Aynı ekranda karşılaşın',startLocal],
-      ['ARKADAŞLARINLA OYNA','users','Arkadaşına meydan oku',()=>window.NEON_ARCADE_UI?.choose('xox','friends')],
-      ['RAKİP ARA','gamepad','Çevrimiçi bir rakiple eşleş',()=>window.NEON_ARCADE_UI?.choose('xox','match')]
-    ];
-    for(const [label,icon,description,action] of modes){
-      const button=modeButton(label,icon,false,action),copy=button.querySelector('.menuModeCopy');
-      copy.appendChild(E('small','menuModeDescription',description));grid.appendChild(button);
-    }
-    panel.append(title,grid);app.appendChild(panel);
-    const how=E('section','howPanel');how.setAttribute('aria-label','Nasıl oynanır');
-    const ball=E('div','howBall','?'),copy=E('div','howCopy');
-    const howTitle=E('h2','howTitle','NASIL OYNANIR?'),howText=E('p','howText','Her karede satır ve sütun koşullarını karşılayan futbolcuyu seç. Üç kareyi sıraya diz ve kazan.');
-    copy.append(howTitle,howText);how.append(ball,copy);app.appendChild(how);
+    app.innerHTML='<div class="sgm"><a class="sgm-logo" href="../index.html" aria-label="Yan oyunlara dön"><img src="../../assets/ui/logo-neon-xi.svg" alt="NEON XI"><span>YAN OYUNLAR</span></a>'+
+      '<div class="sgm-hero"><h1>FUTBOL <span>XOX</span></h1><p>İki koşulu aynı anda sağlayan futbolcuyu bul, üçünü sıraya diz.</p></div>'+
+      '<img class="sgm-emblem" src="../assets/xox-emblem-v1.svg" alt="" aria-hidden="true" decoding="async" draggable="false">'+
+      '<section class="sgm-panel" aria-label="Oyun modu seç"><h2 class="sgm-heading">OYUN MODUNU SEÇ</h2><div class="sgm-grid">'+
+      [['local','TEK TELEFON','Aynı cihazda sırayla oynayın','phone'],['friends','ARKADAŞLARINLA OYNA','Partini kur, arkadaşını davet et','friends'],['match','RAKİP ARA','Çevrimiçi bir rakiple eşleş','search']]
+        .map(([v,l,d,ic])=>'<button type="button" class="sgm-mode" data-view="'+v+'" aria-label="'+esc(l+'. '+d)+'"><span class="sgm-mode-icon">'+sgmIcon(ic)+'</span><span class="sgm-mode-copy"><strong>'+l+'</strong><small>'+d+'</small></span><span class="sgm-mode-arrow">'+sgmIcon('arrow')+'</span></button>').join('')+
+      '</div>'+(S.error?'<div class="sgm-error">'+esc(S.error)+'</div>':'')+'</section>'+
+      '<section class="sgm-how" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Her kutu bir satır ve bir sütun koşulunun kesişimi. İkisini birden sağlayan futbolcuyu yaz; doğruysa kutu senin, yanlışsa sıra rakibe geçer. Üç kutuyu yan yana, alt alta ya da çapraz dizen kazanır.</p></div></section></div>';
+    app.querySelectorAll('[data-view]').forEach(b=>{b.onclick=()=>{const v=b.dataset.view;if(v==='local')startLocal();else window.NEON_ARCADE_UI?.choose('xox',v)}});
   }
 function renderLobby(){const auto=new URLSearchParams(location.search).get('nxAuto')==='1';brand(auto?'Parti maçı hazırlanıyor…':(S.role==='host'?'Oda hazır · rakip bekleniyor':'Odaya bağlanılıyor…'));const c=E('div','card center');if(auto)c.append(E('div','label','OTOMATİK PARTİ BAĞLANTISI'),E('div','spinner'),E('div','hint',S.role==='host'?'Oda arka planda kuruldu. Parti arkadaşın bağlanınca oyun başlayacak.':'Parti liderinin odasına otomatik bağlanılıyor…'));else c.append(E('div','label','BAĞLANTI KURULUYOR'),E('div','spinner'),E('div','hint',S.role==='host'?'Rakibin bağlanınca oyun otomatik başlayacak.':'Rakibe bağlanılıyor…'));app.appendChild(c);if(S.error)app.appendChild(E('div','error',esc(S.error)))}
 

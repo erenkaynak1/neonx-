@@ -56,8 +56,10 @@ class RuntimeHygieneTest(unittest.TestCase):
         self.assertIn("draft-player-integrity-v1.js", public_guard)
 
         self.assertIn("./game-v2.js", xox_index)
-        self.assertIn("./unified-menu.css", xox_index)
-        self.assertIn("./unified-game.css", xox_index)
+        self.assertIn("./xox-v5.css", xox_index)
+        self.assertIn("../sidegame-skin-v2.css", xox_index)
+        for retired in ("./unified-menu.css", "./unified-game.css", "./xox-neon-grid-v4.css", "./xox-dark-arena.css", "<style>"):
+            self.assertNotIn(retired, xox_index)
         self.assertNotIn("./game.js", xox_index)
         self.assertNotIn("approved-reference", career_index)
 

@@ -22,7 +22,7 @@
     {action:"tournament",label:"TURNUVA",name:"Turnuva modu, 4 veya 8 takım",icon:"tournament"}
   ];
   const GAMES=[
-    {href:"football-xox/index.html",name:"Futbol XOX",label:"FUTBOL XOX",tag:"KESİŞİM",art:"thumb-xox.webp"},
+    {href:"football-xox/index.html",name:"Futbol XOX",label:"FUTBOL XOX",tag:"KESİŞİM",art:"thumb-xox-v2.webp"},
     {href:"career-twin/index.html",name:"Kariyer İkizi",label:"KARİYER İKİZİ",tag:"EŞLEŞTİRME",art:"thumb-twin.webp"},
     {href:"futbol-imposter.html",name:"Futbol Imposter",label:"FUTBOL IMPOSTER",tag:"SOSYAL TAHMİN",art:"thumb-imposter.webp"},
     {href:"football-wordle/index.html",name:"Football Wordle",label:"FOOTBALL WORDLE",tag:"HARF TAHMİNİ",art:"thumb-wordle.webp"},
