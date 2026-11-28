@@ -402,6 +402,7 @@ document.addEventListener('drop', (e) => {
   e.preventDefault();
   const el = e.target.closest('.slot'), d = { ...DRAG };
   dragTemizle();
+  if (d.kind === 'havuz' && (d.t !== cur() || done())) return;   // the pick clock ran out mid-drag: that turn is gone
   if (d.kind === 'havuz') sec(d.t, d.id, el && uygun(HAVUZ_BY_ID[d.id], el.dataset.mevki) && !S.teams[d.t].slots[el.dataset.slot] ? el.dataset.slot : undefined);
   else if (el) { Object.assign(DRAG, d); const ok = uygunHedef(el); dragTemizle(); if (ok) tasi(d.t, d.from, el.dataset.slot); }
 });
