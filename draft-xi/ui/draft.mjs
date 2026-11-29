@@ -5,7 +5,7 @@ import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=4';
-import { BOT_ADLARI } from './turnuva-ortak.mjs?v=2';
+import { BOT_ADLARI } from './turnuva-ortak.mjs?v=3';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan

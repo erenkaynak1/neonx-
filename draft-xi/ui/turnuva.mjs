@@ -1,7 +1,7 @@
 // Draft XI — tournament page: the knockout bracket. Your match → tactics screen → match screen → back here; every other
 // match is played here by the same engine. Knocked out: the rest of the tournament can be played out at once.
 import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
-import { kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI } from './turnuva-ortak.mjs?v=2';
+import { kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI } from './turnuva-ortak.mjs?v=3';
 import { esc } from './ortak.mjs?v=4';
 
 const $ = (id) => document.getElementById(id);

@@ -11,12 +11,14 @@ import { discipline } from '../draft-xi/ui/mac/taktik.mjs';
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
 let reelSecs = 0;
+const cornerFrom = {}; let shotsN = 0, blocksN = 0;
 for (let seed = 1; seed <= 24; seed++) {
   const [h, w] = pairs[seed % 4];
   const r = simulateMatch({ home: squad(h), away: squad(w), seed, frames: true });
   const S = buildState(r);
   assert.equal(S.F.length, S.E.length, 'one frame per event');
   const st = createStats(S); st.add(S.E.length - 1);
+  S.E.forEach((e, k) => { if (e.type === 'shot') shotsN++; if (e.type === 'block') blocksN++; if (e.type === 'corner' || e.type === 'corner_short') { const c = S.E[k - 1].type === 'clear' && S.E[k - 2]?.type === 'cross_bad' ? 'cross' : S.E[k - 1].type; cornerFrom[c] = (cornerFrom[c] || 0) + 1; } });
   for (const s of [0, 1]) for (const k of ['goals', 'shots', 'onTarget', 'passes', 'passesOk', 'corners', 'fouls', 'offsides'])
     assert.equal(st.T[s][k], r.stats[s][k], `seed ${seed} side ${s} ${k}: screen ${st.T[s][k]} vs engine ${r.stats[s][k]}`);
   const H = highlights(S, { budget: 560 });
@@ -61,6 +63,14 @@ for (let seed = 1; seed <= 24; seed++) {
   discipline(W2, { poss: 0 }, new Set(['0:1']));                // the striker is running onto a ball (busy)
   assert.ok(W2.bodies[1][1].ty > 88 && W2.bodies[1][2].ty > 88, `back line drops goal-side of the deepest forward: ${W2.bodies[1][1].ty.toFixed(1)}`);
   discipline(W2, { poss: 0, trap: { side: 1 } }, new Set(['0:1']));
+}
+// corners come from blocked shots, keeper saves and headed clearances too (not only a defender kicking a bad cross out),
+// and a share of shots is blocked
+{
+  const n = Object.values(cornerFrom).reduce((a, b) => a + b, 0);
+  assert.ok((cornerFrom.cross || 0) / n < 0.75, `corners: not mostly cleared bad crosses (${JSON.stringify(cornerFrom)})`);
+  assert.ok((cornerFrom.save || 0) + (cornerFrom.block || 0) > 0 && (cornerFrom.clear || 0) > 0, `corners off saves / blocks and headed clearances: ${JSON.stringify(cornerFrom)}`);
+  assert.ok(blocksN / shotsN > 0.06 && blocksN / shotsN < 0.35, `blocked shots ${(100 * blocksN / shotsN).toFixed(0)} %`);
 }
 const avg = reelSecs / 24;
 assert.ok(avg > 250 && avg < 800, `reel length in budget: ${avg.toFixed(0)}`);

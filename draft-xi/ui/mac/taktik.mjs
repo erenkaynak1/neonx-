@@ -38,9 +38,11 @@ export function updateTargets(W, P) {
   for (let side = 0; side < 2; side++) {
     const out = W.bodies[side].map(() => null);
     if (P.celebrate) celebration(W, P, side, out);
-    else if (P.set) setPiece(W, P, side, out, ball);
+    else if (P.set && P.set.kind !== 'throw') setPiece(W, P, side, out, ball);
     else if (P.poss === side) attack(W, P, side, out, ball);
     else defend(W, P, side, out, ball);
+    // a throw-in is taken in the shape of open play: only the thrower goes to the line
+    if (P.set?.kind === 'throw' && P.set.taker?.[0] === side && W.bodies[side][P.set.taker[1]] && !(P.holder && P.holder[0] === side && P.holder[1] === P.set.taker[1])) out[P.set.taker[1]] = { ...P.set.at, mode: 'run', free: true };
     spacing(W, side, out, P);
     W.bodies[side].forEach((b, i) => {
       const o = out[i];
@@ -263,8 +265,13 @@ function attack(W, P, side, out, ball) {
     });
   }
   // the man on the ball and the man the ball is going to
-  if (holderIdx >= 0 && bodies[holderIdx]) out[holderIdx] = { x: ball.x, y: ball.y, mode: 'sprint', free: true };
-  if (P.receiver && P.receiver.side === side && bodies[P.receiver.i]) out[P.receiver.i] = { ...P.receiver.at, mode: 'sprint', free: true };
+  // the man on the ball keeps it moving at a jog (a carry or a drive at goal is the director's, at pace)
+  if (holderIdx >= 0 && bodies[holderIdx]) out[holderIdx] = { x: ball.x, y: ball.y, mode: 'jog', free: true };
+  // the receiver goes to meet the ball at the pace it takes to be there when it arrives (not a sprint to every pass)
+  if (P.receiver && P.receiver.side === side && bodies[P.receiver.i]) {
+    const rb = bodies[P.receiver.i], d = metres(rb, P.receiver.at), left = P.receiver.eta != null ? Math.max(0.25, P.receiver.eta - (W.time || 0)) : 0.4, need = d / left;
+    out[P.receiver.i] = { ...P.receiver.at, mode: need > 5 || d > 16 ? 'sprint' : need > 3 ? 'run' : 'jog', free: true };
+  }
   if (P.runner && P.runner[0] === side && P.runner.at && bodies[P.runner[1]]) out[P.runner[1]] = { ...P.runner.at, mode: 'sprint' };
 }
 

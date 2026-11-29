@@ -3,16 +3,16 @@
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch } from '../engine/match.mjs?v=12';
+import { simulateMatch } from '../engine/match.mjs?v=13';
 import { createSpiker, dakika } from './spiker.mjs?v=3';
 import { PLANLAR, planTaktik } from './ortak.mjs?v=4';
 import { connectRoom, reportResult } from './online.mjs?v=1';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
 import { makeBody, makeBall, stepBody, stepBall, DT } from './mac/fizik.mjs?v=5';
-import { basePositions } from './mac/taktik.mjs?v=7';
+import { basePositions } from './mac/taktik.mjs?v=8';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=8';
+import { createDirector } from './mac/yonetmen.mjs?v=9';
 import { createRenderer } from './mac/cizim.mjs?v=8';
 
 const $ = (id) => document.getElementById(id);
@@ -112,7 +112,7 @@ function start(given) {
     get flip() { return M.flip; },
     get focus() { return camFocus(); },
   });
-  M.dir = createDirector(S, W, { event: (k) => onEvent(k, false), goal: onGoal, cue: onCue, reshape: () => { W.base = S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)); } });
+  M.dir = createDirector(S, W, { event: (k) => onEvent(k, false), goal: onGoal, cue: onCue, fade: (dur) => { M.fade = { t0: W.time, dur }; }, reshape: () => { W.base = S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)); } });
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
   $('sA').textContent = '0'; $('sB').textContent = '0'; $('dk').textContent = "1'"; $('spiker').innerHTML = '';
   $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
@@ -146,7 +146,7 @@ function simulate(real) {
   // dead time runs faster — but the game speed eases up and back down (≈0.7 s) instead of jumping ×2.6 at once:
   // the whole pitch suddenly speeding up and slowing down read as players surging and stalling
   M.hiz = M.hiz ?? 1;
-  M.hiz += ((M.dir.hurry ? 1.8 : 1) - M.hiz) * (1 - Math.exp(-real / 0.7));
+  M.hiz += ((M.dir.hurry ? 1.5 : 1) - M.hiz) * (1 - Math.exp(-real / 0.7));
   M.acc += real * RATE[M.speed] * FAST * M.hiz;
   let n = 0;
   while (M.acc >= DT && n < 400) {
@@ -158,10 +158,16 @@ function simulate(real) {
     stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i]);
     if (M.mode !== mode || (mode === 'cut' && !M.cutPlayed)) break;   // a highlight ended inside this frame: the cut takes over
   }
+  // a short broadcast cut inside a highlight (a set piece being set up): the picture dips and comes back
+  if (M.fade && M.mode === 'play') {
+    const u = (M.W.time - M.fade.t0) / M.fade.dur;
+    M.dim = u >= 1 ? 0 : Math.min(1, Math.sin(Math.PI * Math.max(0, u)) * 1.7);
+    if (u >= 1) M.fade = null;
+  }
 }
 function playHighlight() {
   const h = M.reel[M.hi];
-  M.cutPlayed = true;
+  M.cutPlayed = true; M.fade = null;
   M.dir.play(h, () => { onEvent(h.b, false); nextHighlight(); });
 }
 

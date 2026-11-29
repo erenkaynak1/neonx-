@@ -6,7 +6,7 @@
 import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted } from './core.mjs';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 
-export const ENGINE_VERSION = '0.5.0';
+export const ENGINE_VERSION = '0.5.1';
 
 // k: milli-logit per attribute point (14.1)
 const K = { duel: 85, air: 110, short: 54, long: 43, shot: 72, cross: 43 };   // 0.5: shot 85 → 72: finishing still decides, but less steeply (a modest finisher's chance is not near zero)
@@ -58,6 +58,11 @@ const W = {
   block: { mar: 100 },
   reading: { mar: 60, posn: 40 },
 };
+
+// 0.5.1: shot blocks (real football: about a quarter of all shots, ≈35 % of those from outside the box, ≈20 % inside it)
+const BLOCK_OUT = 4200, BLOCK_IN = 2700;
+// … and the shots that get through are the cleaner ones: accuracy eased so the goal level stays where 0.5 tuned it
+const BLOCK_COMP = 550;
 
 function isqrt(n) { if (n <= 0) return 0; let x = n, y = (x + 1) >> 1; while (y < x) { x = y; y = (x + Math.trunc(n / x)) >> 1; } return x; }
 const dist = (a, b) => isqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
@@ -324,10 +329,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     log('shot', side, shooter, { shotType: type, row: z.row, col: z.col, dm: Math.trunc(d / 10) });
     // 1) block
     if (type !== 'pen' && type !== 'one' && type !== 'head') {   // 0.5: a header is not blocked like a shot from the ground
-      let blocker = null, bd = 1e9; for (const p of active(ds)) { if (p.mevki === 'GK') continue; const sd = segDist(p.cur, fromPt, goal); if (sd < 30 && sd < bd) { bd = sd; blocker = p; } }
+      // 0.5.1: the man nearest the shot's line throws himself in front of it (the engine's spread positions put nobody
+      // within 3 m of a shot, so blocks never happened). How often a body gets there: a shot from outside the box far more
+      // than one inside it, more against a deep block; his marking against the shooter's shooting shifts it
+      let blocker = null, bd = 1e9; for (const p of active(ds)) { if (p.mevki === 'GK') continue; const sd = segDist(p.cur, fromPt, goal); if (sd < bd) { bd = sd; blocker = p; } }
       if (blocker) {
         const Sb = weighted(blocker.a, W.block), Ss = weighted(shooter.a, type === 'out' ? W.shotOut : W.shotIn);
-        const pB = Math.trunc((prob(Sb, Ss, K.duel, REF.blockB) * (30 - bd)) / 30);
+        const deep = tac(ds).line === 'low' ? 125 : tac(ds).line === 'high' ? 85 : 100;
+        const pB = Math.min(6000, Math.trunc((((type === 'out' ? BLOCK_OUT : BLOCK_IN) * deep) / 100) * prob(Sb, Ss, K.duel, 0) / 5000));
         if (rng.roll() < pB) { log('block', ds, blocker, { by: shooter.player.id }); return secondBall(side, 'block', fromPt); }
       }
     }
@@ -338,6 +347,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const [pressDef, pd] = nearest(ds, fromPt);
     let B = (type === 'out' ? REF.shotOutB : type === 'head' ? REF.headB : REF.shotInB) + Math.max(0, d - 110) * 4 + Math.max(0, angle - 100) * 3 + (pd < 20 ? 400 : 0);
     if (type === 'one') B -= 600;
+    if (type === 'in' || type === 'out') B -= BLOCK_COMP;
     // 0.5: a rehearsed set piece: the header is attacked with a run and a clean contact, from close in, hard for the keeper
     const spHead = type === 'head' && st.spHead; st.spHead = false;
     if (spHead) B -= 800;
@@ -435,7 +445,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const atk = ranked.length ? ranked[pickWeighted(rng, ranked.map(x => x[1]))][0] : null;
     const defs = active(ds).filter(p => p.mevki !== 'GK').sort((a, b) => dist(a.cur, spot) - dist(b.cur, spot));
     const df = defs[0];
-    if (!atk) { log('clear', ds, df); return secondBall(ds, 'clear', spot); }
+    if (!atk) { log('clear', ds, df); return secondBall(ds, 'clear', spot, true); }
     stats[side].aerials++;
     const hDiff = atk.player.height - df.player.height;
     // 0.5: numbers in the box: every defender more than attackers around the drop zone (20 m) makes the header harder
@@ -449,7 +459,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (rng.roll() < pA) { stats[side].aerialsWon++; duel(atk, df, pA); st.lastPasser = crosser; st.spHead = setPiece; return shoot(side, atk, 'head', { x: spot.x, y: spot.y }); }
     duel(df, atk, 10000 - pA);
     log('clear', ds, df);
-    return secondBall(ds, 'clear', spot);
+    return secondBall(ds, 'clear', spot, true);
   }
 
   function setPieceCross(side, taker, kind) {
@@ -478,7 +488,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (r >= pAcc) {
       log('cross_bad', side, crosser, { p: pAcc }); const rr = rng.int(10);
       // 0.5: a corner only comes off a defender: the nearest one in the box heads / turns it behind
-      if (rr < 4) { const [cl] = nearest(ds, toAbs(side, { x: 340, y: 960 })); if (cl) log('clear', ds, cl); return corner(side); }
+      // 0.5.1: 4 → 2 in 10: corners now also come off blocked shots, keeper saves and headed clearances
+      if (rr < 2) { const [cl] = nearest(ds, toAbs(side, { x: 340, y: 960 })); if (cl) log('clear', ds, cl); return corner(side); }
       return rr < 7 ? gkBall(ds) : secondBall(ds, 'clear', toAbs(side, { x: 340, y: 950 }));
     }
     stats[side].crossesOk++;
@@ -514,11 +525,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     return secondBall(opp(side), 'clear', target.cur);
   }
 
-  function secondBall(lastSide, kind, pt) {
+  function secondBall(lastSide, kind, pt, headed = false) {
     // landing distribution (16.8)
     const atkSide = kind === 'clear' ? opp(lastSide) : lastSide; // side that attacked
     const r = rng.roll(); let landRel;
-    if (kind === 'parry') { if (r < 2500) { advance(60); return corner(atkSide); } landRel = r < 8500 ? { x: rng.int(2) ? 200 : 480, y: 960 } : { x: 340, y: 820 }; }
+    // 0.5.1: a headed clearance in the box goes behind for a corner a bit more than one time in five
+    if (headed && r < 2300) { advance(60); return corner(atkSide); }
+    // 0.5.1: keepers tip more round the post / over the bar (25 → 40 % of parries)
+    if (kind === 'parry') { if (r < 4000) { advance(60); return corner(atkSide); } landRel = r < 8500 ? { x: rng.int(2) ? 200 : 480, y: 960 } : { x: 340, y: 820 }; }
     else if (kind === 'block') { if (r < 3000) { advance(60); return corner(atkSide); } landRel = r < 7000 ? { ...rel(atkSide, pt), y: rel(atkSide, pt).y - 40 } : { x: rel(atkSide, pt).x + (rng.int(2) ? 140 : -140), y: rel(atkSide, pt).y - 20 }; }
     else if (kind === 'post') landRel = { x: 340 + (rng.int(2) ? 80 : -80), y: 960 };
     else { // headed clearance: better headers clear further
