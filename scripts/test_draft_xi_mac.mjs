@@ -6,6 +6,7 @@ import { SQUADS, BY_ID } from '../draft-xi/engine/sample-players.mjs';
 import { buildState, createStats, highlights } from '../draft-xi/ui/mac/durum.mjs';
 import { maçAnalizi } from '../draft-xi/ui/analiz.mjs';
 import { PLANLAR, planTaktik } from '../draft-xi/ui/ortak.mjs';
+import { discipline } from '../draft-xi/ui/mac/taktik.mjs';
 
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
@@ -43,6 +44,23 @@ for (let seed = 1; seed <= 24; seed++) {
     an.taraf.forEach((t) => { sides++; items += t.length; assert.ok(t.length <= 5); });
   }
   assert.ok(items / sides >= 2, 'analysis: at least two points per side on average');
+}
+// line discipline on the 2D pitch: an attacker never waits beyond the offside line, the back line stays goal-side of
+// the deepest forward (home attacks +y; away keeper on its line, its centre-backs at y 80)
+{
+  const mk = (x, y) => ({ x, y, tx: x, ty: y, mode: 'jog' });
+  const W = {
+    lineup: [[{ mevki: 'GK' }, { mevki: 'ST' }, { mevki: 'LW' }], [{ mevki: 'GK' }, { mevki: 'CB' }, { mevki: 'CB' }]],
+    bodies: [[mk(50, 5), mk(50, 70), mk(20, 60)], [mk(50, 99), mk(40, 80), mk(60, 80)]],
+    ball: { x: 50, y: 50, state: 'held' },
+  };
+  W.bodies[0][1].ty = 92; W.bodies[0][2].ty = 85;               // both told to wait in behind
+  discipline(W, { poss: 0 }, new Set());
+  assert.ok(W.bodies[0][1].ty < 80 && W.bodies[0][2].ty < 80, `attackers held onside: ${W.bodies[0][1].ty.toFixed(1)}, ${W.bodies[0][2].ty.toFixed(1)}`);
+  const W2 = { ...W, bodies: [[mk(50, 5), mk(45, 88), mk(20, 60)], [mk(50, 99), { ...mk(40, 80), ty: 76 }, mk(60, 80)]] };
+  discipline(W2, { poss: 0 }, new Set(['0:1']));                // the striker is running onto a ball (busy)
+  assert.ok(W2.bodies[1][1].ty > 88 && W2.bodies[1][2].ty > 88, `back line drops goal-side of the deepest forward: ${W2.bodies[1][1].ty.toFixed(1)}`);
+  discipline(W2, { poss: 0, trap: { side: 1 } }, new Set(['0:1']));
 }
 const avg = reelSecs / 24;
 assert.ok(avg > 250 && avg < 800, `reel length in budget: ${avg.toFixed(0)}`);
