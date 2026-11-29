@@ -194,6 +194,7 @@ export function createRenderer(canvas, W, info) {
         ctx.rotate(ang);
         ctx.scale(st === 'lunge' ? 1.25 : 1.7, st === 'lunge' ? 0.9 : 0.72);
       } else if (st === 'beaten') ctx.scale(0.9, 0.9);
+      else if (st === 'duel') { ctx.rotate(Math.sin(now / 55 + i) * 0.16); ctx.scale(1.08, 1.08); }   // battling for the ball: leaning in, jostling
       ctx.scale(scale, scale);
       ctx.shadowColor = col; ctx.shadowBlur = 8;
       ctx.fillStyle = fill; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.8, r * 0.28);

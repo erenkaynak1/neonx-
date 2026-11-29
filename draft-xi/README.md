@@ -21,6 +21,29 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Savunma çizgisi, bireysel hareket, ikili mücadele (2026-11-29)
+
+Sorun (kullanıcı): hücum oyuncuları hep savunmanın arkasında duruyor; pas, ikili mücadele ve sahipsiz top savaşı az görünüyor; her oyuncu kendi mantığıyla hareket etmeli.
+Ölçüm (ekranda kare kare, top oyundayken; tohum 5 / 14):
+
+| | önce | sonra |
+|---|---|---|
+| en az bir hücumcu ofsayt pozisyonunda | %11 / %36 | %1 / %3 |
+| hücumcu son defans oyuncusunun arkasında | %8 / %25 | %0,1 / %0,8 |
+| özette pas (12 maç ortalaması) | 42 | 77 |
+| özette ikili mücadele / sahipsiz top | 19 / 10 | 21 / 16 |
+| sahipsiz topta iki takımdan da oyuncu topun yanında | %5 / %50 | %34 / %48 |
+
+Değişenler (`ui/mac/taktik.mjs`, `ui/mac/yonetmen.mjs`, `ui/mac/durum.mjs`):
+- **Çizgi disiplini** (`discipline`): motorun konumları karıştırıldıktan sonra son hedeflere uygulanır. Hücumcu ofsayt çizgisinin (sondan ikinci rakip ya da top) gerisinde beklemez, geçtiyse geri döner; arkaya koşu pas atıldığında yönetmenin işidir. Savunma hattı en derindeki forvetin kale tarafında kalır, forvet derine inince hat onunla düşer (ofsayt tuzağı anı hariç).
+- **Bireysel hareket**: her oyuncunun kendi yavaş ritmi var. Forvet ya son savunmacının omzunda (stoper–bek arasındaki kanala kayarak) ya da topa gelir; hızlı forvet ve ara pası / hızlı / kontra planında omuzda daha uzun kalır. Merkez orta saha son üçte birde ceza sahası önüne geç gelir, 10 numara çizgiler arasında kayar.
+- **Adam adama + alan**: kendi yarı sahamızda her savunmacı ve ön libero alanındaki hücumcuyu kale tarafından alır (son üçte birde sıkı, dışarıda bir adım geride); orta sahacılar adamıyla top arasındaki çizgide durur (pas yolu gölgesi). Rakibe giden pasta savunma topun gideceği yeri okur: en yakın adam alıcıya basar.
+- **İkili mücadele**: top kapma / pres kazanma artık temasla başlar — iki oyuncu yarım saniye omuz omuza mücadele eder (top sahibi korur), sonra kazanan topu alır. Çalımda savunmacı önce gelip temas eder, sonra geçilir.
+- **Sahipsiz top yarışı**: motorun bu topu iki oyuncu arasında kararlaştırdığı yerde (sahipsiz top, ikinci top, ara pası kovalaması) diğer takımın en yakın oyuncusu da topa koşar, bir adım geç kalır (yakınsa kayar).
+- **Özetler**: atak kuruluşu artık pas sayısıyla ölçülür (önemli anlarda 6 pas); kısa bir atakta topun nasıl kazanıldığı (rakibin bozulan atağı ve oradaki mücadele) da gösterilir. Önemli anlar ≈ 4–5 dk.
+
+Hareket kalitesi değişmedi: ani geri dönüş ≈0, hız aşımı yok, üst üste binme %0,1.
+
 ## Seyir gerçekçiliği (2026-11-27)
 
 Ölçüm (ekranda kare kare 22 oyuncu): ani geri dönüş ve hız aşımı yok, üst üste binme %0,2, top oyundayken donup kalma %0,7 — hareket fiziği sağlam. Kalıplaşma motordaki şut dağılımındaydı (300 maç, gerçek futbol ≈ değerleri):

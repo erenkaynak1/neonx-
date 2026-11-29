@@ -82,6 +82,8 @@ export function createStats(S) {
 // penalty and red card, then shots, big chances, corners and cards by importance until the time budget is used.
 // Each highlight starts a few moves before its key event (inside the same attack) so the build-up is visible.
 const OUT_CAUSE = new Set(['cross_bad', 'cross_block', 'save', 'block', 'clear', 'miss']);
+const PASSY = new Set(['pass', 'through', 'pass_bad', 'cross', 'corner_short']);
+const RESTART = new Set(['freekick', 'goalkick', 'goalkick_short', 'goalkick_long', 'throw', 'corner', 'keeper']);
 const WEIGHT = { goal: 100, save: 40, post: 45, miss: 28, block: 22, through: 14, corner: 10, offside: 6, keeper_rush: 12 };
 export function highlights(S, { budget = 300, lead = 6 } = {}) {
   const { E, chain } = S;
@@ -97,10 +99,16 @@ export function highlights(S, { budget = 300, lead = 6 } = {}) {
     if (['save', 'miss', 'post', 'block', 'goal'].includes(e.type) && E[k - 1]?.type === 'shot') anchor = k - 1;
     // a corner is shown from what put the ball out (blocked or wild cross, parried or blocked shot, clearance)
     if (e.type === 'corner' && k > 0) { anchor = k - 1; if (OUT_CAUSE.has(E[anchor].type) && E[anchor - 1]?.type === 'shot') anchor--; }
-    // start: up to 6 events earlier inside the same attack; a very short attack also shows how the ball was won
-    let a = anchor;
+    // start: the build-up inside the same attack, counted in passes (`lead` passes, at most twice as many events), back
+    // to the duel or interception that won the ball when it is that close; a very short attack also shows how it was won
+    let a = anchor, passes = 0;
     const wall = (x) => ['half_time', 'goal', 'full_time'].includes(x.type) || (x.type === 'possession' && x.how === 'kickoff');
-    while (a > 0 && anchor - a < lead && chain[a - 1] === chain[anchor] && !wall(E[a - 1]) && !wall(E[a])) a--;
+    while (a > 0 && anchor - a < lead * 2 && passes < lead && chain[a - 1] === chain[anchor] && !wall(E[a - 1]) && !wall(E[a])) { a--; if (PASSY.has(E[a].type)) passes++; }
+    // a short attack: keep going back through how the ball was won (the other side's move that broke down, the tackle
+    // or interception that ended it), so a highlight has a passing move and a duel in it, not just the last touches;
+    // a restart (free kick, goal kick, throw-in, corner) is a natural start
+    const restart = (x) => x.type === 'possession' && RESTART.has(x.how);
+    while (a > 0 && anchor - a < lead * 2 && passes < lead && !wall(E[a - 1]) && !wall(E[a]) && !restart(E[a])) { a--; if (PASSY.has(E[a].type)) passes++; }
     if (anchor - a < 2) while (a > 0 && anchor - a < 3 && !wall(E[a - 1]) && !wall(E[a])) a--;
     // end: the outcome and what follows it (a goal keeps the celebration and stops before the kick-off)
     let b = k;

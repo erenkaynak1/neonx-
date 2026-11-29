@@ -71,8 +71,20 @@ function paceFor(b, p) {
   return Math.abs(d - edge) < 1.5 ? cur : want;
 }
 
+// a slow personal clock (−1 … 1) for one player: each man picks his own moments, no two move in step
+const rhythm = (W, side, i, period) => Math.sin(((W.time || 0) * 2 * Math.PI) / period + ((side * 11 + i) * 2.399) % (2 * Math.PI));
+// depth in a side's frame (0 own goal … 100 opponent goal)
+const depth = (side, p) => (side === 0 ? p.y : 100 - p.y);
+/** the attacking side's offside line in its own frame: second-last opponent (keeper included) or the ball if further on */
+function offsideLine(W, att, ballV) {
+  const vs = W.bodies[1 - att].map((o) => (o ? depth(att, o) : null)).filter((v) => v != null).sort((x, y) => y - x);
+  return Math.max(vs[1] ?? 100, ballV);
+}
+
 // ── without the ball ──
 function defend(W, P, side, out, ball) {
+  // a pass to an opponent: the defence reads where it is going (the line, the press and the marker go there)
+  if (W.ball.state === 'flight' && P.receiver && P.receiver.side !== side && P.receiver.at) ball = { x: P.receiver.at.x, y: P.receiver.at.y };
   const T = W.tactic[side] || {}, b = toRel(side, ball), L = W.lineup[side], B = W.base[side], bodies = W.bodies[side];
   const lineBase = T.line === 'low' ? 18 : T.line === 'high' ? 36 : 27;
   // the back line follows the depth of the ball but stays goal-side of it; crosses from the flank drop it to the six-yard box
@@ -128,19 +140,37 @@ function defend(W, P, side, out, ball) {
       }
     }
   }
-  // last third: defenders and the holding midfielder pick up attackers near their zone (goal-side)
-  if (b.v < 40) {
+  // every man without a job in the press has his own opponent: the zone tells him where to stand, the attacker in it
+  // tells him how. Defenders and the holding midfielder pick up the attacker nearest their spot goal-side and a step
+  // inside (tighter the nearer our goal); midfielders stand in the line between their man and the ball (cover shadow),
+  // so a pass to him has to go through them. Back line first, so the most dangerous runners are taken by defenders.
+  if (b.v < 72) {
     const opp = W.bodies[1 - side], taken = new Set();
-    L.forEach((pl, i) => {
-      if (engaged.has(i) || !out[i] || !(DEF.has(pl.mevki) || pl.mevki === 'DM')) return;
-      let best = -1, bd = 11;
-      opp.forEach((o, j) => { if (!o || taken.has(j) || W.lineup[1 - side][j].mevki === 'GK') return; const d = metres(o, out[i]); if (d < bd) { bd = d; best = j; } });
-      if (best < 0) return;
+    const holderJ = P.holder && P.holder[0] !== side ? P.holder[1] : -1;
+    const order = L.map((pl, i) => i).filter((i) => !engaged.has(i) && out[i] && L[i].mevki !== 'GK')
+      .sort((x, y) => (DEF.has(L[x].mevki) ? 0 : L[x].mevki === 'DM' ? 1 : 2) - (DEF.has(L[y].mevki) ? 0 : L[y].mevki === 'DM' ? 1 : 2));
+    for (const i of order) {
+      const m = L[i].mevki, back = DEF.has(m) || m === 'DM';
+      if (!back && b.v > 62) continue;                     // forwards and midfielders far up the pitch stay in the block
+      const reach = back ? (b.v < 40 ? 13 : 10) : 8;
+      let best = -1, bd = reach;
+      opp.forEach((o, j) => { if (!o || taken.has(j) || j === holderJ || W.lineup[1 - side][j].mevki === 'GK') return; const d = metres(o, out[i]); if (d < bd) { bd = d; best = j; } });
+      if (best < 0) continue;
       taken.add(best);
-      const o = opp[best], g = norm({ x: (goal.x - o.x) * MX, y: (goal.y - o.y) * MY });
-      const man = { x: o.x + (g.x * 1.3) / MX, y: o.y + (g.y * 1.3) / MY };
-      out[i] = { x: lerp(out[i].x, man.x, 0.7), y: lerp(out[i].y, man.y, 0.7) };
-    });
+      const o = opp[best];
+      let man, w;
+      if (back) {
+        const g = norm({ x: (goal.x - o.x) * MX, y: (goal.y - o.y) * MY });
+        const tight = b.v < 40 ? 1.4 : 2.6;                 // close in the last third, a yard off further out
+        man = { x: o.x + (g.x * tight) / MX, y: o.y + (g.y * tight) / MY };
+        w = b.v < 40 ? 0.75 : b.v < 55 ? 0.55 : 0.35;
+      } else {
+        const t = norm({ x: (ball.x - o.x) * MX, y: (ball.y - o.y) * MY });
+        man = { x: o.x + (t.x * 2.4) / MX, y: o.y + (t.y * 2.4) / MY };
+        w = 0.42;
+      }
+      out[i] = { x: lerp(out[i].x, man.x, w), y: lerp(out[i].y, man.y, w) };
+    }
   }
 }
 
@@ -157,9 +187,8 @@ function keeper(side, ball, T) {
 function attack(W, P, side, out, ball) {
   const T = W.tactic[side] || {}, b = toRel(side, ball), L = W.lineup[side], B = W.base[side], bodies = W.bodies[side];
   const phase = b.v < 36 ? 'build' : b.v < 66 ? 'mid' : 'final';
-  // the opponent's last line, measured from their players (in our frame)
-  const oppDef = W.bodies[1 - side].map((o, j) => (o && DEF.has(W.lineup[1 - side][j].mevki) ? toRel(side, o).v : null)).filter((v) => v != null).sort((x, y) => y - x);
-  const lastLine = oppDef.length > 1 ? oppDef[1] : oppDef[0] ?? 80;
+  // the opponent's offside line, measured from their players (in our frame): nobody waits beyond it
+  const lastLine = offsideLine(W, side, b.v);
   const dir = T.direction || 'balanced';
   const ballSide = b.u < 50 ? -1 : 1;
   const flank = (u) => (u < 50 ? -1 : 1);
@@ -186,19 +215,28 @@ function attack(W, P, side, out, ball) {
       u = 50 + (b.u - 50) * 0.32; v = clamp(b.v - 11, 17, 64);
     } else if (m === 'CM') {
       u = 50 + (base.u - 50) * 0.9 + (b.u - 50) * 0.32; v = clamp(b.v + (base.v - 50) * 0.45 - 1, 22, 78);
+      // in the final third a central midfielder picks his moment to arrive late at the edge of the box
+      if (phase === 'final' && rhythm(W, side, i, 7.5) > 0.35) { u = lerp(u, 50 + (base.u - 50) * 0.5, 0.6); v = Math.min(lastLine - 1.5, 83); }
     } else if (m === 'AM') {
-      u = 50 + (b.u - 50) * 0.3; v = clamp(lastLine - 9, 42, 86);
+      // between the lines: drifts across to the side of the ball, sometimes drops to collect
+      u = 50 + (b.u - 50) * 0.3 + rhythm(W, side, i, 9) * 6; v = clamp(lastLine - (rhythm(W, side, i, 6) > 0.5 ? 14 : 9), 42, 86);
     } else if (WIDE.has(m)) {
       const narrow = dir === 'centre' || (dir === 'left' && base.u >= 50) || (dir === 'right' && base.u < 50);
       u = flank(base.u) < 0 ? (narrow ? 24 : 6) : (narrow ? 76 : 94);
       v = clamp(b.v + 9, 38, lastLine - 1);
       if (phase === 'final' && flank(base.u) !== ballSide) { u = flank(base.u) < 0 ? 38 : 62; v = Math.max(v, 84); } // far-side winger attacks the back post
     } else if (m === 'ST') {
-      const spread = nST > 1 ? (stSeen++ === 0 ? -7 : 7) : 0;
-      u = 50 + spread + (b.u - 50) * 0.24; v = clamp(lastLine - 1, 52, 93);
-      // runs in behind on through-ball / fast / counter plans, in rhythm (not glued offside)
-      const runs = T.finishing === 'through' || T.tempo === 'fast' || P.counter;
-      if (runs && phase !== 'build' && Math.sin(W.time * 0.9 + i) > 0.25) { v = Math.min(95, lastLine + 6); }
+      // a striker on his own clock: he either stretches the line (on the shoulder of the last defender, drifting into
+      // the channel between centre-back and full-back) or comes short to show for the ball. A quick one, or a team
+      // playing through balls / fast / on the counter, spends longer on the shoulder; he never waits offside — the run
+      // in behind is made when the ball is played (the director sends him then).
+      const spread = nST > 1 ? (stSeen++ === 0 ? -8 : 8) : 0;
+      const runner = bodies[i].top > 8.2 || T.finishing === 'through' || T.tempo === 'fast' || P.counter;
+      const r = rhythm(W, side, i, runner ? 6.5 : 5.5);
+      const show = phase !== 'build' && r < (runner ? -0.55 : -0.15);
+      const channel = (spread || (i % 2 ? 1 : -1)) > 0 ? 1 : -1;
+      u = 50 + spread + (b.u - 50) * (show ? 0.42 : 0.22) + (show ? 0 : channel * 5 * Math.max(0, r));
+      v = show ? clamp(lastLine - 12, 45, 84) : clamp(lastLine - 1.2, 52, 95);
     }
     out[i] = { ...fromRel(side, u, v) };
   });
@@ -318,6 +356,44 @@ function spacing(W, side, out, P) {
     const push = (min - d) / 2, nx = dx / d, ny = dy / d;
     if (!A.fixed) { A.o.x -= (nx * push * (C.fixed ? 2 : 1)) / MX; A.o.y -= (ny * push * (C.fixed ? 2 : 1)) / MY; }
     if (!C.fixed) { C.o.x += (nx * push * (A.fixed ? 2 : 1)) / MX; C.o.y += (ny * push * (A.fixed ? 2 : 1)) / MY; }
+  }
+}
+
+/**
+ * Line discipline on the final targets (after the director has mixed in the engine's own positions), for everybody
+ * without a job in the action (`busy`: "side:i" keys of the holder, receiver, runner, presser …):
+ *   • attackers never wait in an offside position — beyond the second-last opponent and the ball they come back level;
+ *     a run in behind is the director's (the receiver of a through ball is busy, so he goes)
+ *   • the back line stays goal-side of the deepest attacker: when a forward goes deeper, the line drops with him
+ *     (except while it springs the offside trap)
+ */
+export function discipline(W, P, busy) {
+  if (P.set || P.celebrate || P.poss == null || P.dead) return;
+  const att = P.poss, def = 1 - att;
+  const free = (s, i) => W.bodies[s][i] && !busy.has(s + ':' + i) && W.lineup[s][i].mevki !== 'GK';
+  // attackers: only while the ball is at a player's feet or rolling (a ball in flight was played when they were onside)
+  if (W.ball.state !== 'flight') {
+    const line = offsideLine(W, att, depth(att, W.ball)), lim = line - 0.9 / MY;
+    W.bodies[att].forEach((b, i) => {
+      if (!free(att, i)) return;
+      const t = toRel(att, { x: b.tx, y: b.ty });
+      if (t.v <= lim) return;
+      const p = fromRel(att, t.u, lim); b.tx = p.x; b.ty = p.y;
+      if (depth(att, b) > line && (b.mode === 'walk' || b.mode === 'jog')) b.mode = 'run';   // caught beyond it: gets back onside
+    });
+  }
+  // defenders: goal-side of the deepest attacker
+  if (!(P.trap && P.trap.side === def)) {
+    let deepest = 101;
+    W.bodies[att].forEach((o, j) => { if (o && W.lineup[att][j].mevki !== 'GK') deepest = Math.min(deepest, depth(def, o)); });
+    const cap = Math.max(3, deepest - 1.4 / MY);
+    W.bodies[def].forEach((b, i) => {
+      if (!free(def, i) || !DEF.has(W.lineup[def][i].mevki)) return;
+      const t = toRel(def, { x: b.tx, y: b.ty });
+      if (t.v <= cap) return;
+      const p = fromRel(def, t.u, cap); b.tx = p.x; b.ty = p.y;
+      if (depth(def, b) > deepest && b.mode !== 'sprint') b.mode = 'run';
+    });
   }
 }
 
