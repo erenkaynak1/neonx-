@@ -137,6 +137,7 @@
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           "$fid": {
+            ".read": "auth != null && auth.uid === $fid",
             // A player writes their own friend list; accepting a request also writes one entry under the other user's list,
             // so a write to $other/$me is allowed only for the record keyed by the writer.
             ".write": "auth != null && (auth.uid === $uid || auth.uid === $fid)"
@@ -148,6 +149,7 @@
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           "$from": {
+            ".read": "auth != null && auth.uid === $from",
             ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)",
             ".validate": "!newData.exists() || (auth.uid === $from && newData.hasChild('username'))"
           }
@@ -155,9 +157,12 @@
       },
 
       "userParty": {
+        // Which party a player is in (only the party id). Anyone signed in may read it (an invite checks that a friend
+        // is not in another lobby); only the player sets it. Others may only clear it: the party's leader (a kick), or
+        // anyone once the player is no longer a member of that party (a stale pointer left by a closed tab).
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid"
+          ".read": "auth != null",
+          ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && data.exists() && (root.child('social/parties/' + data.val() + '/leaderUid').val() === auth.uid || !root.child('social/parties/' + data.val() + '/members/' + $uid).exists())))"
         }
       },
 
@@ -165,7 +170,10 @@
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           "$pid": {
-            ".write": "auth != null && (auth.uid === $uid || (newData.exists() && newData.child('fromUid').val() === auth.uid))"
+            // One invite can be read by whoever knows the party id (the inviter checks for a pending invite); it is
+            // written by the invited player or its sender, and withdrawn by its sender or a member of that party.
+            ".read": "auth != null",
+            ".write": "auth != null && (auth.uid === $uid || (newData.exists() && newData.child('fromUid').val() === auth.uid) || (!newData.exists() && (data.child('fromUid').val() === auth.uid || root.child('social/parties/' + $pid + '/members/' + auth.uid).exists())))"
           }
         }
       },
