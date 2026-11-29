@@ -213,3 +213,6 @@ body.sg-auction .sgm-hero h1 span{display:block}
 @media (max-width:360px){.aa-board{grid-template-columns:74px minmax(0,1fr) 74px}.aa-bid{width:104px;height:104px}.aa-bid-num{font-size:40px}}
 @media (max-height:640px){.aa-bid{width:100px;height:100px}.aa-bid-num{font-size:38px}.aa-side{grid-template-rows:auto repeat(5,minmax(40px,1fr))}.aa-slot{min-height:40px}.aa-card p{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
+/* report the AI judge's verdict (Google Play: generative AI content can be reported) */
+.aa-judge-report{display:block;margin:12px auto 0;padding:6px 12px;border:0;background:transparent;color:rgba(232,239,233,.55);font:600 12px system-ui;letter-spacing:.04em;text-decoration:underline;cursor:pointer}
+.aa-judge-report:disabled{text-decoration:none;cursor:default;color:rgba(186,255,24,.75)}

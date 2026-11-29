@@ -52,7 +52,7 @@ async function signInGoogle(){
       state.user=result.user;message('Bu Google hesabındaki mevcut oyuncu profili açıldı.');return result;
     }
     state.user=result.user;
-    if(guestUid&&result.user.uid===guestUid&&state.profile)await update(ref(db,`social/profiles/${guestUid}`),{accountType:'google',googleEmail:result.user.email||'',displayName:result.user.displayName||'',updatedAt:serverTimestamp()});
+    if(guestUid&&result.user.uid===guestUid&&state.profile)await update(ref(db,`social/profiles/${guestUid}`),{accountType:'google',googleEmail:null,displayName:null,updatedAt:serverTimestamp()});
     message('Google hesabınla giriş yapıldı.');
     return result;
   }catch(e){
@@ -169,7 +169,7 @@ function renderLeaderboard(){
 // a guest account cannot be recovered once the browser data is gone, so letting guests reserve
 // custom names allowed anyone to burn names forever by opening throwaway guest accounts.
 const GUEST_PREFIX='misafir';
-async function writeProfile(username,key,extra={}){await update(ref(db),{[`social/profiles/${state.user.uid}`]:{...(state.profile||{}),username,key,accountType:state.user.isAnonymous?'guest':'google',googleEmail:state.user.email||'',displayName:state.user.displayName||'',updatedAt:serverTimestamp(),...extra}})}
+async function writeProfile(username,key,extra={}){await update(ref(db),{[`social/profiles/${state.user.uid}`]:{...(state.profile||{}),username,key,accountType:state.user.isAnonymous?'guest':'google',googleEmail:null,displayName:null,updatedAt:serverTimestamp(),...extra}})}
 async function reserve(key){const result=await runTransaction(ref(db,`social/usernames/${key}`),v=>v&&v!==state.user.uid?undefined:state.user.uid,{applyLocally:false});return result.committed}
 async function claim(raw){if(state.user?.isAnonymous)return claimGuestName();const username=clean(raw),key=norm(username);if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');await writeProfile(username,key,{guestAuto:null});message(`@${username} oluşturuldu.`)}catch(e){message(e.message||'Oyuncu adı oluşturulamadı.',true)}}
 let guestClaimBusy=false,guestClaimedFor='';

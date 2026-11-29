@@ -486,7 +486,8 @@ function judgeHTML(karar) {
     const t = (x) => esc(tarafAdlari(x, karar));
     return `<section class="aa-judge"><div class="aa-judge-who">${pikselSVG(S.hakem, 0, 56, 'aa-px')}<div><h3>${esc(S.hakem.ad)}</h3><small>${esc(S.hakem.unvan)}</small></div></div><p class="aa-judge-quote">“${t(karar.ozet)}”</p>
       <div class="aa-cards2"><div class="rob"><small>YILIN SOYGUNU</small><b>${esc(karar.soygun.madde)}</b><span>${t(karar.soygun.neden)}</span></div>
-      <div class="err"><small>EN PAHALI HATA</small><b>${esc(karar.hata.madde)}</b><span>${t(karar.hata.neden)}</span></div></div></section>`;
+      <div class="err"><small>EN PAHALI HATA</small><b>${esc(karar.hata.madde)}</b><span>${t(karar.hata.neden)}</span></div></div>
+      <button type="button" class="aa-judge-report" data-aa-report>Yapay zekâ kararını bildir</button></section>`;
   }
   if (karar) return '';
   if (HAKEM_URL && !oylama) return beklemeHTML();
@@ -747,3 +748,16 @@ new MutationObserver(() => { if (online() && document.querySelector('.nxff-end')
 window.addEventListener('beforeunload', () => { try { NET.conn?.close(); } catch {} try { NET.peer?.destroy(); } catch {} });
 
 if (AUTO) { if (AUTO.role === 'host') hostOnline(); else guestOnline(); } else menu();
+
+// The judge is generative AI (Google Play): its verdict can be reported as inappropriate. The report carries the
+// text the players saw; it goes to social/reports through social/neon-safety-v1.js.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-aa-report]'); if (!b || b.disabled) return;
+  const sec = b.closest('.aa-judge'), text = sec ? sec.innerText.replace(/\s+/g, ' ').replace('Yapay zekâ kararını bildir', '').trim().slice(0, 580) : '';
+  b.disabled = true;
+  try {
+    if (!window.NEON_SAFETY?.report) throw new Error('no reporter');
+    await window.NEON_SAFETY.report({ kind: 'ai', name: S.hakem?.ad || 'hakem', reason: 'ai_judge', text });
+    b.textContent = 'Bildirildi, teşekkürler';
+  } catch { b.textContent = 'Bildirilemedi (giriş yapman gerekebilir)'; b.disabled = false; }
+});

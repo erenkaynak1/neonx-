@@ -1,0 +1,37 @@
+// Google Play readiness (static): installable app (manifest, icons, service worker), privacy policy and account
+// deletion pages, in-app account deletion / report / block on every page with the social layer, database rules for
+// reports and blocks, and no Google e-mail written to the public profile.
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const root = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), exists = (f) => fs.existsSync(path.join(root, f));
+
+const man = JSON.parse(read('manifest.webmanifest'));
+assert.ok(man.name && man.short_name && man.start_url && man.display === 'standalone', 'manifest basics');
+for (const ic of man.icons) assert.ok(exists(ic.src), 'icon exists: ' + ic.src);
+assert.ok(man.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any') && man.icons.some((i) => i.purpose === 'maskable'), '512 and maskable icons');
+const png = (f) => { const b = fs.readFileSync(path.join(root, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+assert.deepEqual(png('assets/app/icon-512.png'), [512, 512]); assert.deepEqual(png('assets/app/icon-192.png'), [192, 192]);
+
+const idx = read('index.html');
+assert.ok(idx.includes('rel="manifest"') && idx.includes('APP_TAGS') && idx.includes("register(\"./sw.js\")"), 'index: manifest and service worker');
+const sw = read('sw.js');
+assert.ok(sw.includes("req.mode !== 'navigate'") && sw.includes('offline.html'), 'service worker: page loads only, offline fallback');
+assert.ok(exists('offline.html'), 'offline page');
+
+for (const f of ['gizlilik.html', 'hesap-silme.html']) assert.ok(exists(f), f);
+assert.ok(read('gizlilik.html').includes('hesap-silme.html') && read('gizlilik.html').includes('Google Analytics'), 'privacy policy links deletion and names analytics');
+
+const safety = read('social/neon-safety-v1.js');
+for (const k of ['data-safe-delete', 'deleteUser', 'data-safe-report', 'data-safe-block', 'social/reports', 'social/blocks', 'gizlilik.html'])
+  assert.ok(safety.includes(k), 'safety module: ' + k);
+const pages = ['index.html', 'draft-xi/draft.html', 'draft-xi/mac.html', 'side-games/index.html', 'side-games/futbol-imposter.html',
+  ...fs.readdirSync(path.join(root, 'side-games')).map((d) => `side-games/${d}/index.html`).filter(exists)];
+for (const p of pages) { const s = read(p); if (s.includes('social/neon-social.js')) assert.ok(s.includes('social/neon-safety-v1.js'), 'safety module loaded on ' + p); }
+
+const rules = JSON.parse(read('security/database.rules.json').split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n')).rules.social;
+assert.ok(rules.reports && !rules.reports['.read'] && !rules.reports.$rid['.read'], 'reports: write-only');
+assert.ok(rules.blocks?.$uid?.['.write']?.includes('auth.uid === $uid'), 'blocks: owner only');
+
+const social = read('social/neon-social.js');
+assert.ok(!/googleEmail:\s*(state|result)\.user\.email/.test(social) && !/displayName:\s*(state|result)\.user\.displayName/.test(social), 'no e-mail / display name on the public profile');
+assert.ok(read('side-games/acik-artirma/aa-ui.mjs').includes('data-aa-report'), 'AI judge verdict can be reported');
+console.log('PASS: Play readiness — manifest + icons + service worker, privacy and deletion pages, delete/report/block on ' + pages.length + ' pages, rules, no public e-mail, AI report.');
