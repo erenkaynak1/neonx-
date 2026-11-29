@@ -21,6 +21,41 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Işınlanma hissi, korner kaynakları, ölü zaman (2026-11-29, motor 0.5.1)
+
+Sorun (kullanıcı): bazen herkes neredeyse dururken bir oyuncu yarı sahadan ışınlanır gibi gelip topu alıyor; kornerleri hep savunmacı durduk yere dışarı atıyor (kaleci çelmesi, savunmacıya çarpan top yok).
+Ölçüm (ekranda, normal hızda; 2 maç × 3 farklı pozisyon):
+
+| | önce | sonra |
+|---|---|---|
+| "biri uçarken herkes duruyor" kareleri (en hızlı > 17 m/sn görünür, ortanca < 3) | %0–9 | %0 |
+| oyun hızlandırılmış kareler | %5–47 | %0,3–4 |
+| ekrandaki en hızlı oyuncu (görünür hız, %99) | 22–25 m/sn | 14–18 m/sn |
+| açık oyunda bir oyuncunun topa gelmesini bekleme (maç başına, oyun sn.) | 187 / 210 | 138 / 126 |
+| duran top hazırlığında bekleme | 106 / 109 (throw dahil 177) | 31 / 24 |
+| zaman aşımıyla oynanan aksiyon | 13–14 | 1–2 |
+
+Nedenler ve düzeltmeler (`ui/mac/yonetmen.mjs`, `ui/mac/taktik.mjs`, `ui/mac.mjs`):
+- Bir aksiyon oyuncunun topa gelmesini beklerken oyun zamanı ×1,8 hızlanıyordu ve diğer herkesin hedefi donuyordu: koşan tek kişi ekranda ~27 m/sn görünüyordu. Hızlandırma artık yalnızca ölü topta (×1,5), beklerken saha şekli tahmini süreyle akmaya devam eder.
+- Her önemli an motorun olaydan *sonraki* karesiyle başlıyordu (pasla başlayan anda top alıcıdaydı, pasör 40 m koşup topa gidiyordu); artık topla yapılan ilk aksiyonda bir önceki kareden, topu tutan adam topun başında başlar.
+- Paslar, uzaklaştırmalar ve kötü paslar artık alıcının (sonraki dokunanın) koşu yoluna, topun vardığı anda yetişebileceği yere atılır; alıcı topa yetişmek için gereken temposunda koşar (her pasa depar yok); topu tutan adam varsayılan olarak hafif koşar.
+- Top kapmada savunmacı uzaksa top sahibi topu ona doğru sürer (buluşurlar); zaman aşımında top hiçbir zaman uzaktaki oyuncuya ışınlanmaz, ona doğru seker. Uzakta kazanılan sahipsiz top ona doğru yuvarlanmaya devam eder.
+- Duran top kullanıcısı (korner, taç, serbest vuruş) 15 m'den uzaksa yayındaki gibi kısa bir kararma (0,9 sn) olur ve herkes yerinde açılır; yakınsa koşu temposunda (depar değil) gelir. Doğrudan serbest vuruş da duvarıyla kurulur.
+- Taç atışı: top yan çizgiden çıkar, atacak oyuncu çizgiye gelir, elle kısa atar; diğerleri açık oyun şeklinde kalır.
+- Kornere giden uzaklaştırma ilk vuruşta olur (kafa ya da kayarak sektirme), savunmacı topu durdurup sakince dışarı atmaz; kafa mücadelesini savunmacı kazanırsa uzaklaştırma onun kafasıdır.
+
+Motor 0.5.1 (`engine/match.mjs`): şut bloku hiç yoktu (savunmacının şut çizgisine 3 m'den yakın olması gerekiyordu, motorun dağınık konumlarında 300 şutta bir). Artık ceza sahası dışından ~%40, içinden ~%27 taban (derin savunmada ×1,25, yüksek hatta ×0,85, adam markajı – şutçunun şutu ile kayar); geçen şutların isabeti biraz kolaylaştı, gol seviyesi aynı (400 kulüp maçı: 1,94 → 1,93). Korner kaynakları:
+
+| | önce | sonra |
+|---|---|---|
+| kötü ortayı savunmacı dışarı atar | %91 | %51 |
+| kafa mücadelesinden uzaklaştırma | — | %25 |
+| kalecinin çelmesi | %5 | %11 |
+| bloke şut | — | %11 |
+| engellenen orta | %3 | %3 |
+
+(korner/maç 9,5 → 8,6; bloke şut payı %0 → %15). CI: korner kaynakları ve blok payı `test_draft_xi_mac.mjs` içinde.
+
 ## Savunma çizgisi, bireysel hareket, ikili mücadele (2026-11-29)
 
 Sorun (kullanıcı): hücum oyuncuları hep savunmanın arkasında duruyor; pas, ikili mücadele ve sahipsiz top savaşı az görünüyor; her oyuncu kendi mantığıyla hareket etmeli.

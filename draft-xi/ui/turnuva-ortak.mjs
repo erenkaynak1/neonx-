@@ -2,7 +2,7 @@
 // teams are bots. The player's own match is watched on the match screen; every other match is played here by the same
 // deterministic engine. A draw goes to penalties, decided by the takers' finishing and composure against the keeper.
 import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
-import { simulateMatch } from '../engine/match.mjs?v=12';
+import { simulateMatch } from '../engine/match.mjs?v=13';
 import { planTaktik } from './ortak.mjs?v=4';
 
 export const TUR_ADI = { 8: 'ÇEYREK FİNAL', 4: 'YARI FİNAL', 2: 'FİNAL' };

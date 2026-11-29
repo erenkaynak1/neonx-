@@ -11,12 +11,13 @@
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel } from './saha.mjs?v=2';
 import { kick, giveBall, setState } from './fizik.mjs?v=5';
-import { updateTargets, discipline } from './taktik.mjs?v=7';
+import { updateTargets, discipline } from './taktik.mjs?v=8';
 
 const SPEED = { short: 13.5, long: 18, cross: 19, clear: 22, shot: 26, through: 15 }; // m/s along the path
 const OUTCOME = new Set(['miss', 'goal', 'save', 'post', 'block']);
 const ENGINE_BLEND = 0.55; // Patch 2: share of the engine's own off-ball positions (its marking and space-finding) in every target — what the engine read is what you see
 const REACH = 1.1;        // metres: a player at the ball can play it
+const CUT_FAR = 15;       // metres: a set-piece taker further than this from the spot is set up under a short cut
 const inPlay = (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100;
 
 export function createDirector(S, W, hooks) {
@@ -44,7 +45,11 @@ export function createDirector(S, W, hooks) {
     const kickoff = first.type === 'possession' && first.how === 'kickoff';
     // players sent off before this highlight leave the pitch
     const off = new Set(S.E.slice(0, h.a + 1).filter((e) => e.type === 'foul' && e.card === 'red').map((e) => e.p));
-    const f = S.F[h.a];
+    // the move starts from the moment before its first event: frame k is written after event k (after a pass the ball is
+    // already at the receiver), so the frame before has the ball with the man who plays it
+    const ON_BALL = new Set(['pass', 'through', 'carry', 'dribble', 'shot', 'cross', 'cross_bad', 'clear', 'pass_bad', 'corner_short']);
+    const before = !kickoff && h.a > 0 && ON_BALL.has(first.type);   // a claim (possession, keeper …) starts from its own frame
+    const f = before ? S.F[h.a - 1] : S.F[h.a];
     for (let s = 0; s < 2; s++) W.bodies[s].forEach((b, i) => {
       if (!b) return;
       if (off.has(W.lineup[s][i].id)) { W.bodies[s][i] = null; return; }
@@ -56,6 +61,11 @@ export function createDirector(S, W, hooks) {
     resetBall(kickoff ? { x: 50, y: 50 } : f.b);
     ctl = { poss: S.poss[h.a], holder: null, receiver: null, runner: null, presser: null, set: null, celebrate: null, dead: false, counter: false, gate: null };
     if (kickoff) ctl.set = { kind: 'kickoff', side: first.team, at: { x: 50, y: 50 }, taker: id2(first.p) };
+    // the man the engine has on the ball (the last holder, else the player of the first touch) starts on it: the move
+    // must not open with him sprinting back from his place in the shape while everybody waits
+    const firstKey = !kickoff && ON_BALL.has(first.type) ? id2(first.p) : null;
+    const pinned = !kickoff ? (prev && id2(prev)) || firstKey : null;
+    if (pinned && body(pinned) && metres(body(pinned), f.b) < 30) ctl.holder = pinned;
     W.k = h.a;
     // still under the dim of the cut: everybody steps into shape (kick-off formation, or the tactical shape around
     // the engine's positions), and the previous holder keeps the ball only if he is next to it
@@ -64,15 +74,16 @@ export function createDirector(S, W, hooks) {
     const k = kickoff ? 1 : 0.7;
     for (const team of W.bodies) for (const b of team) if (b) { b.x = b.px = lerp(b.x, b.tx, k); b.y = b.py = lerp(b.y, b.ty, k); }
     // nobody starts from a standstill: each man is already moving the way the engine has him going
-    const f1 = S.F[Math.min(S.F.length - 1, h.a + 1)];
+    const f1 = S.F[Math.min(S.F.length - 1, before ? h.a : h.a + 1)];
     for (let s = 0; s < 2; s++) W.bodies[s].forEach((b, i) => {
       const q = !kickoff && f1.p[s][i]; if (!b || !q) return;
       const ex = (q.x - b.x) * MX, ey = (q.y - b.y) * MY, d = Math.hypot(ex, ey), v = Math.min(3.5, d * 0.8);
       if (d > 0.3) { b.vx = (ex / d) * v / MX; b.vy = (ey / d) * v / MY; b.face = Math.atan2(ey, ex); }
     });
-    const pk = kickoff ? id2(first.p) : prev && id2(prev), pb = pk && body(pk);
-    if (pb && (kickoff || metres(pb, W.ball) < 2.5)) {
+    const pk = kickoff ? id2(first.p) : ctl.holder || (prev && id2(prev)), pb = pk && body(pk);
+    if (pb && (kickoff || same(pk, ctl.holder) || metres(pb, W.ball) < 2.5)) {
       if (kickoff) { pb.x = pb.px = 50; pb.y = pb.py = 50 + (first.team === 0 ? -0.8 : 0.8); pb.face = first.team === 0 ? Math.PI / 2 : -Math.PI / 2; }
+      else { pb.x = pb.px = W.ball.x - (Math.cos(pb.face) * 0.62) / MX; pb.y = pb.py = W.ball.y - (Math.sin(pb.face) * 0.62) / MY; pb.tx = pb.x; pb.ty = pb.y; }   // still under the dim
       giveBall(W.ball, pk); ctl.holder = pk;
       W.ball.x = W.ball.px = pb.x + (Math.cos(pb.face) * 0.62) / MX; W.ball.y = W.ball.py = pb.y + (Math.sin(pb.face) * 0.62) / MY;
     }
@@ -92,18 +103,29 @@ export function createDirector(S, W, hooks) {
 
   // ── gates: an action that needs a player at the ball waits for him ──
   // touch(key, fn): run fn (which starts the action and returns its duration) once `key` can play the ball.
+  // est: roughly how long the wait takes (a man running to the ball), so the rest of the pitch keeps moving meanwhile
+  const estFor = (key) => { const b = key && body(key); return b ? metres(b, W.ball) / (b.top * 0.8) + 0.5 : 2; };
   function touch(key, fn) {
     if (!key || !body(key) || atBall(key)) return fn();
-    ctl.gate = { key, cond: () => atBall(key), then: fn, until: bt + 6 };
+    ctl.gate = { key, cond: () => atBall(key), then: fn, until: bt + 6, est: estFor(key) };
     return null; // the beat lasts until the gate opens
   }
-  function waitUntil(cond, then, key = null, timeout = 4) { ctl.gate = { key, cond, then, until: bt + timeout }; return null; }
+  function waitUntil(cond, then, key = null, timeout = 4) { ctl.gate = { key, cond, then, until: bt + timeout, est: key ? estFor(key) : Math.min(timeout, 2) }; return null; }
+  // where `key` can be when a ball sent towards `spot` at `speed` gets there: the ball is played into his path, never to
+  // a spot he cannot reach (the engine's spot, cut short along his run when he is too far from it)
+  function into(key, spot, speed) {
+    const b = key && body(key); if (!b || !spot) return spot;
+    const T = metres(W.ball, spot) / speed + 0.3, R = b.top * 0.85 * T + 1.2, d = metres(b, spot);
+    if (d <= R) return { ...spot };
+    const k = R / d; return { x: b.x + (spot.x - b.x) * k, y: b.y + (spot.y - b.y) * k };
+  }
 
   // where the ball has to go after event k: to the player who touches it next, where the engine has him then (the
   // engine does not move its ball for every action, e.g. crosses and headers, but it always knows the next toucher)
   const TOUCHER = { pass: 'p', through: 'p', possession: 'p', intercept: 'p', aerial: 'p', shot: 'p', clear: 'p', carry: 'p', dribble: 'p',
     loose_ball: 'p', second_ball: 'p', keeper_rush: 'p', save: 'p', block: 'p', cross: 'p', cross_bad: 'p', corner_short: 'p', chase_lost: 'p', fk_wall: 'p' };
-  function landing(k, fallback) {
+  function landing(k, fallback) { return landingOf(k, fallback).at; }
+  function landingOf(k, fallback) {
     for (let j = k + 1; j < Math.min(S.E.length, k + 5); j++) {
       const x = S.E[j];
       if (['foul', 'offside', 'corner', 'half_time', 'full_time', 'goal', 'miss', 'post'].includes(x.type)) break;
@@ -112,10 +134,12 @@ export function createDirector(S, W, hooks) {
       // the engine logs each event after it happened: a mover (carry, dribble) was where the previous frame has him
       const fr = ['carry', 'dribble'].includes(x.type) ? S.F[j - 1] : S.F[j];
       const q = fr.p[key[0]][key[1]], b = fr.b;
-      if (q) return metres(q, b) < 3 ? { ...b } : { ...q };
+      if (q) return { at: metres(q, b) < 3 ? { ...b } : { ...q }, key };
     }
-    return fallback || { ...(S.F[k + 1] || S.F[k]).b };
+    return { at: fallback || { ...(S.F[k + 1] || S.F[k]).b }, key: null };
   }
+  // a ball nobody receives (a bad pass, a clearance): it lands where its next toucher can get to
+  const landReach = (k, speed) => () => { const L = landingOf(k); return L.key ? into(L.key, L.at, speed) : L.at; };
   // where player `id` is in event k's own frame (the engine writes the frame after the event: a pass's receiver,
   // a carrier at the end of his run, a shooter where he shoots from)
   const atNow = (k, id) => { const w = id2(id); const q = w && S.F[k].p[w[0]][w[1]]; return q ? { ...q } : landing(k); };
@@ -133,19 +157,22 @@ export function createDirector(S, W, hooks) {
     if (ctl.set) {
       const keep = (ctl.set.kind === 'corner' && ['cross', 'cross_bad', 'corner_short'].includes(e.type))
         || (['fk_wall', 'penalty'].includes(ctl.set.kind) && ['shot', 'goal', 'miss', 'save', 'fk_wall'].includes(e.type))
-        || (['kickoff', 'goalkick', 'fk'].includes(ctl.set.kind) && e.type === 'pass' && ctl.setFresh);
+        || (['kickoff', 'goalkick', 'fk', 'throw'].includes(ctl.set.kind) && e.type === 'pass' && ctl.setFresh);
       if (!keep) ctl.set = null;
     }
     ctl.setFresh = false;
     ctl.celebrate = null;
     // a kicked ball: the kicker must be on it; returns the beat length once the ball is on its way
-    const flight = (kicker, kind, speed, h = 0, receiverId = null, dest = to, end = null, z1 = 0, meet = null) => touch(kicker, () => {
+    const flight = (kicker, kind, speed, h = 0, receiverId = null, destIn = to, end = null, z1 = 0, meet = null) => touch(kicker, () => {
+      const rcv = receiverId && id2(receiverId);
+      // where it goes is decided when it is struck: into the receiver's path (a header duel keeps the delivery spot)
+      const dest = typeof destIn === 'function' ? destIn() : rcv && !meet ? into(rcv, destIn, speed) : destIn;
       const dist = metres(W.ball, dest);
       let dur = clamp(dist / speed, kind === 'air' ? 0.7 : 0.35, 2.8);
       // a ball met in the air hangs long enough for the men going for it to get there
       if (meet) for (const m of meet) { const b = m && body(m); if (b) dur = Math.max(dur, Math.min(4.5, metres(b, dest) / (b.top * 0.75) + 0.6)); }   // from a standing start, braking at the end
-      const rcv = receiverId && id2(receiverId);
-      if (rcv) ctl.receiver = { side: rcv[0], i: rcv[1], at: { ...dest } };
+      if (rcv) ctl.receiver = { side: rcv[0], i: rcv[1], at: { ...dest }, eta: W.time + dur };
+      if (rcv && ctl.runner && same(ctl.runner, rcv)) ctl.runner.at = { ...dest };
       if (kicker) setState(body(kicker), 'kick', 0.25);
       kick(W.ball, dest, dur, kind, h, () => { if (rcv) claim(rcv); end?.(); }, z1);
       ctl.holder = null;
@@ -156,6 +183,7 @@ export function createDirector(S, W, hooks) {
       const loser = id2(e.vs), land = nextE && nextE.type !== 'shot' ? landing(k) : null;
       [actor, loser].forEach((x) => setState(body(x), 'jump', 0.55));
       ctl.inAir = false;
+      if (nextE?.type === 'clear' && nextE.p === e.vs) return 0.12;   // the defender beat him to it: his clearance is the header
       if (land && actor) { const hd = clamp(metres(W.ball, land) / 12, 0.4, 1.4); kick(W.ball, land, hd, 'air', 1.4); return hd + 0.1; }
       if (nextE?.type === 'shot' && nextE.shotType === 'head') { ctl.headerShot = true; return 0.02; }   // heads it at goal
       if (actor) giveBall(W.ball, actor);
@@ -177,6 +205,11 @@ export function createDirector(S, W, hooks) {
           const r = rel(e.team, spot);
           ctl.set = { kind: r.v > 62 && Math.abs(r.u - 50) < 26 ? 'fk_wall' : 'fk', side: e.team, at: { ...spot }, taker: actor };
           dur = restart(actor, spot, ctl.set.kind === 'fk_wall' ? 2.2 : 0.9);
+        } else if (e.how === 'throw') {
+          // the ball went out over the touchline: a new ball, the thrower goes to the line and throws it in
+          const at = { x: spot.x < 50 ? 0.4 : 99.6, y: clamp(spot.y, 2, 98) };
+          ctl.set = { kind: 'throw', side: e.team, at, taker: actor };
+          dur = restart(actor, at, 0.7);
         } else if (e.how === 'goalkick_short' || e.how === 'goalkick') {
           const at = fromRel(e.team, 50, 5.2);
           ctl.set = { kind: 'goalkick', side: e.team, at, taker: actor };
@@ -187,9 +220,18 @@ export function createDirector(S, W, hooks) {
         }
         break;
       }
-      case 'pass': dur = e.kind === 'long' ? flight(actor, 'air', SPEED.long, 7 + R() * 5, e.to, atNext(k, e.to)) : flight(actor, 'ground', SPEED.short, 0, e.to, atNext(k, e.to)); break;
+      case 'pass':
+        if (ctl.set?.kind === 'throw') { ctl.set = null; dur = flight(actor, 'air', 11, 1.6, e.to, atNext(k, e.to)); break; }   // thrown in: a short lob
+        dur = e.kind === 'long' ? flight(actor, 'air', SPEED.long, 7 + R() * 5, e.to, atNext(k, e.to)) : flight(actor, 'ground', SPEED.short, 0, e.to, atNext(k, e.to)); break;
       case 'corner_short': ctl.set = null; dur = flight(actor, 'ground', SPEED.short, 0, nextE?.p, landing(k)); break;
-      case 'pass_bad': dur = e.kind === 'long' ? flight(actor, 'air', SPEED.long, 7, null, landing(k)) : flight(actor, 'ground', SPEED.short, 0, null, landing(k)); break;
+      case 'pass_bad': {
+        // out of play for a throw-in: it runs over the touchline where the engine has the throw; otherwise it lands
+        // where the man who picks it up can get to
+        const thr = nextE?.type === 'possession' && nextE.how === 'throw' ? S.F[k + 1].b : null;
+        const dest = thr ? { x: thr.x < 50 ? -1.6 : 101.6, y: clamp(thr.y, 2, 98) } : landReach(k, e.kind === 'long' ? SPEED.long : SPEED.short);
+        dur = e.kind === 'long' ? flight(actor, 'air', SPEED.long, 7, null, dest) : flight(actor, 'ground', SPEED.short, 0, null, dest);
+        break;
+      }
       case 'through': {
         const rc = id2(e.to);
         if (rc) ctl.runner = Object.assign([rc[0], rc[1]], { at: { ...to } });
@@ -226,9 +268,16 @@ export function createDirector(S, W, hooks) {
         const winner = e.type === 'lost_control' ? id2(e.by) : actor;
         if (!winner || !body(winner)) { dur = 0.5; break; }
         ctl.presser = winner;
+        if (W.ball.owner && !same(W.ball.owner, winner) && metres(body(winner), W.ball) > 9) {
+          const w = body(winner); ctl.carryTo = { x: lerp(W.ball.x, w.x, 0.5), y: lerp(W.ball.y, w.y, 0.5) };   // he carries it on, into the tackle
+        }
         // he closes the carrier down; on contact they battle for it (shoulder to shoulder, the carrier shielding) for
         // half a second, then the winner comes away with it — a slide tackle, a poke or the carrier losing his touch
         dur = waitUntil(() => metres(body(winner), W.ball) < 2.4, () => {
+          if (metres(body(winner), W.ball) > 3) {   // he never got there in time: the ball breaks loose and runs to him
+            const d = clamp(metres(W.ball, body(winner)) / 11, 0.3, 1.4); kick(W.ball, { x: body(winner).x, y: body(winner).y }, d, 'ground', 0, () => claim(winner));
+            ctl.poss = winner[0]; return d + 0.3;
+          }
           const carrier = W.ball.owner && !same(W.ball.owner, winner) ? W.ball.owner : null;
           setState(body(winner), 'duel', 0.6); if (carrier) setState(body(carrier), 'duel', 0.6);
           hooks.cue({ kind: 'duel', team: winner[0] });
@@ -245,6 +294,11 @@ export function createDirector(S, W, hooks) {
         // nobody touches the ball here: the player runs onto it where it is (or where it is rolling)
         // a race: the engine's winner runs onto it, the nearest man of the other side goes for it too and arrives a
         // stride late (a lunge if he is close) — the engine settled it between exactly these two
+        if (actor && body(actor) && W.ball.state !== 'flight' && W.ball.state !== 'held' && metres(body(actor), W.ball) > 7) {
+          // the engine has him winning a ball that is still running: it rolls on towards where they meet
+          const m = { x: lerp(W.ball.x, body(actor).x, 0.55), y: lerp(W.ball.y, body(actor).y, 0.55) };
+          kick(W.ball, m, clamp(metres(W.ball, m) / 9, 0.4, 1.8), 'ground');
+        }
         if (actor) { claim(actor); ctl.contest = e.type === 'chase_lost' ? id2(e.on) : rival(actor, W.ball); }
         dur = actor ? waitUntil(() => owns(actor), () => {
           const c = ctl.contest; ctl.contest = null;
@@ -283,11 +337,28 @@ export function createDirector(S, W, hooks) {
         });
         break;
       }
-      case 'clear': dur = flight(actor, 'air', SPEED.clear, 12, null, nextE?.type === 'corner' ? outBehind(1 - e.team, W.ball.x) : landing(k)); break;
+      case 'clear': {
+        const toCorner = nextE?.type === 'corner', prevT = S.E[k - 1]?.type;
+        const dest = toCorner ? outBehind(1 - e.team, W.ball.x) : landReach(k, SPEED.clear);
+        if (['aerial', 'cross_bad', 'cross'].includes(prevT) || W.ball.state === 'flight' || W.ball.z > 0.6) {
+          // a ball coming in is met first time where it drops — headed or hooked away, behind for a corner when he can
+          // only get a touch on it; no settling it and calmly kicking it out
+          dur = touchLoose(actor, () => {
+            const D = typeof dest === 'function' ? dest() : dest, high = W.ball.z > 0.8 || prevT !== 'cross_bad';
+            setState(body(actor), high ? 'jump' : 'slide', 0.45);
+            const d = clamp(metres(W.ball, D) / (toCorner ? 15 : 20), 0.35, 2.2);
+            kick(W.ball, D, d, 'air', toCorner ? 1.8 + R() * 2.5 : 8 + R() * 5); ctl.holder = null;
+            return d + 0.1;
+          });
+        } else dur = flight(actor, 'air', SPEED.clear, 12, null, dest);
+        break;
+      }
       case 'cross': case 'cross_bad': {
         const duel = e.type === 'cross' && nextE?.type === 'aerial';
         const tgt = !duel && nextE && ['aerial', 'shot'].includes(nextE.type) ? nextE.p : null;
-        const dest = e.type === 'cross_bad' && nextE?.type === 'corner' ? outBehind(e.team, W.ball.x < 50 ? 70 + R() * 15 : 15 + R() * 15) : duel ? atNow(k + 1, nextE.p) : landing(k);
+        const turned = e.type === 'cross_bad' && nextE?.type === 'clear' && S.E[k + 2]?.type === 'corner';
+        const dest = e.type === 'cross_bad' && nextE?.type === 'corner' ? outBehind(e.team, W.ball.x < 50 ? 70 + R() * 15 : 15 + R() * 15) : duel || turned ? atNow(k + 1, nextE.p) : landing(k);
+        if (turned) { const c = id2(nextE.p); if (c) ctl.receiver = { side: c[0], i: c[1], at: { ...dest } }; }
         if (duel) { const w = id2(nextE.p), l = id2(nextE.vs); if (w) ctl.receiver = { side: w[0], i: w[1], at: { ...dest } }; if (l && body(l)) { body(l).tx = dest.x; body(l).ty = dest.y; } }
         dur = flight(actor, 'air', SPEED.cross, 5 + R() * 3, tgt, dest, duel ? () => { ctl.inAir = true; } : null, duel ? HEAD_Z : 0, duel ? [id2(nextE.p)] : null);
         break;
@@ -312,6 +383,7 @@ export function createDirector(S, W, hooks) {
         const hw = nextE?.type === 'aerial' && id2(nextE.p);
         if (hw && body(hw)) ctl.receiver = { side: hw[0], i: hw[1], at: atNow(k + 1, nextE.p) };
         const ready = () => !hw || !body(hw) || metres(body(hw), ctl.receiver?.at || body(hw)) < 4;
+        setUpUnderCut(actor, at);
         dur = actor && body(actor) ? waitUntil(() => metres(body(actor), at) < 1.2 && ready(), () => { placeAt(at, actor); return 1.6; }, actor, 10) : 2.2;
         break;
       }
@@ -348,7 +420,12 @@ export function createDirector(S, W, hooks) {
         }), null, Math.min(8, metres(body(actor), spot) / (body(actor).top * 0.75) + 1));   // no gate key: he runs to his spot, not to the ball
         break;
       }
-      case 'fk_wall': dur = touch(actor, () => shot(k, 'wall')); break;
+      case 'fk_wall': {
+        const spot = { x: W.ball.x, y: W.ball.y };
+        ctl.set = { kind: 'fk_wall', side: e.team, at: spot, taker: actor };
+        dur = restart(actor, spot, 1.6, () => touch(actor, () => shot(k, 'wall')));
+        break;
+      }
       case 'shot': {
         // the shot is taken where the engine has the shooter (its distance matches the engine's own): if the ball is
         // not there yet he takes it there first
@@ -369,7 +446,11 @@ export function createDirector(S, W, hooks) {
             const as = e.type === 'save' ? 1 - e.team : e.team;
             ctl.set = { kind: 'penalty', side: as, at: fromRel(as, 50, 89.5), taker };
             dur = restart(taker, ctl.set.at, 1.4, () => touch(taker, () => shot(k, e.type, true)));
-          } else dur = touch(taker, () => shot(k, e.type, true));
+          } else {
+            const spot = { x: W.ball.x, y: W.ball.y }, as = e.type === 'save' ? 1 - e.team : e.team;
+            ctl.set = { kind: 'fk_wall', side: as, at: spot, taker };
+            dur = restart(taker, spot, 1.6, () => touch(taker, () => shot(k, e.type, true)));
+          }
         } else dur = 0.5;
         break;
       case 'reshape': { const w = id2(e.p); if (w) W.lineup[w[0]][w[1]].slot = e.into; hooks.reshape?.(); dur = 0.05; break; }
@@ -401,17 +482,34 @@ export function createDirector(S, W, hooks) {
   // there by the taker; the taker then stands over it and the set-up time runs; `then` (optional) takes over after
   function restart(taker, spot, setup, then = null) {
     const finish = () => (then ? then() : setup);
-    if (!inPlay(W.ball) || W.ball.state === 'dead' && !taker) {
-      resetBall(spot, !inPlay(W.ball));   // a new ball (fades in)
+    const far = taker && body(taker) && metres(body(taker), spot) > CUT_FAR && metres(body(taker), W.ball) > CUT_FAR;
+    if (!inPlay(W.ball) || W.ball.state === 'dead' && !taker || far) {
+      if (far && inPlay(W.ball)) later(() => resetBall(spot, true), 0.45);   // the ball is put on the spot under the cut
+      else resetBall(spot, !inPlay(W.ball));   // a new ball (fades in)
       if (!taker || !body(taker)) return setup;
-      return waitUntil(() => metres(body(taker), spot) < 1.2, () => { giveBall(W.ball, taker); W.ball.owner = taker; W.ball.state = 'held'; placeAt(spot); return finish(); }, taker, 5);
+      setUpUnderCut(taker, spot);
+      return waitUntil(() => metres(body(taker), spot) < 1.2, () => { giveBall(W.ball, taker); W.ball.owner = taker; W.ball.state = 'held'; placeAt(spot); return finish(); }, taker, 9);
     }
     if (!taker || !body(taker)) { resetBall(spot); return setup; }
-    if (metres(W.ball, spot) < 1.5) { resetBall(spot); return waitUntil(() => metres(body(taker), spot) < 1.2, () => { placeAt(spot, taker); return finish(); }, taker, 5); }
+    if (metres(W.ball, spot) < 1.5) { resetBall(spot); setUpUnderCut(taker, spot); return waitUntil(() => metres(body(taker), spot) < 1.2, () => { placeAt(spot, taker); return finish(); }, taker, 9); }
     // carry: take the ball, walk it to the spot, put it down
     claim(taker);
     ctl.carryTo = { ...spot };
     return waitUntil(() => owns(taker) && metres(body(taker), spot) < 0.9, () => { placeAt(spot, taker); ctl.carryTo = null; return finish(); }, taker, 6);
+  }
+  // a broadcast cut while a set piece is set up and its taker is far from the spot: the picture dips for a moment and
+  // everybody is in place when it comes back (nobody is seen running 40 m to take a corner or a throw-in)
+  function setUpUnderCut(taker, spot) {
+    if (!hooks.fade || !taker || !body(taker) || metres(body(taker), spot) < CUT_FAR) return;
+    hooks.fade(0.9);
+    later(() => {
+      updateTargets(W, ctl);
+      const put = (b, p) => { b.x = b.px = b.tx = b.sx = p.x; b.y = b.py = b.ty = b.sy = p.y; b.vx = b.vy = 0; };
+      for (const team of W.bodies) for (const b of team) if (b) put(b, { x: b.tx, y: b.ty });
+      const r = ctl.receiver && W.bodies[ctl.receiver.side][ctl.receiver.i];
+      if (r && ctl.receiver.at) put(r, ctl.receiver.at);
+      const tb = body(taker); if (tb) put(tb, spot);
+    }, 0.45);
   }
   // the ball sits on the spot, the taker stands just behind it (he will run onto it when he plays it)
   function placeAt(spot, taker = null) {
@@ -463,7 +561,7 @@ export function createDirector(S, W, hooks) {
       // the blocker steps into the line of the shot, between the ball and the goal
       const bl = id2(S.E[k + 1]?.p); const bp = bl && body(bl) ? body(bl) : W.ball;
       tx = lerp(W.ball.x, bp.x, 0.85); ty = lerp(W.ball.y, bp.y, 0.85);
-      if (bl) { ctl.blocker = bl; ctl.receiver = { side: bl[0], i: bl[1], at: { x: tx, y: ty } }; }
+      if (bl) { ctl.blocker = bl; ctl.receiver = { side: bl[0], i: bl[1], at: { x: tx, y: ty } }; later(() => setState(body(bl), 'slide', 0.5), 0.12); }   // he throws himself in front of it
     }
     else if (outcome === 'wall') { tx = W.ball.x + (50 - W.ball.x) * 0.1; ty = W.ball.y + (goalY - W.ball.y) * 0.1; }
     else { tx = 50 + side * (GOAL_HALF + 1 + R() * 6); ty = att === 0 ? 100.8 : -0.8; h = R() < 0.4 ? 2.6 : 0.8; } // wide or over
@@ -542,7 +640,8 @@ export function createDirector(S, W, hooks) {
       const d = metres(c, p), k = d > 1.3 ? (d - 1.1) / d : 0;
       go(ctl.contest, { x: c.x + (p.x - c.x) * k, y: c.y + (p.y - c.y) * k });
     }
-    if (ctl.gate?.key && !owns(ctl.gate.key)) go(ctl.gate.key, W.ball.state === 'flight' && W.ball.flight ? { x: W.ball.flight.tx, y: W.ball.flight.ty } : W.ball);
+    // to a ball in play he sprints; to a dead ball (a set piece, a throw) he runs — nobody sprints to take a throw-in
+    if (ctl.gate?.key && !owns(ctl.gate.key)) go(ctl.gate.key, W.ball.state === 'flight' && W.ball.flight ? { x: W.ball.flight.tx, y: W.ball.flight.ty } : W.ball, ctl.set || ctl.dead || W.ball.state === 'dead' && ctl.setFresh ? 'run' : 'sprint');
     if (ctl.carryTo && W.ball.owner && body(W.ball.owner)) go(W.ball.owner, ctl.carryTo, ctl.set ? 'jog' : ctl.carryFast ? 'sprint' : 'run');
     if (ctl.gate?.key && owns(ctl.gate.key) && ctl.carryTo) go(ctl.gate.key, ctl.carryTo, 'jog');
   }
@@ -555,7 +654,7 @@ export function createDirector(S, W, hooks) {
     // keep the engine's own positions in the mix for everybody without a job in the action
     const busy = new Set([ctl.holder, ctl.presser, ctl.claim, ctl.contest, ctl.gate?.key, ctl.receiver && [ctl.receiver.side, ctl.receiver.i], ctl.runner].filter(Boolean).map((x) => x[0] + ':' + x[1]));
     if (!ctl.set && !ctl.celebrate) {
-      const f0 = S.F[k], f1 = S.F[k + 1] || f0, u = beatDur === Infinity ? 0 : clamp(bt / Math.max(0.01, beatDur), 0, 1);
+      const f0 = S.F[k], f1 = S.F[k + 1] || f0, span = beatDur === Infinity ? (ctl.gate?.est || 2) : beatDur, u = clamp(bt / Math.max(0.01, span), 0, 1);
       for (let s = 0; s < 2; s++) W.bodies[s].forEach((b, i) => {
         if (!b || busy.has(s + ':' + i)) return;
         const p = f0.p[s][i], q = f1.p[s][i] || p;
@@ -575,7 +674,8 @@ export function createDirector(S, W, hooks) {
   }
 
   // dead time (a set piece being set up, a player walking to a restart) is played faster, never skipped
-  const hurry = () => !!(ctl && ctl.gate && (ctl.set || ctl.dead || (ctl.gate.key && !owns(ctl.gate.key) && bt > 1.2)));
+  // (a man running to a ball in open play is not dead time: speeding the clock up then made him look like he flew)
+  const hurry = () => !!(ctl && ctl.gate && (ctl.set || ctl.dead));
   return { play, step, get active() { return beats.length > 0; }, get ctl() { return ctl; }, get hurry() { return hurry(); } };
 }
 export { MX, MY };
