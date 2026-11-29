@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEON XI · Gizlilik Politikası</title>
+<meta name="description" content="NEON XI futbol oyunlarının hangi verileri topladığı, neden kullandığı ve nasıl silebileceğin.">
+<meta name="theme-color" content="#050708">
+<link rel="icon" href="./assets/app/favicon-48.png">
+<style>
+:root{--bg:#050708;--s1:#0f1418;--line:rgba(255,255,255,.09);--fg:#e8efe9;--mut:#9aa79f;--a:#baff18}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+a{color:var(--a)}h1{font:900 30px/1.15 system-ui;margin:12px 0 4px}h1 span{color:var(--a)}
+h2{font:800 19px/1.3 system-ui;margin:30px 0 8px;color:#fff}p,li{color:#d3dbd5}small,.mut{color:var(--mut)}
+.top img{width:120px;display:block}.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <a class="top" href="./index.html" aria-label="NEON XI ana sayfa"><img src="./assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
+  <h1>GİZLİLİK <span>POLİTİKASI</span></h1>
+  <p class="mut">Son güncelleme: 29 Kasım 2026</p>
+
+  <p>Bu politika NEON XI web sitesi ve Android uygulamasında (Draft XI ve yan oyunlar) hangi bilgilerin toplandığını,
+  ne için kullanıldığını ve nasıl silebileceğini anlatır. Kısaca: oyunu oynatmak için gereken en az veriyi tutuyoruz,
+  reklam göstermiyoruz ve verini kimseye satmıyoruz.</p>
+
+  <h2>1. Topladığımız bilgiler</h2>
+  <table>
+    <tr><th>Bilgi</th><th>Ne için</th><th>Kim görür</th></tr>
+    <tr><td><b>Hesap kimliği</b>: misafir girişte rastgele bir kimlik; Google ile girişte Google hesap kimliğin ve e-posta adresin</td><td>Seni tanımak, ilerlemeni saklamak</td><td>Yalnızca giriş sistemi (Firebase Authentication). E-posta adresin diğer oyunculara gösterilmez.</td></tr>
+    <tr><td><b>Oyuncu adı ve avatar</b></td><td>Arkadaş araması, liderlik tablosu, maçlarda isim</td><td>Herkese açık</td></tr>
+    <tr><td><b>Maç sonuçları, istatistikler, liderlik ve rekor kayıtları</b></td><td>Profil istatistikleri, haftalık ve genel sıralama</td><td>Sıralama tabloları herkese açık; ayrıntılı istatistiklerin yalnızca sana</td></tr>
+    <tr><td><b>Arkadaş listesi, istekler, parti ve davetler, engellediğin oyuncular</b></td><td>Arkadaşlarınla oynamak</td><td>Sen ve ilgili oyuncular</td></tr>
+    <tr><td><b>Çevrimiçi durumu</b> (çevrimiçi / son görülme)</td><td>Arkadaşlarının seni davet edebilmesi, rakip eşleştirme</td><td>Diğer oyuncular</td></tr>
+    <tr><td><b>Oyun odalarındaki hamleler</b> (RE:VERSE'te ters çevrilmiş ses kaydı dahil)</td><td>Çok oyunculu maçın iki telefonda aynı oynanması</td><td>Maçtaki oyuncular; oda geçicidir</td></tr>
+    <tr><td><b>Bildirimler</b> (bir oyuncuyu ya da yapay zekâ kararını bildirdiğinde)</td><td>Kötüye kullanımı incelemek</td><td>Yalnızca biz</td></tr>
+    <tr><td><b>Kullanım istatistikleri</b> (Google Analytics, yalnızca web sitesinde: ziyaret edilen sayfalar, cihaz ve tarayıcı türü, IP adresinden yaklaşık konum)</td><td>Hangi oyunların oynandığını anlamak, hataları bulmak</td><td>Yalnızca biz (Google bizim adımıza işler)</td></tr>
+    <tr><td><b>Cihazındaki yerel ayarlar</b> (izleme şekli, ses, son seçimler)</td><td>Tercihlerini hatırlamak</td><td>Yalnızca senin cihazın</td></tr>
+  </table>
+  <p><b>Mikrofon (yalnızca RE:VERSE):</b> mikrofon sadece RE:VERSE oyununda sen kayıt düğmesine bastığında kullanılır.
+  Kaydın ters çevrilmiş hâli, online oyunda rakibine iletilmek için geçici oyun odasına yazılır ve tur bitince odadan silinir;
+  aynı telefonda oynarken cihazından çıkmaz. Ses kayıtlarını başka bir amaçla kullanmıyor ve saklamıyoruz.</p>
+  <p>Konum, kişiler, fotoğraf ya da ödeme bilgisi istemiyoruz.</p>
+
+  <h2>2. Yapay zekâ hakemi (Açık Artırma)</h2>
+  <p>Açık Artırma'da kazananı bir yapay zekâ hakemi belirler. Bunun için seçilen konu ve iki tarafın aldığı maddelerin
+  listesi, bizim Cloudflare sunucumuz üzerinden Google Gemini ya da DeepSeek yapay zekâ hizmetine gönderilir. Oyuncu adı,
+  e-posta ya da başka kişisel bilgi gönderilmez. Hakemin kararı yapay zekâ tarafından üretilir, hatalı ya da uygunsuz
+  olabilir; karar ekranındaki <b>"Yapay zekâ kararını bildir"</b> bağlantısıyla bize iletebilirsin.</p>
+
+  <h2>3. Kullandığımız hizmetler</h2>
+  <ul>
+    <li><b>Google Firebase</b> (Authentication ve Realtime Database, sunucular Avrupa'da): hesap ve oyun verileri</li>
+    <li><b>Google Analytics</b>: web sitesindeki kullanım istatistikleri</li>
+    <li><b>Cloudflare Workers</b>: yapay zekâ hakemine giden istekler (istek kayıtları kısa süre tutulur)</li>
+    <li><b>Google Gemini / DeepSeek</b>: yapay zekâ hakem kararları</li>
+    <li><b>GitHub Pages</b>: web sitesinin barındırılması</li>
+  </ul>
+  <p>Bu hizmetler veriyi yalnızca bizim adımıza, yukarıdaki amaçlar için işler. Verini satmıyor, reklam için kullanmıyor ve
+  başka şirketlerle paylaşmıyoruz.</p>
+
+  <h2>4. Saklama ve silme</h2>
+  <p>Verilerin, hesabını silene kadar saklanır. Hesabını istediğin an silebilirsin:</p>
+  <div class="card"><b>Oyunun içinden:</b> Profil → en altta <b>HESAP VE GİZLİLİK</b> → <b>HESABIMI SİL</b>.
+  Oyuncu adın, arkadaşların, istatistiklerin, liderlik ve rekor kayıtların ve giriş hesabın hemen ve kalıcı olarak silinir.
+  Ayrıntılar ve uygulamaya giremiyorsan ne yapacağın: <a href="./hesap-silme.html">Hesap silme</a>.</div>
+  <p>Misafir hesaplar yalnızca kullandığın tarayıcıya ya da uygulamaya bağlıdır: cihaz verilerini silersen o hesaba bir
+  daha ulaşılamaz.</p>
+
+  <h2>5. Güvenlik ve diğer oyuncular</h2>
+  <p>Her oyuncu yalnızca kendi verisini değiştirebilir (veritabanı kurallarıyla). Uygunsuz bir oyuncu adını ya da davranışı
+  oyuncu kartındaki <b>BİLDİR</b> düğmesiyle bize iletebilir, <b>ENGELLE</b> ile o oyuncunun sana istek ve davet
+  göndermesini durdurabilirsin.</p>
+
+  <h2>6. Çocuklar</h2>
+  <p>NEON XI 13 yaş ve üzeri oyuncular için tasarlanmıştır. 13 yaşından küçük olduğunu öğrendiğimiz bir kullanıcının
+  hesabını sileriz.</p>
+
+  <h2>7. Haklarınız</h2>
+  <p>KVKK ve GDPR kapsamında verilerine erişme, düzeltme, silme ve itiraz etme hakkın vardır. Hesabını uygulama içinden
+  silebilir ya da aşağıdaki adresten bize yazabilirsin.</p>
+
+  <h2>8. Değişiklikler ve iletişim</h2>
+  <p>Bu politikayı değiştirirsek bu sayfadaki tarihi güncelleriz. Soruların için: <span id="iletisim">uygulama içindeki BİLDİR düğmesi
+  (e-posta adresi yakında eklenecek)</span>.</p>
+  <p class="mut">NEON XI · bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla resmi bir bağı yoktur.</p>
+</main>
+</body>
+</html>

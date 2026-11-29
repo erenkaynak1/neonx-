@@ -183,6 +183,23 @@
         }
       },
 
+      "blocks": {
+        // A player's own block list (social/neon-safety-v1.js): only he reads and writes it.
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+
+      "reports": {
+        // Reports of players and AI content: any signed-in player may file one under his own uid; nobody can read,
+        // change or delete them from the app (they are read in the Firebase console).
+        "$rid": {
+          ".write": "auth != null && !data.exists() && newData.child('by').val() === auth.uid",
+          ".validate": "newData.hasChildren(['by','kind','at']) && newData.child('kind').isString() && newData.child('kind').val().length <= 16 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 600))"
+        }
+      },
+
       "partyPending": {
         // Party launch broker (social/party-match-broker-v1.js): the leader writes the pending launch, members
         // acknowledge.
