@@ -367,3 +367,23 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
 .dx-kura-not{margin:4px 0 6px;color:var(--mut);font-size:14px}
 @keyframes kuraGir{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.dx-kura-liste li{animation:none;opacity:1}}
+
+/* ══ 2026-12-01: one colour for every position (the team's own), and on a phone a taller pitch: the name, the
+   formation and the squad / chemistry badges share one row above it, the pitch takes the height that frees ══ */
+.slot.sg-KL,.slot.sg-DEF,.slot.sg-OS,.slot.sg-FOR{--gc:var(--a)}
+.b .slot.sg-KL,.b .slot.sg-DEF,.b .slot.sg-OS,.b .slot.sg-FOR{--gc:var(--b)}
+@media (max-width:899px){
+  .alan .takim-panel.acik{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:center}
+  .takim-panel .th{grid-column:1;grid-row:1;padding:8px 6px 8px 12px;border-bottom:0;min-width:0}
+  .takim-panel .th b{font-size:17px;padding-left:10px;min-width:0}
+  .takim-panel .th select{min-height:34px;font-size:14px;padding-right:26px;background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px}
+  .takim-panel .ozet{grid-column:2;grid-row:1;flex-wrap:nowrap;gap:5px;padding:8px 12px 8px 0}
+  .takim-panel .ozet > *{padding:5px 8px 8px;font-size:11px;border-radius:10px;gap:4px}
+  .takim-panel .ozet b{font-size:13.5px}
+  .takim-panel .oz-bar{left:7px;right:7px;bottom:3px;height:2px}
+  .takim-panel .saha{grid-column:1/-1;grid-row:2;min-height:max(420px,calc(100dvh - 236px));padding:16px 6px 20px}
+  .slot{min-height:80px}
+  .slot .forma{width:34px;height:31px}
+  .hat:has(.slot:nth-child(5)) .slot{min-height:72px}
+}
+@media (max-width:370px){.takim-panel .ozet > *{padding:5px 6px 8px;font-size:10px}.takim-panel .th b{font-size:15px}}
