@@ -175,3 +175,49 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 .an-taraf li.iyi i{background:rgba(49,255,118,.15);color:#31ff76}.an-taraf li.kotu i{background:rgba(255,107,125,.15);color:#ff6b7d}.an-taraf li.not i{background:rgba(255,255,255,.08);color:#aab6c0}
 .an-bos{margin:0;color:#8693a0;font-size:13px}
 @media (max-width:640px){.an-grid{grid-template-columns:1fr}}
+
+/* ── scoreboard (2026-11-30): broadcast score bug — rolling digits, a team-coloured sweep on a goal, scorers and cards
+   under the names, a live clock with the half, a goal ribbon under the board ── */
+.mac{position:relative}
+.tabela{overflow:hidden;animation:tabela-gir .6s cubic-bezier(.2,.9,.25,1) both}
+@keyframes tabela-gir{from{transform:translateY(-100%);opacity:0}to{transform:none;opacity:1}}
+.tk{min-width:0;display:grid;gap:2px}
+.tk .golcu{display:block;min-height:13px;font:600 11px/1.2 system-ui;letter-spacing:.02em;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk .golcu i{font-style:normal;color:var(--fg)}
+.tk .golcu i.yeni{animation:golcu-gir .6s ease both}
+@keyframes golcu-gir{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.kartlar{display:inline-flex;gap:3px;min-height:0}
+.tk.b .kartlar{justify-content:flex-end}
+.kartlar i{display:inline-block;width:7px;height:10px;border-radius:1.5px;background:var(--yel);box-shadow:0 0 6px rgba(255,211,77,.5);animation:kart-gir .45s cubic-bezier(.2,1.4,.4,1) both}
+.kartlar i.k{background:#ff4d5e;box-shadow:0 0 6px rgba(255,77,94,.6)}
+@keyframes kart-gir{from{transform:scale(0) rotate(-25deg)}to{transform:none}}
+.skor{position:relative;grid-template-columns:auto auto auto;padding:6px 16px 4px}
+.hane{position:relative;display:inline-block;min-width:.62em;height:1em;overflow:hidden;text-align:center;line-height:1}
+.hane b{display:block;font:inherit}
+.hane.flip b{animation:hane-in .75s cubic-bezier(.2,.9,.25,1.25) both}
+.hane.flip{animation:hane-isik 1.6s ease}
+#sA.flip{color:var(--a)}#sB.flip{color:var(--b)}
+@keyframes hane-in{0%{transform:translateY(-115%) scaleY(1.2);opacity:0;filter:blur(2px)}55%{opacity:1;filter:none}100%{transform:none}}
+@keyframes hane-isik{0%,100%{text-shadow:none}25%,60%{text-shadow:0 0 14px currentColor,0 0 30px currentColor}}
+.saat{display:flex;align-items:center;justify-content:center;gap:6px}
+.saat em{font-style:normal;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--fg);font-size:10px;letter-spacing:.1em}
+.canli-nokta{width:6px;height:6px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 8px #ff4d5e;animation:canli 1.2s ease-in-out infinite}
+.tabela.bitti .canli-nokta{animation:none;background:var(--mut);box-shadow:none}
+.tabela-isik{position:absolute;inset:0;pointer-events:none;opacity:0}
+.tabela.gol-a .tabela-isik,.tabela.gol-b .tabela-isik{animation:tabela-sup 1.5s ease}
+.tabela.gol-a .tabela-isik{background:linear-gradient(100deg,transparent 25%,rgba(186,255,24,.38) 50%,transparent 75%)}
+.tabela.gol-b .tabela-isik{background:linear-gradient(100deg,transparent 25%,rgba(47,224,255,.38) 50%,transparent 75%)}
+@keyframes tabela-sup{0%{opacity:1;transform:translateX(-100%)}70%{opacity:1}100%{opacity:0;transform:translateX(100%)}}
+.tabela.gol-a .skor{box-shadow:inset 0 0 18px rgba(0,0,0,.6),0 0 22px rgba(186,255,24,.45)}
+.tabela.gol-b .skor{box-shadow:inset 0 0 18px rgba(0,0,0,.6),0 0 22px rgba(47,224,255,.45)}
+.baski{height:4px;background:linear-gradient(90deg,var(--a),var(--b))}
+.baski b{background:linear-gradient(90deg,#6f9a0c,var(--a));box-shadow:0 0 10px rgba(186,255,24,.6);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.gol-serit{position:absolute;left:50%;top:12px;z-index:6;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;transform:translateX(-50%);background:linear-gradient(90deg,rgba(186,255,24,.95),rgba(186,255,24,.78));color:#0a0f02;font:800 14px/1 system-ui;letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.45),0 0 24px rgba(186,255,24,.45);animation:serit-gir .55s cubic-bezier(.2,1.3,.4,1) both;pointer-events:none}
+.gol-serit b{padding:5px 10px;border-radius:999px;background:#0a0f02;color:var(--a);font:900 13px/1 system-ui;letter-spacing:.16em}
+.gol-serit.b{background:linear-gradient(90deg,rgba(47,224,255,.95),rgba(47,224,255,.78));box-shadow:0 8px 30px rgba(0,0,0,.45),0 0 24px rgba(47,224,255,.45)}
+.gol-serit.b b{color:var(--b)}
+.gol-serit.cik{animation:serit-cik .4s ease both}
+@keyframes serit-gir{from{opacity:0;transform:translate(-50%,-14px) scale(.85)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes serit-cik{to{opacity:0;transform:translate(-50%,-10px) scale(.95)}}
+@media (max-width:640px){.tk .golcu{font-size:10px}.gol-serit{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.tabela,.hane.flip b,.hane.flip,.tabela-isik,.gol-serit,.kartlar i,.tk .golcu i.yeni{animation:none!important}}

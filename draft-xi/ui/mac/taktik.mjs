@@ -43,13 +43,14 @@ export function updateTargets(W, P) {
     else defend(W, P, side, out, ball);
     // a throw-in is taken in the shape of open play: only the thrower goes to the line
     if (P.set?.kind === 'throw' && P.set.taker?.[0] === side && W.bodies[side][P.set.taker[1]] && !(P.holder && P.holder[0] === side && P.holder[1] === P.set.taker[1])) out[P.set.taker[1]] = { ...P.set.at, mode: 'run', free: true };
+    individual(W, P, side, out, ball);
     spacing(W, side, out, P);
     W.bodies[side].forEach((b, i) => {
       const o = out[i];
       if (!o || !b) return;
       // people, not a rigid block: each player in shape drifts a little on his own slow rhythm (the back line much less,
       // so it stays a line); players in the action (sprinting / free) and set pieces are left exactly where they are sent
-      if (!P.set && !P.celebrate && !o.free && o.mode !== 'sprint' && W.lineup[side][i].mevki !== 'GK') {
+      if (!P.set && !P.celebrate && !o.free && !o.mark && o.mode !== 'sprint' && W.lineup[side][i].mevki !== 'GK') {
         const t = W.time || 0, ph = (side * 11 + i) * 1.7, back = DEF.has(W.lineup[side][i].mevki);
         o.x += (Math.sin(t * (0.23 + (i % 4) * 0.04) + ph) * (back ? 0.9 : 1.8)) / MX;
         o.y += (Math.cos(t * (0.19 + (i % 3) * 0.05) + ph * 0.7) * (back ? 0.4 : 1.4)) / MY;
@@ -57,6 +58,7 @@ export function updateTargets(W, P) {
       const p = onPitch(o, o.free ? -1 : 0.8);
       b.tx = p.x; b.ty = p.y;
       b.mode = o.mode || paceFor(b, p);
+      b.marking = !!o.mark;   // the director leaves a marker's target alone (no engine blend)
       b.lookX = ball.x; b.lookY = ball.y;
     });
   }
@@ -71,6 +73,126 @@ function paceFor(b, p) {
   if (Math.abs(lv[want] - lv[cur]) !== 1) return want;
   const edge = { 'walk-jog': 2.5, 'jog-run': 7, 'run-sprint': 16 }[lv[want] > lv[cur] ? `${cur}-${want}` : `${want}-${cur}`];
   return Math.abs(d - edge) < 1.5 ? cur : want;
+}
+
+// ── individual decisions ──
+// The team shape (attack / defend above) gives every player an anchor: where his role puts him right now. Each
+// player not in the action then decides for himself where to stand: he weighs his anchor and a ring of nearby spots
+// (wider for forwards, tighter for defenders) and takes the best one for his job, judged with his own attributes.
+//   with the ball   — space from the nearest opponent (more for a good positioner), an open passing lane from the
+//                     ball (more for a midfielder with vision), ground gained, not offside, not on a team-mate's toes;
+//                     midfielders stay at a passing distance from the ball, defenders stay near their place
+//   without it      — his zone, goal-side of the attacker he picks up (tighter near our goal, more for a good marker),
+//                     standing in a passing lane from the ball (more for a good tackler), the back line's depth (more
+//                     for a disciplined positioner), not too far from the team
+// A new spot is taken only when it is clearly better than the one he chose last time (no dithering between two).
+const RING = Array.from({ length: 6 }, (_, k) => [Math.cos((k * Math.PI) / 3 + 0.3), Math.sin((k * Math.PI) / 3 + 0.3)]);
+function segMetres(p, a, b) {
+  const ax = a.x * MX, ay = a.y * MY, dx = b.x * MX - ax, dy = b.y * MY - ay, L = dx * dx + dy * dy || 1;
+  const t = clamp(((p.x * MX - ax) * dx + (p.y * MY - ay) * dy) / L, 0, 1);
+  return Math.hypot(p.x * MX - ax - t * dx, p.y * MY - ay - t * dy);
+}
+function individual(W, P, side, out, ballNow) {
+  if (P.set || P.celebrate || P.poss == null) return;
+  const att = P.poss === side, L = W.lineup[side], bodies = W.bodies[side], oppL = W.lineup[1 - side];
+  const attrs = W.attrs?.[side] || [];
+  const ball = W.ball.state === 'flight' && W.ball.flight ? { x: W.ball.flight.tx, y: W.ball.flight.ty } : ballNow;   // where it is going
+  const holderJ = P.holder && P.holder[0] !== side ? P.holder[1] : -1;
+  // opponents where they will be in a moment (a defender goes to where his man is going, not where he was)
+  const foes = W.bodies[1 - side].map((o, j) => (o && oppL[j].mevki !== 'GK' ? { x: o.x + (o.vx || 0) * 0.35, y: o.y + (o.vy || 0) * 0.35, j } : null)).filter(Boolean);
+  const busy = (i) => (P.holder && P.holder[0] === side && P.holder[1] === i) || (P.receiver && P.receiver.side === side && P.receiver.i === i) || (P.runner && P.runner[0] === side && P.runner[1] === i);
+  const line = att ? offsideLine(W, side, depth(side, ballNow)) : 0;
+  const bDepth = depth(side, ball);
+  // without the ball: who picks up whom (back line first, each from his anchor), the line depth and the team's centre
+  const assign = {};
+  let lineDepth = 0, cx = 0, cy = 0, n = 0;
+  if (!att) {
+    const taken = new Set();
+    const order = L.map((pl, i) => i).filter((i) => out[i] && !out[i].free && out[i].mode !== 'sprint' && L[i].mevki !== 'GK')
+      .sort((x, y) => (DEF.has(L[x].mevki) ? 0 : L[x].mevki === 'DM' ? 1 : 2) - (DEF.has(L[y].mevki) ? 0 : L[y].mevki === 'DM' ? 1 : 2));
+    for (const i of order) {
+      // a runner in our last third is picked up from further away (nobody is left free near our goal)
+      let best = null, bd = 1e9;
+      for (const f of foes) {
+        if (f.j === holderJ || taken.has(f.j)) continue;
+        const reach = DEF.has(L[i].mevki) ? (depth(side, f) < 40 ? 22 : 15) : (depth(side, f) < 40 ? 15 : 11);
+        const d = metres(out[i], f); if (d < reach && d < bd) { bd = d; best = f; }
+      }
+      if (best) { taken.add(best.j); assign[i] = best; }
+    }
+    const lineDs = L.map((pl, i) => (out[i] && DEF.has(pl.mevki) ? depth(side, out[i]) : null)).filter((v) => v != null).sort((x, y) => x - y);
+    lineDepth = lineDs.length ? lineDs[Math.floor(lineDs.length / 2)] : 0;
+  }
+  out.forEach((o, i) => { if (o && L[i].mevki !== 'GK') { cx += o.x; cy += o.y; n++; } });
+  const centre = { x: cx / Math.max(1, n), y: cy / Math.max(1, n) };
+  const goal = fromRel(side, 50, 0);
+
+  out.forEach((o, i) => {
+    const b = bodies[i], m = L[i].mevki;
+    if (!o || !b || o.free || o.mode === 'sprint' || m === 'GK' || busy(i)) return;
+    const role = DEF.has(m) ? 'def' : MID.has(m) ? 'mid' : 'fwd', a = attrs[i] || {}, k = (v) => 0.6 + 0.8 * ((v ?? 60) / 100);
+    const anchor = { x: o.x, y: o.y };
+    const R = att ? (role === 'def' ? 3 : role === 'mid' ? 4.5 : 5.5) : (role === 'def' ? 2.5 : 3.5);
+    let score;
+    if (att) {
+      const w = role === 'fwd' ? { A: 0.1, S: 0.9 * k(a.posn), L: 0.7, P: 0.25 } : role === 'mid' ? { A: 0.16, S: 0.6, L: 1.0 * k(a.vis), P: 0.12 } : { A: 0.4, S: 0.35, L: 0.5, P: 0.02 };
+      score = (q) => {
+        let s = -w.A * metres(q, anchor), near = 9;
+        for (const f of foes) near = Math.min(near, metres(q, f));
+        s += w.S * near;
+        const db = metres(q, ball);
+        if (db > 4 && db < 35) { let lane = 4; for (const f of foes) lane = Math.min(lane, segMetres(f, ball, q)); s += w.L * lane; }
+        s += w.P * (depth(side, q) - depth(side, anchor)) * MY;
+        if (depth(side, q) > line - 0.9 / MY) s -= 30;
+        if (role === 'mid') s -= 0.15 * Math.max(0, Math.abs(db - 14) - 6);
+        for (let j = 0; j < out.length; j++) { if (j === i || !out[j]) continue; const d = metres(q, out[j]); if (d < 7) s -= 1.2 * (7 - d); }
+        return s;
+      };
+    } else {
+      const own3 = bDepth < 40;
+      const w = role === 'def' ? { A: 0.25, M: 0.9 * k(a.mar) * (own3 ? 1.4 : 1), L: 0.5 * k(a.tac), Ln: 0.35 * k(a.posn) } : role === 'mid' ? { A: 0.3, M: 0.5 * k(a.mar), L: 0.8 * k(a.tac), Ln: 0 } : { A: 0.45, M: 0.25, L: 0.6, Ln: 0 };
+      const f0 = assign[i];
+      let gs = null;
+      if (f0) { const g = norm({ x: (goal.x - f0.x) * MX, y: (goal.y - f0.y) * MY }), t = own3 ? 1.4 : 2.4; gs = { x: f0.x + (g.x * t) / MX, y: f0.y + (g.y * t) / MY }; }
+      const lanes = foes.filter((f) => f.j !== holderJ && metres(f, ball) < 25);
+      score = (q) => {
+        let s = -w.A * metres(q, anchor);
+        if (gs) s -= w.M * metres(q, gs);
+        for (const f of lanes) { const d = segMetres(q, ball, f); if (d < 2.5) s += w.L * (2.5 - d); }
+        if (w.Ln) s -= w.Ln * Math.abs(depth(side, q) - lineDepth) * MY;
+        s -= 0.2 * Math.max(0, metres(q, centre) - 22);
+        for (let j = 0; j < out.length; j++) { if (j === i || !out[j]) continue; const d = metres(q, out[j]); if (d < 5) s -= 1.0 * (5 - d); }
+        return s;
+      };
+    }
+    const cands = [anchor];
+    for (const [cxr, cyr] of RING) { cands.push({ x: anchor.x + (cxr * R) / MX, y: anchor.y + (cyr * R) / MY }); cands.push({ x: anchor.x + (cxr * 2 * R) / MX, y: anchor.y + (cyr * 2 * R) / MY }); }
+    if (!att) {
+      // the spots a defender actually thinks of: goal-side of his man (and halfway there), and across the nearest passing lanes
+      const f0 = assign[i];
+      if (f0) { const g = norm({ x: (goal.x - f0.x) * MX, y: (goal.y - f0.y) * MY }), t = bDepth < 40 ? 1.4 : 2.4, gs = { x: f0.x + (g.x * t) / MX, y: f0.y + (g.y * t) / MY }; cands.push(gs, { x: lerp(anchor.x, gs.x, 0.5), y: lerp(anchor.y, gs.y, 0.5) }); }
+      foes.filter((f) => f.j !== holderJ && metres(f, ball) < 25).sort((p, q) => metres(p, anchor) - metres(q, anchor)).slice(0, 2).forEach((f) => {
+        const ax = ball.x * MX, ay = ball.y * MY, dx = f.x * MX - ax, dy = f.y * MY - ay, Lq = dx * dx + dy * dy || 1;
+        const t = clamp(((anchor.x * MX - ax) * dx + (anchor.y * MY - ay) * dy) / Lq, 0.25, 0.85);
+        cands.push({ x: (ax + t * dx) / MX, y: (ay + t * dy) / MY });
+      });
+    }
+    let prev = null;
+    if (b.dec && b.dec.att === att) { prev = { x: anchor.x + b.dec.dx / MX, y: anchor.y + b.dec.dy / MY }; cands.push(prev); }
+    let best = anchor, bs = -1e9;
+    for (const q of cands) { if (q.x < 1 || q.x > 99 || q.y < 1 || q.y > 99) continue; const s = score(q); if (s > bs) { bs = s; best = q; } }
+    if (prev && best !== prev) { const sp = score(prev); if (bs < sp + 0.5) { best = prev; bs = sp; } }   // keep his choice unless clearly better
+    b.dec = { att, dx: (best.x - anchor.x) * MX, dy: (best.y - anchor.y) * MY };
+    out[i] = { ...o, x: best.x, y: best.y };
+    // a man marking keeps pace with his man: he runs when his man runs (picking the pace by distance alone left him
+    // jogging a few metres behind a sprinting forward)
+    const f0 = !att && assign[i];
+    if (f0 && metres(best, f0) < 4.5) {
+      const man = W.bodies[1 - side][f0.j], sp = man ? Math.hypot((man.vx || 0) * MX, (man.vy || 0) * MY) : 0, gap = metres(b, best);
+      out[i].mark = true;
+      if (sp > 5.5 || gap > 9) out[i].mode = 'sprint'; else if (sp > 3 || gap > 4) out[i].mode = 'run';
+    }
+  });
 }
 
 // a slow personal clock (−1 … 1) for one player: each man picks his own moments, no two move in step
@@ -405,4 +527,4 @@ export function discipline(W, P, busy) {
 }
 
 const norm = (v) => { const d = Math.hypot(v.x, v.y) || 1; return { x: v.x / d, y: v.y / d }; };
-export { BOX };
+export { BOX, individual as decideIndividually };
