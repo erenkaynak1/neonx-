@@ -11,11 +11,11 @@
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel } from './saha.mjs?v=2';
 import { kick, giveBall, setState } from './fizik.mjs?v=5';
-import { updateTargets, discipline } from './taktik.mjs?v=8';
+import { updateTargets, discipline } from './taktik.mjs?v=9';
 
 const SPEED = { short: 13.5, long: 18, cross: 19, clear: 22, shot: 26, through: 15 }; // m/s along the path
 const OUTCOME = new Set(['miss', 'goal', 'save', 'post', 'block']);
-const ENGINE_BLEND = 0.55; // Patch 2: share of the engine's own off-ball positions (its marking and space-finding) in every target — what the engine read is what you see
+const ENGINE_BLEND = 0.15;   // 0.55 → 0.15: each player's own decision (taktik.mjs individual) now leads; the engine's positions keep it close to the match it played // Patch 2: share of the engine's own off-ball positions (its marking and space-finding) in every target — what the engine read is what you see
 const REACH = 1.1;        // metres: a player at the ball can play it
 const CUT_FAR = 15;       // metres: a set-piece taker further than this from the spot is set up under a short cut
 const inPlay = (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100;
@@ -656,7 +656,7 @@ export function createDirector(S, W, hooks) {
     if (!ctl.set && !ctl.celebrate) {
       const f0 = S.F[k], f1 = S.F[k + 1] || f0, span = beatDur === Infinity ? (ctl.gate?.est || 2) : beatDur, u = clamp(bt / Math.max(0.01, span), 0, 1);
       for (let s = 0; s < 2; s++) W.bodies[s].forEach((b, i) => {
-        if (!b || busy.has(s + ':' + i)) return;
+        if (!b || b.marking || busy.has(s + ':' + i)) return;
         const p = f0.p[s][i], q = f1.p[s][i] || p;
         if (!p || W.lineup[s][i].mevki === 'GK') return;
         b.tx = lerp(b.tx, lerp(p.x, q.x, u), ENGINE_BLEND); b.ty = lerp(b.ty, lerp(p.y, q.y, u), ENGINE_BLEND);

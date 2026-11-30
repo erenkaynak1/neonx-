@@ -21,6 +21,27 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Her oyuncu kendi kararını verir · skor tabelası (2026-11-30)
+
+**Bireysel kararlar** (`ui/mac/taktik.mjs` → `individual`): takım şekli her oyuncuya bir "çapa" verir (rolünün onu şu an koyduğu yer); aksiyonda olmayan her oyuncu her 0,2 saniyede çapasının çevresindeki 12–13 noktayı kendi işine göre puanlar ve en iyisini seçer (yeni nokta ancak bir önceki seçiminden açıkça iyiyse — kararsızca gidip gelmez). Kendi özellikleriyle:
+- **Topa sahip takım:** en yakın rakipten uzaklık (alan; iyi pozisyon alan forvet daha çok arar), toptan açık pas yolu (vizyonu yüksek orta saha daha çok), kazanılan alan, ofsayta düşmemek, takım arkadaşının dibine girmemek; orta saha topa pas mesafesinde kalır, defans yerine yakın durur.
+- **Savunan takım:** bölgesi; aldığı adamın kale tarafı (kendi üçte birimizde sıkı ve daha uzaktan alınır, iyi markajcı daha sıkı); toptan rakiplere giden pas yollarının üzerinde durmak (iyi top kapan daha çok); savunma hattının derinliği (disiplinli olan daha çok); takımdan kopmamak. Adamın gideceği yere (hızıyla) bakar; adam tutan oyuncu adamının hızında koşar (mesafeye göre seçilen tempo onu hafif koşarken geride bırakıyordu), salınım ve motor konum karışımı ona uygulanmaz.
+- Motorun konumlarının karışımı %55 → %15 (oyuncunun kendi kararı öne çıktı; alıcılar ve aksiyondakiler zaten motorun yerinde).
+
+Ölçüm (tohum 5 / 14, top oyundayken):
+
+| | önce | sonra |
+|---|---|---|
+| son üçte birde kale tarafından 3,2 m içinde tutulan hücumcu | %16 / %6 | %24 / %21 |
+| son üçte birde hücumcuya en yakın savunmacı (ortanca) | 5,3 / 8,2 m | 4,3 / 4,9 m |
+| kendi yarı sahasında tutulan hücumcu | %13 / %6 | %19 / %16 |
+| toptan açık pas yolu olan hücumcu | %71 / %55 | %58 / %29 |
+| savunan takımın boyu | 29 / 36 m | 25 / 23 m |
+
+Ofsayt pozisyonu %0,7, zaman aşımı 2, ani geri dönüş 0, üst üste binme %0,2 (değişmedi). CI: `test_draft_xi_mac.mjs` içinde bireysel karar testi.
+
+**Skor tabelası** (`mac.html`, `ui/mac.css`, `ui/mac.mjs`): yayın tarzı; maç başında yukarıdan kayarak girer. Golde skor rakamı yuvarlanarak değişir ve takım renginde parlar, tabelayı takım renginde bir ışık süpürür; golü atan ve dakikası takım adının altına yazılır (penaltı "(P)"); sahadaki büyük "GOL!" kaybolunca sahanın üstünde "GOL · oyuncu dakika · skor" şeridi iner. Kartlar takım adının yanında küçük sarı/kırmızı kart olarak belirir; saatte canlı nokta ve devre (1. YARI / DEVRE / 2. YARI / MAÇ SONU); baskı çubuğu yumuşak geçişli. Hareketi azalt ayarında animasyonlar kapanır.
+
 ## Işınlanma hissi, korner kaynakları, ölü zaman (2026-11-29, motor 0.5.1)
 
 Sorun (kullanıcı): bazen herkes neredeyse dururken bir oyuncu yarı sahadan ışınlanır gibi gelip topu alıyor; kornerleri hep savunmacı durduk yere dışarı atıyor (kaleci çelmesi, savunmacıya çarpan top yok).

@@ -6,7 +6,7 @@ import { SQUADS, BY_ID } from '../draft-xi/engine/sample-players.mjs';
 import { buildState, createStats, highlights } from '../draft-xi/ui/mac/durum.mjs';
 import { maçAnalizi } from '../draft-xi/ui/analiz.mjs';
 import { PLANLAR, planTaktik } from '../draft-xi/ui/ortak.mjs';
-import { discipline } from '../draft-xi/ui/mac/taktik.mjs';
+import { discipline, decideIndividually } from '../draft-xi/ui/mac/taktik.mjs';
 
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
@@ -71,6 +71,28 @@ for (let seed = 1; seed <= 24; seed++) {
   assert.ok((cornerFrom.cross || 0) / n < 0.75, `corners: not mostly cleared bad crosses (${JSON.stringify(cornerFrom)})`);
   assert.ok((cornerFrom.save || 0) + (cornerFrom.block || 0) > 0 && (cornerFrom.clear || 0) > 0, `corners off saves / blocks and headed clearances: ${JSON.stringify(cornerFrom)}`);
   assert.ok(blocksN / shotsN > 0.06 && blocksN / shotsN < 0.35, `blocked shots ${(100 * blocksN / shotsN).toFixed(0)} %`);
+}
+// each player decides for himself: a centre-back near his goal goes goal-side of the striker he picks up (not his
+// zone point), a striker does not choose a spot beyond the offside line (home attacks +y, away defends y = 100)
+{
+  const mk = (x, y) => ({ x, y, vx: 0, vy: 0, tx: x, ty: y, top: 8 });
+  const W = {
+    lineup: [[{ mevki: 'GK' }, { mevki: 'ST' }, { mevki: 'CM' }], [{ mevki: 'GK' }, { mevki: 'CB' }, { mevki: 'CB' }]],
+    attrs: [[{}, { posn: 80 }, { vis: 80 }], [{}, { mar: 80, tac: 70, posn: 70 }, { mar: 60 }]],
+    bodies: [[mk(50, 5), mk(52, 82), mk(48, 62)], [mk(50, 99), mk(38, 80), mk(64, 84)]],
+    ball: { x: 48, y: 62, state: 'held' }, time: 10,
+  };
+  const P = { poss: 0, holder: [0, 2] };
+  const def = [{ x: 50, y: 99 }, { x: 38, y: 80 }, { x: 64, y: 84 }];
+  decideIndividually(W, P, 1, def, W.ball);
+  const m = (a, b) => Math.hypot((a.x - b.x) * 0.68, (a.y - b.y) * 1.05);
+  const near = Math.min(m(def[1], W.bodies[0][1]), m(def[2], W.bodies[0][1]));
+  assert.ok(near < 4, `a centre-back picks up the striker in the box (${near.toFixed(1)} m)`);
+  const gs = [def[1], def[2]].sort((a, b) => m(a, W.bodies[0][1]) - m(b, W.bodies[0][1]))[0];
+  assert.ok(gs.y > W.bodies[0][1].y, 'goal-side of him (nearer his own goal)');
+  const att = [{ x: 50, y: 5 }, { x: 52, y: 82 }, { x: 48, y: 62 }];
+  decideIndividually(W, P, 0, att, W.ball);
+  assert.ok(att[1].y < 84, `the striker stays onside (${att[1].y.toFixed(1)})`);
 }
 const avg = reelSecs / 24;
 assert.ok(avg > 250 && avg < 800, `reel length in budget: ${avg.toFixed(0)}`);

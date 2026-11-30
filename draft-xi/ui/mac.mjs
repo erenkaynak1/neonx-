@@ -10,9 +10,9 @@ import { connectRoom, reportResult } from './online.mjs?v=1';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
 import { makeBody, makeBall, stepBody, stepBall, DT } from './mac/fizik.mjs?v=5';
-import { basePositions } from './mac/taktik.mjs?v=8';
+import { basePositions } from './mac/taktik.mjs?v=9';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=9';
+import { createDirector } from './mac/yonetmen.mjs?v=10';
 import { createRenderer } from './mac/cizim.mjs?v=8';
 
 const $ = (id) => document.getElementById(id);
@@ -92,6 +92,7 @@ function start(given) {
   // world: one physics body per player, starting from the engine's first positions
   const W = {
     lineup: S.lineup, tactic: S.tactic, time: 0, minute: 0, k: 0,
+    attrs: S.lineup.map((list) => list.map((pl) => byId(pl.id)?.attrs || {})),   // each player's own decisions use his attributes
     base: S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)),
     bodies: S.lineup.map((list, s) => list.map((pl, i) => {
       const p = byId(pl.id), bp = basePositions(r.teams[s].formation, list)[i].def;
@@ -114,7 +115,7 @@ function start(given) {
   });
   M.dir = createDirector(S, W, { event: (k) => onEvent(k, false), goal: onGoal, cue: onCue, fade: (dur) => { M.fade = { t0: W.time, dur }; }, reshape: () => { W.base = S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)); } });
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
-  $('sA').textContent = '0'; $('sB').textContent = '0'; $('dk').textContent = "1'"; $('spiker').innerHTML = '';
+  tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
   $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
   $('oynat').textContent = '❚❚'; $('hiz').textContent = '1x';
   window.__draftMac = M; // inspection aid for tests
@@ -177,7 +178,10 @@ function onEvent(k, silent) {
   for (let j = M.shown + 1; j <= k; j++) {
     const ev = M.S.E[j];
     M.stats.add(j);
-    if (ev.type === 'half_time') M.flip = true;   // teams change ends
+    if (ev.type === 'half_time') { M.flip = true; $('yari').textContent = 'DEVRE'; }   // teams change ends
+    else if (ev.type === 'full_time') { $('yari').textContent = 'MAÇ SONU'; $('tabela').classList.add('bitti'); }
+    else if (ev.t > 27000 && $('yari').textContent !== '2. YARI' && $('yari').textContent !== 'MAÇ SONU') $('yari').textContent = '2. YARI';
+    if (ev.type === 'foul' && ev.card) $(ev.team === 0 ? 'krA' : 'krB').insertAdjacentHTML('beforeend', `<i class="${ev.card === 'red' ? 'k' : ''}" title="${ev.card === 'red' ? 'Kırmızı kart' : 'Sarı kart'}"></i>`);
     if (ev.team != null) { M.recent.push(M.S.poss[j]); if (M.recent.length > 40) M.recent.shift(); }
     const lines = M.spiker(ev, j).reverse();
     for (const line of lines) if (!(silent || j < k) || line.kind !== 'build') addLine(ev, line);
@@ -220,7 +224,37 @@ function scoreGoal(ev) {
   if (M.scored?.has(ev.t + ':' + ev.p)) return;
   (M.scored ||= new Set()).add(ev.t + ':' + ev.p);
   M.score[ev.team]++;
-  $('sA').textContent = M.score[0]; $('sB').textContent = M.score[1];
+  skorYaz(ev.team, M.score[ev.team], true);
+  // the scorer goes under his team's name; the board sweeps in his team's colour and a ribbon drops under it
+  const gl = $(ev.team === 0 ? 'glA' : 'glB');
+  gl.querySelectorAll('i.yeni').forEach((x) => x.classList.remove('yeni'));
+  gl.insertAdjacentHTML('beforeend', `${gl.children.length ? ' · ' : ''}<i class="yeni">${esc(M.short(ev.p))} ${dakika(ev.t)}${ev.shotType === 'pen' ? ' (P)' : ''}</i>`);
+  const tb = $('tabela');
+  tb.classList.remove('gol-a', 'gol-b'); void tb.offsetWidth; tb.classList.add(ev.team === 0 ? 'gol-a' : 'gol-b');
+  clearTimeout(scoreGoal.h); scoreGoal.h = setTimeout(() => tb.classList.remove('gol-a', 'gol-b'), 1700);
+  if (!$('mac').hidden) {
+    // after the big GOL! on the pitch: a ribbon with the scorer, the minute and the new score
+    const sr = $('golSerit'), wait = reduced() ? 900 : 2300 / FAST;
+    clearTimeout(scoreGoal.s); clearTimeout(scoreGoal.s2); sr.hidden = true;
+    scoreGoal.s2 = setTimeout(() => {
+      $('golSeritAd').textContent = `${M.short(ev.p)} ${dakika(ev.t)}${ev.shotType === 'pen' ? ' (P)' : ''} · ${M.score[0]} – ${M.score[1]}`;
+      sr.className = 'gol-serit' + (ev.team === 1 ? ' b' : ''); sr.hidden = false;
+      scoreGoal.s = setTimeout(() => { sr.classList.add('cik'); setTimeout(() => { sr.hidden = true; }, 420); }, reduced() ? 1800 : 3200 / FAST);
+    }, wait);
+  }
+}
+// a digit rolls in when the score changes
+function skorYaz(side, n, anim) {
+  const el = $(side === 0 ? 'sA' : 'sB');
+  el.innerHTML = `<b>${n}</b>`;
+  if (anim) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); }
+}
+function tabelaSifirla() {
+  skorYaz(0, 0, false); skorYaz(1, 0, false);
+  for (const id of ['glA', 'glB', 'krA', 'krB']) $(id).innerHTML = '';
+  $('yari').textContent = '1. YARI';
+  $('tabela').className = 'tabela';
+  $('golSerit').hidden = true;
 }
 function onGoal(k) {
   onEvent(k, false);
