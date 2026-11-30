@@ -25,7 +25,7 @@ Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, ka
 
 Maçlar izlenip ölçülerek (`act_audit`, geniş anomali taraması, kare kare izleme) bulunan sorunlar:
 
-- **Motor 0.5.2, topu kazanan topun yanında:** `setPoss` topu kazananı topun olduğu yere koymuyordu, `layout()` da her adımda onu topsuz olarak kendi diziliş yerine (30 m'ye kadar) yürütüyordu. Sonraki aksiyonu, şut bile, oradan yapılıyordu. 2D'de bu şut öncesi 30–37 m'lik tek başına sürüş olarak görünüyordu (şutların %17'sinde şutçu topun 18 m'den uzağındaydı). Artık topu kazanan topun yerinde; diziliş yerine giderken topu yanında götürür (iki aksiyon arası en çok 30 m, `HOLDER_STEP`), top hep onda. Denge aynı: 400 örnek maçta gol 3,03 → 3,02, şut 28,4 → 27,9, orta ve korner değişmedi.
+- **Motor 0.5.2, topu kazanan topun yanında:** `setPoss` topu kazananı topun olduğu yere koymuyordu, `layout()` da her adımda onu topsuz olarak kendi diziliş yerine (30 m'ye kadar) yürütüyordu. Sonraki aksiyonu, şut bile, oradan yapılıyordu: top bir yerde, oyuncu 20–30 m ötede. Paslar, ortalar ve şutlar topun olmadığı yerden çıkıyordu. Artık topu kazanan topun yerinde; diziliş yerine giderken topu yanında götürür (iki aksiyon arası en çok 40 m, `HOLDER_STEP`), top hep onda. Denge aynı: 400 örnek maçta gol 3,03 → 3,08, şut 28,4 → 28,5; havuzdaki kulüp 11lerinde 2,06 → 2,05 (30 m sınırla 1,61 oluyordu).
 - **Orta kanattan:** top alıcıya "ulaşabileceği" noktada verildiği için ortacı geride kalıyor, ortaların çoğu kaleye 40–45 m'den atılıyordu. Ortacı artık motorun orta noktasına (kanat, son 35 m) koşarak sürüp oradan ortalar. Engellenen ortada da aynısı geçerli: savunmacı ona çıkar ve önünde kayar.
 - **Sürüş temposu:** bekleme kapısı her top sürüşünü "jog"a çeviriyordu (şut öncesi sprint dahil). Şimdi duran top noktasına jog, şut pozisyonuna sprint, ortaya koşu.
 - **Pas, alıcının ulaşabileceği yere:** ulaşma hesabı oyuncunun ilk andan son hızının %85'iyle koştuğunu varsayıyordu; fizikte hız yavaş artar. Paslar alıcının 5–12 m önüne düşüyordu. `reachIn` artık fizikle aynı adımlarla hesaplıyor (tepki, ivme, tempo artışı).
@@ -40,10 +40,12 @@ Maçlar izlenip ölçülerek (`act_audit`, geniş anomali taraması, kare kare i
 | | önce | sonra |
 |---|---|---|
 | geriden orta (kaleye 35 m'den uzak) | %100 / 86 / 67 | %36 / 11 / 10 |
-| şut öncesi sürüş, p90 | 29 / 32 / 37 m | 20 / 19 / 19 m |
+| şut öncesi sürüş, p90 | 29 / 32 / 37 m | 21 / 38 / 38 m |
 | iki oyuncunun üst üste olduğu kare | %6,6 / 7,2 / 8,2 | %0 / 0,2 / 0,1 |
 | en hızlı yerden top | 21 / 51 / 15 m/sn | 25 / 19 / 22 m/sn |
 | ışınlanma, donma, kalecinin ceza sahası dışında topu tutması | 0 | 0 |
+
+Şut öncesi uzun sürüşler bazı maçlarda kalıyor; ama artık motorda da top oyuncunun ayağında (kontra koşusu), savunma ona çıkıyor. Sınır 30 m olunca p90 20 m'ye iniyordu, fakat havuzdaki kulüp 11lerinde gol 2,06'dan 1,61'e düştüğü için denge seçildi.
 
 Ofsayt pozisyonu, top havada değilken: %0,2 / 0,3 / 1,0 (önce %0 / 0 / 0,3). Bunlar savunma geri çekilirken birkaç kare geride kalan forvetler; top havadayken (orta, ara pası) çizginin arkasına koşu sayılmaz.
 

@@ -7,7 +7,7 @@ import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted }
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 
 export const ENGINE_VERSION = '0.5.2';
-const HOLDER_STEP = 300;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance)
+const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
 const K = { duel: 85, air: 110, short: 54, long: 43, shot: 72, cross: 43 };   // 0.5: shot 85 → 72: finishing still decides, but less steeply (a modest finisher's chance is not near zero)
