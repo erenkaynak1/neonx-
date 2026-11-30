@@ -5,26 +5,64 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Draft XI · Turnuva</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./ui/turnuva.css?v=1">
+<meta name="theme-color" content="#071322">
+<link rel="stylesheet" href="../side-games/sidegame-skin-v2.css?v=20261120-genel-ux1">
+<link rel="stylesheet" href="./ui/turnuva.css?v=3">
 </head>
 <body>
 <main class="tv">
   <header class="tv-ust">
     <a class="tv-logo" href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
-    <h1>DRAFT XI · <span>TURNUVA</span></h1>
+    <button type="button" class="tv-cik" id="cik" hidden>TURNUVADAN ÇIK</button>
   </header>
-  <section id="yok" class="tv-kart" hidden>
-    <p>Devam eden bir turnuva yok.</p>
+  <div class="tv-baslik">
+    <p class="tv-ust-yazi" id="ustYazi">DRAFT XI</p>
+    <h1>TURNUVA <span id="boyYazi"></span></h1>
+  </div>
+
+  <section id="yok" class="tv-yok" hidden>
+    <div class="tv-yok-kupa" aria-hidden="true"></div>
+    <h2>DEVAM EDEN TURNUVA YOK</h2>
+    <p>Sen ve botlar aynı havuzdan yılan sırasıyla draft yaparsınız, sonra eleme usulü turnuva başlar. Kendi maçlarını izlersin, diğerleri aynı motorla oynanır.</p>
     <a class="tv-btn" href="./draft.html?mod=turnuva">TURNUVA BAŞLAT</a>
   </section>
-  <section id="ekran" hidden>
-    <div class="tv-durum" id="durum" aria-live="polite"></div>
-    <div class="tv-son" id="son" hidden></div>
-    <div class="tv-aksiyon" id="aksiyon"></div>
-    <div class="tv-agac" id="agac" aria-label="Turnuva ağacı"></div>
-    <div class="tv-sonuclar" id="sonuclar"></div>
-  </section>
+
+  <div id="ekran" hidden>
+    <ol class="tv-adim" id="adim" aria-label="Turnuva aşamaları"></ol>
+    <section class="tv-hero" id="hero" aria-live="polite"></section>
+    <section class="tv-son" id="son" hidden aria-live="polite"></section>
+    <section class="tv-blok">
+      <h2 class="tv-h2">TURNUVA AĞACI</h2>
+      <p class="tv-ipucu">Oynanan bir maça dokun: golcüler, istatistik, penaltılar ve tekrar izleme.</p>
+      <div class="tv-agac-kap"><div class="tv-agac" id="agac" role="list" aria-label="Turnuva ağacı"></div></div>
+    </section>
+    <div class="tv-iki">
+      <section class="tv-blok" id="krallikBlok">
+        <h2 class="tv-h2">GOL KRALLIĞI</h2>
+        <ol class="tv-krallik" id="krallik"></ol>
+      </section>
+      <section class="tv-blok">
+        <h2 class="tv-h2">TAKIMLAR</h2>
+        <ul class="tv-takimlar" id="takimlar"></ul>
+      </section>
+    </div>
+  </div>
 </main>
-<script type="module" src="./ui/turnuva.mjs?v=4"></script>
+
+<dialog class="tv-sheet" id="sheet" aria-labelledby="sheetBaslik">
+  <div class="tv-sheet-ic">
+    <button type="button" class="tv-kapat" id="sheetKapat" aria-label="Kapat">✕</button>
+    <div id="sheetIcerik"></div>
+  </div>
+</dialog>
+
+<dialog class="tv-sheet onay" id="onay" aria-labelledby="onayBaslik">
+  <div class="tv-sheet-ic">
+    <h2 id="onayBaslik">Turnuvadan çıkılsın mı?</h2>
+    <p>Bu turnuva silinir, yeni bir draft ile baştan başlarsın.</p>
+    <div class="tv-onay-tus"><button type="button" class="tv-btn ikincil" id="onayHayir">VAZGEÇ</button><button type="button" class="tv-btn tehlike" id="onayEvet">ÇIK</button></div>
+  </div>
+</dialog>
+<script type="module" src="./ui/turnuva.mjs?v=5"></script>
 </body>
 </html>

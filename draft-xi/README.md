@@ -14,6 +14,24 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 
 **Turnuva (2026-11-28):** `draft.html?mod=turnuva` → 4 ya da 8 takımlı yılan draft (sen + botlar) → `turnuva.html` eleme ağacı. Kendi maçın taktik ve maç ekranından geçer, diğer maçlar aynı motorla `ui/turnuva-ortak.mjs` içinde oynanır; beraberlik penaltılarla biter. Ana menüdeki TURNUVA bunu açar.
 
+**Turnuva ekranı (2026-11-30):** `turnuva.html` yeniden yapıldı:
+- **Sıradaki maçın:** iki armalı karşılaşma kartı (bot takımlar kurgusal; armaları renk ve baş harflerle çizilir), takım gücü (on birin kendi mevkilerindeki gücü), plan, rakibin üç yıldızı ve turnuva yolu.
+- **Maç öncesi diziliş:** kadro aynı kalır; oyuncular yeni dizilişte en güçlü oldukları yerlere geçer (`dizilisDegis`). Plan ve ayarlar her maçtan önce taktik ekranında yeniden seçilir.
+- **Aşamalar ve ağaç:** tur adımları; bağlantı çizgili eleme ağacı (telefonda yana kayar).
+- **Maç sayfası:** oynanmış her maçta golcüler ve dakikaları, topla oynama, şut, korner, kart, penaltı sırası ve maçın oyuncusu. **MAÇI İZLE** maçı aynı tohum ve taktiklerle maç ekranında yeniden oynatır; tekrar sonuç yazmaz.
+- **Tur sonuçları ve tablolar:** biten tur sırayla açılır (senin maçın üstte); gol krallığı ve takımlar listesi (DEVAM / ELENDİ / ŞAMPİYON).
+- **Şampiyonluk ekranı:** kupa, şampiyonun yolu, gol kralı ve turnuvanın yıldızı (en yüksek ortalama maç puanı).
+- **Elendiysen:** kalan turlar tek tek ya da hepsi birden oynatılır.
+- **Gece stadyumu zemini:** düz siyah yerine koyu lacivert, tepeden iki projektör ışığı ve alttan hafif saha ışıltısı (neon renkler üstünde daha canlı).
+- **Kalıcı kayıt:** turnuva cihazda tutulur (`localStorage`); uygulama kapanınca kaybolmaz. Draft menüsünde devam eden turnuva gösterilir, TURNUVADAN ÇIK onaylıdır.
+
+**Adil seçim sırası:** turnuva draftında sıra her seferinde kurayla çekilir ve draft başlamadan gösterilir (önceden ilk seçim hep oyuncudaydı). Ardından yılan sırası 3. tur dönüşüyle uygulanır: 1. tur 1→N, 2. ve 3. tur N→1, sonra yön her tur değişir. Erken seçim daha değerli sayıldığında (her seçimde değeri azalan ölçü) takımlar arası seçim değeri farkı yaklaşık üçte birine iner (8 takım: 0,22 → 0,08). Açgözlü bot draftlarında, seçim sırasına göre ortalama takım gücü farkı 0,38 → 0,34.
+
+**Testler:** `test_draft_xi_turnuva.mjs`:
+- maç özeti, golcülerin skora uyması, turnuva sonucunun maç ekranı ve tekrar izleme sonucuyla aynı olması;
+- gol krallığı, adil sıra, diziliş değişiminde kadronun aynı kalması;
+- sayfa sözleşmeleri.
+
 **Sitede yayında (2026-11-23):** ana menüdeki Draft XI (HEMEN BAŞLA, BOTA KARŞI, AYNI TELEFON) bu oyunu açar: `draft.html?mod=bot|iki` → `taktik.html` → `mac.html`. Klasik Draft XI (`neon-xi-core.html`) silinmedi: ONLINE ve TURNUVA modları ile ana menünün altındaki "Klasik Draft XI" bağlantısı onu açar; geri dönmek için `side-games/neon-home-v2.js` içindeki `single`/`bot` eylemlerini eski `clickTarget(...)` haline getirmek yeterli.
 
 ## Maç ekranı · 2D motor (2026-11-23)
