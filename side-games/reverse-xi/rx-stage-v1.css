@@ -1,0 +1,53 @@
+/* RE:VERSE — the in-game stage (2026-12-01). A raster background (rx-stage-v1.webp: a stadium commentary booth at
+   night, an old studio microphone, a lime waveform running into a mirrored cyan one = a sound played backwards) behind
+   the game screens only; the menu keeps the shared .sgm look. Small touches, all CSS: VHS lines over the picture,
+   glass cards, a waveform track under the step card, a "◀◀ TERS" tag on the reversed clips and moving level bars on
+   the record button while the mic is live. Loaded after the shared skin. */
+body.sg-skin.sg-reverse.rx-oyunda{
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,rgba(5,11,20,.05) 0,rgba(5,11,20,.18) 30%,rgba(5,11,20,.78) 52%,#050b14 70%),
+    url("./rx-stage-v1.webp") top center/100% auto no-repeat,
+    #050b14!important;
+}
+@media (min-width:700px){body.sg-skin.sg-reverse.rx-oyunda{background-size:auto,auto,min(720px,100%) auto,auto!important}}
+
+/* glass cards: the players and the step card let the booth show through; the action cards below stay solid enough
+   to read on */
+body.sg-reverse.rx-oyunda :is(.step,.player){
+  background:linear-gradient(180deg,rgba(8,18,32,.42),rgba(6,14,26,.62))!important;border-color:rgba(160,210,255,.18)!important;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
+body.sg-reverse.rx-oyunda :is(.action-panel,.chat-log){
+  background:linear-gradient(180deg,rgba(12,28,46,.82),rgba(6,14,26,.92))!important;border-color:rgba(160,210,255,.16)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);
+}
+body.sg-reverse.rx-oyunda :is(.step b,.step span,.player strong){text-shadow:0 1px 8px rgba(0,0,0,.8)}
+body.sg-reverse.rx-oyunda .step p{color:#d6e2ea!important;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+body.sg-reverse.rx-oyunda .player{border-radius:14px}
+
+/* a playback track under the step card: thin bars sliding right-to-left (backwards) */
+body.sg-reverse.rx-oyunda .step{position:relative;overflow:hidden}
+body.sg-reverse.rx-oyunda .step::after{content:"";position:absolute;left:14px;right:14px;bottom:8px;height:10px;opacity:.55;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--sg-lime,#baff18) 0 2px,transparent 2px 6px);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
+  clip-path:polygon(0 60%,4% 20%,8% 70%,12% 35%,16% 80%,20% 10%,24% 55%,28% 30%,32% 75%,36% 15%,40% 60%,44% 40%,48% 85%,52% 20%,56% 65%,60% 30%,64% 78%,68% 12%,72% 58%,76% 36%,80% 72%,84% 22%,88% 64%,92% 38%,96% 70%,100% 50%,100% 100%,0 100%);
+  animation:rxTrack 3.2s linear infinite}
+body.sg-reverse.rx-oyunda .step{padding-bottom:26px!important}
+@keyframes rxTrack{from{background-position:0 0}to{background-position:-96px 0}}
+
+/* the reversed clips are tagged as such */
+body.sg-reverse.rx-oyunda :is(#listen-panel,#guess-panel) h3::after{content:"◀◀ TERS";display:inline-block;margin-left:8px;padding:3px 7px;border-radius:999px;vertical-align:3px;
+  font:800 10px/1 var(--sg-display,system-ui);letter-spacing:.14em;color:#04131a;background:#00eaff;box-shadow:0 0 12px rgba(0,234,255,.55);animation:rxBlink 2.4s steps(2,end) infinite}
+@keyframes rxBlink{0%,60%{opacity:1}80%{opacity:.35}}
+body.sg-reverse.rx-oyunda audio{width:100%;border-radius:999px;filter:drop-shadow(0 0 10px rgba(0,234,255,.25))}
+
+/* moving level bars on the record button while the mic hears sound */
+body.sg-reverse .btn.recording.live::before{content:"";width:24px;height:16px;flex:none;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px);
+  clip-path:polygon(0 70%,20% 70%,20% 20%,40% 20%,40% 55%,60% 55%,60% 0,80% 0,80% 45%,100% 45%,100% 100%,0 100%);animation:rxLevels .6s steps(1,end) infinite}
+@keyframes rxLevels{
+  0%{clip-path:polygon(0 70%,20% 70%,20% 20%,40% 20%,40% 55%,60% 55%,60% 0,80% 0,80% 45%,100% 45%,100% 100%,0 100%)}
+  33%{clip-path:polygon(0 30%,20% 30%,20% 60%,40% 60%,40% 10%,60% 10%,60% 50%,80% 50%,80% 15%,100% 15%,100% 100%,0 100%)}
+  66%{clip-path:polygon(0 50%,20% 50%,20% 5%,40% 5%,40% 75%,60% 75%,60% 25%,80% 25%,80% 65%,100% 65%,100% 100%,0 100%)}
+}
+@media (prefers-reduced-motion:reduce){body.sg-reverse .step::after,body.sg-reverse h3::after,body.sg-reverse .btn.recording.live::before{animation:none!important}}

@@ -48,6 +48,8 @@ jobs:
         run: node scripts/test_fethet_online.cjs
       - name: RE:VERSE name matcher
         run: node scripts/test_reverse_name_match.cjs
+      - name: RE:VERSE microphone (raw samples, reverse, error messages)
+        run: node scripts/test_reverse_mic.mjs
       - name: Draft XI v2 engine (determinism, event log, sanity)
         run: node scripts/test_draft_xi_engine.mjs
       - name: Draft XI match screen state (stats = engine, goals in the reel)
