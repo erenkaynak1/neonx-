@@ -221,3 +221,24 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 @keyframes serit-cik{to{opacity:0;transform:translate(-50%,-10px) scale(.95)}}
 @media (max-width:640px){.tk .golcu{font-size:10px}.gol-serit{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.tabela,.hane.flip b,.hane.flip,.tabela-isik,.gol-serit,.kartlar i,.tk .golcu i.yeni{animation:none!important}}
+
+/* post-match players: man of the match, then both teams side by side (one row a player, details on a tap) */
+.motm-kart{position:relative;display:grid;gap:2px;padding:12px 64px 12px 14px;margin-bottom:12px;border-radius:14px;border:1px solid rgba(255,211,77,.45);background:linear-gradient(135deg,rgba(255,211,77,.16),rgba(255,255,255,.02))}
+.motm-kart .etiket{font:800 10.5px/1 system-ui;letter-spacing:.18em;color:var(--yel)}
+.motm-kart .ad{font:800 20px/1.15 system-ui}.motm-kart.a .ad{color:var(--a)}.motm-kart.b .ad{color:var(--b)}
+.motm-kart .tk{color:var(--mut);font-size:12.5px}.motm-kart small{color:var(--mut);font-size:12px}
+.motm-kart strong{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:900 30px/1 system-ui;color:var(--yel);font-variant-numeric:tabular-nums}
+.puan-iki{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pt h3{margin:0 0 6px;font:800 12px/1.2 system-ui;letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt.a h3{color:var(--a)}.pt.b h3{color:var(--b)}
+.pt ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.pt details summary{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:30px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.035);cursor:pointer;list-style:none;font-size:13px}
+.pt details summary::-webkit-details-marker{display:none}
+.pt details.bos summary{cursor:default}
+.pt details[open] summary{background:rgba(255,255,255,.07)}
+.pt .mv{font-style:normal;font:700 9.5px/1 system-ui;letter-spacing:.06em;color:var(--mut)}
+.pt .ad{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt b{min-width:34px;padding:3px 0;border-radius:6px;text-align:center;font:800 12.5px/1 system-ui;font-variant-numeric:tabular-nums;color:#0a0f0a}
+.pt b.p1{background:var(--a)}.pt b.p2{background:#7fdc6a}.pt b.p3{background:#c9d2cc}.pt b.p4{background:#ffb0a0}
+.pt details small{display:block;padding:4px 6px 6px 36px;color:var(--mut);font-size:11.5px;line-height:1.35}
+.son-grid{grid-template-columns:1fr}   /* players get the full width: names are not cut */

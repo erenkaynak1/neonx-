@@ -370,7 +370,14 @@ function finish() {
   $('sonIst').innerHTML = `<h2>İSTATİSTİK</h2>${statRows(M.stats.T)}`;
   const all = r.ratings.flatMap((list, side) => list.map((x) => ({ ...x, side }))).sort((a, b) => b.rating - a.rating);
   const line = (x) => { const s = P[x.id] || {}; const bits = [s.goals ? `${s.goals} gol` : '', s.assists ? `${s.assists} asist` : '', s.shots ? `${s.shots} şut` : '', s.passes ? `pas %${Math.round(((s.passesOk || 0) / s.passes) * 100)}` : '', s.wins ? `${s.wins} top kazanma` : '', s.saves ? `${s.saves} kurtarış` : ''].filter(Boolean).join(' · '); return bits; };
-  $('sonPuan').innerHTML = `<h2>OYUNCULAR</h2>${all.map((x) => `<div class="puan${x.id === r.motm.id ? ' motm' : ''}"><span style="color:${x.side ? 'var(--b)' : 'var(--a)'}">${x.id === r.motm.id ? '★ ' : ''}${esc(M.short(x.id))}<small>${esc(line(x))}</small></span><b>${x.rating.toFixed(1)}</b></div>`).join('')}`;
+  // players: the man of the match on top, then both teams side by side, one compact row each (best first); the
+  // numbers behind a rating open on a tap (22 two-line rows one under the other ran the page a screen long)
+  const mevkiOf = (side, id) => M.S.lineup[side].find((pl) => pl.id === id)?.mevki || '';
+  const sinif = (r) => { const v = Math.round(r * 10) / 10; return v >= 8 ? "p1" : v >= 7 ? "p2" : v >= 6 ? "p3" : "p4"; };   // the colour of the number shown
+  const motm = all.find((x) => x.id === r.motm.id);
+  const satir = (x) => { const d = line(x); return `<li><details${d ? '' : ' class="bos"'}><summary><i class="mv">${esc(mevkiOf(x.side, x.id))}</i><span class="ad">${x.id === r.motm.id ? '★ ' : ''}${esc(M.short(x.id))}</span><b class="${sinif(x.rating)}">${x.rating.toFixed(1)}</b></summary>${d ? `<small>${esc(d)}</small>` : ''}</details></li>`; };
+  const takim = (side) => `<div class="pt ${side ? 'b' : 'a'}"><h3>${esc(M.names[side])}</h3><ol>${all.filter((x) => x.side === side).map(satir).join('')}</ol></div>`;
+  $('sonPuan').innerHTML = `<h2>OYUNCULAR</h2>${motm ? `<div class="motm-kart ${motm.side ? 'b' : 'a'}"><span class="etiket">★ MAÇIN OYUNCUSU</span><b class="ad">${esc(M.short(motm.id))}</b><span class="tk">${esc(M.names[motm.side])} · ${esc(mevkiOf(motm.side, motm.id))}</span><small>${esc(line(motm))}</small><strong>${motm.rating.toFixed(1)}</strong></div>` : ''}<div class="puan-iki">${takim(0)}${takim(1)}</div>`;
   $('mac').hidden = true; $('son').hidden = false;
   window.scrollTo(0, 0);
 }
