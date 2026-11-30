@@ -1,0 +1,50 @@
+/* OYNA sheet (2026-12-01): the games as picture cards, then how to play the one picked. Loaded by neon-social.js. */
+.nx-social-view[data-view="play"] .nx-play{--np-lime:#baff18;--np-cyan:#00eaff;--np-ink:#eef5fb;--np-mut:#8fa3b5;--np-line:rgba(160,210,255,.16);display:grid;gap:12px}
+.nx-play-ust{display:grid;gap:3px}
+.nx-play-ust b{font:800 13px/1 var(--nx-display,var(--sg-display,system-ui));letter-spacing:.2em;color:var(--np-lime)}
+.nx-play-ust span{font-size:13px;color:var(--np-mut)}
+.nx-play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nx-play-card{position:relative;display:grid;grid-template-rows:auto 1fr;min-width:0;padding:0;border:1px solid var(--np-line);border-radius:14px;overflow:hidden;background:#0b1622;color:var(--np-ink);text-align:left;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.nx-play-card:active{transform:scale(.98)}
+.nx-play-card:focus-visible{outline:2px solid var(--np-cyan);outline-offset:2px}
+.nx-play-art{position:relative;display:block;aspect-ratio:16/9;background:#071019;overflow:hidden}
+.nx-play-art img{display:block;width:100%;height:100%;object-fit:cover}
+.nx-play-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(5,11,20,.55))}
+.nx-play-card.rastgele .nx-play-art{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px}
+.nx-play-card.rastgele .nx-play-art img{filter:saturate(.6) brightness(.55)}
+.nx-play-card.rastgele .nx-play-art em{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font:italic 800 44px/1 var(--nx-display,var(--sg-display,system-ui));font-style:italic;color:var(--np-lime);text-shadow:0 0 18px rgba(186,255,24,.7)}
+.nx-play-txt{display:grid;align-content:start;gap:3px;padding:8px 10px 10px;min-width:0}
+.nx-play-txt b{font:800 15px/1.1 var(--nx-display,var(--sg-display,system-ui));letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-play-txt small{font:700 9.5px/1.2 var(--nx-display,var(--sg-display,system-ui));letter-spacing:.12em;color:var(--np-mut)}
+.nx-play-card.solo .nx-play-txt small{color:#ffd34d}
+.nx-play-bekleyen{position:absolute;left:6px;top:6px;z-index:2;padding:4px 7px;border-radius:999px;background:rgba(5,11,20,.82);border:1px solid rgba(0,234,255,.5);font:800 9px/1 var(--nx-display,var(--sg-display,system-ui));letter-spacing:.1em;color:var(--np-cyan)}
+.nx-play-bekleyen::before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--np-cyan);box-shadow:0 0 8px var(--np-cyan);vertical-align:1px;animation:npNabiz 1.4s ease-in-out infinite}
+@keyframes npNabiz{50%{opacity:.35}}
+.nx-play-tik{position:absolute;right:6px;top:6px;z-index:2;width:22px;height:22px;border-radius:50%;background:var(--np-lime);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;box-shadow:0 0 12px rgba(186,255,24,.7)}
+.nx-play-tik::after{content:"";position:absolute;left:8px;top:4px;width:5px;height:10px;border:solid #0b1005;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.nx-play-card.on{border-color:var(--np-lime);box-shadow:0 0 0 1px var(--np-lime),0 0 22px rgba(186,255,24,.22)}
+.nx-play-card.on .nx-play-tik{opacity:1;transform:none}
+.nx-play-card.on .nx-play-txt b{color:var(--np-lime)}
+
+/* what to do with the game picked: stays at the bottom of the sheet while the shelf scrolls */
+.nx-play-bar{position:sticky;bottom:-22px;z-index:3;display:grid;gap:8px;margin:2px -4px -4px;padding:12px 4px 14px;background:linear-gradient(180deg,rgba(9,19,28,0),rgba(9,19,28,.96) 18px,#09131c 40%)}
+.nx-play-sel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;border:1px solid var(--np-line);border-radius:12px;background:#0f1b27}
+.nx-play-sel i{width:54px;height:32px;border-radius:7px;background:#071019 center/cover no-repeat}
+.nx-play-sel i.zar{display:grid;place-items:center;background:rgba(186,255,24,.12)}
+.nx-play-sel i.zar::after{content:"?";font:italic 800 20px/1 var(--nx-display,var(--sg-display,system-ui));color:var(--np-lime)}
+.nx-play-sel span{display:grid;gap:2px;min-width:0}
+.nx-play-sel small{font:700 9px/1 var(--nx-display,var(--sg-display,system-ui));letter-spacing:.16em;color:var(--np-mut)}
+.nx-play-sel b{font:800 16px/1.1 var(--nx-display,var(--sg-display,system-ui));text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-play-open{display:inline-flex;align-items:center;gap:4px;padding:8px 10px;border-radius:999px;border:1px solid rgba(186,255,24,.4);font:800 11px/1 var(--nx-display,var(--sg-display,system-ui));letter-spacing:.12em;color:var(--np-lime);text-decoration:none;white-space:nowrap}
+.nx-play-open span{font-size:15px;line-height:.6}
+.nx-play-open[hidden]{display:none}
+.nx-social-view[data-view="play"] .nx-play-bar .nx-social-choice{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important;margin:0!important}
+.nx-social-view[data-view="play"] .nx-play-bar .nx-social-choice .nx-social-btn{width:100%!important;min-width:0!important;min-height:48px;margin:0!important;padding-left:6px!important;padding-right:6px!important;white-space:nowrap;font-size:clamp(11px,3.4vw,14px)!important;letter-spacing:.08em!important}
+.nx-play-go{display:none!important;text-decoration:none;justify-content:center;align-items:center}
+.nx-social-view[data-view="play"] .nx-play-bar.solo :is(.nx-social-choice,.nx-play-open,.nx-safe-match-hint){display:none!important}
+.nx-play-bar.solo .nx-play-go{display:flex!important;min-height:50px}
+.nx-play-bar .nx-safe-match-hint{margin:0;font-size:12px;line-height:1.35;color:var(--np-mut);text-align:center}
+.nx-play-gizli{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+@media (min-width:560px){.nx-play-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:360px){.nx-social-view[data-view="play"] .nx-play-bar .nx-social-choice{grid-template-columns:1fr!important}}
+@media (prefers-reduced-motion:reduce){.nx-play-bekleyen::before{animation:none}.nx-play-card,.nx-play-tik{transition:none}}
