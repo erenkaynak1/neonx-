@@ -5,7 +5,7 @@ import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=4';
-import { BOT_ADLARI } from './turnuva-ortak.mjs?v=4';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk } from './turnuva-ortak.mjs?v=5';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -25,6 +25,12 @@ function openMode(m) {
   $('ayarBaslik').textContent = { bot: 'BOTA KARŞI', iki: 'AYNI TELEFON', turnuva: 'TURNUVA' }[m];
   $('zorlukSatiri').hidden = m === 'iki';
   $('boySatiri').hidden = m !== 'turnuva';
+  // a tournament already under way (kept on the device): offer to go back to it instead of starting a new draft
+  let devam = null;
+  try { devam = m === 'turnuva' ? JSON.parse(localStorage.getItem('draftxi-turnuva') || 'null') : null; } catch { devam = null; }
+  const surer = devam && Array.isArray(devam.turlar) && devam.sampiyon == null;
+  $('turnuvaDevam').hidden = !surer;
+  if (surer) $('turnuvaDevamTur').textContent = ({ 8: 'ÇEYREK FİNAL', 4: 'YARI FİNAL', 2: 'FİNAL' })[devam.teams.length / 2 ** devam.tur] || '';
   $('ayarNot').textContent = m === 'bot' ? 'Bot, draft başında bir oyun tarzı seçer ve ona göre oyuncu toplar. Takımın 4-3-3 ile başlar; dizilişi draft sırasında takım panelinden değiştirebilirsin.'
     : m === 'turnuva' ? 'Sen ve botlar aynı havuzdan yılan sırasıyla seçersiniz; her bot kendi oyun tarzıyla kadro kurar. Sonra eleme usulü turnuva: kendi maçlarını izlersin, diğerleri aynı motorla oynanır. Berabere biten maç penaltılarla biter.'
     : 'Seçim sırası gelen oyuncuya telefonu verin. İki takım da 4-3-3 ile başlar; diziliş draft sırasında değiştirilebilir.';
@@ -59,10 +65,26 @@ function start(o = {}) {
     teams, style: pickStyle(), styles: teams.map(pickStyle), lastBot: 1,
     taken: new Set(),
   };
+  if (mod === 'turnuva') {   // the pick order is drawn first and shown before anyone picks
+    S.order = kuraCek(teams.length, (Date.now() % 1000003) + 1);
+    $('kur').hidden = true; kuraGoster(); return;
+  }
   $('kur').hidden = true; $('draft').hidden = false; S.listeAnim = true;
   render(); botMaybe(); saat();
 }
 $('basla').addEventListener('click', () => start());
+// tournament: the draw of the pick order (a short reveal), then the draft
+function kuraGoster() {
+  const n = S.teams.length, ad = (t) => esc(t === 0 ? `${S.teams[0].name} (sen)` : S.teams[t].name);
+  $('kuraListe').innerHTML = S.order.map((t, i) => `<li class="${t === 0 ? 'sen' : ''}" style="--n:${i};--c:${renk(t)}"><b>${i + 1}</b><span>${ad(t)}</span></li>`).join('');
+  const benim = S.order.indexOf(0) + 1;
+  $('kuraNot').textContent = `Sen ${benim}. sıradasın. 1. turda 1→${n}, 2. ve 3. turda ${n}→1 seçilir, sonra her tur yön değişir: önce seçenin avantajı 3. turda geri verilir.`;
+  $('kura').hidden = false; $('kuraBasla').focus({ preventScroll: true });
+}
+$('kuraBasla').addEventListener('click', () => {
+  $('kura').hidden = true; $('draft').hidden = false; S.listeAnim = true;
+  render(); botMaybe(); saat();
+});
 // ONLINE: the shared NEON XI chooser (play with friends / random opponent) → lobby → back here with ?nxAuto=1
 document.querySelector('[data-online]')?.addEventListener('click', () => {
   if (window.NEON_ARCADE_UI?.openChoice) window.NEON_ARCADE_UI.openChoice('draftxi');
@@ -74,7 +96,9 @@ document.querySelector('[data-online]')?.addEventListener('click', () => {
 // ── draft order (snake: 1-2-…-N, N-…-2-1, …) ──
 const NT = () => S.teams.length;
 const round = () => Math.floor(S.pick / NT());
-const cur = () => (round() % 2 === 0 ? S.pick % NT() : NT() - 1 - (S.pick % NT()));
+// tournament: the order drawn by lot, snake with a third-round reversal (secimSirasi); other modes: plain snake
+const teamAt = (p) => (S.order ? secimSirasi(S.order, p) : Math.floor(p / NT()) % 2 === 0 ? p % NT() : NT() - 1 - (p % NT()));
+const cur = () => teamAt(S.pick);
 const isBot = (t) => (S.mod === 'bot' && t === 1) || (S.mod === 'turnuva' && t !== 0);
 const mine = (t) => !NET.on || t === NET.me;   // online: only your own team is yours to pick for
 const FINE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;   // mouse / trackpad
@@ -421,7 +445,7 @@ document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('cli
 $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) return; const c = choose(t, 'orta'); if (c) sec(t, c.p.id, c.slot); });
 
 // tournament: how many picks until your turn
-function siradaki() { for (let k = 1; k <= 2 * NT(); k++) { const p = S.pick + k, r = Math.floor(p / NT()), c = r % 2 === 0 ? p % NT() : NT() - 1 - (p % NT()); if (c === 0) return k === 1 ? 'hemen sonra' : `${k} seçim sonra`; } return '—'; }
+function siradaki() { for (let k = 1; k <= 2 * NT(); k++) { if (teamAt(S.pick + k) === 0) return k === 1 ? 'hemen sonra' : `${k} seçim sonra`; } return '—'; }
 
 // ── end: the tactics screen (bot keeps the plan of its draft style), then the match ──
 function finish() {

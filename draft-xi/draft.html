@@ -6,7 +6,7 @@
 <title>Draft XI · Draft</title>
 <link rel="stylesheet" href="../side-games/neon-arcade-ui-v1.css?v=20261120-genel-ux1">
 <link rel="stylesheet" href="../side-games/sidegame-skin-v2.css?v=20261120-genel-ux1">
-<link rel="stylesheet" href="./ui/draft.css?v=16">
+<link rel="stylesheet" href="./ui/draft.css?v=17">
 </head>
 <body class="sg-skin dx">
 <main>
@@ -26,6 +26,7 @@
     <section class="sgm-panel" id="ayar" hidden aria-labelledby="ayarBaslik">
       <h2 class="sgm-heading"><span id="ayarBaslik">BOTA KARŞI</span><button type="button" class="sgm-back" id="geri">← GERİ</button></h2>
       <div class="sgm-sheet">
+        <a class="sgm-btn dx-devam" id="turnuvaDevam" href="./turnuva.html" hidden>DEVAM EDEN TURNUVAN VAR · <span id="turnuvaDevamTur"></span> →</a>
         <div class="sgm-field" id="boySatiri" hidden>
           <label id="boyEtiket">TAKIM SAYISI</label>
           <div class="dx-seg" role="radiogroup" aria-labelledby="boyEtiket">
@@ -56,6 +57,15 @@
     <section class="sgm-how" id="nasil" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Yılan sırasıyla (1-2, 2-1 …) 11 oyuncu seçersiniz; her oyuncu yalnızca oynayabildiği bir mevkiye konur. Aynı ülke, kulüp ya da ligden yakın mevkideki oyuncular kimyayı artırır. Sonra planını seç ve maçı izle.</p></div></section>
   </div>
 
+  <section id="kura" class="dx-kura" hidden aria-labelledby="kuraBaslik">
+    <a class="dx-logo" href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
+    <p class="dx-kura-ust">TURNUVA DRAFTI</p>
+    <h1 id="kuraBaslik">SEÇİM <span>SIRASI</span></h1>
+    <p class="dx-kura-alt">Kura çekildi.</p>
+    <ol class="dx-kura-liste" id="kuraListe"></ol>
+    <p class="dx-kura-not" id="kuraNot"></p>
+    <button type="button" class="sgm-btn primary" id="kuraBasla">DRAFT'I BAŞLAT</button>
+  </section>
   <section id="draft" class="draft" hidden aria-label="Draft">
     <header class="ust">
       <a class="dx-logo" href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
@@ -85,7 +95,7 @@
   <div id="bildirim" class="dx-bildirim" hidden role="status" aria-live="polite"></div>
 </main>
 <script src="../side-games/career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="draftxi" data-prefix="neonxi-draftxi-" data-room-prefix="DX-"></script>
-<script type="module" src="./ui/draft.mjs?v=21"></script>
+<script type="module" src="./ui/draft.mjs?v=22"></script>
 <script type="module" src="../social/party-match-broker-v1.js?v=20261127-dx"></script>
 <script type="module" src="../social/neon-social.js?v=20261129-safety"></script>
 <script type="module" src="../social/neon-safety-v1.js?v=20261129"></script>

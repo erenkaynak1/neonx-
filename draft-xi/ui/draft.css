@@ -17,6 +17,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 
 /* setup sheet controls (inside the shared .sgm-sheet) */
 .dx-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border:1px solid var(--line2);border-radius:12px;background:#0a0d10}
+.dx-devam{display:flex!important;align-items:center;justify-content:center;min-height:50px;margin-bottom:14px;border-radius:12px;background:rgba(186,255,24,.1)!important;border:1px solid rgba(186,255,24,.45)!important;color:var(--a,#baff18)!important;font:800 15px/1.2 "Barlow Condensed",system-ui!important;letter-spacing:.08em;text-decoration:none;text-align:center;padding:8px 12px}
 .dx-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:800 14px/1 var(--disp);letter-spacing:.1em;cursor:pointer;transition:background .15s,color .15s}
 .dx-seg button[aria-pressed="true"]{background:var(--a);color:#0b1005;box-shadow:0 0 16px rgba(186,255,24,.25)}
 .dx-select{width:100%;min-height:48px;padding:0 13px;border:1px solid var(--line2);border-radius:12px;background:#0a0d10;color:var(--fg);font:700 16px/1 var(--disp);letter-spacing:.06em;
@@ -349,3 +350,20 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
 .slot.birak-ust{transform:scale(1.08);background:linear-gradient(180deg,rgba(186,255,24,.32),rgba(6,12,10,.88));box-shadow:0 0 26px rgba(220,255,114,.9)}
 .saha.b .slot.birak-ust{background:linear-gradient(180deg,rgba(0,234,255,.3),rgba(6,12,10,.88));box-shadow:0 0 26px rgba(0,234,255,.9)}
 .slot{transition:transform .12s,opacity .15s,border-color .2s,box-shadow .2s}
+
+/* tournament: the draw of the pick order */
+.dx-kura{max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 40px;display:grid;gap:10px}
+.dx-kura .dx-logo{margin-bottom:6px}
+.dx-kura-ust{margin:0;color:var(--a);font:700 12px/1 var(--disp);letter-spacing:.22em}
+.dx-kura h1{margin:0;font:italic 800 clamp(36px,10vw,52px)/.95 var(--disp);text-transform:uppercase;color:var(--fg)}
+.dx-kura h1 span{color:var(--a);text-shadow:0 0 18px rgba(186,255,24,.3)}
+.dx-kura-alt{margin:0;color:var(--mut)}
+.dx-kura-liste{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.dx-kura-liste li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px;min-height:50px;padding:6px 14px 6px 6px;border-radius:14px;border:1px solid var(--line);background:var(--card);border-left:4px solid var(--c);opacity:0;animation:kuraGir .4s ease forwards;animation-delay:calc(var(--n) * .28s)}
+.dx-kura-liste li b{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--s3);font:800 22px/1 var(--disp);color:var(--c)}
+.dx-kura-liste li span{font:700 18px/1.15 var(--disp);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.dx-kura-liste li.sen{border-color:rgba(186,255,24,.5);box-shadow:0 0 18px rgba(186,255,24,.14)}
+.dx-kura-liste li.sen span{color:var(--a)}
+.dx-kura-not{margin:4px 0 6px;color:var(--mut);font-size:14px}
+@keyframes kuraGir{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dx-kura-liste li{animation:none;opacity:1}}

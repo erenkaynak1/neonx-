@@ -14,6 +14,7 @@ import { basePositions } from './mac/taktik.mjs?v=10';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=11';
 import { createRenderer } from './mac/cizim.mjs?v=8';
+import { macOzeti } from './turnuva-ortak.mjs?v=5';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -351,9 +352,9 @@ const renderStats = () => { $('ist').innerHTML = statRows(M.stats.T); };
 function finish() {
   if (!M) return;
   M.playing = false;
-  if (M.turnuva && !M.reported) {   // tournament: hand the score to the bracket page (it settles a draw on penalties)
+  if (M.turnuva && !M.turnuva.izle && !M.reported) {   // tournament: hand the score and a summary to the bracket page (it settles a draw on penalties); a replay reports nothing
     M.reported = true;
-    try { sessionStorage.setItem('draftxi-turnuva-sonuc', JSON.stringify({ ...M.turnuva, skor: M.r.score })); } catch { /* the bracket page replays the match from its seed */ }
+    try { sessionStorage.setItem('draftxi-turnuva-sonuc', JSON.stringify({ ...M.turnuva, skor: M.r.score, ozet: macOzeti(M.r) })); } catch { /* the bracket page replays the match from its seed */ }
   }
   if (M.online && !M.reported) { M.reported = true; const me = M.online.me; reportResult(M.online, M.r.score[me], M.r.score[1 - me]); }
   M.stats.add(M.S.E.length - 1);
