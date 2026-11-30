@@ -9,7 +9,7 @@ const js=read('side-games/neon-home-v2.js'),css=read('side-games/neon-home-v2.cs
 new Function(js);
 
 // Every existing entry point is still wired.
-for(const action of ['single','bot','local','classic','online','tournament','settings','home','profile','notifications','friends','lobby','play','leaderboard']){
+for(const action of ['single','bot','local','online','tournament','settings','home','profile','notifications','friends','lobby','play','leaderboard']){
   assert(new RegExp('\\n\\s+'+action+':\\(\\)=>').test(js),'Home action missing: '+action);
 }
 for(const [id,why] of [['singleModeBtn','single player'],['botModeBtn','vs bot'],['onlineModeBtn','online']])assert(js.includes('getElementById("'+id+'")'),'Legacy '+why+' entry not forwarded');

@@ -200,9 +200,9 @@ function renderLobby(body){
     body.innerHTML=`<section class="nx-lobby-hero"><div class="nx-lobby-hero-top"><strong>ARKADAŞ LOBİSİ</strong><span class="nx-lobby-code">HAZIR</span></div><div class="nx-drawer-empty">Henüz aktif bir lobin yok. Lobiyi kur, arkadaşlarını davet et ve oyunu birlikte başlat.</div><button class="nx-lobby-ready active" type="button" data-nx-create-lobby>LOBİ OLUŞTUR</button></section><div class="nx-drawer-status" role="status"></div>`;
     body.querySelector('[data-nx-create-lobby]')?.addEventListener('click',async b=>{b.disabled=true;try{await (window.NEON_SOCIAL_CONSISTENCY?.ensureParty?.()||createParty());status('Arkadaş lobisi oluşturuldu.')}catch(e){status(e?.message||'Lobi oluşturulamadı.',true)}finally{if(b.isConnected)b.disabled=false}});return
   }
-  const members=Object.entries(state.party.members||{}),leaderUid=state.party.leaderUid,isLeader=leaderUid===state.user?.uid,mode=MODES[state.party.selectedMode]?state.party.selectedMode:'draft',cfg=MODES[mode],memberCount=members.length;
+  const members=Object.entries(state.party.members||{}),leaderUid=state.party.leaderUid,isLeader=leaderUid===state.user?.uid,mode=MODES[state.party.selectedMode]&&state.party.selectedMode!=='draft'?state.party.selectedMode:'draftxi',cfg=MODES[mode],memberCount=members.length;
   const waiting=members.filter(([uid,x])=>uid!==leaderUid&&x?.ready!==true),validCount=memberCount>=cfg.minParty&&memberCount<=cfg.maxParty,canLaunch=isLeader&&validCount&&!waiting.length;
-  const options=Object.entries(MODES).map(([key,x])=>`<option value="${key}" ${key===mode?'selected':''}>${esc(x.label)}</option>`).join('');
+  const options=Object.entries(MODES).filter(([key])=>key!=='draft').map(([key,x])=>`<option value="${key}" ${key===mode?'selected':''}>${esc(x.label)}</option>`).join('');
   const memberRows=members.sort((a,b)=>a[0]===leaderUid?-1:b[0]===leaderUid?1:Number(a[1]?.joinedAt||0)-Number(b[1]?.joinedAt||0)).map(([uid,x])=>{
     const online=uid===state.user?.uid||connections(state.presence[uid])>0,ready=uid===leaderUid||x?.ready===true,name=x?.username||'Oyuncu',confirming=state.kickUid===uid;
     return `<div class="nx-lobby-member"><span class="nx-drawer-avatar" data-uid="${esc(uid)}">${esc((name.trim()[0]||'N').toUpperCase())}</span><span class="nx-lobby-member-copy"><b>@${esc(name)}</b><small>${uid===leaderUid?'Lobi lideri':online?'Çevrimiçi':'Bağlantı bekleniyor'}</small></span>${isLeader&&uid!==state.user.uid?(confirming?`<span class="nx-lobby-kick-actions"><button class="nx-lobby-kick" type="button" data-nx-cancel-kick>VAZGEÇ</button><button class="nx-lobby-kick" type="button" data-nx-confirm-kick="${esc(uid)}">ÇIKAR</button></span>`:`<button class="nx-lobby-kick" type="button" data-nx-kick="${esc(uid)}">${ready?'HAZIR':'BEKLİYOR'} · AT</button>`):`<span class="nx-lobby-state ${ready?'ready':''}">${ready?'HAZIR':'BEKLİYOR'}</span>`}</div>`
@@ -228,7 +228,7 @@ function bindShared(body){
   body.querySelectorAll('[data-nx-party-invite]').forEach(b=>b.addEventListener('click',()=>inviteFriend(b.dataset.nxPartyInvite).catch(e=>status(e?.message||'Parti daveti gönderilemedi.',true))));
   body.querySelectorAll('[data-nx-friend-remove-prompt]').forEach(b=>b.addEventListener('click',()=>confirmRemove(b.dataset.nxFriendRemovePrompt)));
   body.querySelector('[data-nx-party-leave]')?.addEventListener('click',()=>leaveParty().catch(e=>status(e?.message||'Partiden ayrılamadın.',true)));
-  body.querySelector('[data-nx-party-launch]')?.addEventListener('click',()=>launchParty(body.querySelector('[data-nx-lobby-mode]')?.value||body.querySelector('[data-nx-party-mode]')?.value||'draft').catch(e=>status(e?.message||'Oyun başlatılamadı.',true)));
+  body.querySelector('[data-nx-party-launch]')?.addEventListener('click',()=>launchParty(body.querySelector('[data-nx-lobby-mode]')?.value||body.querySelector('[data-nx-party-mode]')?.value||'draftxi').catch(e=>status(e?.message||'Oyun başlatılamadı.',true)));
   body.querySelector('[data-nx-open-lobby]')?.addEventListener('click',()=>{state.tab='lobby';render()});
 }
 
@@ -270,7 +270,7 @@ async function currentPartyId(){
   if(party?.members?.[uid])return id;
   await remove(pointer);state.partyId='';state.party=null;return '';
 }
-async function createParty(){const existing=await currentPartyId();if(existing)return existing;const id=`p_${state.user.uid.slice(0,8)}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;await update(ref(state.db),{[`social/parties/${id}`]:{leaderUid:state.user.uid,createdAt:serverTimestamp(),selectedMode:'draft',readyRequired:true,members:{[state.user.uid]:{username:state.profile.username,joinedAt:serverTimestamp(),ready:true}}},[`social/userParty/${state.user.uid}`]:id});return id}
+async function createParty(){const existing=await currentPartyId();if(existing)return existing;const id=`p_${state.user.uid.slice(0,8)}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,6)}`;await update(ref(state.db),{[`social/parties/${id}`]:{leaderUid:state.user.uid,createdAt:serverTimestamp(),selectedMode:'draftxi',readyRequired:true,members:{[state.user.uid]:{username:state.profile.username,joinedAt:serverTimestamp(),ready:true}}},[`social/userParty/${state.user.uid}`]:id});return id}
 async function inviteFriend(uid){if(!state.user||!state.profile)throw new Error('Önce oyuncu profiline giriş yap.');let id=await currentPartyId();if(!id)id=await createParty();await set(ref(state.db,`social/partyInvites/${uid}/${id}`),{fromUid:state.user.uid,fromName:state.profile.username,createdAt:serverTimestamp()});state.menuUid='';render();status(`@${state.friends?.[uid]?.username||'Oyuncu'} partiye davet edildi.`)}
 async function acceptParty(id){
   const uid=state.user.uid,existing=await currentPartyId();

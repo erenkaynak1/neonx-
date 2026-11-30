@@ -12,8 +12,8 @@
   const icon=name=>UI?.svg?UI.svg(name):"";
 
   /* Draft XI entry modes and the quiz shelf. `href` is relative to ./side-games/.
-     The live Draft XI is the new game in ./draft-xi/ (draft → tactics → 2D match). Online and tournament still run on
-     the classic game (neon-xi-core), which stays in place and is also reachable from the "Klasik Draft XI" link. */
+     The live Draft XI is the new game in ./draft-xi/ (draft → tactics → 2D match → tournament, online). The classic
+     game (neon-xi-core) is retired: no entry point offers it (the page still hosts the shared layers it loads). */
   const DRAFT="./draft-xi/draft.html";
   const MODES=[
     {action:"bot",label:"BOTA KARŞI",name:"Bota karşı",icon:"bot"},
@@ -135,7 +135,6 @@ input,select{border-radius:8px!important}`;
         </section>
         <footer class="nxh-foot">
           <a class="nxh-link" href="./side-games/how-to-play.html" data-help="how">${icon("help")}Nasıl oynanır</a>
-          <button type="button" class="nxh-link" data-action="classic">${icon("single")}Klasik Draft XI</button>
           <a class="nxh-link" href="https://github.com/erenkaynak1/neonx-/issues/new" target="_blank" rel="noopener noreferrer" data-help="feedback">${icon("message")}Şikayet ve öneri</a>
         </footer>
       </div>
@@ -165,7 +164,6 @@ input,select{border-radius:8px!important}`;
       single:()=>{location.href=DRAFT+"?mod=bot"},
       bot:()=>{location.href=DRAFT+"?mod=bot"},
       local:()=>{location.href=DRAFT+"?mod=iki"},
-      classic:()=>clickTarget(single,status,"Klasik Draft XI"),
       online:()=>{if(UI?.openChoice)UI.openChoice("draftxi");else clickTarget(online,status,"Online")}, // the new Draft XI online (friends / random)
       tournament:()=>{location.href=DRAFT+"?mod=turnuva"}, // the new Draft XI tournament (draft vs bots → knockout bracket)
       settings:()=>clickTarget(settings,status,"Ayarlar"),

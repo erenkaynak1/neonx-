@@ -28,7 +28,7 @@ async function ensureParty(attempt=0){
   const id=`p_${uid.slice(0,8)}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`,pointer=ref(state.db,partyKey(uid));
   const claim=await runTransaction(pointer,current=>current||id,{applyLocally:false});if(!claim.committed)throw new Error('Parti üyeliği alınamadı.');const claimed=String(claim.snapshot.val()||'');
   if(claimed!==id){for(let i=0;i<12;i++){const p=(await get(partyRef(claimed))).val();if(p?.members?.[uid])return claimed;await sleep(70)}await runTransaction(pointer,current=>String(current||'')===claimed?null:current,{applyLocally:false});return ensureParty(attempt+1)}
-  const created=await runTransaction(partyRef(id),current=>current||({leaderUid:uid,createdAt:Date.now(),selectedMode:'draft',readyRequired:true,members:{[uid]:{username:profile.username,joinedAt:Date.now(),ready:true}}}),{applyLocally:false});
+  const created=await runTransaction(partyRef(id),current=>current||({leaderUid:uid,createdAt:Date.now(),selectedMode:'draftxi',readyRequired:true,members:{[uid]:{username:profile.username,joinedAt:Date.now(),ready:true}}}),{applyLocally:false});
   if(!created.committed){await runTransaction(pointer,current=>String(current||'')===id?null:current,{applyLocally:false});throw new Error('Parti oluşturulamadı.')}
   const stabilized=await runTransaction(pointer,current=>!current||current===id?id:current,{applyLocally:false}),finalId=String(stabilized.snapshot.val()||'');
   if(finalId!==id){await runTransaction(partyRef(id),current=>current&&Object.keys(current.members||{}).length===1&&current.members?.[uid]?null:current,{applyLocally:false});const valid=await validPartyFor(uid);if(valid)return valid;return ensureParty(attempt+1)}
