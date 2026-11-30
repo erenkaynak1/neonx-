@@ -16,6 +16,7 @@ const MODES={
 };
 // Two-player games share social/matchQueues/{mode} with neon-social.js, so a player searching from the home
 // screen and one searching from a game page land in the same queue.
+const NOT_MATCHED=new Set(['draft','wordle']);
 const LEGACY_MATCH_MODES=new Set(['draftxi','draft','xox','twin','reverse','en11','fethet','auction']);
 // Random game shares one queue with neon-social.js (queuePath('random') = social/universalQueuesV2/random);
 // the pair completer picks the game for both.
@@ -171,7 +172,9 @@ function patchPlay(){
   if(state.queue){if(!v.dataset.nxSafeSearching)searchingMarkup(state.queue.mode);return}
   const select=v.querySelector('#nxMode');if(!select)return;
   if(!select.querySelector('option[value="random"]')){const r=document.createElement('option');r.value='random';r.textContent='Rastgele oyun · oyun otomatik seçilir';select.prepend(r)}
-  for(const [key,c] of Object.entries(MODES))if(!select.querySelector(`option[value="${key}"]`)){const o=document.createElement('option');o.value=key;o.textContent=c.label;select.appendChild(o)}
+  // not offered for a random opponent: the classic Draft XI (retired) and Football Wordle (a game played alone)
+  select.querySelectorAll('option[value="draft"],option[value="wordle"]').forEach((o)=>o.remove());
+  for(const [key,c] of Object.entries(MODES))if(!NOT_MATCHED.has(key)&&!select.querySelector(`option[value="${key}"]`)){const o=document.createElement('option');o.value=key;o.textContent=c.label;select.appendChild(o)}
   const match=v.querySelector('[data-act="match"]');if(match&&match.textContent!=='RAKİP ARA')match.textContent='RAKİP ARA';
   if(!v.querySelector('.nx-safe-match-hint')){const h=document.createElement('div');h.className='nx-safe-match-hint';h.textContent='Arkadaş gerekmez · seçtiğin oyunda çevrimiçi oyuncularla otomatik eşleşirsin.';v.querySelector('.nx-social-choice')?.after(h)}
 }

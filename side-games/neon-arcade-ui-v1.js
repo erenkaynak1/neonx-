@@ -70,8 +70,8 @@ async function choose(mode,choice){
   api.open('play');let v=document.querySelector('.nx-social-shade #nxMode');if(v){v.value=mode;document.querySelector('.nx-social-shade [data-act="match"]')?.click()}else flash('Mod seçimi şu anda açılamıyor.');
 }
 function ensureChoice(){if(dialog)return dialog;dialog=document.createElement('div');dialog.className='nx-arcade-choice-shade';dialog.innerHTML='<section class="nx-arcade-choice" role="dialog" aria-modal="true" aria-label="Online oyun seçimi"><button type="button" class="nx-arcade-choice-close" aria-label="Kapat">×</button><div class="nx-arcade-choice-eyebrow">NEON XI · ONLINE</div><h2>OYUN MODUNU SEÇ</h2><button class="nx-arcade-option" type="button" data-nx-option="friends">'+svg('friends')+'<span>ARKADAŞLARINLA OYNA<small>Partini aç, arkadaşlarını davet et.</small></span></button><button class="nx-arcade-option" type="button" data-nx-option="match">'+svg('search')+'<span>RAKİP ARA<small>Uygun oyuncularla otomatik eşleş.</small></span></button><p class="nx-arcade-choice-note">Oda kodu girmen gerekmez.</p></section>';
- dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('.nx-arcade-choice-close'))closeChoice();const b=e.target.closest('[data-nx-option]');if(b)choose(dialog.dataset.mode||'draft',b.dataset.nxOption)});document.body.append(dialog);return dialog}
-function openChoice(mode='draft'){previousFocus=document.activeElement;const d=ensureChoice();d.dataset.mode=mode;void d.offsetWidth;d.classList.add('open');d.querySelector('[data-nx-option="friends"]').focus({preventScroll:true})}
+ dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.closest('.nx-arcade-choice-close'))closeChoice();const b=e.target.closest('[data-nx-option]');if(b)choose(dialog.dataset.mode||'draftxi',b.dataset.nxOption)});document.body.append(dialog);return dialog}
+function openChoice(mode='draftxi'){previousFocus=document.activeElement;const d=ensureChoice();d.dataset.mode=mode;void d.offsetWidth;d.classList.add('open');d.querySelector('[data-nx-option="friends"]').focus({preventScroll:true})}
 function closeChoice(){if(!dialog?.classList.contains('open'))return;dialog.classList.remove('open');if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true})}
 function openSettings(){location.href=paths.home+'?nxOpenSettings=1'}
 
@@ -95,7 +95,7 @@ function addFooter(){
  watchSocialCount(count=>setNavBadge(nav,count));
 }
 
-document.addEventListener('click',e=>{if(!atRoot)return;const btn=e.target.closest('#bootHome.nx-approved-home-v1 [data-action="online"]');if(btn){e.preventDefault();e.stopImmediatePropagation();openPlaySheet('draft')}},true);
+document.addEventListener('click',e=>{if(!atRoot)return;const btn=e.target.closest('#bootHome.nx-approved-home-v1 [data-action="online"]');if(btn){e.preventDefault();e.stopImmediatePropagation();openPlaySheet('draftxi')}},true);
 /* ONLINE on the home screen opens the same OYNA sheet as the bottom nav (one online entry point), Draft preselected. */
 function openPlaySheet(mode){
  const nav=document.querySelector('#bootHome .nx-home-nav [data-action="play"]');if(!nav){openChoice(mode);return}
