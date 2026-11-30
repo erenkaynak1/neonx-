@@ -3,16 +3,16 @@
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch } from '../engine/match.mjs?v=13';
+import { simulateMatch } from '../engine/match.mjs?v=14';
 import { createSpiker, dakika } from './spiker.mjs?v=3';
 import { PLANLAR, planTaktik } from './ortak.mjs?v=4';
 import { connectRoom, reportResult } from './online.mjs?v=1';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
-import { makeBody, makeBall, stepBody, stepBall, DT } from './mac/fizik.mjs?v=5';
-import { basePositions } from './mac/taktik.mjs?v=9';
+import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=6';
+import { basePositions } from './mac/taktik.mjs?v=10';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=10';
+import { createDirector } from './mac/yonetmen.mjs?v=11';
 import { createRenderer } from './mac/cizim.mjs?v=8';
 
 const $ = (id) => document.getElementById(id);
@@ -156,6 +156,7 @@ function simulate(real) {
     M.dir.step(DT);
     const W = M.W;
     for (const team of W.bodies) for (const b of team) if (b) stepBody(b, DT, W.minute);
+    separate(W.bodies, DT, !!M.dir.ctl?.celebrate);
     stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i]);
     if (M.mode !== mode || (mode === 'cut' && !M.cutPlayed)) break;   // a highlight ended inside this frame: the cut takes over
   }

@@ -21,6 +21,32 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## İzleme turu: top hep oyuncuda, kanattan orta, gerçek duran toplar (2026-11-30, motor 0.5.2)
+
+Maçlar izlenip ölçülerek (`act_audit`, geniş anomali taraması, kare kare izleme) bulunan sorunlar:
+
+- **Motor 0.5.2, topu kazanan topun yanında:** `setPoss` topu kazananı topun olduğu yere koymuyordu, `layout()` da her adımda onu topsuz olarak kendi diziliş yerine (30 m'ye kadar) yürütüyordu. Sonraki aksiyonu, şut bile, oradan yapılıyordu. 2D'de bu şut öncesi 30–37 m'lik tek başına sürüş olarak görünüyordu (şutların %17'sinde şutçu topun 18 m'den uzağındaydı). Artık topu kazanan topun yerinde; diziliş yerine giderken topu yanında götürür (iki aksiyon arası en çok 30 m, `HOLDER_STEP`), top hep onda. Denge aynı: 400 örnek maçta gol 3,03 → 3,02, şut 28,4 → 27,9, orta ve korner değişmedi.
+- **Orta kanattan:** top alıcıya "ulaşabileceği" noktada verildiği için ortacı geride kalıyor, ortaların çoğu kaleye 40–45 m'den atılıyordu. Ortacı artık motorun orta noktasına (kanat, son 35 m) koşarak sürüp oradan ortalar. Engellenen ortada da aynısı geçerli: savunmacı ona çıkar ve önünde kayar.
+- **Sürüş temposu:** bekleme kapısı her top sürüşünü "jog"a çeviriyordu (şut öncesi sprint dahil). Şimdi duran top noktasına jog, şut pozisyonuna sprint, ortaya koşu.
+- **Pas, alıcının ulaşabileceği yere:** ulaşma hesabı oyuncunun ilk andan son hızının %85'iyle koştuğunu varsayıyordu; fizikte hız yavaş artar. Paslar alıcının 5–12 m önüne düşüyordu. `reachIn` artık fizikle aynı adımlarla hesaplıyor (tepki, ivme, tempo artışı).
+- **Üst üste binme yok:** iki oyuncu birbirinin içinden geçiyordu. Fizikte yumuşak ayırma var (`separate`): takım arkadaşları 1 m, rakipler 0,75 m arayla durur; temas anları ve gol sevinci hariç.
+- **Serbest vuruş:** saha içindeki serbest vuruşlar katı diziliş sıralarıyla kullanılıyordu. Artık açık oyun şekliyle (herkes adamını alır) kullanılıyor; rakip 9,15 m uzakta durur, vuruş rakipler çekilene kadar biraz bekler (en çok 2,5 sn). Ceza sahasına ortalanan serbest vuruşu motor doğrudan kafa topu / orta olarak kaydediyordu, 2D'de hiçbir kurulum olmadan oynanıyordu. Şimdi en iyi duran top kullanıcısı motorun faul noktasına geçer, savunma ceza sahası çizgisinde hat tutar, hücum oyuncuları bir adım geride bekleyip ortaya koşar (`fk_box`).
+- **Aut atışı:** rakipler ceza sahasından çıkana kadar biraz beklenir (en çok 3 sn). **Ofsayttan sonra** yuvarlanmaya devam eden top kovalanıp geri sürülmez, noktaya top konur.
+- **Top hızları:** blok, kaleci çelmesi, direk, ofsayt pası ve sekme sabit süreliydi, mesafeden bağımsızdı; yerden top saniyede 50 m'ye çıkıyordu. Artık süre mesafeye göre hesaplanıyor.
+- **Tempo ve yarışlar:** oyuncu hızlanınca hemen, yavaşlamadan önce 0,8 sn o tempoyu tutar. Uzağa düşen ikinci topa ve top kapmaya koşuda bekleme süresi mesafeye göre (önceden sabit 3,5 sn idi).
+
+Ölçüm (tohum 5 / 14 / 27):
+
+| | önce | sonra |
+|---|---|---|
+| geriden orta (kaleye 35 m'den uzak) | %100 / 86 / 67 | %36 / 11 / 10 |
+| şut öncesi sürüş, p90 | 29 / 32 / 37 m | 20 / 19 / 19 m |
+| iki oyuncunun üst üste olduğu kare | %6,6 / 7,2 / 8,2 | %0 / 0,2 / 0,1 |
+| en hızlı yerden top | 21 / 51 / 15 m/sn | 25 / 19 / 22 m/sn |
+| ışınlanma, donma, kalecinin ceza sahası dışında topu tutması | 0 | 0 |
+
+Ofsayt pozisyonu, top havada değilken: %0,2 / 0,3 / 1,0 (önce %0 / 0 / 0,3). Bunlar savunma geri çekilirken birkaç kare geride kalan forvetler; top havadayken (orta, ara pası) çizginin arkasına koşu sayılmaz.
+
 ## Her oyuncu kendi kararını verir · skor tabelası (2026-11-30)
 
 **Bireysel kararlar** (`ui/mac/taktik.mjs` → `individual`): takım şekli her oyuncuya bir "çapa" verir (rolünün onu şu an koyduğu yer); aksiyonda olmayan her oyuncu her 0,2 saniyede çapasının çevresindeki 12–13 noktayı kendi işine göre puanlar ve en iyisini seçer (yeni nokta ancak bir önceki seçiminden açıkça iyiyse — kararsızca gidip gelmez). Kendi özellikleriyle:
