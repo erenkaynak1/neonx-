@@ -1,13 +1,14 @@
 /* Draft XI — tournament page in the NEON XI design language (tokens as on the tactics screen; the shared skin is
    loaded only for the self-hosted Barlow faces) */
-:root{--bg:#050708;--s1:#10151a;--s2:#171d23;--s3:#212931;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--fg:#f3f6f8;--mut:#aab6c0;
+:root{--bg:#071322;--s1:#0e2236;--s2:#13293f;--s3:#1b3550;--line:rgba(160,210,255,.12);--line2:rgba(255,255,255,.16);--fg:#f3f6f8;--mut:#aab6c0;
   --a:#baff18;--b:#00eaff;--red:#ff6b7d;--yel:#ffd34d;--gold:#ffd34d;
-  --card:linear-gradient(180deg,rgba(23,29,35,.92),rgba(12,16,20,.96));--disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,sans-serif;
+  --card:linear-gradient(180deg,rgba(22,44,66,.82),rgba(10,24,40,.9));--disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,sans-serif;
   --gap:26px}
 *{box-sizing:border-box}
 html,body{min-height:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--body);overflow-x:hidden}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 80% 40% at 50% -10%,rgba(186,255,24,.09),transparent 70%),radial-gradient(ellipse 60% 30% at 100% 100%,rgba(0,234,255,.05),transparent 70%)}
+/* night-match pitch: deep navy lit by two floodlights from above, a faint glow of the pitch from below */
+body{margin:0;background:radial-gradient(120% 70% at 50% -10%,#123a5a 0%,#0b1f33 38%,#071322 70%,#050b14 100%) fixed var(--bg);color:var(--fg);font:15px/1.45 var(--body);overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 35% at 15% -5%,rgba(120,200,255,.18),transparent 60%),radial-gradient(ellipse 70% 35% at 85% -5%,rgba(120,200,255,.18),transparent 60%),radial-gradient(ellipse 90% 40% at 50% 110%,rgba(186,255,24,.10),transparent 70%)}
 button{font:inherit;color:inherit}
 button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 [hidden]{display:none!important}
@@ -176,7 +177,7 @@ button.tv-mac:hover{border-color:var(--line2);transform:translateY(-1px)}
 .durum.devam{color:var(--a);border-color:rgba(186,255,24,.4)}.durum.el{color:var(--red);border-color:rgba(255,107,125,.35)}.durum.altin{color:#1a1200;background:var(--gold);border-color:var(--gold)}
 
 /* match sheet */
-.tv-sheet{width:min(560px,100%);max-height:min(88vh,760px);margin:auto auto 0;padding:0;border:1px solid var(--line2);border-radius:22px 22px 0 0;background:#0c1014;color:var(--fg);box-shadow:0 -12px 40px rgba(0,0,0,.6)}
+.tv-sheet{width:min(560px,100%);max-height:min(88vh,760px);margin:auto auto 0;padding:0;border:1px solid var(--line2);border-radius:22px 22px 0 0;background:#0b1a2b;color:var(--fg);box-shadow:0 -12px 40px rgba(0,0,0,.6)}
 .tv-sheet::backdrop{background:rgba(2,4,5,.72);backdrop-filter:blur(3px)}
 .tv-sheet[open]{animation:yukari .28s ease both}
 .tv-sheet-ic{position:relative;padding:20px 16px max(20px,env(safe-area-inset-bottom))}
