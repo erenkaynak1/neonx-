@@ -6,7 +6,8 @@
 import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted } from './core.mjs';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 
-export const ENGINE_VERSION = '0.5.1';
+export const ENGINE_VERSION = '0.5.2';
+const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
 const K = { duel: 85, air: 110, short: 54, long: 43, shot: 72, cross: 43 };   // 0.5: shot 85 → 72: finishing still decides, but less steeply (a modest finisher's chance is not near zero)
@@ -199,8 +200,11 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
         if (!p.cur) { p.cur = target; continue; }
         // speed-limited movement: 6–9.5 m/s from Hız (16.5 / 4.5.10)
         const speed = 60 + Math.trunc((35 * p.a.pac) / 99); // dm per second
-        const maxStep = Math.trunc((speed * st.lastDt) / 10);
+        let maxStep = Math.trunc((speed * st.lastDt) / 10);
         const dd = dist(p.cur, target);
+        // 0.5.2: the man on the ball takes it with him (up to HOLDER_STEP in one go): he used to walk to his spot without
+        // it, up to 30 m away, and take his next action, a shot even, from there
+        if (p === st.holder) maxStep = Math.min(maxStep, HOLDER_STEP);
         if (dd <= maxStep) p.cur = target;
         else p.cur = { x: p.cur.x + Math.trunc(((target.x - p.cur.x) * maxStep) / dd), y: p.cur.y + Math.trunc(((target.y - p.cur.y) * maxStep) / dd) };
       }
@@ -249,6 +253,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       st.chain = 0; stats[side].attacks++;
     }
     st.poss = side; st.holder = holder; if (pt) st.ball = { ...pt }; st.beaten = null;
+    // 0.5.2: the man who wins the ball is where the ball is (he used to stay at his own spot, up to 30 m away, and his
+    // next action, a shot even, was taken from there)
+    if (pt && holder) holder.cur = { ...pt };
     if (how) log('possession', side, holder, { how });
   }
 
@@ -845,6 +852,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     layout();
     const side = st.poss, h = st.holder;
     if (!h || h.off) { gkBall(side); continue; }
+    st.ball = { ...h.cur };   // 0.5.2: the ball is where the man on it is
     if (pressCheck(side, h)) continue;
     const z = zoneOf(side, h.cur);
     const action = chooseAction(side, h);

@@ -51,6 +51,28 @@ export function stepBody(b, dt, minute) {
   if (b.stateT > 0) { b.stateT -= dt; if (b.stateT <= 0) b.state = ''; }
   return sp;
 }
+// players are bodies, not ghosts: two men closer than a shoulder's width are eased apart, a little each step (team-mates
+// keep a bit more room, so two of them never share one spot); men in contact (a duel, a tackle, a header, a dive) and a
+// celebration are left alone
+export function separate(teams, dt, off = false) {
+  if (off) return;
+  const list = [];
+  teams.forEach((L, s) => L.forEach((b) => { if (b && !b.state) list.push([b, s]); }));
+  const step = 3 * dt;
+  for (let a = 0; a < list.length; a++) {
+    const [p, sp] = list[a];
+    for (let c = a + 1; c < list.length; c++) {
+      const [q, sq] = list[c];
+      const min = sp === sq ? 1.0 : 0.75;
+      const dx = (q.x - p.x) * MX, dy = (q.y - p.y) * MY;
+      if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+      const d = Math.hypot(dx, dy);
+      if (d >= min) continue;
+      const ux = d > 1e-3 ? dx / d : 1, uy = d > 1e-3 ? dy / d : 0, push = Math.min((min - d) * 0.5, step);
+      p.x -= (ux * push) / MX; p.y -= (uy * push) / MY; q.x += (ux * push) / MX; q.y += (uy * push) / MY;
+    }
+  }
+}
 const turn = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + clamp(d, -k, k); };
 export const speedOf = (b) => Math.hypot(b.vx * MX, b.vy * MY);
 export const setState = (b, state, t) => { if (b) { b.state = state; b.stateT = t; } };

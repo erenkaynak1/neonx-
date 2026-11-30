@@ -17,6 +17,13 @@ for (let seed = 1; seed <= 24; seed++) {
   const r = simulateMatch({ home: squad(h), away: squad(w), seed, frames: true });
   const S = buildState(r);
   assert.equal(S.F.length, S.E.length, 'one frame per event');
+  // engine 0.5.2: whoever wins the ball is where the ball is (he used to stay at his spot, up to 30 m away, and the
+  // screen showed him running 30 m with it before his next action)
+  S.E.forEach((e, k) => {
+    if (e.type !== 'possession' || e.how === 'kickoff') return;
+    const s = S.lineup[0].some((p) => p.id === e.p) ? 0 : 1, i = S.lineup[s].findIndex((p) => p.id === e.p), q = S.F[k].p[s][i];
+    if (q) assert.ok(Math.hypot((q.x - S.F[k].b.x) * 0.68, (q.y - S.F[k].b.y) * 1.05) < 1, `seed ${seed} event ${k}: the man who wins the ball is at it`);
+  });
   const st = createStats(S); st.add(S.E.length - 1);
   S.E.forEach((e, k) => { if (e.type === 'shot') shotsN++; if (e.type === 'block') blocksN++; if (e.type === 'corner' || e.type === 'corner_short') { const c = S.E[k - 1].type === 'clear' && S.E[k - 2]?.type === 'cross_bad' ? 'cross' : S.E[k - 1].type; cornerFrom[c] = (cornerFrom[c] || 0) + 1; } });
   for (const s of [0, 1]) for (const k of ['goals', 'shots', 'onTarget', 'passes', 'passesOk', 'corners', 'fouls', 'offsides'])

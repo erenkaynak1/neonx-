@@ -13,7 +13,7 @@
 // Player roles are not used: behaviour follows the position the player plays (the user's decision).
 import { FORMATIONS, zonePoint } from '../../engine/formations.mjs?v=2';
 import { MX, MY, clamp, lerp, toRel, fromRel, onPitch, metres, GOAL_HALF, BOX } from './saha.mjs?v=2';
-import { speedOf } from './fizik.mjs?v=5';
+import { speedOf } from './fizik.mjs?v=6';
 
 const DEF = new Set(['CB', 'LB', 'RB', 'LWB', 'RWB']), FULL = new Set(['LB', 'RB', 'LWB', 'RWB']);
 const WIDE = new Set(['LM', 'RM', 'LW', 'RW']), MID = new Set(['DM', 'CM', 'AM']);
@@ -38,13 +38,17 @@ export function updateTargets(W, P) {
   for (let side = 0; side < 2; side++) {
     const out = W.bodies[side].map(() => null);
     if (P.celebrate) celebration(W, P, side, out);
-    else if (P.set && P.set.kind !== 'throw') setPiece(W, P, side, out, ball);
+    else if (P.set && !OPEN_SET.has(P.set.kind)) setPiece(W, P, side, out, ball);
     else if (P.poss === side) attack(W, P, side, out, ball);
     else defend(W, P, side, out, ball);
-    // a throw-in is taken in the shape of open play: only the thrower goes to the line
-    if (P.set?.kind === 'throw' && P.set.taker?.[0] === side && W.bodies[side][P.set.taker[1]] && !(P.holder && P.holder[0] === side && P.holder[1] === P.set.taker[1])) out[P.set.taker[1]] = { ...P.set.at, mode: 'run', free: true };
+    // a throw-in or a free kick out on the pitch is taken in the shape of open play (both sides pick up their men as in
+    // play): only the taker goes to the ball
+    const open = P.set && OPEN_SET.has(P.set.kind);
+    if (open && P.set.taker?.[0] === side && W.bodies[side][P.set.taker[1]] && !(P.holder && P.holder[0] === side && P.holder[1] === P.set.taker[1])) out[P.set.taker[1]] = { ...P.set.at, mode: 'run', free: true };
     individual(W, P, side, out, ball);
     spacing(W, side, out, P);
+    // a free kick: the other side gives the ball 9.15 m until it is taken
+    if (P.set && (P.set.kind === 'fk' || P.set.kind === 'fk_wall' || P.set.kind === 'fk_box') && P.set.side !== side) keepOff(W, side, out, P.set.at, 9.15);
     W.bodies[side].forEach((b, i) => {
       const o = out[i];
       if (!o || !b) return;
@@ -57,11 +61,34 @@ export function updateTargets(W, P) {
       }
       const p = onPitch(o, o.free ? -1 : 0.8);
       b.tx = p.x; b.ty = p.y;
-      b.mode = o.mode || paceFor(b, p);
+      b.mode = holdPace(b, o.mode || paceFor(b, p), W.time || 0);
       b.marking = !!o.mark;   // the director leaves a marker's target alone (no engine blend)
       b.lookX = ball.x; b.lookY = ball.y;
     });
   }
+}
+
+const OPEN_SET = new Set(['throw', 'fk']);
+// everyone of this side out of the circle of radius r (metres) round the spot, pushed straight out from it
+function keepOff(W, side, out, at, r) {
+  out.forEach((o, i) => {
+    if (!o || W.lineup[side][i].mevki === 'GK') return;
+    const dx = (o.x - at.x) * MX, dy = (o.y - at.y) * MY, d = Math.hypot(dx, dy);
+    if (d >= r) return;
+    const ux = d > 0.1 ? dx / d : 0, uy = d > 0.1 ? dy / d : (side === 0 ? -1 : 1);
+    o.x = at.x + (ux * (r + 0.4)) / MX; o.y = at.y + (uy * (r + 0.4)) / MY;
+  });
+}
+
+// a man speeds up at once but eases off only after holding a pace for a moment: the pace no longer flips between run
+// and sprint every decision tick (it did for one change in ten frames, mostly markers), which read as surging
+const LV = { walk: 0, jog: 1, run: 2, sprint: 3 };
+function holdPace(b, want, t) {
+  const cur = b.mode in LV ? b.mode : 'jog';
+  if (want === cur) return cur;
+  if (LV[want] < LV[cur] && t - (b.paceT ?? -9) < 0.8) return cur;
+  b.paceT = t;
+  return want;
 }
 
 // pace from the distance to cover: no sprinting to stand in shape
@@ -93,7 +120,7 @@ function segMetres(p, a, b) {
   return Math.hypot(p.x * MX - ax - t * dx, p.y * MY - ay - t * dy);
 }
 function individual(W, P, side, out, ballNow) {
-  if (P.set || P.celebrate || P.poss == null) return;
+  if ((P.set && !OPEN_SET.has(P.set.kind)) || P.celebrate || P.poss == null) return;
   const att = P.poss === side, L = W.lineup[side], bodies = W.bodies[side], oppL = W.lineup[1 - side];
   const attrs = W.attrs?.[side] || [];
   const ball = W.ball.state === 'flight' && W.ball.flight ? { x: W.ball.flight.tx, y: W.ball.flight.ty } : ballNow;   // where it is going
@@ -417,7 +444,9 @@ function setPiece(W, P, side, out, ball) {
       const r = att ? (m === 'GK' ? { u: 50, v: 5 } : m === 'CB' ? { u: base.u < 50 ? 30 : 70, v: 15 } : { u: base.u, v: clamp(base.v + 6, 18, 66) })
         : { u: base.u, v: clamp(base.v * 0.9 + 8, 20, 72) };
       p = fromRel(side, r.u, r.v);
-    } else if (s.kind === 'corner' || s.kind === 'fk_box') {
+    } else if (s.kind === 'fk_box') {
+      p = boxFreeKick(W, side, i, att, m, base, s);
+    } else if (s.kind === 'corner') {
       const goalV = att ? 100 : 0;
       if (m === 'GK') p = att ? fromRel(side, 50, 40) : fromRel(side, 50, 1.5);
       else if (att) {
@@ -455,6 +484,26 @@ function setPiece(W, P, side, out, ball) {
     if (partner) out[partner.i] = { ...fromRel(side, 50 + 3.5, 48.8), mode: 'jog', free: true };
   }
   void T;
+}
+
+// a free kick swung in from wide or deep: the defence holds a line across the edge of the box (to step up and play
+// offside), the attackers wait on that line, a stride onside, to attack the delivery; the rest stay back in shape
+function boxFreeKick(W, side, i, att, m, base, s) {
+  const L = W.lineup[side], bodies = W.bodies[side], LINE = 15.5;
+  const su = toRel(side, s.at).u, shift = (su - 50) * 0.12;
+  if (m === 'GK') return att ? fromRel(side, 50, 38) : fromRel(side, 50, 2.2);
+  const takerI = s.taker && s.taker[0] === side ? s.taker[1] : -1;
+  const pool = L.map((pl, j) => ({ j, m: pl.mevki })).filter((x) => bodies[x.j] && x.m !== 'GK' && x.j !== takerI);
+  if (att) {
+    const run = pool.filter((x) => (DEF.has(x.m) && !FULL.has(x.m)) || ['ST', 'AM', 'CM', 'LW', 'RW', 'LM', 'RM'].includes(x.m)).slice(0, 6);
+    const n = run.findIndex((x) => x.j === i);
+    if (n >= 0) return fromRel(side, 36 + shift + (n * 28) / Math.max(1, run.length - 1), 100 - LINE - 1.2 - (n % 2) * 1.6);
+    return fromRel(side, base.u, clamp(base.v, 40, 60));
+  }
+  const line = pool.filter((x) => DEF.has(x.m) || MID.has(x.m) || x.m === 'ST').slice(0, 8);
+  const n = line.findIndex((x) => x.j === i);
+  if (n >= 0) return fromRel(side, 32 + shift + (n * 36) / Math.max(1, line.length - 1), LINE);
+  return fromRel(side, base.u, 30);
 }
 
 // ── goal celebration: the scorer runs to the corner flag, team-mates chase him; the other side walks back ──
@@ -508,7 +557,7 @@ export function discipline(W, P, busy) {
       const t = toRel(att, { x: b.tx, y: b.ty });
       if (t.v <= lim) return;
       const p = fromRel(att, t.u, lim); b.tx = p.x; b.ty = p.y;
-      if (depth(att, b) > line && (b.mode === 'walk' || b.mode === 'jog')) b.mode = 'run';   // caught beyond it: gets back onside
+      if (depth(att, b) > line && (b.mode === 'walk' || b.mode === 'jog')) { b.mode = 'run'; b.paceT = W.time || 0; }   // caught beyond it: gets back onside
     });
   }
   // defenders: goal-side of the deepest attacker
@@ -521,7 +570,7 @@ export function discipline(W, P, busy) {
       const t = toRel(def, { x: b.tx, y: b.ty });
       if (t.v <= cap) return;
       const p = fromRel(def, t.u, cap); b.tx = p.x; b.ty = p.y;
-      if (depth(def, b) > deepest && b.mode !== 'sprint') b.mode = 'run';
+      if (depth(def, b) > deepest && b.mode !== 'sprint') { b.mode = 'run'; b.paceT = W.time || 0; }
     });
   }
 }
