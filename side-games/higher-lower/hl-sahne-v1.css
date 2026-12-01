@@ -27,3 +27,13 @@ body.hl.hl-oyunda::before{background:
 /* the "+1" / "✕" text keeps rising; the sparks are now the shared raster burst */
 .hl-burst i{display:none}
 @media (prefers-reduced-motion:reduce){.hl-oyunda .hl-value.hidden{animation:none!important}}
+
+/* the player is the point of the card: name big and centred, the details under it, the value below */
+.hl-oyunda .hl-card{grid-template-columns:1fr;grid-template-areas:"mono" "name" "meta" "club" "value";justify-items:center;align-content:center;text-align:center;row-gap:4px;padding:14px 16px}
+.hl-oyunda .hl-mono{width:42px;height:42px;font-size:16px;margin-bottom:2px}
+.hl-oyunda .hl-name{font:900 clamp(28px,8.6vw,38px)/1 var(--hl-d);letter-spacing:.005em;max-width:100%;overflow-wrap:anywhere}
+.hl-oyunda .hl-meta{font-size:14px}
+.hl-oyunda .hl-club{font-size:13px}
+.hl-oyunda .hl-value{justify-self:center;margin-top:8px}
+.hl-oyunda .hl-holo{opacity:.38}
+.hl-oyunda .hl-card.stay{padding-bottom:28px}.hl-oyunda .hl-card.chal{padding-top:30px}
