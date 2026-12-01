@@ -147,6 +147,9 @@
   </style>
   <link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261120-genel-ux1">
   <link rel="stylesheet" href="../sidegame-skin-v2.css?v=20261120-genel-ux1">
+  <link rel="stylesheet" href="../nx-fx-v1.css?v=2">
+  <link rel="stylesheet" href="./en11-sahne-v1.css?v=2">
+  <link rel="preload" as="image" href="./assets/en11-saha-v1.webp">
 </head>
 <body class="sg-skin sg-en11">
 <script src="../sidegame-loader-v1.js?v=20261117-boot" data-title="EN 11"></script>
@@ -479,7 +482,7 @@
       if(S.rollInterval)clearInterval(S.rollInterval);if(S.rollTimer)clearTimeout(S.rollTimer);
       const target=document.getElementById('rollNumber');if(!target)return;S.rollId=r.id;
       S.rollInterval=setInterval(function(){const el=document.getElementById('rollNumber');if(el)el.textContent=String(Math.floor(Math.random()*900)+100)},75);
-      S.rollTimer=setTimeout(function(){if(S.rollInterval)clearInterval(S.rollInterval);S.rollInterval=null;S.rollTimer=null;S.rollDoneId=r.id;const el=document.getElementById('rollNumber');if(el){el.classList.remove('rolling');el.textContent=formatPlayerValue(r.value,S.game.metric)}},1480);
+      S.rollTimer=setTimeout(function(){if(S.rollInterval)clearInterval(S.rollInterval);S.rollInterval=null;S.rollTimer=null;S.rollDoneId=r.id;const el=document.getElementById('rollNumber');if(el){el.classList.remove('rolling');el.textContent=formatPlayerValue(r.value,S.game.metric);if(window.NXFX){window.NXFX.pop(el);window.NXFX.burst(el,{tone:'gold',size:150})}}},1480);
     }
     function finishWinner(){
       const g=S.game,a=teamMetric(g.teams[0]),b=teamMetric(g.teams[1]);
@@ -495,6 +498,10 @@
       const result=g.winner==null?'draws':(g.winner===mine?'wins':'losses');
       document.dispatchEvent(new CustomEvent('neon-match-result',{detail:{mode:'en11',result:result,matchId:AUTO.match+':'+g.used.slice(0,4).join('-'),opponentUid:AUTO.opponent}}));
     }
+    function finalFx(key){
+      const F=window.NXFX;if(!F||!F.once('en11-final|'+key))return;let n=0;
+      (function wait(){const w=app.querySelector('.finalPanel .winner');if((!w||app.classList.contains('valuesPending'))&&n++<60){setTimeout(wait,200);return}if(!w)return;F.stamp(w);F.burst(w,{tone:'gold',size:320,delay:120});F.vibrate([30,40,60])})();
+    }
     function renderFinal(){
       const g=S.game,m=metric(g.metric),a=teamMetric(g.teams[0]),b=teamMetric(g.teams[1]);
       reportResult(g);
@@ -507,6 +514,7 @@
       const title=g.winner==null?'BERABERE':esc(g.teams[g.winner].name)+' KAZANDI';
       overlayRoot.innerHTML='';
       app.insertAdjacentHTML('beforeend','<section class=\"panel finalPanel\"><h3 class=\"sectionTitle\">MAÇ SONUCU · '+esc(m.label)+(isTarget(g)?' · '+esc(goalLabel(g)):'')+'</h3><div class=\"finalScores\"><div class=\"finalTeam team-a\"><small>'+esc(g.teams[0].name)+'</small><b>'+esc(formatTotal(a,g.metric))+'</b>'+(isTarget(g)?'<em class=\"gapNote\">'+esc(gapText(a,g))+'</em>':'')+'</div><div class=\"versus\">VS</div><div class=\"finalTeam team-b\"><small>'+esc(g.teams[1].name)+'</small><b>'+esc(formatTotal(b,g.metric))+'</b>'+(isTarget(g)?'<em class=\"gapNote\">'+esc(gapText(b,g))+'</em>':'')+'</div></div><div class=\"winner\">'+title+'</div><div class=\"note\">'+(g.winner==null?(isTarget(g)?'İki kadro da hedefe aynı uzaklıkta · rövanş zamanı.':'Aynı sonuç · rövanş zamanı.'):(isTarget(g)?'Hedefe en yakın kadro kazandı. Hedefi aşmak da uzaklaştırır.':'Yedi oyuncunun değerleri sahadaki kadro kutularında görünüyor.'))+'</div><button class=\"btn primary\" id=\"rematch\" style=\"width:100%;margin-top:15px\">YENİ MAÇ</button></section>');
+      finalFx([g.metric,a,b,g.winner].concat(g.used||[]).join('|'));
       const btn=document.getElementById('rematch');btn.onclick=function(){if(S.mode==='online'&&S.role==='guest'){if(S.conn&&S.conn.open)S.conn.send({type:'rematch'});btn.disabled=true;btn.textContent='RAKİP BEKLENİYOR…';return}if(S.mode==='online'&&S.role==='host'){startOnlineGame();return}pickRandomMetric();S.game=makeGame([S.name,S.otherName],S.metric,S.direction,S.target);S.viewTeam=0;S.lastAdvanceId=null;S.lastAutoTurn=null;S.lastAutoRevealId=null;S.rollId=null;S.rollDoneId=null;render()};
     }
     // Announce the randomly chosen parameter once per match, before the first pick.
@@ -546,6 +554,7 @@
     init();
   })();
   </script>
+<script src="../nx-fx-v1.js?v=2"></script>
 <script src="./en11-intro-v1.js?v=20261114-target"></script>
 <script type="module" src="../../social/party-match-broker-v1.js?v=20261116-fx-online"></script>
 <script type="module" src="../../social/neon-social.js?v=20261201-oyna"></script>

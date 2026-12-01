@@ -216,3 +216,11 @@ body.sg-auction .sgm-hero h1 span{display:block}
 /* report the AI judge's verdict (Google Play: generative AI content can be reported) */
 .aa-judge-report{display:block;margin:12px auto 0;padding:6px 12px;border:0;background:transparent;color:rgba(232,239,233,.55);font:600 12px system-ui;letter-spacing:.04em;text-decoration:underline;cursor:pointer}
 .aa-judge-report:disabled{text-decoration:none;cursor:default;color:rgba(186,255,24,.75)}
+
+/* SOLD: the gavel (AI-rendered) swings down onto the card, then the stamp lands with a gold burst (../nx-fx-v1.js) */
+.aa-tokmak{position:fixed;z-index:2147480001;height:auto;pointer-events:none;transform-origin:84% 86%;
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.6)) drop-shadow(0 0 14px rgba(255,210,63,.35));animation:aaTokmak .42s cubic-bezier(.5,0,.75,0) both}
+@keyframes aaTokmak{0%{opacity:0;transform:rotate(58deg)}25%{opacity:1}72%{transform:rotate(-14deg)}84%{transform:rotate(-5deg)}100%{transform:rotate(-9deg);opacity:1}}
+.aa-card.sold{animation:aaVuruldu .3s ease-out}
+@keyframes aaVuruldu{30%{transform:translateY(4px) scale(.985)}}
+@media (prefers-reduced-motion:reduce){.aa-tokmak{display:none}.aa-card.sold{animation:none}}

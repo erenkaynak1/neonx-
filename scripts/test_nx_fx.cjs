@@ -49,4 +49,20 @@ assert(/\.cell\.claimed \.cellMark\{[^}]*color:transparent/.test(xCss),'XOX toke
 assert(xGame.includes('<span class="cellMark">\'+b.mark+\'</span>'),'the X/O letter stays in the DOM');
 assert(pfx.includes('F.burst(')&&pfx.includes('lastClaimed'),'play-fx bursts on claims and results');
 assert(xHtml.indexOf('nx-fx-v1.js')>0&&xHtml.indexOf('nx-fx-v1.js')<xHtml.indexOf('sidegame-play-fx-v1.js'),'nx-fx loads before play-fx');
-console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage and Futbol XOX tokens wired.');
+
+// Açık Artırma: the gavel (cut-out, alpha) swings before SOLD; bid and money count; winner burst once
+const aa=read('side-games/acik-artirma/aa-ui.mjs'),aaCss=read('side-games/acik-artirma/acik-artirma.css'),aaHtml=read('side-games/acik-artirma/index.html');
+webp('side-games/acik-artirma/assets/tokmak-v1.webp');
+assert(aa.includes('async function tokmak(card)')&&aa.includes('await tokmak(card)')&&aaCss.includes('.aa-tokmak{'),'gavel wired');
+assert(aa.includes("html: true, format: (n) => np(Math.round(n))"),'money counts with its icon');
+assert(js.includes('html = false')&&js.includes('el.innerHTML = format(v)'),'NXFX.count html option');
+assert(aa.includes("window.NXFX?.once('aa-sonuc|'"),'winner effect plays once per result');
+assert(aaHtml.indexOf('nx-fx-v1.js')>0&&aaHtml.indexOf('nx-fx-v1.js')<aaHtml.indexOf('aa-ui.mjs'),'nx-fx loads before the auction');
+
+// EN 11: AI pitch beats the skin's !important stripes; the roll lands with a burst; final effect once
+const en=read('side-games/en11/index.html'),enCss=read('side-games/en11/en11-sahne-v1.css');
+assert(fs.existsSync(path.join(root,'side-games/en11/assets/en11-saha-v1.webp')),'EN 11 pitch art');
+assert(/html body\.sg-en11 #app \.pitch\{[\s\S]*en11-saha-v1\.webp[\s\S]*!important\}/.test(enCss),'pitch art outranks the skin');
+assert(en.includes("window.NXFX.burst(el,{tone:'gold',size:150})")&&en.includes("F.once('en11-final|'+key)"),'EN 11 roll and final effects');
+assert(en.indexOf('nx-fx-v1.js')>0&&en.indexOf('nx-fx-v1.js')<en.indexOf('en11-intro-v1.js'),'nx-fx loads in EN 11');
+console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage, Futbol XOX tokens, Açık Artırma gavel and EN 11 pitch wired.');
