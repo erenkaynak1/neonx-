@@ -174,7 +174,6 @@
     const winner = va >= vb ? a : b, loser = winner === a ? b : a, correct = va === vb || id === winner.id;
     const cards = { [a.id]: app.querySelector(`.hl-card[data-pick="${a.id}"]`), [b.id]: app.querySelector(`.hl-card[data-pick="${b.id}"]`) };
     app.querySelectorAll('.hl-card').forEach(c => c.disabled = true);
-    app.querySelector('.hl-duel')?.classList.add('carpis');
     for (const p of [a, b]) { const el = app.querySelector(`[data-value="${p.id}"]`); el.classList.remove('hidden'); el.classList.add('revealed'); countUp(el, q, p, 900); }
     setTimeout(() => {
       cards[winner.id].classList.add('win'); cards[loser.id].classList.add('lose');

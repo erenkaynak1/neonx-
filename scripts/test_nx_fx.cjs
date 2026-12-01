@@ -35,9 +35,9 @@ assert(ctHtml.includes('nx-fx-v1.css'),'nx-fx styles loaded');
 
 // Higher or Lower: stage art, holo players on the cards, plasma between them, raster bursts instead of drawn sparks
 const hl=read('side-games/higher-lower/hl-game-v1.js'),hlCss=read('side-games/higher-lower/hl-sahne-v1.css'),hlHtml=read('side-games/higher-lower/index.html');
-for(const a of ['hl-holo-lime-v1.webp','hl-holo-cyan-v1.webp','hl-vs-v1.webp'])webp('side-games/higher-lower/assets/'+a);
+for(const a of ['hl-holo-lime-v1.webp','hl-holo-cyan-v1.webp'])webp('side-games/higher-lower/assets/'+a);
 assert(fs.existsSync(path.join(root,'side-games/higher-lower/assets/hl-sahne-v1.webp')),'HL stage image');
-assert(hl.includes('hl-holo-')&&hlCss.includes('hl-sahne-v1.webp')&&hlCss.includes('hl-vs-v1.webp'),'HL art wired');
+assert(hl.includes('hl-holo-')&&hlCss.includes('hl-sahne-v1.webp')&&!hlCss.includes('hl-vs-v1.webp')&&!hl.includes('carpis'),'HL art wired, no plasma between the cards');
 assert(!/Array\.from\(\{ length: 12 \}/.test(hl),'HL drawn sparks replaced by the raster burst');
 assert(hl.includes("NXFX?.burst(el, { tone: good ? 'lime' : 'red'")&&hl.includes('NXFX.roll(el'),'HL bursts and date roll');
 assert(hlHtml.indexOf('nx-fx-v1.js')>0&&hlHtml.indexOf('nx-fx-v1.js')<hlHtml.indexOf('hl-game-v1.js'),'nx-fx loads before the HL game');
