@@ -46,6 +46,8 @@ jobs:
         run: node scripts/test_home_v2.cjs
       - name: OYNA game shelf contract
         run: node scripts/test_oyna_shelf.cjs
+      - name: Shared side-game effects (nx-fx) contract
+        run: node scripts/test_nx_fx.cjs
       - name: Saha Fethi online contracts
         run: node scripts/test_fethet_online.cjs
       - name: RE:VERSE name matcher

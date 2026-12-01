@@ -85,19 +85,36 @@ html body[data-ct-screen="game"] .app > .btn{margin-top:10px!important}
 .ctv-sonuc{padding:14px 14px 14px;border-radius:18px;background:var(--s2);border:1px solid var(--line);margin-bottom:10px;animation:ctvGir .35s ease both}
 .ctv-sonuc-baslik{text-align:center;font:italic 800 26px/1.05 var(--disp);letter-spacing:.02em;margin-bottom:10px;animation:ctvAc .5s cubic-bezier(.2,1.4,.4,1) both}
 .ctv-sonuc-baslik.p1{color:var(--k1);text-shadow:0 0 18px rgba(186,255,24,.4)}.ctv-sonuc-baslik.p2{color:var(--k2);text-shadow:0 0 18px rgba(0,234,255,.4)}.ctv-sonuc-baslik.esit{color:var(--gold)}
-/* the chart: a track (less ← target → more), the target as a gold post with its value under it, and each pick as a
-   numbered dot on the track (1 lime, 2 cyan, the same numbers as the rows below) */
-.ctv-cizelge{position:relative;height:78px;margin:6px 14px 12px}
-.ctv-cizelge .hat{position:absolute;left:0;right:0;top:26px;height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.25) 50%,rgba(255,255,255,.08))}
-.ctv-cizelge .hat span{position:absolute;top:-22px;left:-8px;font:700 9px/1 var(--disp);letter-spacing:.14em;color:rgba(255,255,255,.38)}.ctv-cizelge .hat span:last-child{left:auto;right:-8px}
-.ctv-cizelge .hedef{position:absolute;top:12px;transform:translateX(-50%);display:grid;justify-items:center}
-.ctv-cizelge .hedef i{width:4px;height:32px;border-radius:2px;background:var(--gold);box-shadow:0 0 12px var(--gold)}
-.ctv-cizelge .hedef span{display:grid;justify-items:center;margin-top:4px;font:700 9px/1.1 var(--disp);letter-spacing:.16em;color:var(--gold);white-space:nowrap}.ctv-cizelge .hedef span b{font:800 14px/1.1 var(--disp);letter-spacing:0;color:var(--ink)}
-.ctv-cizelge .isaret{position:absolute;top:16px;transform:translateX(-50%);transition:left .6s cubic-bezier(.2,.8,.2,1)}
-.ctv-cizelge .isaret i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:3px solid #0a1524;font:800 12px/1 var(--disp);font-style:normal;color:#04131a}
-.ctv-cizelge .isaret.p1 i{background:var(--k1);box-shadow:0 0 12px var(--k1)}.ctv-cizelge .isaret.p2 i{background:var(--k2);box-shadow:0 0 12px var(--k2)}
-.ctv-cizelge .isaret.kaz{z-index:2}.ctv-cizelge .isaret.kaz i{transform:scale(1.18)}
-.ctv-cizelge .isaret.ust{top:-8px}
+/* the closeness gauge: AI-rendered light on a transparent background — a glass measuring rail, a gold target beam
+   standing on it and the two picks as energy orbs (1 lime, 2 cyan, the same numbers as the rows below) */
+.ctv-olcer{position:relative;height:120px;margin:0 2px 8px}
+.ctv-olcer .uc{position:absolute;top:0;font:700 9px/1 var(--disp);letter-spacing:.14em;color:rgba(255,255,255,.42)}
+.ctv-olcer .uc.sol{left:2px}.ctv-olcer .uc.sag{right:2px}
+.ctv-olcer .ray{position:absolute;left:-10px;top:38px;width:calc(100% + 20px);height:42px;object-fit:cover;pointer-events:none;user-select:none}
+.ctv-olcer .isin{position:absolute;left:50%;top:-6px;height:72px;translate:-50% 0;pointer-events:none}
+.ctv-olcer .isin img{display:block;height:100%;width:auto;transform-origin:50% 92%}
+.ctv-olcer .hedef-etiket{position:absolute;left:50%;top:84px;translate:-50% 0;display:grid;justify-items:center;gap:1px;white-space:nowrap}
+.ctv-olcer .hedef-etiket small{font:800 9px/1 var(--disp);letter-spacing:.2em;color:var(--gold)}
+.ctv-olcer .hedef-etiket b{font:800 16px/1.1 var(--disp);color:var(--ink);font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,211,77,.35)}
+.ctv-olcer .kure{position:absolute;top:59px;left:var(--x);width:46px;height:46px;translate:-50% -50%;z-index:1;
+  transition:left .95s cubic-bezier(.2,.85,.25,1),top .4s ease,opacity .3s ease,scale .45s cubic-bezier(.2,1.5,.4,1)}
+.ctv-olcer .kure.p2{transition-delay:.08s,0s,.08s,.08s}
+.ctv-olcer .kure img{display:block;width:100%;height:100%}
+.ctv-olcer .kure i{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 var(--disp);font-style:normal;color:#04110a;text-shadow:0 0 6px #fff,0 0 2px #fff}
+.ctv-olcer .kure.ust{top:30px}
+.ctv-olcer .kure.kaz{z-index:2;scale:1.18}
+
+/* the reveal, played once per round (game.js revealFx): the beam rises, the orbs fly out of the target to their
+   values, then the winner (title, row, orb) lights up */
+.ctv-sonuc.ctv-anim .isin img{animation:ctvIsin .6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes ctvIsin{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:1}}
+.ctv-sonuc.ctv-anim:not(.git) .kure{left:50%;opacity:0;scale:.3}
+.ctv-sonuc.ctv-anim:not(.bitti) .kure.kaz{scale:1}
+.ctv-sonuc.ctv-anim:not(.bitti) .ctv-sonuc-baslik{opacity:0}
+.ctv-sonuc.ctv-anim:not(.bitti) .ctv-satir.kaz{border-color:var(--line);background:rgba(255,255,255,.035)}
+.ctv-sonuc.ctv-anim:not(.bitti) .ctv-satir.kaz em{color:var(--mut)}
+.ctv-sonuc.ctv-anim .ctv-sonuc-baslik{animation:none}
+.ctv-final.ctv-anim:not(.bitti) .baslik{opacity:0}
 .ctv-satirlar{display:grid;gap:6px}
 .ctv-satir{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kim deger" "isim fark";gap:2px 10px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
 .ctv-satir .kim{grid-area:kim;display:flex;align-items:center;gap:6px;min-width:0;font:800 10px/1 var(--disp);letter-spacing:.16em}.ctv-satir .kim i{display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;font:800 10px/1 var(--disp);font-style:normal;letter-spacing:0;color:#04131a}.ctv-satir.p1 .kim i{background:var(--k1)}.ctv-satir.p2 .kim i{background:var(--k2)}.ctv-satir.p1 .kim{color:var(--k1)}.ctv-satir.p2 .kim{color:var(--k2)}
@@ -123,4 +140,4 @@ html body[data-ct-screen="game"] .app > .btn{margin-top:10px!important}
 html body[data-ct-screen="game"] .app .chatCard{border-radius:16px!important;background:var(--s2)!important;border:1px solid var(--line)!important;clip-path:none!important;margin-top:10px!important}
 
 @keyframes ctvGir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.ctv-hedef .param strong,.ctv-sonuc,.ctv-sonuc-baslik,.ctv-final,.ctv-cizelge .isaret{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.ctv-hedef .param strong,.ctv-sonuc,.ctv-sonuc-baslik,.ctv-final,.ctv-olcer .kure,.ctv-olcer .isin img{animation:none!important;transition:none!important}}

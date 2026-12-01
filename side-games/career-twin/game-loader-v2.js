@@ -1,6 +1,6 @@
 'use strict';
 (async()=>{
-  const res=await fetch('./game.js?v=20261201-oyun-v4',{cache:'no-store'});
+  const res=await fetch('./game.js?v=20261201-oyun-v5',{cache:'no-store'});
   if(!res.ok) throw new Error('Career Twin core could not load');
   let src=await res.text();
   if(!src.includes('configureMetrics')||!src.includes('data/players.json')){
