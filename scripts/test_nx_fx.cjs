@@ -80,4 +80,12 @@ assert(fs.existsSync(path.join(root,'side-games/assets/imposter/imp-kapak-v1.web
 assert(impCss.includes('imp-kapak-v1.webp'),'cover used on the role card');
 assert(impJs.includes('const corePeel=buildPeelCard;')&&impJs.includes("tone:'red'")&&impJs.includes('onChange.apply(this,arguments)'),'reveal effect wraps the card and keeps its callback');
 assert(impHtml.indexOf('nx-fx-v1.js')>0&&impHtml.indexOf('nx-fx-v1.js')<impHtml.indexOf('imposter-xox-family-v1.js'),'nx-fx loads before the Imposter layer');
-console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage, Futbol XOX tokens, Açık Artırma gavel, EN 11 pitch, Wordle spheres and Imposter cover wired.');
+
+// RE:VERSE: the DOĞRU / YANLIŞ moment bursts and spins the answer in; Saha Fethi: raster sparks over the map's own
+const rx=read('side-games/reverse-xi/reverse-xi.js'),rxHtml=read('side-games/reverse-xi/index.html');
+assert(rx.includes("F.burst(el.querySelector('.rx-fx-word')")&&rx.includes("letters:true,delay:200"),'RE:VERSE result effects');
+assert(rxHtml.indexOf('nx-fx-v1.js')>0&&rxHtml.indexOf('nx-fx-v1.js')<rxHtml.indexOf('reverse-xi.js'),'nx-fx loads before RE:VERSE');
+const ft=read('side-games/fethet/fethet-game-v2.js'),ftHtml=read('side-games/fethet/index.html');
+assert(ft.includes('function rasterBurst(x, y, color)')&&ft.includes('rasterBurst(x, y, colors[0]);'),'Saha Fethi raster sparks');
+assert(ftHtml.indexOf('nx-fx-v1.js')>0&&ftHtml.indexOf('nx-fx-v1.js')<ftHtml.indexOf('fethet-game-v2.js'),'nx-fx loads before Saha Fethi');
+console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage, Futbol XOX tokens, Açık Artırma gavel, EN 11 pitch, Wordle spheres, Imposter cover, RE:VERSE and Saha Fethi effects wired.');
