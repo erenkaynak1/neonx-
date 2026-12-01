@@ -237,7 +237,7 @@
 .nx-reduced-effects .nxh *,.nx-reduced-effects .nxh *::before,.nx-reduced-effects .nxh *::after{animation:none!important}
 
 /* Guest nudge: link Google for a custom name (replaces the profile sheet that used to pop open after sign-in). */
-.nxh .nxh-nudge{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 12px 12px 14px;border:1px solid var(--nxu-line-strong);border-left:3px solid var(--nxu-action);border-radius:var(--nxu-radius-l);background:var(--nxu-surface-1)}
+.nxh .nxh-nudge{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 12px 12px 14px;border:1px solid var(--nxu-line-strong);border-left:3px solid var(--nxu-action);border-radius:var(--nxu-radius-l);background:var(--nxu-surface-1)}
 .nxh .nxh-nudge-copy{flex:1;min-width:0;display:grid;gap:3px}
 .nxh .nxh-nudge-copy b{color:var(--nxu-text);font:700 14px/1.2 var(--nxu-body)}
 .nxh .nxh-nudge-copy span{color:var(--nxu-text-2);font:500 13px/1.35 var(--nxu-body)}
