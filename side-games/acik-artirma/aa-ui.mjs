@@ -240,7 +240,9 @@ function teklifGoster(kim, teklif) {
   const num = document.getElementById('aaBidNum');
   const who = document.getElementById('aaBidWho');
   const c = `var(--aa-p${kim})`;
-  num.textContent = teklif; num.style.setProperty('--lc', c);
+  const once = Number(num.textContent) || 0;
+  if (window.NXFX && teklif > once) window.NXFX.count(num, teklif, { from: once, dur: 260 }); else num.textContent = teklif;
+  num.style.setProperty('--lc', c);
   who.textContent = S.oyuncular[kim].ad; who.style.setProperty('--lc', c);
   num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
 }
@@ -369,15 +371,32 @@ async function satildi(o) {
   const stamp = document.createElement('div');
   stamp.className = `aa-stamp ${free ? 'free' : 'p' + o.kim}`;
   stamp.innerHTML = free ? 'BEDAVA!' : `SATILDI · ${np(o.fiyat)}`;
+  if (!free) await tokmak(card);
   card.append(stamp);
+  window.NXFX?.burst(stamp, { tone: 'gold', size: free ? 200 : 260 });
   card.classList.add('sold');
   buzz(free ? [10, 30, 10] : 30);
   if (free && NEDEN[o.neden]) banner(`${NEDEN[o.neden]} → ${S.oyuncular[o.kim].ad}`, o.kim);
   await wait(free ? 900 : 650);
   await ucur(card, o);
   const money = document.getElementById('aaMoney' + o.kim);
-  money.innerHTML = np(S.oyuncular[o.kim].para);
+  const eski = parseInt(money.textContent, 10), yeni = S.oyuncular[o.kim].para;
+  if (window.NXFX && Number.isFinite(eski) && eski !== yeni) window.NXFX.count(money, yeni, { from: eski, dur: 650, html: true, format: (n) => np(Math.round(n)) });
+  else money.innerHTML = np(yeni);
   if (!free) { money.classList.remove('bump'); void money.offsetWidth; money.classList.add('bump'); }
+}
+
+// The gavel (AI-rendered, assets/tokmak-v1.webp) swings down onto the card before the SOLD stamp.
+async function tokmak(card) {
+  if (reduced() || window.NXFX?.still()) return;
+  const g = document.createElement('img');
+  g.className = 'aa-tokmak'; g.src = './assets/tokmak-v1.webp'; g.alt = ''; g.setAttribute('aria-hidden', 'true');
+  const r = card.getBoundingClientRect(), w = Math.min(132, Math.max(96, innerWidth * 0.3));
+  Object.assign(g.style, { left: `${r.right - w * 0.42}px`, top: `${r.top - w * 0.42}px`, width: `${w}px` });
+  document.body.append(g);
+  await wait(300);
+  buzz(20);
+  setTimeout(() => g.remove(), 450);
 }
 
 async function ucur(card, o) {
@@ -460,6 +479,8 @@ function sonuc(karar) {
       <button type="button" class="aa-ghost" id="aaMenu">MENÜ</button>
     </div>
   </div>`;
+  const kazananBaslik = app.querySelector('.aa-res-head.win h2');
+  if (kazananBaslik && window.NXFX?.once('aa-sonuc|' + kazanan + '|' + (S.oyuncular[0].secimler.length + S.oyuncular[1].secimler.length) + '|' + S.konu.baslik)) { window.NXFX.stamp(kazananBaslik); window.NXFX.burst(kazananBaslik, { tone: 'gold', size: 320, delay: 150 }); window.NXFX.vibrate([30, 40, 60]); }
   document.getElementById('aaHome').addEventListener('click', () => { leaveOnline(); menu(); });
   document.getElementById('aaNew')?.addEventListener('click', () => baslat());
   document.getElementById('aaLobby')?.addEventListener('click', () => { leaveOnline(); menu(); window.NEON_SOCIAL?.open?.('party'); });

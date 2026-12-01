@@ -4,7 +4,7 @@
    never touches game state.
 
    NXFX.roll(el, text, {dur, delay})   slot-style reveal: digits spin, then lock in left to right; other characters stay
-   NXFX.count(el, to, {from, dur, format, delay})   eased number count-up
+   NXFX.count(el, to, {from, dur, format, delay, html})   eased number count-up
    NXFX.burst(el, {tone, size, delay})  spark burst centred on el (tone: gold | lime | cyan | red)
    NXFX.pop(el) / shake(el) / sweep(el) / stamp(el)   one-shot CSS classes
    NXFX.once(key)                       true the first time a key is seen (renders repeat; effects should not)
@@ -60,18 +60,20 @@
     pop(el);
   }
 
-  async function count(el, to, { from = 0, dur = 800, format = n => String(Math.round(n)), delay = 0 } = {}) {
+  async function count(el, to, { from = 0, dur = 800, format = n => String(Math.round(n)), delay = 0, html = false } = {}) {
     if (!el) return;
-    if (still() || !Number.isFinite(to)) { el.textContent = format(to); return; }
-    el.textContent = format(from);
+    // html: format returns markup the game builds itself (an icon after the number), never user text
+    const put = v => { if (html) el.innerHTML = format(v); else el.textContent = format(v); };
+    if (still() || !Number.isFinite(to)) { put(to); return; }
+    put(from);
     if (delay) await wait(delay);
     const start = performance.now();
     await new Promise(done => {
       const step = now => {
         if (!el.isConnected) return done();
         const t = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - t, 3);
-        el.textContent = format(from + (to - from) * e);
-        if (t < 1) requestAnimationFrame(step); else { el.textContent = format(to); done(); }
+        put(from + (to - from) * e);
+        if (t < 1) requestAnimationFrame(step); else { put(to); done(); }
       };
       requestAnimationFrame(step);
     });

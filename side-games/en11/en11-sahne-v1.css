@@ -1,0 +1,10 @@
+/* EN 11 — the draft pitch is an AI-rendered night pitch (assets/en11-saha-v1.webp, its own white lines) instead of
+   the drawn stripes and lines; the team colour stays as a light tint and the frame. Effects: ../nx-fx-v1.js.
+   ../sidegame-skin-v2.css styles the pitch with !important (body.sg-en11 #app .pitch), hence the html prefix. */
+html body.sg-en11 #app .pitch{
+  background:linear-gradient(180deg,rgba(var(--team-rgb,49,255,118),.16),rgba(4,10,8,.1) 35%,rgba(4,10,8,.32)),
+    url("./assets/en11-saha-v1.webp") center/cover no-repeat,#06180e!important}
+html body.sg-en11 #app .pitch::after,html body.sg-en11 #app :is(.pitchBox,.centerCircle){display:none!important}
+html body.sg-en11 #app .pitch::before{border:2px solid rgba(var(--team-rgb,49,255,118),.45)!important;border-radius:14px!important;inset:5px!important}
+/* the slots sit on real grass now: a touch more glass so the names stay readable */
+html body.sg-en11 #app .pitch .slot{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
