@@ -32,4 +32,21 @@ assert(ct.includes('revealFx(panel,v,w)')&&ct.includes('finalFx(c,v,hs,gs)'),'re
 assert(/F\.once\(key\)/.test(ct),'effects play once per round, not on every re-render');
 assert(ctHtml.indexOf('nx-fx-v1.js')>0&&ctHtml.indexOf('nx-fx-v1.js')<ctHtml.indexOf('game-loader-v2.js'),'nx-fx loads before the game');
 assert(ctHtml.includes('nx-fx-v1.css'),'nx-fx styles loaded');
-console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge art and reveal/final effects wired.');
+
+// Higher or Lower: stage art, holo players on the cards, plasma between them, raster bursts instead of drawn sparks
+const hl=read('side-games/higher-lower/hl-game-v1.js'),hlCss=read('side-games/higher-lower/hl-sahne-v1.css'),hlHtml=read('side-games/higher-lower/index.html');
+for(const a of ['hl-holo-lime-v1.webp','hl-holo-cyan-v1.webp','hl-vs-v1.webp'])webp('side-games/higher-lower/assets/'+a);
+assert(fs.existsSync(path.join(root,'side-games/higher-lower/assets/hl-sahne-v1.webp')),'HL stage image');
+assert(hl.includes('hl-holo-')&&hlCss.includes('hl-sahne-v1.webp')&&hlCss.includes('hl-vs-v1.webp'),'HL art wired');
+assert(!/Array\.from\(\{ length: 12 \}/.test(hl),'HL drawn sparks replaced by the raster burst');
+assert(hl.includes("NXFX?.burst(el, { tone: good ? 'lime' : 'red'")&&hl.includes('NXFX.roll(el'),'HL bursts and date roll');
+assert(hlHtml.indexOf('nx-fx-v1.js')>0&&hlHtml.indexOf('nx-fx-v1.js')<hlHtml.indexOf('hl-game-v1.js'),'nx-fx loads before the HL game');
+
+// Futbol XOX: token marks (the letters stay live text), pitch art, play-fx uses the raster burst
+const xCss=read('side-games/football-xox/xox-sahne-v1.css'),xHtml=read('side-games/football-xox/index.html'),pfx=read('side-games/sidegame-play-fx-v1.js'),xGame=read('side-games/football-xox/game-v2.js');
+for(const a of ['xox-x-v1.webp','xox-o-v1.webp'])webp('side-games/football-xox/assets/'+a);
+assert(/\.cell\.claimed \.cellMark\{[^}]*color:transparent/.test(xCss),'XOX token replaces the letter visually');
+assert(xGame.includes('<span class="cellMark">\'+b.mark+\'</span>'),'the X/O letter stays in the DOM');
+assert(pfx.includes('F.burst(')&&pfx.includes('lastClaimed'),'play-fx bursts on claims and results');
+assert(xHtml.indexOf('nx-fx-v1.js')>0&&xHtml.indexOf('nx-fx-v1.js')<xHtml.indexOf('sidegame-play-fx-v1.js'),'nx-fx loads before play-fx');
+console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage and Futbol XOX tokens wired.');

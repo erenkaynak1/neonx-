@@ -11,7 +11,7 @@
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const tone = key => css({ good: '--px-green', bad: '--px-red', lime: '--px-lime', cyan: '--px-cyan', win: '--px-lime' }[key] || '--px-lime') || '#baff18';
 
-  let lastNotice = null, lastRoundKey = '', lastFinal = '', lastCell = -1, lastScreen = '';
+  let lastNotice = null, lastRoundKey = '', lastFinal = '', lastCell = -1, lastScreen = '', lastClaimed = 0;
 
   function fx(kind, title, sub, color) {
     if (reduce.matches) return;
@@ -20,16 +20,24 @@
     layer.className = 'px-fx ' + kind;
     layer.setAttribute('aria-hidden', 'true');
     layer.style.setProperty('--fx', color || tone(kind));
-    let html = '<span class="px-fx-burst"></span><span class="px-fx-burst b2"></span>';
-    const sparks = kind === 'bad' ? 0 : 14;
+    // with the shared library (../nx-fx-v1.js) the sparks and confetti are its raster burst; the drawn ones stay as fallback
+    const F = window.NXFX;
+    let html = F ? '' : '<span class="px-fx-burst"></span><span class="px-fx-burst b2"></span>';
+    const sparks = kind === 'bad' || F ? 0 : 14;
     for (let i = 0; i < sparks; i++) html += `<span class="px-fx-spark" style="--a:${Math.round(i * 360 / sparks + Math.random() * 12)}deg;animation-delay:${(Math.random() * .08).toFixed(2)}s"></span>`;
-    if (kind === 'win') {
+    if (kind === 'win' && !F) {
       const colors = [tone('lime'), tone('cyan'), tone('good'), '#fff'];
       for (let i = 0; i < 46; i++) html += `<span class="px-fx-confetti" style="left:${(Math.random() * 100).toFixed(1)}%;--c:${colors[i % colors.length]};--d:${(1.6 + Math.random() * 1.4).toFixed(2)}s;--delay:${(Math.random() * .5).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg"></span>`;
     }
     html += `<div class="px-fx-tag"><b>${title}</b>${sub ? `<small>${sub.replace(/[<>&]/g, '')}</small>` : ''}</div>`;
     layer.innerHTML = html;
     document.body.appendChild(layer);
+    if (F) {
+      const tag = layer.querySelector('.px-fx-tag') || layer, toneOf = c => /0, ?234|00eaff/i.test(c || '') ? 'cyan' : 'lime';
+      if (kind === 'bad') F.burst(tag, { tone: 'red', size: 220 });
+      else if (kind === 'win') { F.burst(tag, { tone: 'gold', size: 380 }); F.burst(tag, { tone: toneOf(color), size: 260, delay: 260 }); F.burst(tag, { tone: 'gold', size: 300, delay: 620 }); }
+      else F.burst(tag, { tone: toneOf(color), size: 260 });
+    }
     setTimeout(() => layer.remove(), kind === 'win' ? 3200 : 1500);
     if (kind === 'bad') {
       document.documentElement.classList.remove('px-shake'); void document.documentElement.offsetWidth;
@@ -92,6 +100,9 @@
       }
     }
     if (notice) lastNotice = notice;
+    const claimedNow = app.querySelectorAll('.grid .cell.claimed').length;
+    if (claimedNow > lastClaimed && window.NXFX) app.querySelectorAll('.grid .cell.claim-enter').forEach(c => window.NXFX.burst(c, { tone: c.classList.contains('o') ? 'cyan' : 'lime', size: 150, delay: 180 }));
+    lastClaimed = claimedNow;
     const win = app.querySelector('.winTitle');
     const key = win ? win.textContent.trim() + '|' + app.querySelectorAll('.grid .cell.claimed').length : '';
     if (win && key !== lastFinal) {
@@ -138,7 +149,7 @@
   function tick() {
     queued = false;
     const screen = body.dataset.ctScreen;
-    if (screen !== lastScreen) { lastScreen = screen; lastNotice = null; lastRoundKey = ''; }
+    if (screen !== lastScreen) { lastScreen = screen; lastNotice = null; lastRoundKey = ''; lastClaimed = app.querySelectorAll('.grid .cell.claimed').length; }
     if (screen !== 'game') return;
     if (app.querySelector('.boardWrap')) xox();
     else if (app.querySelector('.arena') || app.querySelector('.finalTitle')) twin();

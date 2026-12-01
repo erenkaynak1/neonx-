@@ -1,0 +1,31 @@
+/* Futbol XOX — in-game art (2026-12-01). AI-rendered: a night pitch behind the game, and the X / O marks as lit
+   neon tokens (lime X, cyan O). The X and O stay live text in the DOM (screen readers, state, the claim animation
+   from xox-board-motion.js); the token is drawn as the element's background and the letter itself is made
+   transparent. Effects: ../nx-fx-v1.js through ../sidegame-play-fx-v1.js. */
+html.nx-xox body:not(.sg-skin){background:
+  linear-gradient(180deg,rgba(4,6,10,.35),rgba(4,6,10,.62) 38%,rgba(4,6,10,.7) 70%,#04060a 96%),
+  url("./assets/xox-saha-v1.webp") center top/cover no-repeat fixed,#04060a}
+@media (min-width:700px){html.nx-xox body:not(.sg-skin){background-size:auto,min(760px,100%) auto,auto}}
+
+/* claimed cells: the token in place of the letter */
+.cell.claimed .cellMark{display:block;width:1.15em;height:1.15em;color:transparent;text-shadow:none;overflow:hidden;
+  background:url("./assets/xox-x-v1.webp") center/contain no-repeat;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--mc) 55%,transparent))}
+.cell.claimed.o .cellMark{background-image:url("./assets/xox-o-v1.webp")}
+.cell.claimed{background:radial-gradient(ellipse 80% 70% at 50% 35%,color-mix(in srgb,var(--mc) 18%,transparent),transparent 72%),linear-gradient(180deg,rgba(10,15,20,.88),rgba(4,7,9,.92))}
+.cell.claimed .cellName{text-shadow:0 1px 6px rgba(0,0,0,.9)}
+
+/* score bar badges: the same tokens; the side whose turn it is glows instead of filling solid */
+.playerBox .mark{color:transparent!important;text-shadow:none!important;background:url("./assets/xox-x-v1.webp") center/72% no-repeat,rgba(10,14,18,.8)}
+.playerBox.right .mark{background:url("./assets/xox-o-v1.webp") center/72% no-repeat,rgba(10,14,18,.8)}
+body[data-xox-turn="X"] .playerBox:not(.right) .mark{background:url("./assets/xox-x-v1.webp") center/80% no-repeat,color-mix(in srgb,var(--a) 20%,rgba(10,14,18,.9))!important;box-shadow:0 0 18px color-mix(in srgb,var(--a) 55%,transparent),inset 0 0 0 1px var(--a)!important}
+body[data-xox-turn="O"] .playerBox.right .mark{background:url("./assets/xox-o-v1.webp") center/80% no-repeat,color-mix(in srgb,var(--b) 20%,rgba(10,14,18,.9))!important;box-shadow:0 0 18px color-mix(in srgb,var(--b) 55%,transparent),inset 0 0 0 1px var(--b)!important}
+
+/* the board panel lets the pitch show through a little */
+.boardWrap{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+
+/* board corner (whose turn): the token too, a little larger, slowly breathing */
+.turnGlyph{width:1.3em;height:1.3em;color:transparent!important;text-shadow:none!important;overflow:hidden;background:url("./assets/xox-x-v1.webp") center/contain no-repeat}
+.turnO{background-image:url("./assets/xox-o-v1.webp")}
+body[data-xox-turn="X"] .turnX,body[data-xox-turn="O"] .turnO{animation:xoxNefes 2.2s ease-in-out infinite}
+@keyframes xoxNefes{50%{filter:brightness(1.3) drop-shadow(0 0 10px currentColor)}}
+@media (prefers-reduced-motion:reduce){.turnGlyph{animation:none!important}}
