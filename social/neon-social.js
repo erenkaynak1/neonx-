@@ -67,7 +67,7 @@ async function continueAsGuest(){message('Yeni misafir hesabı hazırlanıyor…
 async function signOutGoogle(){await stopPresence();await signOut(auth);message('Hesaptan çıkış yapıldı.')}
 
 function shell(){
-  document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="${new URL('neon-social.css?v=20260918-social-polish',import.meta.url).href}">`);
+  document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="${new URL('neon-social.css?v=20260918-social-polish',import.meta.url).href}">`);document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="${new URL('neon-play-v1.css?v=3',import.meta.url).href}">`);
   button=document.createElement('button');button.className='nx-social-launch';button.type='button';button.textContent='SOSYAL';button.dataset.count='0';button.onclick=()=>open('play');document.body.appendChild(button);
   shade=document.createElement('div');shade.className='nx-social-shade';shade.innerHTML=`<section class="nx-social-panel" role="dialog" aria-modal="true" aria-label="NEON XI Sosyal"><div class="nx-social-head"><div class="nx-social-brand">${socialIcon("users")}<span><small>NEON XI</small><strong>Sosyal</strong></span></div><button class="nx-social-close" type="button" aria-label="Kapat">${socialIcon("x")}</button></div><div class="nx-social-tabs"><button type="button" data-tab="play">${socialIcon("device-gamepad-2")}<span>Oyna</span></button><button type="button" data-tab="friends">${socialIcon("users")}<span>Arkadaşlar</span></button><button type="button" data-tab="party">${socialIcon("users")}<span>Parti</span></button><button type="button" data-tab="leaderboard">${socialIcon("chart-bar")}<span>Liderlik</span></button></div><div class="nx-social-view" data-view="play"></div><div class="nx-social-view" data-view="friends"></div><div class="nx-social-view" data-view="party"></div><div class="nx-social-view" data-view="leaderboard"></div><div class="nx-social-status" role="status"></div></section>`;
   document.body.appendChild(shade);statusEl=shade.querySelector('.nx-social-status');shade.querySelector('.nx-social-close').onclick=close;
@@ -99,10 +99,65 @@ function render(tab=state.tab){
   if(!state.user){shade.querySelectorAll('[data-view]').forEach(v=>{v.innerHTML=signedOutMarkup();v.querySelector('[data-act="google-login"]').onclick=()=>runAuthAction(signInGoogle);v.querySelector('[data-act="guest-login"]').onclick=()=>runAuthAction(continueAsGuest)});return}
   renderPlay();renderFriends();renderParty();renderLeaderboard();
 }
+// OYNA: a shelf of the games with their own pictures. Tap a game, then RAKİP ARA (a random opponent in that game),
+// ARKADAŞLARINLA OYNA (the party, that game preselected) or OYUNU AÇ (the game's own menu: alone, same phone, bots).
+// The #nxMode select stays in the view (hidden): other layers read it and set it.
+const PLAY_SHELF=[
+  {mode:'random',name:'Rastgele',tag:'OYUN OTOMATİK SEÇİLİR'},
+  {mode:'draftxi',name:'Draft XI',tag:'ANA OYUN · 2 KİŞİ',art:'assets/ui/hero-draft-v2.webp'},
+  {mode:'xox',name:'Futbol XOX',tag:'KESİŞİM · 2 KİŞİ',art:'assets/ui/thumb-xox-v2.webp'},
+  {mode:'twin',name:'Kariyer İkizi',tag:'EŞLEŞTİRME · 2 KİŞİ',art:'assets/ui/thumb-twin.webp'},
+  {mode:'en11',name:'EN 11',tag:'KADRO DRAFTI · 2 KİŞİ',art:'assets/ui/thumb-en11.webp'},
+  {mode:'fethet',name:'Saha Fethi',tag:'FETİH · 2–4 KİŞİ',art:'assets/ui/thumb-fethet-v2.webp'},
+  {mode:'auction',name:'Açık Artırma',tag:'TEKLİF · 2 KİŞİ',art:'assets/ui/thumb-auction-v2.webp'},
+  {mode:'reverse',name:'RE:VERSE',tag:'SES TAKLİDİ · 2 KİŞİ',art:'assets/ui/thumb-reverse.webp'},
+  {mode:'imposter',name:'Futbol Imposter',tag:'SOSYAL TAHMİN · 3+ KİŞİ',art:'assets/ui/thumb-imposter.webp'},
+  {mode:'solo-hl',solo:'side-games/higher-lower/index.html',name:'Higher or Lower',tag:'TEK KİŞİLİK',art:'assets/ui/thumb-higherlower-v3.webp'},
+  {mode:'solo-wordle',solo:'side-games/football-wordle/index.html',name:'Football Wordle',tag:'TEK KİŞİLİK',art:'assets/ui/thumb-wordle.webp'}
+];
+const RANDOM_ART=['assets/ui/thumb-xox-v2.webp','assets/ui/thumb-twin.webp','assets/ui/thumb-fethet-v2.webp','assets/ui/thumb-auction-v2.webp'];
+const playArt=src=>new URL(src,base).href;
+const shelfItem=mode=>PLAY_SHELF.find(g=>g.mode===mode)||PLAY_SHELF[1];
+const shelfUrl=g=>g.solo?new URL(g.solo,base).href:MODES[g.mode]?modeUrl(g.mode):'';
+// how many players are waiting in each queue right now (read when the sheet opens, at most every 20 s)
+const playWaiting={at:0,counts:{}};
+async function refreshWaiting(){
+  if(!state.user||Date.now()-playWaiting.at<20000)return;playWaiting.at=Date.now();
+  const me=state.user.uid,now=Date.now(),count=q=>Object.values(q||{}).filter(x=>x&&x.uid!==me&&x.status==='waiting'&&now-Number(x.joinedAt||0)<120000).length;
+  const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,g.mode==='random'?RANDOM_QUEUE:g.mode==='imposter'?`social/universalQueuesV2/${g.mode}`:`social/matchQueues/${g.mode}`]);
+  await Promise.all(paths.map(([mode,path])=>get(ref(db,path)).then(x=>{playWaiting.counts[mode]=count(x.val())},()=>{})));
+  paintWaiting();
+}
+function paintWaiting(){
+  const v=shade?.querySelector('[data-view="play"]');if(!v)return;
+  v.querySelectorAll('.nx-play-card[data-mode]').forEach(c=>{const n=playWaiting.counts[c.dataset.mode]||0,b=c.querySelector('.nx-play-bekleyen');b.hidden=!n;b.textContent=n?`${n} KİŞİ ARIYOR`:''});
+}
+// on a game's own page OYNA starts on that game; elsewhere on the game picked last time
+function pageGame(){const here=location.pathname.replace(/index\.html$/,'');const g=PLAY_SHELF.find(x=>{const u=shelfUrl(x);return u&&new URL(u).pathname.replace(/index\.html$/,'')===here});return g?.mode||''}
+const lastPlay=()=>{try{return localStorage.getItem('nx-oyna-son')||''}catch{return ''}};
+function selectPlay(v,mode,remember=false){
+  const g=shelfItem(mode);if(!g.solo)state.preferredMode=g.mode;v.dataset.playSelected=g.mode;if(remember){try{localStorage.setItem('nx-oyna-son',g.mode)}catch{}}
+  v.querySelectorAll('.nx-play-card').forEach(c=>{const on=c.dataset.mode===g.mode;c.classList.toggle('on',on);c.setAttribute('aria-checked',String(on))});
+  const sel=v.querySelector('#nxMode');if(sel&&!g.solo&&[...sel.options].some(o=>o.value===g.mode))sel.value=g.mode;
+  const bar=v.querySelector('.nx-play-bar'),url=shelfUrl(g);
+  bar.classList.toggle('solo',!!g.solo);bar.classList.toggle('rastgele',g.mode==='random');
+  bar.querySelector('.nx-play-sel b').textContent=g.name;bar.querySelector('.nx-play-sel small').textContent=g.solo?'TEK KİŞİLİK OYUN':g.mode==='random'?'RAKİPLE BİRLİKTE OYUN SEÇİLİR':'SEÇİLİ OYUN';
+  const art=bar.querySelector('.nx-play-sel i');art.style.backgroundImage=g.art?`url("${playArt(g.art)}")`:'';art.classList.toggle('zar',!g.art);
+  const open=bar.querySelector('.nx-play-open');if(url){open.href=url;open.hidden=false}else{open.hidden=true;open.removeAttribute('href')}
+  const go=bar.querySelector('.nx-play-go');if(url)go.href=url;
+}
 function renderPlay(){
   const v=shade.querySelector('[data-view="play"]');
-  v.innerHTML=`<div class="nx-social-choice"><button class="nx-social-btn primary" data-act="party-play">ARKADAŞLARINLA OYNA</button><button class="nx-social-btn" data-act="match">RAKİP ARA</button></div><div class="nx-social-card"><label class="nx-social-label">OYUN MODU</label><select class="nx-social-select" id="nxMode"><option value="random" ${state.preferredMode==='random'?'selected':''}>Rastgele oyun · oyun otomatik seçilir</option>${Object.entries(MODES).filter(([k,m])=>m.matchable&&!RETIRED.has(k)).map(([k,m])=>`<option value="${k}" ${k===state.preferredMode?'selected':''}>${m.label}</option>`).join('')}</select></div>`;
-  v.querySelector('[data-act="party-play"]').onclick=()=>{if(!requireProfile())return;render('party')};v.querySelector('[data-act="match"]').onclick=()=>startMatch(v.querySelector('#nxMode').value);v.querySelector('#nxMode').onchange=e=>{state.preferredMode=e.target.value};
+  const panel=shade.querySelector('.nx-social-panel'),keep=panel?.scrollTop||0;
+  const pick=[v.dataset.playSelected,pageGame(),lastPlay(),state.preferredMode].find(m=>m&&PLAY_SHELF.some(g=>g.mode===m))||'draftxi';
+  const card=g=>`<button type="button" class="nx-play-card${g.mode==='random'?' rastgele':''}${g.solo?' solo':''}" role="radio" aria-checked="false" data-mode="${g.mode}"><span class="nx-play-art">${g.art?`<img src="${playArt(g.art)}" alt="" loading="lazy" decoding="async">`:RANDOM_ART.map(a=>`<img src="${playArt(a)}" alt="" loading="lazy" decoding="async">`).join('')+'<em aria-hidden="true">?</em>'}</span><span class="nx-play-txt"><b>${g.name}</b><small>${g.tag}</small></span><span class="nx-play-bekleyen" hidden></span><span class="nx-play-tik" aria-hidden="true"></span></button>`;
+  v.innerHTML=`<div class="nx-play"><div class="nx-play-ust"><b>OYUN SEÇ</b><span>Oyuna dokun, sonra nasıl oynayacağını seç.</span></div><div class="nx-play-grid" role="radiogroup" aria-label="Oyun seç">${PLAY_SHELF.map(card).join('')}</div><div class="nx-play-bar"><div class="nx-play-sel"><i aria-hidden="true"></i><span><small></small><b></b></span><a class="nx-play-open">OYUNU AÇ<span aria-hidden="true">›</span></a></div><div class="nx-social-choice"><button class="nx-social-btn primary" data-act="match">RAKİP ARA</button><button class="nx-social-btn" data-act="party-play">ARKADAŞLARINLA OYNA</button></div><a class="nx-social-btn primary nx-play-go">OYUNU AÇ</a><p class="nx-safe-match-hint">Rakip ara: bu oyunda bekleyen biriyle hemen eşleşirsin.</p></div><label class="nx-play-gizli"><span>OYUN MODU</span><select class="nx-social-select" id="nxMode" tabindex="-1"><option value="random" ${state.preferredMode==='random'?'selected':''}>Rastgele oyun · oyun otomatik seçilir</option>${Object.entries(MODES).filter(([k,m])=>m.matchable&&!RETIRED.has(k)).map(([k,m])=>`<option value="${k}" ${k===state.preferredMode?'selected':''}>${m.label}</option>`).join('')}</select></label></div>`;
+  if(panel)panel.scrollTop=keep;
+  v.querySelector('.nx-play-grid').onclick=e=>{const c=e.target.closest('.nx-play-card');if(c)selectPlay(v,c.dataset.mode,true)};
+  v.querySelector('[data-act="party-play"]').onclick=()=>{if(!requireProfile())return;render('party')};v.querySelector('[data-act="match"]').onclick=()=>startMatch(v.querySelector('#nxMode').value);
+  // other layers set the select (the home ONLINE button preselects Draft XI): follow it
+  v.querySelector('#nxMode').onchange=e=>{state.preferredMode=e.target.value;selectPlay(v,e.target.value)};
+  selectPlay(v,pick);paintWaiting();refreshWaiting();
 }
 function renderFriends(){
   const v=shade.querySelector('[data-view="friends"]'),guest=state.user.isAnonymous,accountLabel=guest?'MİSAFİR HESABI':'GOOGLE HESABI',accountText=guest?'Yalnızca bu tarayıcıda korunur':(state.user.email||state.user.displayName||'Bağlı'),connect=guest?'<button class="nx-social-btn primary" data-act="connect-google">GOOGLE’A BAĞLA</button>':'';
