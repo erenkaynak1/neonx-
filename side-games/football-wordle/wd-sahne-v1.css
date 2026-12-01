@@ -1,0 +1,13 @@
+/* Football Wordle — AI-rendered art (2026-12-01): a stadium LED scoreboard wall behind the game and the result
+   tiles as glass spheres (lime = right place, gold = in the name, smoke grey = not in it). Empty tiles keep their
+   dark sockets. Effects: ../nx-fx-v1.js. Loaded after the page's own style, same selectors, so it wins by order. */
+body{background:linear-gradient(180deg,rgba(2,6,5,.35),rgba(2,6,5,.62) 35%,rgba(2,6,5,.72) 70%,#020605 96%),
+  url("./assets/wd-skorbord-v1.webp") center top/cover no-repeat fixed,#020605}
+@media (min-width:700px){body{background-size:auto,min(760px,100%) auto,auto}}
+.boardWrap{background:linear-gradient(180deg,rgba(7,16,13,.78),rgba(3,9,7,.82));-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.tile.exact,.tile.present,.tile.absent{border-color:transparent;background-color:transparent;background-position:center;background-size:114%;background-repeat:no-repeat}
+.tile.exact{background-image:url("./assets/wd-kure-yesil-v1.webp");box-shadow:0 0 12px rgba(169,255,47,.5)}
+.tile.present{background-image:url("./assets/wd-kure-altin-v1.webp");box-shadow:0 0 10px rgba(255,212,42,.42)}
+.tile.absent{background-image:url("./assets/wd-kure-gri-v1.webp");box-shadow:none;color:#c3cec8;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.tile:is(.exact,.present,.absent)::after{display:none}
+.result .answer{font-variant-numeric:tabular-nums}

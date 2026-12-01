@@ -3,7 +3,7 @@
    transparent background) instead of drawn shapes; every effect is skipped under prefers-reduced-motion and
    never touches game state.
 
-   NXFX.roll(el, text, {dur, delay})   slot-style reveal: digits spin, then lock in left to right; other characters stay
+   NXFX.roll(el, text, {dur, delay, letters})   slot-style reveal: digits (and with letters:true, letters) spin, then lock in left to right
    NXFX.count(el, to, {from, dur, format, delay, html})   eased number count-up
    NXFX.burst(el, {tone, size, delay})  spark burst centred on el (tone: gold | lime | cyan | red)
    NXFX.pop(el) / shake(el) / sweep(el) / stamp(el)   one-shot CSS classes
@@ -36,21 +36,25 @@
   const sweep = el => retrigger(el, 'nxfx-sweep', 1100);
   const stamp = el => retrigger(el, 'nxfx-stamp', 700);
 
-  async function roll(el, text, { dur = 700, delay = 0 } = {}) {
+  // letters: names spin too (A–Z), for a name being revealed
+  const ABC = 'ABCDEFGHIJKLMNOPRSTUVYZ';
+  async function roll(el, text, { dur = 700, delay = 0, letters = false } = {}) {
     if (!el) return;
     text = String(text ?? el.textContent);
-    if (still() || !/\d/.test(text)) { el.textContent = text; return; }
-    el.textContent = text.replace(/\d/g, '0');
+    const spin = letters ? /[0-9A-Za-zÇĞİÖŞÜçğıöşü]/ : /\d/;
+    const any = (c) => /\d/.test(c) ? String((Math.random() * 10) | 0) : ABC[(Math.random() * ABC.length) | 0];
+    if (still() || !spin.test(text)) { el.textContent = text; return; }
+    el.textContent = [...text].map((c) => spin.test(c) ? any(c) : c).join('');
     if (delay) await wait(delay);
     el.classList.add('nxfx-rolling');
-    const digits = [...text].map((c, i) => /\d/.test(c) ? i : -1).filter(i => i >= 0);
+    const digits = [...text].map((c, i) => spin.test(c) ? i : -1).filter(i => i >= 0);
     const start = performance.now();
     await new Promise(done => {
       const step = now => {
         if (!el.isConnected) return done();
         const t = Math.min(1, (now - start) / dur), locked = Math.floor(t * (digits.length + 0.999));
         const out = [...text];
-        digits.forEach((pos, k) => { if (k >= locked) out[pos] = String((Math.random() * 10) | 0); });
+        digits.forEach((pos, k) => { if (k >= locked) out[pos] = any(text[pos]); });
         el.textContent = out.join('');
         if (t < 1) requestAnimationFrame(step); else { el.textContent = text; done(); }
       };
