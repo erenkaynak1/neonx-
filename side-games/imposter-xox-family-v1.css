@@ -261,3 +261,9 @@ body.sg-skin .nx-imp-setup .sgm-btn.primary{width:100%;margin-top:16px}
 body.sg-skin[data-nx-imp-screen="local-setup"]{background:var(--sg-bg)!important}
 body.sg-skin[data-nx-imp-screen="local-setup"]::before,body.sg-skin[data-nx-imp-screen="local-setup"]::after{display:none!important}
 body.sg-skin[data-nx-imp-screen="local-setup"] .app{width:100%;max-width:none;padding:0;margin:0}
+
+/* role card cover: AI-rendered (a hooded figure among footballers in the players' tunnel), dark in the middle so
+   "Rolünü Aç" stays readable */
+.screen .top-paper-front{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(3,10,6,.72),rgba(3,10,6,.35) 70%,rgba(3,10,6,.15)),
+  url("./assets/imposter/imp-kapak-v1.webp") center/cover no-repeat,#06160e}
+.screen .top-paper-front .paper-top-title,.screen .top-paper-front .paper-top-hint{text-shadow:0 2px 10px rgba(0,0,0,.95)}

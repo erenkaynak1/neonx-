@@ -105,5 +105,24 @@
     if(root&&screen!=='menu')root.classList.add('nx-imp-active');
     return result;
   };
+  // The role card (AI-rendered cover, see the CSS): when it is fully opened, an imposter gets a red burst and a shake,
+  // a footballer a lime burst (../nx-fx-v1.js). Once per card; the card itself and its secret are untouched.
+  if(typeof buildPeelCard==='function'){
+    const corePeel=buildPeelCard;
+    buildPeelCard=function(revealed,isImposter,footballer,onChange){
+      let wrap=null;
+      wrap=corePeel.call(this,revealed,isImposter,footballer,function(opened){
+        const F=window.NXFX;
+        if(opened&&F&&wrap&&!wrap.dataset.nxFx){
+          wrap.dataset.nxFx='1';
+          const t=wrap.querySelector('.bottom-paper .player-name')||wrap;
+          if(isImposter){F.burst(t,{tone:'red',size:300});F.shake(wrap);F.vibrate([60,40,90]);}
+          else{F.burst(t,{tone:'lime',size:260});F.pop(t);F.vibrate(25);}
+        }
+        return typeof onChange==='function'?onChange.apply(this,arguments):undefined;
+      });
+      return wrap;
+    };
+  }
   render();
 })();

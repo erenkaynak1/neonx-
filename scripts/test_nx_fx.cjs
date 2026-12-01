@@ -65,4 +65,19 @@ assert(fs.existsSync(path.join(root,'side-games/en11/assets/en11-saha-v1.webp'))
 assert(/html body\.sg-en11 #app \.pitch\{[\s\S]*en11-saha-v1\.webp[\s\S]*!important\}/.test(enCss),'pitch art outranks the skin');
 assert(en.includes("window.NXFX.burst(el,{tone:'gold',size:150})")&&en.includes("F.once('en11-final|'+key)"),'EN 11 roll and final effects');
 assert(en.indexOf('nx-fx-v1.js')>0&&en.indexOf('nx-fx-v1.js')<en.indexOf('en11-intro-v1.js'),'nx-fx loads in EN 11');
-console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage, Futbol XOX tokens, Açık Artırma gavel and EN 11 pitch wired.');
+
+// Football Wordle: glass sphere tiles (alpha), LED scoreboard stage, the answer spins in letter by letter
+const wd=read('side-games/football-wordle/index.html'),wdCss=read('side-games/football-wordle/wd-sahne-v1.css');
+for(const a of ['wd-kure-yesil-v1.webp','wd-kure-altin-v1.webp','wd-kure-gri-v1.webp'])webp('side-games/football-wordle/assets/'+a);
+assert(wdCss.includes('.tile.exact{background-image:url("./assets/wd-kure-yesil-v1.webp")'),'Wordle tiles are spheres');
+assert(wd.includes('F.roll(resultAnswer,target.answer,{dur:750,letters:true})'),'Wordle answer letter roll');
+assert(js.includes('letters = false')&&js.includes("ABC = 'ABCDEFGHIJKLMNOPRSTUVYZ'"),'NXFX.roll letters option');
+assert(wd.indexOf('nx-fx-v1.js')>0&&wd.indexOf('nx-fx-v1.js')<wd.indexOf('players.js'),'nx-fx loads in Wordle');
+
+// Futbol Imposter: AI cover on the role card; the reveal bursts through a wrapper (the card and its secret untouched)
+const impJs=read('side-games/imposter-xox-family-v1.js'),impCss=read('side-games/imposter-xox-family-v1.css'),impHtml=read('side-games/futbol-imposter.html');
+assert(fs.existsSync(path.join(root,'side-games/assets/imposter/imp-kapak-v1.webp')),'Imposter cover art');
+assert(impCss.includes('imp-kapak-v1.webp'),'cover used on the role card');
+assert(impJs.includes('const corePeel=buildPeelCard;')&&impJs.includes("tone:'red'")&&impJs.includes('onChange.apply(this,arguments)'),'reveal effect wraps the card and keeps its callback');
+assert(impHtml.indexOf('nx-fx-v1.js')>0&&impHtml.indexOf('nx-fx-v1.js')<impHtml.indexOf('imposter-xox-family-v1.js'),'nx-fx loads before the Imposter layer');
+console.log('PASS: nx-fx — API, once-per-key, raster sprites with alpha, reduced motion; Kariyer İkizi gauge, Higher or Lower stage, Futbol XOX tokens, Açık Artırma gavel, EN 11 pitch, Wordle spheres and Imposter cover wired.');

@@ -55,6 +55,9 @@ h1{font:900 clamp(18px,5.7vw,28px) 'Orbitron',sans-serif;letter-spacing:.035em;l
 </style>
 <link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261120-genel-ux1">
 <link rel="stylesheet" href="../sidegame-skin-v2.css?v=20261120-genel-ux1">
+<link rel="stylesheet" href="../nx-fx-v1.css?v=3">
+<link rel="stylesheet" href="./wd-sahne-v1.css?v=1">
+<link rel="prefetch" href="./assets/wd-kure-yesil-v1.webp"><link rel="prefetch" href="./assets/wd-kure-altin-v1.webp"><link rel="prefetch" href="./assets/wd-kure-gri-v1.webp">
 </head>
 <body class="sg-skin sg-wordle">
 <script src="../sidegame-loader-v1.js?v=20261117-boot" data-title="FOOTBALL WORDLE"></script>
@@ -85,6 +88,7 @@ h1{font:900 clamp(18px,5.7vw,28px) 'Orbitron',sans-serif;letter-spacing:.035em;l
   </section>
   <p class="note"><b>Sözlük/isim doğrulaması yok.</b> Kutucuk sayısı kadar istediğin harfi yazıp ENTER'a basabilirsin. Önceki tüm tahminler ve renk sonuçları ekranda kalır.</p>
 </main>
+<script src="../nx-fx-v1.js?v=3"></script>
 <script src="./players.js?v=1"></script>
 <script>
 (()=>{
@@ -118,7 +122,7 @@ function evaluate(guess,answer){const out=Array(answer.length).fill('absent');co
 const rank={absent:1,present:2,exact:3};
 function updateKey(letter,state){const old=keyStates.get(letter);if(old&&rank[old]>=rank[state])return;keyStates.set(letter,state);const key=keyboard.querySelector(`[data-key="${letter}"]`);if(key){key.classList.remove('absent','present','exact');key.classList.add(state)}}
 function submit(){if(current.length!==target.answer.length){showMessage(`${target.answer.length} harf doldurmalısın`,'warn');const el=cells[row]?.[0]?.parentElement;if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}return}const guess=current.join('');const states=evaluate(guess,target.answer);states.forEach((state,i)=>{const tile=cells[row][i];tile.className=`tile ${state} reveal`;tile.style.animationDelay=`${i*55}ms`;updateKey(guess[i],state)});if(guess===target.answer){window.setTimeout(()=>finish(true),Math.min(750,target.answer.length*55+350));return}row++;current=[];if(row>=MAX_GUESSES){window.setTimeout(()=>finish(false),Math.min(750,target.answer.length*55+350))}else{showMessage(`${MAX_GUESSES-row} hak kaldı`)}}
-function finish(win){ended=true;showMessage(win?'Bildin!':'Hakların bitti',win?'good':'warn');resultPlayer.textContent=target.name;resultAnswer.textContent=target.answer;result.classList.add('show');result.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
+function finish(win){ended=true;showMessage(win?'Bildin!':'Hakların bitti',win?'good':'warn');resultPlayer.textContent=target.name;resultAnswer.textContent=target.answer;result.classList.add('show');const F=window.NXFX;if(F){F.roll(resultAnswer,target.answer,{dur:750,letters:true});if(win){(cells[row]||[]).forEach((t,i)=>setTimeout(()=>F.pop(t),i*60));F.burst(board,{tone:'lime',size:320,delay:150});F.burst(resultPlayer,{tone:'gold',size:240,delay:550});F.vibrate([30,40,60])}else F.shake(board.closest('.boardWrap'))}result.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
 function newGame(){target=randomItem(pool);if(!target){showMessage('Oyuncu havuzu yüklenemedi','warn');return}row=0;current=[];ended=false;keyStates.clear();result.classList.remove('show');showMessage(`${target.answer.length} harfli futbolcuyu bul`);buildBoard();buildKeyboard()}
 document.getElementById('newBtn').addEventListener('click',newGame);document.getElementById('againBtn').addEventListener('click',newGame);
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('button,a,input,textarea,select,.nx-arcade-footer,.nx-social-shade,.nx-arcade-choice-shade'))return;if(e.key==='Enter'){e.preventDefault();handleKey('ENTER');return}if(e.key==='Backspace'){e.preventDefault();handleKey('⌫');return}if(e.key.length===1){const n=normalize(e.key);if(n.length===1&&/[A-Z]/.test(n)){e.preventDefault();handleKey(n)}}});
