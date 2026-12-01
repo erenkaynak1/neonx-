@@ -1,0 +1,21 @@
+/* NEON XI — shared in-game effects (nx-fx-v1.js). Raster spark sprite; transforms and opacity only. */
+.nxfx-burst{position:fixed;z-index:2147480000;pointer-events:none;transform:translate(-50%,-50%) scale(.2) rotate(0deg);opacity:0;
+  background:var(--nxfx-spark) center/contain no-repeat;animation:nxfxBurst .82s cubic-bezier(.15,.8,.3,1) forwards}
+.nxfx-burst::after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,255,255,0) 62%);animation:nxfxCore .5s ease-out forwards}
+.nxfx-lime{filter:sepia(1) saturate(5) hue-rotate(38deg) brightness(1.15)}
+.nxfx-cyan{filter:sepia(1) saturate(5) hue-rotate(140deg) brightness(1.1)}
+.nxfx-red{filter:sepia(1) saturate(6) hue-rotate(-30deg) brightness(.95)}
+@keyframes nxfxBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0deg)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25) rotate(18deg)}}
+@keyframes nxfxCore{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.4)}}
+
+.nxfx-pop{animation:nxfxPop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes nxfxPop{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+.nxfx-shake{animation:nxfxShake .45s ease}
+@keyframes nxfxShake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.nxfx-stamp{animation:nxfxStamp .6s cubic-bezier(.2,1.5,.35,1)}
+@keyframes nxfxStamp{0%{opacity:0;transform:scale(1.9) rotate(-4deg)}55%{opacity:1;transform:scale(.94) rotate(0)}100%{transform:scale(1)}}
+.nxfx-sweep{position:relative;overflow:hidden}
+.nxfx-sweep::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.38) 48%,rgba(255,255,255,.08) 54%,transparent 70%);transform:translateX(-120%);animation:nxfxSweep 1s ease-out forwards}
+@keyframes nxfxSweep{to{transform:translateX(120%)}}
+.nxfx-rolling{font-variant-numeric:tabular-nums;filter:blur(.3px)}
+@media (prefers-reduced-motion:reduce){.nxfx-burst{display:none}.nxfx-pop,.nxfx-shake,.nxfx-stamp,.nxfx-sweep::after{animation:none!important}}
