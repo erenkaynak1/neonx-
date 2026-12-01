@@ -1,0 +1,35 @@
+/* Higher or Lower — in-game stage (2026-12-01). AI-rendered art: a night stadium with a lime and a cyan spotlight
+   behind the game, a holographic player on each card (top lime, bottom cyan, the cards' own colours) and a plasma
+   clash between the two cards behind VS. Effects come from ../nx-fx-v1.js. Game screen only (body.hl-oyunda). */
+body.hl.hl-oyunda::before{background:
+  linear-gradient(180deg,rgba(5,7,10,.25),rgba(5,7,10,.5) 40%,rgba(5,7,10,.55) 70%,rgba(5,7,10,.9)),
+  url("./assets/hl-sahne-v1.webp") center top/cover no-repeat,#05070a}
+@media (min-width:700px){body.hl.hl-oyunda::before{background-size:auto,min(720px,100%) auto,auto}}
+
+.hl-oyunda .hl-question{background:linear-gradient(90deg,transparent,rgba(186,255,24,.14),transparent),rgba(6,10,14,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* taller cards: the duel fills the screen instead of leaving half of it empty */
+.hl-oyunda .hl-card{min-height:clamp(168px,26svh,232px);background:linear-gradient(115deg,rgba(186,255,24,.14),rgba(10,15,20,.82) 46%),rgba(8,12,16,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.hl-oyunda .hl-card.chal{background:linear-gradient(115deg,rgba(0,234,255,.14),rgba(10,15,20,.82) 46%),rgba(8,12,16,.78)}
+.hl-oyunda .hl-card > :not(.hl-holo,.hl-stamp){position:relative;z-index:1}
+.hl-oyunda .hl-stamp{z-index:2}
+.hl-oyunda :is(.hl-name,.hl-meta,.hl-club){text-shadow:0 1px 8px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
+.hl-holo{position:absolute;right:-8px;bottom:-6px;z-index:0;height:112%;width:auto;opacity:.5;pointer-events:none;user-select:none;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 40%);mask:linear-gradient(90deg,transparent,#000 40%);transition:opacity .35s,filter .35s}
+.hl-card.win .hl-holo{opacity:.85;filter:brightness(1.25)}
+.hl-card.lose .hl-holo{opacity:.2}
+.hl-oyunda .hl-value{font-size:30px;padding:7px 16px;background:rgba(5,8,12,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.hl-oyunda .hl-value.hidden{animation:hlSoru 1.8s ease-in-out infinite}
+@keyframes hlSoru{50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 0 16px rgba(186,255,24,.25)}}
+.hl-oyunda .hl-card.win .hl-value{background:rgba(186,255,24,.18);box-shadow:0 0 22px rgba(186,255,24,.35)}
+
+/* plasma between the cards; flares when the values open */
+.hl-oyunda .hl-duel::before{content:"";position:absolute;left:50%;top:50%;z-index:1;width:150px;height:150px;translate:-50% -50%;pointer-events:none;
+  background:url("./assets/hl-vs-v1.webp") center/contain no-repeat;opacity:.75;animation:hlPlazma 2.6s ease-in-out infinite}
+@keyframes hlPlazma{50%{opacity:.95;scale:1.06}}
+.hl-oyunda .hl-duel.carpis::before{animation:hlCarpis .9s cubic-bezier(.2,.8,.3,1)}
+@keyframes hlCarpis{0%{scale:1;opacity:.8}30%{scale:1.7;opacity:1;filter:brightness(1.6)}100%{scale:1;opacity:.75}}
+.hl-oyunda .hl-vs{background:rgba(5,7,10,.82);border-color:rgba(255,255,255,.35);text-shadow:0 0 10px rgba(255,255,255,.5)}
+
+/* the "+1" / "✕" text keeps rising; the sparks are now the shared raster burst */
+.hl-burst i{display:none}
+@media (prefers-reduced-motion:reduce){.hl-oyunda .hl-duel::before,.hl-oyunda .hl-value.hidden{animation:none!important}}

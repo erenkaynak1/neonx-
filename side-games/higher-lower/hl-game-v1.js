@@ -92,6 +92,7 @@
   function card(p, role, reveal) {
     const q = S.q, hidden = !reveal;
     return `<button type="button" class="hl-card ${role}" data-pick="${p.id}" aria-label="${esc(p.n)} seç">
+      <img class="hl-holo" src="./assets/hl-holo-${role.startsWith('stay') ? 'lime' : 'cyan'}-v1.webp" alt="" decoding="async">
       <span class="hl-mono">${esc(initials(p.n))}</span>
       <span class="hl-name">${esc(p.n)}</span>
       <span class="hl-meta">${esc([POS[p.pos], p.nat].filter(Boolean).join(' · '))}</span>
@@ -100,7 +101,7 @@
     </button>`;
   }
   function renderMenu() {
-    S.screen = 'menu';
+    S.screen = 'menu'; document.body.classList.remove('hl-oyunda');
     const best = store.get('best', 0);
     app.innerHTML = `<header class="hl-top"><a class="hl-back" href="../index.html" aria-label="Yan oyunlar">‹</a><div class="hl-brand"><small>NEON XI · YAN OYUN</small><h1 class="sr">Higher or Lower</h1></div></header>
       <section class="hl-hero">
@@ -151,7 +152,7 @@
     document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1900); setTimeout(() => el.remove(), 2300);
   }
   function renderGame(enter, both) {
-    S.screen = 'game';
+    S.screen = 'game'; document.body.classList.add('hl-oyunda'); window.NXFX?.preload();
     app.innerHTML = `<header class="hl-top"><button type="button" class="hl-back" id="hlQuit" aria-label="Oyundan çık">‹</button><div class="hl-streak"><small>SERİ</small><b id="hlStreak">${S.streak}</b></div><div class="hl-best"><small>REKOR</small><b>${store.get('best', 0)}</b></div></header>
       <section class="hl-question"><b>${esc(S.q.q)}</b>${S.q.sub ? `<small>${esc(S.q.sub)}</small>` : ''}</section>
       <section class="hl-duel">${card(S.stay, 'stay' + (both ? ' enter' : ''), S.revealStay)}<div class="hl-vs">VS</div>${card(S.chal, 'chal' + (enter ? ' enter' : ''), false)}</section>
@@ -161,9 +162,10 @@
   }
   function countUp(el, q, p, ms) {
     const target = p[q.key], isDate = q.key === 'b';
+    if (isDate && window.NXFX) { window.NXFX.roll(el, shown(q, p), { dur: ms }); return; }
     if (isDate || typeof target !== 'number' || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = shown(q, p); return; }
     const t0 = performance.now();
-    const step = now => { const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3); const fake = { ...p, [q.key]: Math.round(target * e * 10) / 10 }; el.textContent = q.fmt(q.key === 'pv' || q.key === 'cv' ? Math.round(target * e) : Math.round(target * e), fake); if (t < 1) requestAnimationFrame(step); else el.textContent = shown(q, p); };
+    const step = now => { const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3); const fake = { ...p, [q.key]: Math.round(target * e * 10) / 10 }; el.textContent = q.fmt(q.key === 'pv' || q.key === 'cv' ? Math.round(target * e) : Math.round(target * e), fake); if (t < 1) requestAnimationFrame(step); else { el.textContent = shown(q, p); window.NXFX?.pop(el); } };
     requestAnimationFrame(step);
   }
   function pick(id) {
@@ -172,6 +174,7 @@
     const winner = va >= vb ? a : b, loser = winner === a ? b : a, correct = va === vb || id === winner.id;
     const cards = { [a.id]: app.querySelector(`.hl-card[data-pick="${a.id}"]`), [b.id]: app.querySelector(`.hl-card[data-pick="${b.id}"]`) };
     app.querySelectorAll('.hl-card').forEach(c => c.disabled = true);
+    app.querySelector('.hl-duel')?.classList.add('carpis');
     for (const p of [a, b]) { const el = app.querySelector(`[data-value="${p.id}"]`); el.classList.remove('hidden'); el.classList.add('revealed'); countUp(el, q, p, 900); }
     setTimeout(() => {
       cards[winner.id].classList.add('win'); cards[loser.id].classList.add('lose');
@@ -179,7 +182,7 @@
       cards[loser.id].insertAdjacentHTML('beforeend', '<span class="hl-stamp down">▼</span>');
       cards[id].classList.add(correct ? 'right' : 'wrong');
       if (correct) {
-        S.streak++; const s = document.getElementById('hlStreak'); s.textContent = S.streak; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump');
+        S.streak++; const s = document.getElementById('hlStreak'); s.textContent = S.streak; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); if (S.streak % 5 === 0) window.NXFX?.burst(s, { tone: 'gold', size: 200, delay: 120 });
         burst(cards[id], true); try { navigator.vibrate?.(18); } catch {}
         setTimeout(() => next(winner, loser), 1150);
       } else {
@@ -192,7 +195,8 @@
   function burst(el, good) {
     const r = el.getBoundingClientRect(), fx = document.createElement('div');
     fx.className = 'hl-burst ' + (good ? 'good' : 'bad'); fx.style.left = (r.left + r.width / 2) + 'px'; fx.style.top = (r.top + r.height / 2) + 'px';
-    fx.innerHTML = good ? '<b>+1</b>' + Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg"></i>`).join('') : '<b>✕</b>';
+    fx.innerHTML = good ? '<b>+1</b>' : '<b>✕</b>';
+    window.NXFX?.burst(el, { tone: good ? 'lime' : 'red', size: good ? 240 : 200 });
     document.body.appendChild(fx); setTimeout(() => fx.remove(), 900);
   }
   const MAX_STAYS = 2;
@@ -244,7 +248,7 @@
     </div>`;
     document.body.appendChild(el);
     const num = el.querySelector('#hlOverNum'), t0 = performance.now(), dur = Math.min(2200, 500 + S.streak * 90);
-    const step = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); num.textContent = Math.round(S.streak * e); if (t < 1) requestAnimationFrame(step); else num.classList.add('done'); };
+    const step = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); num.textContent = Math.round(S.streak * e); if (t < 1) requestAnimationFrame(step); else { num.classList.add('done'); if (record) { window.NXFX?.burst(num, { tone: 'gold', size: 300 }); window.NXFX?.vibrate([30, 40, 60]); } } };
     setTimeout(() => requestAnimationFrame(step), 450);
     el.querySelector('#hlAgain').onclick = () => { el.remove(); start(); };
     el.querySelector('#hlMenu').onclick = () => { el.remove(); renderMenu(); };
