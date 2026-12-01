@@ -36,6 +36,8 @@ function resultFx(r){
  el.innerHTML=`<div class="rx-fx-word">${ok?'DOĞRU!':'YANLIŞ!'}</div>
   <div class="rx-fx-band"><b>${esc(r.answer||'')}</b><small>${esc(r.byName||'Oyuncu')} · ${ok?'bildi':'“'+esc(r.guess||'')+'” dedi'}</small></div>`;
  document.body.appendChild(el);
+ // shared effects (../nx-fx-v1.js): a burst behind the word, the answer spins in letter by letter
+ const F=window.NXFX;if(F){F.burst(el.querySelector('.rx-fx-word'),{tone:ok?'lime':'red',size:ok?320:240});F.roll(el.querySelector('.rx-fx-band b'),r.answer||'',{dur:650,letters:true,delay:200})}
  const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),260)};
  el.addEventListener('click',close);setTimeout(close,ok?2600:2400);
  try{navigator.vibrate?.(ok?[40,40,80]:[160])}catch{}

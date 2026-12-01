@@ -242,7 +242,18 @@
       { duration: 520, fill: 'forwards', easing: 'cubic-bezier(.2,.8,.2,1)' });
     return g;
   }
+  // The shared raster spark (../nx-fx-v1.js) on top of the map's own particles: map point -> screen point.
+  function rasterBurst(x, y, color) {
+    const F = window.NXFX, L = fxLayer(); if (!F || !L || !L.getScreenCTM) return;
+    const m = L.getScreenCTM(); if (!m) return;
+    const svg = L.ownerSVGElement || L; const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+    const p = pt.matrixTransform(m), dot = document.createElement('i');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.cssText = `position:fixed;left:${p.x}px;top:${p.y}px;width:1px;height:1px;pointer-events:none`;
+    document.body.appendChild(dot); F.burst(dot, { tone: /ff7a8a/i.test(color || '') ? 'red' : 'gold', size: 170 }); setTimeout(() => dot.remove(), 1200);
+  }
   function burst(x, y, colors, n = 16) {
+    rasterBurst(x, y, colors[0]);
     const L = fxLayer(), out = [];
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 50;
