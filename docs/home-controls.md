@@ -30,9 +30,6 @@ Tablet (≥600px): 3 sütun karo. Masaüstü (≥900px): solda hero, sağda quiz
 | Online | `online` | `NEON_ARCADE_UI.openChoice('draftxi')` (arkadaş / rakip ara seçimi) |
 | Rakip ara | `match` | `NEON_SOCIAL.chooseMode('draftxi','match')` |
 | Turnuva | `tournament` | `draft.html?mod=turnuva` |
-| Bota karşı | `bot` | `#botModeBtn` |
-| Online | `online` | `NEON_ARCADE_UI.openChoice('draft')` (yedek: `#onlineModeBtn`) |
-| Turnuva | `tournament` | `.neonHomeQuickRow button` → `NEON_MENU.openTournament` |
 | Ayarlar | `settings` | `[data-open-neon-settings]`; `?nxOpenSettings=1` derin bağlantısı korunur |
 | Profil | `profile` | Giriş yoksa giriş paneli; varsa hesap kartı (çıkış, Google'a bağla) |
 | Bildirimler | `notifications` | `NEON_SOCIAL.open('invites')` → çekmece › Davetler |
