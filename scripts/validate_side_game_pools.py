@@ -107,6 +107,11 @@ def validate_xox(
         require(player_id not in ids, f"duplicate XOX player {player_id}")
         ids.add(player_id)
         players_by_id[player_id] = player
+        stats = player.get("stats") or {}
+        whole_career_sources = {"wikidata_league", "wikipedia_infobox"}
+        if int(meta.get("schema_version") or 0) >= 4 and (stats.get("goals") is not None or stats.get("leagueAppearances") is not None):
+            require(player.get("careerStatsSource") in whole_career_sources,
+                    f"partial-career totals exposed as XOX statistics for {player_id}")
         clubs = set(player.get("clubs") or [])
         leagues = set(player.get("leagues") or [])
         nationality = player.get("nationality")
@@ -124,6 +129,15 @@ def validate_xox(
         | {f"league:{value}" for value in allowed_leagues}
         | {f"nationality:{value}" for value in allowed_nationalities}
     )
+    for rule in ((rules.get("statistics") or []) if int(meta.get("schema_version") or 0) >= 4 else []):
+        metric, threshold = rule["metric"], int(rule["threshold"])
+        count = sum(
+            1 for player in players
+            if isinstance((player.get("stats") or {}).get(metric), (int, float))
+            and (player.get("stats") or {})[metric] >= threshold
+        )
+        condition_counts[f"statistic:{metric}:{threshold}"] = count
+        require(count > 0, f"XOX statistic condition without players: {rule['label']}")
     missing = sorted(key for key in expected if condition_counts[key] == 0)
     require(not missing, "XOX conditions without players: " + ", ".join(missing))
     missing_core = []

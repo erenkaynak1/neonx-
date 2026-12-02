@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "principle": "The master player pool remains broad. XOX conditions are curated for football familiarity in Türkiye while preserving global variety.",
   "audience_profile": {
     "market": "Türkiye",
@@ -48,11 +48,21 @@
     "Hollanda": ["Ajax","PSV","Feyenoord"],
     "Portekiz": ["Benfica","Porto","Sporting CP"]
   },
-  "allowed_condition_types": ["club","nationality","league"],
+  "allowed_condition_types": ["club","nationality","league","statistic"],
+  "statistics": [
+    {"metric": "goals", "threshold": 100, "label": "100+ Gol"},
+    {"metric": "internationalCaps", "threshold": 50, "label": "50+ Milli Maç"},
+    {"metric": "leagueAppearances", "threshold": 300, "label": "300+ Lig Maçı"}
+  ],
   "player_match_rules": {
     "club": "Valid if the player made at least one official senior first-team appearance for the club.",
     "league": "Valid if the player made at least one official senior league appearance in that competition.",
     "nationality": "Use the player's senior national-team country where available; otherwise primary football nationality.",
+    "statistics": {
+      "goals": "Valid only when career_goals is backed by whole-career Wikidata league totals or a complete Wikipedia infobox; 100 or more league goals.",
+      "internationalCaps": "Valid when senior men's national-team international_caps is 50 or more.",
+      "leagueAppearances": "Valid only when career_appearances is backed by whole-career Wikidata league totals or a complete Wikipedia infobox; 300 or more league appearances."
+    },
     "historical_clubs_count": true,
     "current_club_counts": true,
     "youth_and_reserve_teams_count": false

@@ -138,6 +138,7 @@ class SideGamePoolPipelineTest(unittest.TestCase):
             career_meta_path = root / "career-meta.json"
             fixture_rules = json.loads(RULES.read_text(encoding="utf-8"))
             fixture_rules.pop("audience_profile", None)
+            fixture_rules.pop("statistics", None)  # statistic coverage is covered by the dedicated XOX regression tests
             fixture_rules_path.write_text(json.dumps(fixture_rules), encoding="utf-8")
             create_fixture(database)
             original_revision = master_builder.upstream_revision
