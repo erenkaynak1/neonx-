@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const HOME_CLASS="nx-approved-home-v1"; // compatibility contract for the boot guard and social modules
-  const VERSION="20261111-home-v2";
+  const VERSION="20261202-draft-mode-picker";
   const ASSETS="./assets/ui/";
   const UI=window.NEON_ARCADE_UI;
   const icon=name=>UI?.svg?UI.svg(name):"";
@@ -15,12 +15,6 @@
      The live Draft XI is the new game in ./draft-xi/ (draft → tactics → 2D match → tournament, online). The classic
      game (neon-xi-core) is retired: no entry point offers it (the page still hosts the shared layers it loads). */
   const DRAFT="./draft-xi/draft.html";
-  const MODES=[
-    {action:"bot",label:"BOTA KARŞI",name:"Bota karşı",icon:"bot"},
-    {action:"local",label:"AYNI TELEFON",name:"Aynı telefonda iki kişi",icon:"single"},
-    {action:"online",label:"ONLINE",name:"Online",icon:"online"},
-    {action:"tournament",label:"TURNUVA",name:"Turnuva modu, 4 veya 8 takım",icon:"tournament"}
-  ];
   const GAMES=[
     {href:"en11/index.html",name:"EN 11",label:"EN 11",tag:"KADRO DRAFTI",art:"thumb-en11.webp"},
     {href:"higher-lower/index.html",name:"Higher or Lower",label:"HIGHER OR LOWER",tag:"SERİ TAHMİNİ",art:"thumb-higherlower-v3.webp"},
@@ -100,8 +94,27 @@ input,select{border-radius:8px!important}`;
     }
   }
 
+  function openDraftModePicker(stage){
+    const picker=stage.querySelector("[data-mode-picker]");if(!picker)return;
+    picker.hidden=false;document.body.classList.add("nxh-mode-open");
+    picker.querySelector("[data-mode-close]")?.focus({preventScroll:true});
+  }
+  function closeDraftModePicker(stage){
+    const picker=stage.querySelector("[data-mode-picker]");if(!picker||picker.hidden)return;
+    picker.hidden=true;document.body.classList.remove("nxh-mode-open");
+    stage.querySelector(".nxh-cta")?.focus({preventScroll:true});
+  }
+  async function findDraftOpponent(status){
+    for(let i=0;i<80;i++){
+      const api=window.NEON_SOCIAL;
+      if(typeof api?.chooseMode==="function"){try{await api.chooseMode("draftxi","match")}catch(e){status.textContent=e?.message||"Rakip arama başlatılamadı.";}return;}
+      await new Promise(resolve=>setTimeout(resolve,75));
+    }
+    status.textContent="Online bağlantı yüklenemedi. İnternet bağlantını kontrol et.";
+    setTimeout(()=>{if(status.textContent.includes("Online bağlantı"))status.textContent=""},3000);
+  }
+
   function markup(){
-    const modes=MODES.map(m=>`<button type="button" class="nxh-mode" data-action="${m.action}" aria-label="${m.name}">${icon(m.icon)}<span>${m.label}</span></button>`).join("");
     const games=GAMES.map(g=>`<a class="nxh-tile" href="./side-games/${g.href}" aria-label="${g.name}"><img src="${ASSETS}${g.art}" width="704" height="396" alt="" loading="lazy" decoding="async"><span class="nxh-tile-copy"><small>${g.tag}</small><strong>${g.label}</strong></span></a>`).join("");
     return `<div class="nxh-bg" aria-hidden="true"></div>
     <div class="nxh-scroll nx-home-map">
@@ -126,9 +139,23 @@ input,select{border-radius:8px!important}`;
                 <button type="button" class="nxh-cta" data-action="single" aria-label="Hemen başla">HEMEN BAŞLA${icon("arrow")}</button>
               </div>
             </div>
-            <div class="nxh-modes" role="group" aria-label="Draft XI oyun modları">${modes}</div>
           </section>
         </div>
+        <section class="nxh-mode-shade" data-mode-picker hidden>
+          <div class="nxh-mode-dialog" role="dialog" aria-modal="true" aria-labelledby="nxh-mode-title">
+            <button type="button" class="nxh-mode-close" data-mode-close aria-label="Kapat">×</button>
+            <span class="nxh-mode-kicker">NEON XI · DRAFT XI</span>
+            <h2 id="nxh-mode-title">NASIL OYNAMAK İSTİYORSUN?</h2>
+            <p class="nxh-mode-intro">Oyun modunu seç, kadronu kurmaya başlayalım.</p>
+            <div class="nxh-mode-options">
+              <button type="button" class="nxh-mode-option" data-draft-mode="local"><span class="nxh-mode-icon">${icon("single")}</span><span><b>TEK EKRAN</b><small>Aynı cihazda iki kişi</small></span>${icon("chevron")}</button>
+              <button type="button" class="nxh-mode-option" data-draft-mode="bot"><span class="nxh-mode-icon">${icon("bot")}</span><span><b>BOTA KARŞI</b><small>Yapay zekâya karşı oyna</small></span>${icon("chevron")}</button>
+              <button type="button" class="nxh-mode-option" data-draft-mode="online"><span class="nxh-mode-icon">${icon("online")}</span><span><b>ONLINE</b><small>Arkadaşlarınla veya çevrimiçi oyna</small></span>${icon("chevron")}</button>
+              <button type="button" class="nxh-mode-option" data-draft-mode="match"><span class="nxh-mode-icon">${icon("search")}</span><span><b>RAKİP ARA</b><small>Uygun bir oyuncuyla eşleş</small></span>${icon("chevron")}</button>
+              <button type="button" class="nxh-mode-option" data-draft-mode="tournament"><span class="nxh-mode-icon">${icon("tournament")}</span><span><b>TURNUVA</b><small>4 veya 8 takımlı turnuva</small></span>${icon("chevron")}</button>
+            </div>
+          </div>
+        </section>
         <section class="nxh-quiz" aria-labelledby="nxh-quiz-title">
           <div class="nxh-section-head"><h2 id="nxh-quiz-title">OYUNLAR <small>DRAFT XI + ${GAMES.length} YAN OYUN</small></h2><a class="nxh-more" href="./side-games/index.html" aria-label="Tüm yan oyunlar">TÜMÜ${icon("chevron")}</a></div>
           <div class="nxh-grid">${games}</div>
@@ -161,9 +188,10 @@ input,select{border-radius:8px!important}`;
     const scroller=stage.querySelector(".nxh-scroll"),nav=stage.querySelector(".nx-nav");
 
     const actions={
-      single:()=>{location.href=DRAFT+"?mod=bot"},
+      single:()=>openDraftModePicker(stage),
       bot:()=>{location.href=DRAFT+"?mod=bot"},
       local:()=>{location.href=DRAFT+"?mod=iki"},
+      match:()=>findDraftOpponent(status),
       online:()=>{if(UI?.openChoice)UI.openChoice("draftxi");else clickTarget(online,status,"Online")}, // the new Draft XI online (friends / random)
       tournament:()=>{location.href=DRAFT+"?mod=turnuva"}, // the new Draft XI tournament (draft vs bots → knockout bracket)
       settings:()=>clickTarget(settings,status,"Ayarlar"),
@@ -178,6 +206,9 @@ input,select{border-radius:8px!important}`;
     const launch=target=>{target.classList.remove("is-launching");void target.offsetWidth;target.classList.add("is-launching");setTimeout(()=>target.classList.remove("is-launching"),320)};
     const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||document.body.classList.contains("nx-reduced-effects");
     stage.addEventListener("click",e=>{
+      const mode=e.target.closest("[data-draft-mode]");
+      if(mode){e.preventDefault();const selected=mode.dataset.draftMode;closeDraftModePicker(stage);if(actions[selected])actions[selected]();return;}
+      if(e.target.closest("[data-mode-close]")||e.target.matches("[data-mode-picker]")){e.preventDefault();closeDraftModePicker(stage);return;}
       const tile=e.target.closest("a.nxh-tile");
       if(tile){
         // Let the lime wash read before leaving; never hijack new-tab gestures.
@@ -210,6 +241,7 @@ input,select{border-radius:8px!important}`;
       history.replaceState(null,"",location.pathname+location.hash);
       let tries=0;const t=setInterval(()=>{if(window.NEON_SOCIAL?.open&&!document.getElementById("nxEntry")?.checkVisibility?.()){clearInterval(t);actions.profile()}else if(++tries>100)clearInterval(t)},150);
     }
+    stage.addEventListener("keydown",e=>{if(e.key==="Escape")closeDraftModePicker(stage)});
     stage.addEventListener("animationend",e=>{if(e.target===nav)stage.classList.remove("nxh-enter")});
     setTimeout(()=>stage.classList.remove("nxh-enter"),1200);
 
