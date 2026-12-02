@@ -22,6 +22,7 @@ import { gateStatus } from '../draft-xi/ui/mac/yonetmen.mjs';
 }
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
+let throwRestarts = 0;
 let reelSecs = 0;
 const cornerFrom = {}; let shotsN = 0, blocksN = 0;
 for (let seed = 1; seed <= 24; seed++) {
@@ -32,6 +33,12 @@ for (let seed = 1; seed <= 24; seed++) {
   // engine 0.5.2: whoever wins the ball is where the ball is (he used to stay at his spot, up to 30 m away, and the
   // screen showed him running 30 m with it before his next action)
   S.E.forEach((e, k) => {
+    if (e.type === 'possession' && e.how === 'throw') {
+      throwRestarts++;
+      assert.equal(S.E[k - 1]?.type, 'pass_bad', `seed ${seed} event ${k}: throw-in follows the failed pass that went out`);
+      const x = S.F[k].b.x;
+      assert.ok(x < 2 || x > 98, `seed ${seed} event ${k}: throw-in restart is on the touchline (x=${x.toFixed(1)})`);
+    }
     if (e.type !== 'possession' || e.how === 'kickoff') return;
     const s = S.lineup[0].some((p) => p.id === e.p) ? 0 : 1, i = S.lineup[s].findIndex((p) => p.id === e.p), q = S.F[k].p[s][i];
     if (q) assert.ok(Math.hypot((q.x - S.F[k].b.x) * 0.68, (q.y - S.F[k].b.y) * 1.05) < 1, `seed ${seed} event ${k}: the man who wins the ball is at it`);
@@ -113,6 +120,7 @@ for (let seed = 1; seed <= 24; seed++) {
   decideIndividually(W, P, 0, att, W.ball);
   assert.ok(att[1].y < 84, `the striker stays onside (${att[1].y.toFixed(1)})`);
 }
+assert.ok(throwRestarts > 0, '24-match visual sample includes touchline restarts');
 const avg = reelSecs / 24;
 assert.ok(avg > 250 && avg < 800, `reel length in budget: ${avg.toFixed(0)}`);
 console.log(`draft xi match screen state ok · stats = engine in 24 matches · reel ≈ ${avg.toFixed(0)} match-seconds`);
