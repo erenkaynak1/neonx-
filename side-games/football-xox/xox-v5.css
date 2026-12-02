@@ -109,6 +109,7 @@ body[data-xox-turn="X"] .turnX,body[data-xox-turn="O"] .turnO{opacity:1;transfor
 .head .conditionGlyph,.head .countryFlag{order:0;display:grid;place-items:center;height:20px}
 .head .conditionGlyph svg{width:19px;height:19px;fill:none;stroke:var(--kc);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--kc) 55%,transparent))}
 .head .countryFlag{font-size:19px;line-height:1}
+.head .leagueCountryFlag{order:3;margin-top:2px}
 
 /* cells */
 .cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 5px;border-radius:14px;text-align:center;overflow:hidden;cursor:pointer;
