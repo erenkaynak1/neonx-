@@ -2,7 +2,7 @@
   'use strict';
 
   const nativeFetch = window.fetch.bind(window);
-  const PLAYER_FILE_RE = /(?:^|\\/)xox-players\\.json(?:[?#]|$)/;
+  const PLAYER_FILE_RE = /(?:^|\/)xox-players\.json(?:[?#]|$)/;
   const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20260911-transfer-supplement-v1';
   const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261202-salah-league-v1';
 
@@ -50,7 +50,7 @@
       if (!item) continue;
       const sourceUrl = String(item.source_url || '');
       const verifiedAt = String(item.verified_at || '');
-      if (!/^https:\/\//i.test(sourceUrl) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(verifiedAt)) continue;
+      if (!/^https:\/\//i.test(sourceUrl) || !/^\d{4}-\d{2}-\d{2}$/.test(verifiedAt)) continue;
       if (typeof item.currentClub === 'string' && item.currentClub.trim()) {
         player.currentClub = item.currentClub.trim();
       }
