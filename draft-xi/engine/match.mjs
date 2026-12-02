@@ -140,7 +140,11 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
 
   const log = (type, team, pl, extra = {}) => {
     if (!wantLog) return;
-    events.push({ ...extra, t, type, team, p: pl ? pl.player.id : null }); // core fields cannot be overwritten
+    // `p` is the stable actor/player id in the event contract. Older action logs also used `p`
+    // for success probability; that value was silently overwritten by the actor id above.
+    // Normalize it to `probability` so both pieces of information survive serialization.
+    const { p: probability, ...details } = extra;
+    events.push({ ...details, ...(probability == null ? {} : { probability }), t, type, team, p: pl ? pl.player.id : null });
     if (wantFrames) frames.push({ t, b: [st.ball.x, st.ball.y], p: teams.map(tm => tm.players.map(q => (q.off || !q.cur ? null : [q.cur.x, q.cur.y]))) });
   };
   const active = side => teams[side].players.filter(p => !p.off);

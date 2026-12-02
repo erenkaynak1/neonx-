@@ -32,7 +32,57 @@ assert.notEqual(a.digest, c.digest, 'different seed → different match');
 assert.equal(a.engine, ENGINE_VERSION);
 assert.ok(a.events.length > 300, 'event log is the engine output');
 for (const e of a.events) assert.ok(typeof e.type === 'string' && Number.isInteger(e.t), 'event has type and integer time');
+// The event actor stays in `p`; action success odds must not overwrite the player id.
+const probabilityEvents = a.events.filter((e) => Object.hasOwn(e, 'probability'));
+assert.ok(probabilityEvents.length > 0, 'action probabilities are preserved in the event log');
+for (const e of probabilityEvents) {
+  assert.ok(Number.isInteger(e.probability) && e.probability >= 0 && e.probability <= 10000, `${e.type} probability is in 0–10000`);
+  assert.ok(PLAYERS.some((p) => p.id === e.p), `${e.type} keeps its actor id in p`);
+}
 assert.equal(a.events.filter(e => e.type === 'goal').length, a.score[0] + a.score[1], 'goals in the log match the score');
+
+// Carry / defensive-reaction diagnostic: compare pressing levels without changing gameplay rules.
+{
+  const N_PER_PRESS = 8;
+  const pairs = [['A', 'B'], ['C', 'D'], ['A', 'C'], ['B', 'D']];
+  for (const press of ['low', 'mid', 'high']) {
+    let maxCarryStreak = 0, longStreaks = 0, carryEvents = 0;
+    let farCarryEvents = 0, nearCarryEvents = 0, nearestSum = 0;
+    let presses = 0, pressWins = 0;
+    for (let n = 0; n < N_PER_PRESS; n++) {
+      const [h, a] = pairs[n % pairs.length];
+      const tactic = { press };
+      const r = simulateMatch({ home: squad(h), away: squad(a), seed: 6100 + n, tacticHome: tactic, tacticAway: tactic, frames: true });
+      presses += r.stats[0].presses + r.stats[1].presses;
+      pressWins += r.stats[0].pressWins + r.stats[1].pressWins;
+      let streak = 0, streakSide = null;
+      for (let k = 0; k < r.events.length; k++) {
+        const e = r.events[k];
+        if (e.type !== 'carry') { if (streak >= 3) longStreaks++; maxCarryStreak = Math.max(maxCarryStreak, streak); streak = 0; streakSide = null; continue; }
+        streak = e.team === streakSide ? streak + 1 : 1;
+        streakSide = e.team;
+        const side = e.team, actor = r.teams[side].lineup.findIndex(p => p.id === e.p);
+        const frame = r.frames[k];
+        if (actor < 0 || !frame) continue;
+        const holder = frame.p[side][actor];
+        if (!holder) continue;
+        let nearest = Infinity;
+        r.teams[1 - side].lineup.forEach((p, i) => {
+          const q = frame.p[1 - side][i];
+          if (!q || p.mevki === 'GK') return;
+          nearest = Math.min(nearest, Math.hypot(q[0] - holder[0], q[1] - holder[1]) / 10);
+        });
+        if (!Number.isFinite(nearest)) continue;
+        carryEvents++; nearestSum += nearest;
+        if (nearest > 5) farCarryEvents++;
+        if (nearest <= 2.5) nearCarryEvents++;
+      }
+      if (streak >= 3) longStreaks++;
+      maxCarryStreak = Math.max(maxCarryStreak, streak);
+    }
+    console.log(`carry diagnostic · press ${press} · ${N_PER_PRESS} matches · max consecutive carries ${maxCarryStreak} · streaks ≥3 ${longStreaks} · nearest defender avg ${(nearestSum / Math.max(1, carryEvents)).toFixed(1)}m · >5m ${(100 * farCarryEvents / Math.max(1, carryEvents)).toFixed(0)}% · ≤2.5m ${(100 * nearCarryEvents / Math.max(1, carryEvents)).toFixed(0)}% · press wins ${pressWins}/${presses}`);
+  }
+}
 
 // match ratings (16.14) and formations (15)
 import('../draft-xi/engine/formations.mjs').then(({ FORMATIONS }) => {
