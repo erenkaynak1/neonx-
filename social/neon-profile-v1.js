@@ -105,7 +105,8 @@ function heroMarkup(profile){
     <button type="button" class="nxp-avatar" data-nxp-toggle aria-label="Avatarı değiştir">${A.html(current)}<span class="nxp-edit">✎</span></button>
     <div class="nxp-id"><b>@${esc(profile?.username||'oyuncu')}</b><span>${esc(A.names[current])} · ${profile?.accountType==='google'?'Google hesabı':'Misafir hesabı'}</span>
       <button type="button" class="nxp-change" data-nxp-toggle>${state.pickerOpen?'KAPAT':'AVATARI DEĞİŞTİR'}</button></div>
-  </div>${picker}`;
+  </div>${picker}
+    ${profile?.accountType==='google'?`<div class="nxp-section nxp-edit-profile"><span class="nxp-label">PROFİLİ DÜZENLE</span><div class="nxp-name-edit"><div><b>Oyuncu adını değiştir</b><small>${profile.usernameChangeUsed?'Tek seferlik değiştirme hakkını kullandın.':'Oyuncu adını yalnızca bir kez değiştirebilirsin.'}</small></div>${profile.usernameChangeUsed?'':'<div class="nxp-name-row"><input type="text" id="nxp-new-username" maxlength="20" autocomplete="off" placeholder="yeni_oyuncu_adi"><button type="button" data-nxp-rename>DEĞİŞTİR</button></div>'}</div></div>`:''}`;
 }
 function render(){
   const shade=document.querySelector('.nx-social-shade.nx-profile-mode.open');if(!shade||!window.NEON_AVATARS)return;
@@ -114,12 +115,13 @@ function render(){
   let box=view.querySelector(':scope > .nxp-box');
   if(!box){box=document.createElement('div');box.className='nxp-box';view.prepend(box)}
   // Avatar SVGs carry unique ids per copy, so compare a state signature instead of the markup.
-  const sig=JSON.stringify([state.uid,state.avatar,state.pickerOpen,profile.username,profile.accountType,profile.higherLowerBest||0,state.isAdmin,[...state.allowed].join(','),state.stats]);
+  const sig=JSON.stringify([state.uid,state.avatar,state.pickerOpen,profile.username,profile.accountType,profile.usernameChangeUsed===true,profile.higherLowerBest||0,state.isAdmin,[...state.allowed].join(','),state.stats]);
   if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML=`${heroMarkup(profile)}<div class="nxp-section"><span class="nxp-label">İSTATİSTİKLER</span>${statsMarkup()}${Number(profile.higherLowerBest)>0?`<a class="nxp-hl" href="${new URL('../side-games/higher-lower/index.html',import.meta.url).href}"><span>HIGHER OR LOWER REKORU</span><b>${Number(profile.higherLowerBest)}</b></a>`:''}</div>`}
   if(!state.stats||state.statsUid!==state.uid)loadStats();
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   if(e.target.closest('[data-nxp-toggle]')){e.preventDefault();state.pickerOpen=!state.pickerOpen;render();return}
+  const rename=e.target.closest('[data-nxp-rename]');if(rename){e.preventDefault();const input=document.querySelector('#nxp-new-username');if(!input)return;rename.disabled=true;rename.textContent='KAYDEDİLİYOR';const ok=await window.NEON_SOCIAL?.renameUsername?.(input.value);if(ok){state.pickerOpen=false;render()}else{rename.disabled=false;rename.textContent='DEĞİŞTİR'}return}
   const opt=e.target.closest('[data-nxp-avatar]');if(opt){e.preventDefault();chooseAvatar(opt.dataset.nxpAvatar)}
 });
 
@@ -136,6 +138,7 @@ function injectStyle(){
 .nxp-id{display:grid;gap:4px;min-width:0}.nxp-id b{font:800 22px/1.1 var(--nxu-display,"Barlow Condensed",sans-serif);color:#f3f6f8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nxp-id>span{color:#aab6c0;font-size:13px}
 .nxp-change{justify-self:start;margin-top:6px;padding:8px 12px;border-radius:8px;border:1px solid rgba(186,255,24,.4);background:rgba(186,255,24,.08);color:var(--neon-primary,#baff18);font:800 12px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.12em;cursor:pointer}
+.nxp-edit-profile{gap:12px}.nxp-name-edit{display:grid;gap:10px}.nxp-name-edit>div:first-child{display:grid;gap:4px}.nxp-name-edit b{color:#f3f6f8;font-size:14px}.nxp-name-edit small{color:#aab6c0;font-size:12px;line-height:1.4}.nxp-name-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.nxp-name-row input{min-width:0;height:42px;padding:0 11px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:#10151a;color:#fff;font:600 13px system-ui}.nxp-name-row input:focus{outline:1px solid var(--neon-primary,#baff18);border-color:var(--neon-primary,#baff18)}.nxp-name-row button{padding:0 14px;border:0;border-radius:9px;background:var(--neon-primary,#baff18);color:#0a0f02;font:800 12px var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.08em;cursor:pointer}.nxp-name-row button:disabled{opacity:.55;cursor:wait}
 .nxp-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px;border-radius:14px;background:#10151a;border:1px solid rgba(255,255,255,.08);animation:nxpIn .25s ease both}
 @keyframes nxpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .nxp-option{display:grid;justify-items:center;gap:4px;padding:6px 2px;border:1px solid transparent;border-radius:12px;background:none;color:#aab6c0;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
