@@ -33,6 +33,8 @@ export function basePositions(formation, lineup) {
  * P (from the director): { poss, holder: [side,i] | null, receiver: {side,i,at} | null, runner: [side,i] | null,
  *   presser: [side,i] | null, set: { kind, side, at } | null, celebrate: { side, i } | null, dead: bool, counter: bool }
  */
+export function pressSupportCount(press) { return press === 'high' ? 2 : 1; }
+
 export function updateTargets(W, P) {
   const ball = { x: W.ball.x, y: W.ball.y };
   for (let side = 0; side < 2; side++) {
@@ -257,7 +259,7 @@ function defend(W, P, side, out, ball) {
     out[i] = { ...fromRel(side, u, v) };
   });
   // pressure, cover and press triggers
-  const nPress = T.press === 'high' ? 3 : T.press === 'low' ? 1 : 2;
+  const nPress = pressSupportCount(T.press);
   const range = T.press === 'high' ? 30 : T.press === 'low' ? 13 : 20;   // metres from the ball
   const cand = L.map((pl, i) => ({ i, d: bodies[i] && pl.mevki !== 'GK' ? metres(bodies[i], ball) : 1e9 })).sort((x, y) => x.d - y.d);
   const ownHalf = b.v < 50;
@@ -278,16 +280,9 @@ function defend(W, P, side, out, ball) {
       const p = { x: a1.x + (toGoal.x * 1.5 + (side === 0 ? inside : -inside) * 0.6) / MX, y: a1.y + (toGoal.y * 1.5) / MY };
       out[first.i] = { ...p, mode: 'sprint' }; engaged.add(first.i);
       const second = cand.find((c) => !engaged.has(c.i));
-      if (second && (nPress >= 2 || ob && speedOf(ob) > 4) && second.d < range + 12) {   // cover: behind the presser, on the line to goal (always when he is running at them)
+      if (second && nPress >= 2 && second.d < range + 12) {   // cover: behind the presser, on the line to goal (always when he is running at them)
         const a2 = ahead(second.d);
         out[second.i] = { x: a2.x + (toGoal.x * 6) / MX, y: a2.y + (toGoal.y * 6) / MY, mode: ob && speedOf(ob) > 4 ? 'sprint' : 'run' }; engaged.add(second.i);
-      }
-      if (nPress >= 3 && b.v > 40) {                          // high press: a third player jumps the nearest passing option
-        const opp = W.bodies[1 - side];
-        const holder = P.holder && P.holder[0] !== side ? opp[P.holder[1]] : null;
-        const option = opp.map((o, j) => ({ o, j, d: o && (!holder || o !== holder) ? metres(o, ball) : 1e9 })).filter((x) => W.lineup[1 - side][x.j].mevki !== 'GK').sort((x, y) => x.d - y.d)[0];
-        const third = option && cand.filter((c) => !engaged.has(c.i)).sort((x, y) => metres(bodies[x.i], option.o) - metres(bodies[y.i], option.o))[0];
-        if (third && option.d < 25) { out[third.i] = { x: option.o.x + (toGoal.x * 1.2) / MX, y: option.o.y + (toGoal.y * 1.2) / MY, mode: 'sprint' }; engaged.add(third.i); }
       }
     }
   }
