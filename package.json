@@ -2,6 +2,14 @@
   "name": "neon-xi",
   "private": true,
   "scripts": {
-    "dev": "node scripts/preview-server.cjs"
+    "dev": "node scripts/preview-server.cjs",
+    "android:sync": "node scripts/package-android-web.cjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
   }
 }

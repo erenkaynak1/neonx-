@@ -12,3 +12,6 @@ side-games/career-twin/data/pipeline-status.json
 .tmp-reep/
 .tmp-openfootball/
 .tmp-geo/
+
+/android-web/
+/node_modules/
