@@ -208,6 +208,14 @@ def xox_recognition_score(player: dict[str, Any]) -> float:
 def condition_members(player: dict[str, Any], condition_type: str, value: str) -> bool:
     if condition_type == "nationality":
         return player.get("nationality") == value
+    if condition_type == "statistic":
+        metric, raw_threshold = value.rsplit(":", 1)
+        try:
+            actual = float((player.get("stats") or {}).get(metric))
+            threshold = float(raw_threshold)
+        except (TypeError, ValueError):
+            return False
+        return actual >= threshold
     return value in (player.get(f"{condition_type}s") or [])
 
 
@@ -248,12 +256,15 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     allowed_nationalities = set(rules["nationalities"])
     allowed_clubs = {club for clubs in rules["clubs"].values() for club in clubs}
     allowed_leagues = set(rules["leagues"])
+    statistics = rules.get("statistics") or []
+    whole_career_sources = {"wikidata_league", "wikipedia_infobox"}
 
     records = []
     for player in master:
         national_source = player.get("national_team") or player.get("nationality")
         nationality = COUNTRY_INDEX.get(norm(national_source))
-        clubs = set(mapped_values(player.get("clubs") or [], CLUB_INDEX, allowed_clubs))
+        club_sources = [*(player.get("clubs") or []), *(player.get("career_clubs") or [])]
+        clubs = set(mapped_values(club_sources, CLUB_INDEX, allowed_clubs))
         clubs.update(
             CLUB_ID_MAP[club_id]
             for value in (player.get("club_ids") or [])
@@ -261,8 +272,19 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         )
         league_sources = [*(player.get("leagues") or []), player.get("current_league")]
         leagues = mapped_values(league_sources, LEAGUE_INDEX, allowed_leagues)
+        whole_career = player.get("career_stats_source") in whole_career_sources
+        raw_goals = player.get("career_goals") if whole_career else None
+        raw_appearances = player.get("career_appearances") if whole_career else None
+        raw_caps = player.get("international_caps")
+        stats = {}
+        for metric, raw in (("goals", raw_goals), ("leagueAppearances", raw_appearances), ("internationalCaps", raw_caps)):
+            if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0:
+                stats[metric] = int(raw) if int(raw) == raw else raw
+
         if nationality not in allowed_nationalities and not clubs and not leagues:
-            continue
+            if not any(stats.get(rule.get("metric")) is not None and stats[rule["metric"]] >= rule.get("threshold", float("inf"))
+                       for rule in statistics):
+                continue
         records.append(
             {
                 "id": int(player["id"]),
@@ -272,6 +294,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "currentClub": player.get("current_club"),
                 "clubs": sorted(clubs),
                 "leagues": leagues,
+                "stats": stats,
                 "status": player.get("status") or "unknown",
                 "recognitionScore": xox_recognition_score(player),
             }
@@ -282,6 +305,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         [("nationality", value) for value in sorted(allowed_nationalities)]
         + [("club", value) for value in sorted(allowed_clubs)]
         + [("league", value) for value in sorted(allowed_leagues)]
+        + [("statistic", f"{rule['metric']}:{rule['threshold']}") for rule in statistics]
     )
     records = balanced_runtime_pool(records, conditions, args.max_players)
     audience_profile = rules.get("audience_profile") or {}
@@ -309,7 +333,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         for status in ("active", "recent", "legend", "unknown")
     }
     meta = {
-        "schema_version": 3,
+        "schema_version": 4,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "player_count": len(records),
         "status_counts": status_counts,
@@ -321,13 +345,22 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "maximum_runtime_players": args.max_players or None,
         "selection_policy": "Every rule-matching master player is retained; Turkish-football familiarity only affects ranking.",
         "minimum_players_per_available_condition": MIN_PLAYERS_PER_CONDITION,
+        "statistic_coverage": {
+            rule["label"]: sum(
+                1 for player in records
+                if isinstance((player.get("stats") or {}).get(rule["metric"]), (int, float))
+                and (player.get("stats") or {})[rule["metric"]] >= rule["threshold"]
+            )
+            for rule in statistics
+        },
         "master_pool": "side-games/data/master/transfermarkt-players.json",
         "master_provider": master_meta.get("provider"),
         "master_provider_revision": master_meta.get("provider_revision"),
         "identity": "Transfermarkt player_id",
-        "club_rule": "At least one dcaribou senior-club appearance, plus current-club membership.",
+        "club_rule": "At least one dcaribou senior-club appearance, plus current-club membership, enriched with the master pool career_clubs history.",
         "league_rule": "dcaribou appearance history, plus current domestic-league membership.",
         "nationality_rule": "Senior national-team country when available, otherwise citizenship.",
+        "statistics_rule": "Goals and league appearances require whole-career Wikidata/Wikipedia totals; international caps use senior national-team caps. Missing or partial-career values never qualify.",
         "ranking_rule": "Base recognition plus a Turkish national-team and Big Four familiarity boost.",
         "rules": "side-games/data/master/xox-rules.json",
     }

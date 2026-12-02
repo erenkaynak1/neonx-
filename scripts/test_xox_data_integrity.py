@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 import json
+import re
+import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 import build_xox_transfer_supplement as supplement_builder
+import build_xox_master_pool as xox_builder
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,6 +120,56 @@ class XoxDataIntegrityTest(unittest.TestCase):
         self.assertEqual(supplement_builder.canonical_club(None, "Manchester United"), "Manchester United")
         self.assertEqual(supplement_builder.canonical_club(None, "FC Barcelona"), "Barcelona")
         self.assertIsNone(supplement_builder.canonical_club(None, "Some Other Club"))
+
+
+    def test_xox_builder_uses_full_career_clubs(self) -> None:
+        allowed = {club for clubs in self.rules["clubs"].values() for club in clubs}
+        mapped = xox_builder.mapped_values(
+            ["Galatasaray", "Inter", "Sporting Lisbon", "FC Porto"],
+            xox_builder.CLUB_INDEX,
+            allowed,
+        )
+        self.assertEqual(set(mapped), {"Galatasaray", "Inter", "Sporting CP", "Porto"})
+
+    def test_xox_stat_conditions_only_use_trustworthy_career_totals(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            master_path, meta_path, rules_path = root / "master.json", root / "meta.json", root / "rules.json"
+            output_path, output_meta_path = root / "xox.json", root / "xox-meta.json"
+            master_path.write_text(json.dumps([
+                {
+                    "id": 1, "name": "Whole Career", "nationality": "Turkey", "clubs": [],
+                    "club_ids": [], "career_clubs": ["Galatasaray", "Inter"], "leagues": [],
+                    "career_goals": 120, "career_appearances": 350, "career_stats_source": "wikidata_league",
+                    "international_caps": 60, "recognition_score": 300, "status": "legend"
+                },
+                {
+                    "id": 2, "name": "Partial Career", "nationality": "Turkey", "clubs": [],
+                    "club_ids": [], "career_clubs": ["Sporting Lisbon"], "leagues": [],
+                    "career_goals": 500, "career_appearances": 900, "career_stats_source": "transfermarkt_2012",
+                    "international_caps": 55, "recognition_score": 250, "status": "active"
+                }
+            ]), encoding="utf-8")
+            meta_path.write_text(json.dumps({"provider": "test"}), encoding="utf-8")
+            rules_path.write_text(json.dumps({
+                "nationalities": ["Türkiye"], "clubs": {"Türkiye": ["Galatasaray", "Inter", "Sporting CP"]},
+                "leagues": [], "statistics": [
+                    {"metric": "goals", "threshold": 100, "label": "100+ Gol"},
+                    {"metric": "internationalCaps", "threshold": 50, "label": "50+ Milli Maç"},
+                    {"metric": "leagueAppearances", "threshold": 300, "label": "300+ Lig Maçı"}
+                ], "audience_profile": {"minimum_runtime_players": 0}
+            }), encoding="utf-8")
+            args = SimpleNamespace(
+                master=master_path, master_meta=meta_path, rules=rules_path,
+                output=output_path, meta=output_meta_path, min_players=0, max_players=0
+            )
+            xox_builder.build(args)
+            rows = {row["id"]: row for row in json.loads(output_path.read_text(encoding="utf-8"))}
+            self.assertEqual(set(rows[1]["clubs"]), {"Galatasaray", "Inter"})
+            self.assertEqual(rows[1]["stats"], {"goals": 120, "leagueAppearances": 350, "internationalCaps": 60})
+            self.assertEqual(rows[2]["clubs"], ["Sporting CP"])
+            self.assertEqual(rows[2]["stats"], {"internationalCaps": 55})
+
 
 
 if __name__ == "__main__":
