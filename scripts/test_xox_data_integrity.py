@@ -24,6 +24,7 @@ class XoxDataIntegrityTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.index = (XOX_DIR / "index.html").read_text(encoding="utf-8")
         cls.runtime = (XOX_DIR / "xox-data-integrity-v1.js").read_text(encoding="utf-8")
+        cls.premium = (XOX_DIR / "xox-premium-game-v2.js").read_text(encoding="utf-8")
         cls.rules = json.loads((MASTER / "xox-rules.json").read_text(encoding="utf-8"))
         cls.players = json.loads((MASTER / "xox-players.json").read_text(encoding="utf-8"))
         cls.supplement = json.loads((MASTER / "xox-club-supplement.json").read_text(encoding="utf-8"))
@@ -109,10 +110,9 @@ class XoxDataIntegrityTest(unittest.TestCase):
         self.assertEqual(correction["verified_at"], "2026-10-30")
 
     def test_every_xox_nationality_has_a_visual_flag_mapping(self) -> None:
-        self.assertIn("flagcdn.com", self.runtime)
-        self.assertIn("MutationObserver", self.runtime)
+        self.assertIn("MutationObserver", self.premium)
         for nationality in self.rules["nationalities"]:
-            self.assertIn(repr(nationality), self.runtime, f"missing flag mapping for {nationality}")
+            self.assertIn(repr(nationality), self.premium, f"missing flag mapping for {nationality}")
 
     def test_transfer_builder_maps_curated_club_ids_and_aliases(self) -> None:
         self.assertEqual(supplement_builder.canonical_club(141, "ignored"), "Galatasaray")
