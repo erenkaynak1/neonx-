@@ -129,7 +129,7 @@ def validate_xox(
         | {f"league:{value}" for value in allowed_leagues}
         | {f"nationality:{value}" for value in allowed_nationalities}
     )
-    for rule in (rules.get("statistics") or []) if int(meta.get("schema_version") or 0) >= 4 else []:
+    for rule in ((rules.get("statistics") or []) if int(meta.get("schema_version") or 0) >= 4 else []):
         metric, threshold = rule["metric"], int(rule["threshold"])
         count = sum(
             1 for player in players
