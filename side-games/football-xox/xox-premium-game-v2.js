@@ -59,11 +59,6 @@
       }
     }else{
       box.append(small,text);
-      const flag=document.createElement('span');
-      flag.className='countryFlag';
-      flag.setAttribute('aria-label',value+' bayrağı');
-      flag.textContent=FLAGS[value]||'🌐';
-      box.appendChild(flag);
     }
     head.dataset.premiumDecorated='1';
   }
