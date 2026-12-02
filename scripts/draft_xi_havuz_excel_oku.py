@@ -113,7 +113,6 @@ lines = ['  ' + json.dumps([q['id'], q['name'], q['positions'], q['foot'], q['wf
 today = datetime.date.today().isoformat()
 out = f"""// ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: draft-xi/data/eren-oyuncu-havuzu.xlsx ({len(rows)} oyuncu).
 // Üretici: scripts/draft_xi_havuz_excel_oku.py. Excel'i düzenleyip betiği çalıştır.
-// Bu çıktı puanları Excel çalışma kitabından okur. Çalışma kitabındaki puanların ilk kaynağı bu üretim adımında doğrulanmaz.
 // Sırası: [id, ad, mevkiler, ayak, zayıf ayak, boy, ülke, kulüp, lig, eski kulüpler, yaş, özellikler[14], kaleci[4]|null, değer kaynağı, tahmini alanlar]
 export const KEYS = {json.dumps(K)};
 export const GK_KEYS = {json.dumps(GK)};

@@ -2,7 +2,7 @@
 """Önce: python3 scripts/fm_havuz_birlestir.py (partiler → havuz.json); sonra bu betik → draft-xi/data/havuz-fm.mjs.
 Bu dönüştürücü, fm-kaynak/havuz.json dosyasındaki özellikleri Draft XI v2 biçimine eşler
 ve ortak oyuncular üzerinden yüzdelik eşleme ile v2 ölçeğine kalibre eder.
-Girdi yolundaki FM etiketi puanların ilk kaynağını doğrulamaz. Aktif Excel tabanlı çıktı için
+Aktif Excel tabanlı çıktı için
 scripts/draft_xi_havuz_excel_oku.py kullanılır. Kimlik bilgileri önce v2 havuzundan,
 yoksa Transfermarkt'tan gelir."""
 import json,re,bisect,statistics as st,unicodedata,datetime,pathlib,csv

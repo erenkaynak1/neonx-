@@ -1,6 +1,5 @@
 // ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: draft-xi/data/eren-oyuncu-havuzu.xlsx (1947 oyuncu).
 // Üretici: scripts/draft_xi_havuz_excel_oku.py. Excel'i düzenleyip betiği çalıştır.
-// Bu çıktı puanları Excel çalışma kitabından okur. Çalışma kitabındaki puanların ilk kaynağı bu üretim adımında doğrulanmaz.
 // Sırası: [id, ad, mevkiler, ayak, zayıf ayak, boy, ülke, kulüp, lig, eski kulüpler, yaş, özellikler[14], kaleci[4]|null, değer kaynağı, tahmini alanlar]
 export const KEYS = ["fin", "lon", "hed", "posn", "dri", "ft", "sp", "lp", "cro", "vis", "tac", "mar", "pac", "str"];
 export const GK_KEYS = ["ref", "gpos", "ghd", "one"];
