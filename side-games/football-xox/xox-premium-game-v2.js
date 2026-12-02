@@ -16,6 +16,8 @@
     'Rusya':'🇷🇺','Russia':'🇷🇺','Gürcistan':'🇬🇪','Gurcistan':'🇬🇪','Georgia':'🇬🇪','Macaristan':'🇭🇺','Hungary':'🇭🇺','Romanya':'🇷🇴','Romania':'🇷🇴','Slovakya':'🇸🇰','Slovakia':'🇸🇰','Slovenya':'🇸🇮','Slovenia':'🇸🇮'
   };
 
+  const LEAGUE_COUNTRIES={'Süper Lig':'Türkiye','Premier League':'İngiltere','LaLiga':'İspanya','Serie A':'İtalya','Bundesliga':'Almanya','Ligue 1':'Fransa','Eredivisie':'Hollanda','Primeira Liga':'Portekiz','Saudi Pro League':'Suudi Arabistan','MLS':'ABD'};
+
   const GLYPHS={
     club:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5 10 3h4l2 1.5 4 1.7-2.2 4-2.1-1v10.3H8.3V9.2l-2.1 1L4 6.2 8 4.5Z"/><path d="M10 3c.2 1.5.9 2.3 2 2.3S13.8 4.5 14 3"/></svg>',
     league:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5c0 3-1.6 5-4 5s-4-2-4-5V4Z"/><path d="M8 6H4v2c0 2 1.2 3.3 3.7 3.8M16 6h4v2c0 2-1.2 3.3-3.7 3.8M12 14v4M8.5 21h7M10 18h4"/></svg>'
@@ -40,11 +42,21 @@
     text.textContent=value;
     [...box.childNodes].forEach(n=>{if(n!==small)n.remove()});
 
-    if(kind==='club'||kind==='league'){
+    if(kind==='club'){
       const glyph=document.createElement('span');
       glyph.className='conditionGlyph';
       glyph.innerHTML=GLYPHS[kind];
       box.append(glyph,small,text);
+    }else if(kind==='league'){
+      box.append(small,text);
+      const country=LEAGUE_COUNTRIES[value];
+      if(country){
+        const flag=document.createElement('span');
+        flag.className='countryFlag leagueCountryFlag';
+        flag.setAttribute('aria-label',country+' ligi bayrağı');
+        flag.textContent=FLAGS[country]||'🌐';
+        box.appendChild(flag);
+      }
     }else{
       box.append(small,text);
       const flag=document.createElement('span');
