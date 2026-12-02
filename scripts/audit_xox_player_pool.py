@@ -182,7 +182,7 @@ def main() -> None:
         if pid not in xox_by_id:
             issue(findings, "warning", "CORRECTION_TARGET_MISSING", None,
                   f"Correction for player ID {pid} does not target the XOX pool.")
-        if not correction.get("source_url", "").startswith("https://") or not re.fullmatch(
+        if not str(correction.get("source_url") or "").startswith("https://") or not re.fullmatch(
             r"\d{4}-\d{2}-\d{2}", str(correction.get("verified_at", ""))
         ):
             issue(findings, "critical", "UNSOURCED_CORRECTION", xox_by_id.get(pid),
