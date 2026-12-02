@@ -12,7 +12,13 @@
     'Kolombiya':'co','Fas':'ma','Cezayir':'dz','Mısır':'eg','Nijerya':'ng','Senegal':'sn','Fildişi Sahili':'ci',
     'Japonya':'jp','Norveç':'no','İsveç':'se','Uruguay':'uy','Romanya':'ro','Bosna Hersek':'ba','Gana':'gh',
     'Kamerun':'cm','Polonya':'pl','Güney Kore':'kr','Danimarka':'dk','İsviçre':'ch','Avusturya':'at','Meksika':'mx',
-    'ABD':'us','Çekya':'cz','Ukrayna':'ua','Gürcistan':'ge','Yunanistan':'gr','Slovakya':'sk','Slovenya':'si','Galler':'gb-wls'
+    'ABD':'us','Çekya':'cz','Ukrayna':'ua','Gürcistan':'ge','Yunanistan':'gr','Slovakya':'sk','Slovenya':'si','Galler':'gb-wls','Suudi Arabistan':'sa'
+  };
+
+  const LEAGUE_COUNTRIES = {
+    'Süper Lig':'Türkiye','Premier League':'İngiltere','LaLiga':'İspanya','Serie A':'İtalya',
+    'Bundesliga':'Almanya','Ligue 1':'Fransa','Eredivisie':'Hollanda','Primeira Liga':'Portekiz',
+    'Saudi Pro League':'Suudi Arabistan','MLS':'ABD'
   };
 
   const supplementPromise = nativeFetch(SUPPLEMENT_URL, {cache:'no-store'})
@@ -130,22 +136,25 @@
   function decorateHead(head) {
     if (head.dataset.nxFlagged === '1') return;
     const small = head.querySelector('small');
-    if (!small || small.textContent.trim() !== 'MİLLİYET') return;
+    if (!small) return;
+    const label = small.textContent.trim();
     const holder = small.parentElement;
-    const country = directText(holder);
+    let country = '';
+    let target = null;
+    if (label === 'MİLLİYET') {
+      country = directText(holder);
+      target = small;
+    } else if (label === 'LİG') {
+      const leagueName = head.querySelector('.headText')?.textContent.trim() || directText(holder);
+      country = LEAGUE_COUNTRIES[leagueName] || '';
+      target = head.querySelector('.headText') || small;
+    } else {
+      return;
+    }
     const flag = flagImage(country, 'nx-xox-flag nx-xox-flag-head');
     if (!flag) return;
-    small.insertAdjacentElement('afterend', flag);
+    target.insertAdjacentElement('afterend', flag);
     head.dataset.nxFlagged = '1';
-  }
-
-  function decorateResult(span) {
-    if (span.dataset.nxFlagged === '1') return;
-    const country = span.textContent.trim();
-    const flag = flagImage(country, 'nx-xox-flag nx-xox-flag-result');
-    if (!flag) return;
-    span.prepend(flag);
-    span.dataset.nxFlagged = '1';
   }
 
   function decorateCondition(node) {
@@ -173,7 +182,6 @@
 
   function decorate(root=document) {
     root.querySelectorAll?.('.head').forEach(decorateHead);
-    root.querySelectorAll?.('.result span').forEach(decorateResult);
     root.querySelectorAll?.('.condition').forEach(decorateCondition);
   }
 
@@ -184,7 +192,7 @@
     style.textContent = `
       .nx-xox-flag{object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 2px 7px rgba(0,0,0,.34)}
       .nx-xox-flag-head{display:block;width:24px;height:17px;margin:2px auto 4px;border-radius:2px}
-      .nx-xox-flag-result{display:inline-block!important;width:21px;height:15px;margin:0 7px 0 0!important;border-radius:2px;vertical-align:-3px}
+      .head.kind-league .nx-xox-flag-head{margin:4px auto 0}
       .nx-xox-flag-condition{width:20px;height:14px;margin-right:6px;border-radius:2px;vertical-align:-2px}
       .condition[data-nx-flagged="1"]{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
       .nx-xox-condition-part{display:inline-flex;align-items:center;white-space:nowrap}
@@ -201,7 +209,6 @@
         record.addedNodes.forEach(node => {
           if (node.nodeType !== Node.ELEMENT_NODE) return;
           if (node.matches?.('.head')) decorateHead(node);
-          if (node.matches?.('.result span')) decorateResult(node);
           if (node.matches?.('.condition')) decorateCondition(node);
           decorate(node);
         });
