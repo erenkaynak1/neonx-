@@ -133,30 +133,6 @@
       .trim();
   }
 
-  function decorateHead(head) {
-    if (head.dataset.nxFlagged === '1') return;
-    const small = head.querySelector('small');
-    if (!small) return;
-    const label = small.textContent.trim();
-    const holder = small.parentElement;
-    let country = '';
-    let target = null;
-    if (label === 'MİLLİYET') {
-      country = directText(holder);
-      target = small;
-    } else if (label === 'LİG') {
-      const leagueName = head.querySelector('.headText')?.textContent.trim() || directText(holder);
-      country = LEAGUE_COUNTRIES[leagueName] || '';
-      target = head.querySelector('.headText') || small;
-    } else {
-      return;
-    }
-    const flag = flagImage(country, 'nx-xox-flag nx-xox-flag-head');
-    if (!flag) return;
-    target.insertAdjacentElement('afterend', flag);
-    head.dataset.nxFlagged = '1';
-  }
-
   function decorateCondition(node) {
     if (node.dataset.nxFlagged === '1') return;
     const text = node.textContent.trim();
@@ -181,7 +157,6 @@
   }
 
   function decorate(root=document) {
-    root.querySelectorAll?.('.head').forEach(decorateHead);
     root.querySelectorAll?.('.condition').forEach(decorateCondition);
   }
 
@@ -191,8 +166,6 @@
     style.id = 'nx-xox-data-integrity-style';
     style.textContent = `
       .nx-xox-flag{object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 2px 7px rgba(0,0,0,.34)}
-      .nx-xox-flag-head{display:block;width:24px;height:17px;margin:2px auto 4px;border-radius:2px}
-      .head.kind-league .nx-xox-flag-head{margin:4px auto 0}
       .nx-xox-flag-condition{width:20px;height:14px;margin-right:6px;border-radius:2px;vertical-align:-2px}
       .condition[data-nx-flagged="1"]{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
       .nx-xox-condition-part{display:inline-flex;align-items:center;white-space:nowrap}
@@ -208,7 +181,6 @@
       for (const record of records) {
         record.addedNodes.forEach(node => {
           if (node.nodeType !== Node.ELEMENT_NODE) return;
-          if (node.matches?.('.head')) decorateHead(node);
           if (node.matches?.('.condition')) decorateCondition(node);
           decorate(node);
         });
