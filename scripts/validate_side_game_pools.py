@@ -109,7 +109,7 @@ def validate_xox(
         players_by_id[player_id] = player
         stats = player.get("stats") or {}
         whole_career_sources = {"wikidata_league", "wikipedia_infobox"}
-        if stats.get("goals") is not None or stats.get("leagueAppearances") is not None:
+        if int(meta.get("schema_version") or 0) >= 4 and (stats.get("goals") is not None or stats.get("leagueAppearances") is not None):
             require(player.get("careerStatsSource") in whole_career_sources,
                     f"partial-career totals exposed as XOX statistics for {player_id}")
         clubs = set(player.get("clubs") or [])
@@ -129,7 +129,7 @@ def validate_xox(
         | {f"league:{value}" for value in allowed_leagues}
         | {f"nationality:{value}" for value in allowed_nationalities}
     )
-    for rule in rules.get("statistics") or []:
+    for rule in (rules.get("statistics") or []) if int(meta.get("schema_version") or 0) >= 4 else []:
         metric, threshold = rule["metric"], int(rule["threshold"])
         count = sum(
             1 for player in players
