@@ -104,3 +104,12 @@ jobs:
         run: node --check scripts/xox_ui_lab.mjs
       - name: Validate committed player pools
         run: python scripts/validate_side_game_pools.py
+      - name: Generate report-only Football XOX data audit
+        run: python scripts/audit_xox_player_pool.py --sample-size 500
+      - name: Upload Football XOX audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: football-xox-data-audit
+          path: artifacts/xox-data-audit/
+          if-no-files-found: ignore
