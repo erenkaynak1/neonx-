@@ -74,6 +74,10 @@
         addedClubLinks += correctedClubs.filter(club => !before.has(club)).length;
         player.clubs = correctedClubs.sort((a,b)=>String(a).localeCompare(String(b),'tr'));
       }
+      if (Array.isArray(item.leagues)) {
+        player.leagues = [...new Set(item.leagues.filter(league => typeof league === 'string' && league.trim()).map(league => league.trim()))]
+          .sort((a,b)=>String(a).localeCompare(String(b),'tr'));
+      }
       player.verifiedCorrection = {verifiedAt, sourceUrl};
       corrected += 1;
     }
