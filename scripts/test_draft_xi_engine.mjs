@@ -64,7 +64,7 @@ assert.equal(a.events.filter(e => e.type === 'goal').length, a.score[0] + a.scor
       r.teams[1 - side].lineup.forEach((p, i) => {
         const q = frame.p[1 - side][i];
         if (!q || p.mevki === 'GK') return;
-        nearest = Math.min(nearest, Math.hypot((q[0] - holder[0]) * 0.068, (q[1] - holder[1]) * 0.105));
+        nearest = Math.min(nearest, Math.hypot(q[0] - holder[0], q[1] - holder[1]) / 10);
       });
       if (!Number.isFinite(nearest)) continue;
       carryEvents++; nearestSum += nearest;
