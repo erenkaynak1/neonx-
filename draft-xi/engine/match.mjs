@@ -161,16 +161,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const ballRel = rel(s, st.ball);
       const wingBall = ballRel.x < COL_W || ballRel.x > PITCH_W - COL_W;
       const dirSide = dirOf(T);
-      // Pressing support: the closest defender leads; medium/high intensity brings
-      // one additional nearby teammate into the ball-side shift (design doc 4.5.6/4.6).
-      const pressSupportCount = T.press === 'high' || T.press === 'mid' ? 2 : 1;
-      const pressSupport = new Set(!has
-        ? team.players.filter(p => !p.off && p.mevki !== 'GK')
-          .map(p => ({ p, d: dist(p.homeDef, ballRel) }))
-          .sort((a, b) => a.d - b.d)
-          .slice(0, pressSupportCount)
-          .map(x => x.p)
-        : []);
+      const dirSide = dirOf(T);
       for (const p of team.players) {
         if (p.off) continue;
         const base = { ...(has ? p.homePoss : p.homeDef) };
@@ -195,9 +186,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
         // pull towards the ball (16.5)
         const d = dist(base, ballRel);
         const pull = d < 150 ? 30 : d < 300 ? 10 : 0;
-        const pressPull = pressSupport.has(p) ? (d < 150 ? 30 : d < 300 ? 10 : 0) : 0;
-        const totalPull = Math.min(60, pull + pressPull);
-        if (totalPull) { base.x += Math.trunc(((ballRel.x - base.x) * totalPull) / 100); base.y += Math.trunc(((ballRel.y - base.y) * totalPull) / 100); }
+        if (pull) { base.x += Math.trunc(((ballRel.x - base.x) * pull) / 100); base.y += Math.trunc(((ballRel.y - base.y) * pull) / 100); }
         base.x = clamp(base.x, 10, PITCH_W - 10); base.y = clamp(base.y, 10, PITCH_L - 10);
         // Patch 3 — finding space: in the opponent's half an attacker without the ball does not stand on his shape point,
         // he takes the nearby spot (≤ 6 m) furthest from defenders, leaning forward (a run into space / off the shoulder)
