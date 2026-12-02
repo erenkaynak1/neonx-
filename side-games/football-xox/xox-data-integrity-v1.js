@@ -4,7 +4,7 @@
   const nativeFetch = window.fetch.bind(window);
   const PLAYER_FILE_RE = /(?:^|\/)xox-players\.json(?:[?#]|$)/;
   const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20260911-transfer-supplement-v1';
-  const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261030-tonali-current-club-v1';
+  const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261202-salah-league-v1';
 
   const COUNTRY_CODES = {
     'Türkiye':'tr','Arjantin':'ar','Brezilya':'br','Fransa':'fr','İspanya':'es','Almanya':'de','İtalya':'it',
