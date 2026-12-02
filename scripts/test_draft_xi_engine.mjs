@@ -41,40 +41,47 @@ for (const e of probabilityEvents) {
 }
 assert.equal(a.events.filter(e => e.type === 'goal').length, a.score[0] + a.score[1], 'goals in the log match the score');
 
-// Carry / defensive-reaction diagnostic: measure, do not retune thresholds by intuition.
+// Carry / defensive-reaction diagnostic: compare pressing levels without changing gameplay rules.
 {
-  const N_DIAG = 24;
-  let maxCarryStreak = 0, longStreaks = 0, carryEvents = 0;
-  let farCarryEvents = 0, nearCarryEvents = 0, nearestSum = 0;
-  for (let n = 0; n < N_DIAG; n++) {
-    const [h, a] = [['A', 'B'], ['C', 'D'], ['A', 'C'], ['B', 'D']][n % 4];
-    const r = simulateMatch({ home: squad(h), away: squad(a), seed: 6100 + n, frames: true });
-    let streak = 0, streakSide = null;
-    for (let k = 0; k < r.events.length; k++) {
-      const e = r.events[k];
-      if (e.type !== 'carry') { if (streak >= 3) longStreaks++; maxCarryStreak = Math.max(maxCarryStreak, streak); streak = 0; streakSide = null; continue; }
-      streak = e.team === streakSide ? streak + 1 : 1;
-      streakSide = e.team;
-      const side = e.team, actor = r.teams[side].lineup.findIndex(p => p.id === e.p);
-      const frame = r.frames[k];
-      if (actor < 0 || !frame) continue;
-      const holder = frame.p[side][actor];
-      if (!holder) continue;
-      let nearest = Infinity;
-      r.teams[1 - side].lineup.forEach((p, i) => {
-        const q = frame.p[1 - side][i];
-        if (!q || p.mevki === 'GK') return;
-        nearest = Math.min(nearest, Math.hypot(q[0] - holder[0], q[1] - holder[1]) / 10);
-      });
-      if (!Number.isFinite(nearest)) continue;
-      carryEvents++; nearestSum += nearest;
-      if (nearest > 5) farCarryEvents++;
-      if (nearest <= 2.5) nearCarryEvents++;
+  const N_PER_PRESS = 8;
+  const pairs = [['A', 'B'], ['C', 'D'], ['A', 'C'], ['B', 'D']];
+  for (const press of ['low', 'mid', 'high']) {
+    let maxCarryStreak = 0, longStreaks = 0, carryEvents = 0;
+    let farCarryEvents = 0, nearCarryEvents = 0, nearestSum = 0;
+    let presses = 0, pressWins = 0;
+    for (let n = 0; n < N_PER_PRESS; n++) {
+      const [h, a] = pairs[n % pairs.length];
+      const tactic = { press };
+      const r = simulateMatch({ home: squad(h), away: squad(a), seed: 6100 + n, tacticHome: tactic, tacticAway: tactic, frames: true });
+      presses += r.stats[0].presses + r.stats[1].presses;
+      pressWins += r.stats[0].pressWins + r.stats[1].pressWins;
+      let streak = 0, streakSide = null;
+      for (let k = 0; k < r.events.length; k++) {
+        const e = r.events[k];
+        if (e.type !== 'carry') { if (streak >= 3) longStreaks++; maxCarryStreak = Math.max(maxCarryStreak, streak); streak = 0; streakSide = null; continue; }
+        streak = e.team === streakSide ? streak + 1 : 1;
+        streakSide = e.team;
+        const side = e.team, actor = r.teams[side].lineup.findIndex(p => p.id === e.p);
+        const frame = r.frames[k];
+        if (actor < 0 || !frame) continue;
+        const holder = frame.p[side][actor];
+        if (!holder) continue;
+        let nearest = Infinity;
+        r.teams[1 - side].lineup.forEach((p, i) => {
+          const q = frame.p[1 - side][i];
+          if (!q || p.mevki === 'GK') return;
+          nearest = Math.min(nearest, Math.hypot(q[0] - holder[0], q[1] - holder[1]) / 10);
+        });
+        if (!Number.isFinite(nearest)) continue;
+        carryEvents++; nearestSum += nearest;
+        if (nearest > 5) farCarryEvents++;
+        if (nearest <= 2.5) nearCarryEvents++;
+      }
+      if (streak >= 3) longStreaks++;
+      maxCarryStreak = Math.max(maxCarryStreak, streak);
     }
-    if (streak >= 3) longStreaks++;
-    maxCarryStreak = Math.max(maxCarryStreak, streak);
+    console.log(`carry diagnostic · press ${press} · ${N_PER_PRESS} matches · max consecutive carries ${maxCarryStreak} · streaks ≥3 ${longStreaks} · nearest defender avg ${(nearestSum / Math.max(1, carryEvents)).toFixed(1)}m · >5m ${(100 * farCarryEvents / Math.max(1, carryEvents)).toFixed(0)}% · ≤2.5m ${(100 * nearCarryEvents / Math.max(1, carryEvents)).toFixed(0)}% · press wins ${pressWins}/${presses}`);
   }
-  console.log(`carry diagnostic · ${N_DIAG} matches · max consecutive carries ${maxCarryStreak} · streaks ≥3 ${longStreaks} · nearest defender avg ${(nearestSum / Math.max(1, carryEvents)).toFixed(1)}m · >5m ${(100 * farCarryEvents / Math.max(1, carryEvents)).toFixed(0)}% · ≤2.5m ${(100 * nearCarryEvents / Math.max(1, carryEvents)).toFixed(0)}%`);
 }
 
 // match ratings (16.14) and formations (15)
