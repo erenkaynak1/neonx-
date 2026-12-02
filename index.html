@@ -21,7 +21,7 @@
   gtag('config', 'G-GC90PB01KV');
 </script>
 <style>
-html,body{margin:0;min-height:100%;background:#050708;color:#baff18;font-family:system-ui,sans-serif}body{display:grid;place-items:center}.boot{font-size:12px;font-weight:700;letter-spacing:.16em;text-align:center;opacity:.78}.dot{display:inline-block;animation:p 1s ease-in-out infinite}@keyframes p{50%{opacity:.25}}
+html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background:#050708;color:#baff18;font-family:system-ui,sans-serif}body{display:grid;place-items:center}.boot{font-size:12px;font-weight:700;letter-spacing:.16em;text-align:center;opacity:.78}.dot{display:inline-block;animation:p 1s ease-in-out infinite}@keyframes p{50%{opacity:.25}}
 </style>
 </head>
 <body>
@@ -30,7 +30,7 @@ html,body{margin:0;min-height:100%;background:#050708;color:#baff18;font-family:
 (async()=>{
   const VERSION='20261202-username-editor';
   // installable app (Google Play): manifest, icons and the service worker (offline page only, see sw.js)
-  const APP_TAGS='<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050708"><link rel="icon" type="image/png" href="./assets/app/favicon-48.png"><link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png">'+
+  const APP_TAGS='<style>html{overscroll-behavior-y:contain}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050708"><link rel="icon" type="image/png" href="./assets/app/favicon-48.png"><link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png">'+
     '<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});<\/script>';
   const BOOT_GUARD='<style id="nx-home-boot-guard">html,body{background:#050708!important}#bootHome:not(.nx-approved-home-v1){visibility:hidden!important;opacity:0!important;pointer-events:none!important}body::before{content:"NEON XI YÜKLENİYOR";position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#050708;color:#baff18;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.24em;text-align:center;pointer-events:auto}#nx-boot-retry{position:fixed;z-index:2147483647;top:calc(50% + 38px);left:50%;transform:translateX(-50%);padding:10px 16px;background:#baff18;color:#050708;border:0;border-radius:8px;font-weight:700}body:has(#nx-boot-retry)::before{content:""}</style>';
   const REVEAL_SCRIPT="<script>(function guardStartup(){\n const guard=document.getElementById(\"nx-home-boot-guard\");\n let retry;\n function reveal(){\n   if(!document.querySelector(\"#bootHome.nx-approved-home-v1.active, #nxEntry[data-phase=welcome]:not([hidden])\"))return;\n   observer.disconnect();\n   clearTimeout(timeout);\n   retry?.remove();\n   guard?.remove();\n }\n const observer=new MutationObserver(reveal);\n const timeout=setTimeout(()=>{\n   retry=document.createElement(\"button\");\n   retry.id=\"nx-boot-retry\";\n   retry.type=\"button\";\n   retry.textContent=\"Açılış gecikti. Tekrar dene\";\n   retry.addEventListener(\"click\",()=>location.reload());\n   document.body.append(retry);\n },20000);\n observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:[\"class\",\"data-phase\",\"hidden\"]});\n reveal();\n})();<\/script>";
