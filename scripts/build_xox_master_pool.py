@@ -295,6 +295,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 "clubs": sorted(clubs),
                 "leagues": leagues,
                 "stats": stats,
+                "careerStatsSource": player.get("career_stats_source"),
                 "status": player.get("status") or "unknown",
                 "recognitionScore": xox_recognition_score(player),
             }

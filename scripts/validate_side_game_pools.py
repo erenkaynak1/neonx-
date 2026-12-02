@@ -98,7 +98,6 @@ def validate_xox(
     allowed_clubs = {club for values in rules["clubs"].values() for club in values}
     allowed_leagues = set(rules["leagues"])
     allowed_nationalities = set(rules["nationalities"])
-    master_by_id = {int(row["id"]): row for row in master}
     ids = set()
     players_by_id = {}
     condition_counts: Counter[str] = Counter()
@@ -108,11 +107,10 @@ def validate_xox(
         require(player_id not in ids, f"duplicate XOX player {player_id}")
         ids.add(player_id)
         players_by_id[player_id] = player
-        source_player = master_by_id[player_id]
         stats = player.get("stats") or {}
         whole_career_sources = {"wikidata_league", "wikipedia_infobox"}
         if stats.get("goals") is not None or stats.get("leagueAppearances") is not None:
-            require(source_player.get("career_stats_source") in whole_career_sources,
+            require(player.get("careerStatsSource") in whole_career_sources,
                     f"partial-career totals exposed as XOX statistics for {player_id}")
         clubs = set(player.get("clubs") or [])
         leagues = set(player.get("leagues") or [])
