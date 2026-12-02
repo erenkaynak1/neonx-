@@ -13,9 +13,10 @@
       "profiles": {
         ".read": true,
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (!data.exists() || (newData.child('username').val() === data.child('username').val() && (!data.child('usernameChangeUsed').val() || newData.child('usernameChangeUsed').val() === true)) || (newData.child('username').val() !== data.child('username').val() && data.child('usernameChangeUsed').val() !== true && newData.child('usernameChangeUsed').val() === true))",
           ".validate": "newData.hasChildren(['username'])",
           "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "usernameChangeUsed": { ".validate": "newData.isBoolean()" },
           "higherLowerBest": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
           "$other": { ".validate": true }
         }
