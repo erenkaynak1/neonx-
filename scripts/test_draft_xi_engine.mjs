@@ -32,6 +32,13 @@ assert.notEqual(a.digest, c.digest, 'different seed → different match');
 assert.equal(a.engine, ENGINE_VERSION);
 assert.ok(a.events.length > 300, 'event log is the engine output');
 for (const e of a.events) assert.ok(typeof e.type === 'string' && Number.isInteger(e.t), 'event has type and integer time');
+// The event actor stays in `p`; action success odds must not overwrite the player id.
+const probabilityEvents = a.events.filter((e) => Object.hasOwn(e, 'probability'));
+assert.ok(probabilityEvents.length > 0, 'action probabilities are preserved in the event log');
+for (const e of probabilityEvents) {
+  assert.ok(Number.isInteger(e.probability) && e.probability >= 0 && e.probability <= 10000, `${e.type} probability is in 0–10000`);
+  assert.ok(PLAYERS.some((p) => p.id === e.p), `${e.type} keeps its actor id in p`);
+}
 assert.equal(a.events.filter(e => e.type === 'goal').length, a.score[0] + a.score[1], 'goals in the log match the score');
 
 // match ratings (16.14) and formations (15)
