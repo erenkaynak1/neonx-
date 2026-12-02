@@ -7,7 +7,19 @@ import { buildState, createStats, highlights } from '../draft-xi/ui/mac/durum.mj
 import { maçAnalizi } from '../draft-xi/ui/analiz.mjs';
 import { PLANLAR, planTaktik } from '../draft-xi/ui/ortak.mjs';
 import { discipline, decideIndividually } from '../draft-xi/ui/mac/taktik.mjs';
+import { gateStatus } from '../draft-xi/ui/mac/yonetmen.mjs';
 
+// Director gates: an action may proceed only after its physical condition is met.
+// Expired gates must fail closed instead of inventing a touch/pass/shot.
+{
+  let checks = 0;
+  const gate = { until: 3, cond: () => { checks++; return false; } };
+  assert.equal(gateStatus(gate, 2.9), 'waiting', 'gate waits before its deadline');
+  assert.equal(gateStatus(gate, 3), 'waiting', 'gate remains open at the exact deadline');
+  assert.equal(gateStatus(gate, 3.01), 'timeout', 'gate expires after its deadline');
+  assert.equal(checks, 3, 'gate condition is evaluated once per step');
+  assert.equal(gateStatus({ until: 0, cond: () => true }, 10), 'ready', 'physical contact wins over an expired deadline');
+}
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
 let reelSecs = 0;
