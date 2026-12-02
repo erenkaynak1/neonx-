@@ -161,7 +161,6 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const ballRel = rel(s, st.ball);
       const wingBall = ballRel.x < COL_W || ballRel.x > PITCH_W - COL_W;
       const dirSide = dirOf(T);
-      const dirSide = dirOf(T);
       for (const p of team.players) {
         if (p.off) continue;
         const base = { ...(has ? p.homePoss : p.homeDef) };
