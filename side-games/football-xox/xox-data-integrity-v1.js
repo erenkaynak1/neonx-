@@ -2,10 +2,73 @@
   'use strict';
 
   const nativeFetch = window.fetch.bind(window);
-  const PLAYER_FILE_RE = /(?:^|\/)xox-players\.json(?:[?#]|$)/;
+  const PLAYER_FILE_RE = /(?:^|\\/)xox-players\\.json(?:[?#]|$)/;
   const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20260911-transfer-supplement-v1';
   const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261202-salah-league-v1';
 
+  const supplementPromise = nativeFetch(SUPPLEMENT_URL, {cache:'no-store'})
+    .then(response => response.ok ? response.json() : null)
+    .catch(error => {
+      console.warn('[NEON XI XOX] club supplement unavailable', error);
+      return null;
+    });
+
+  const correctionPromise = nativeFetch(CORRECTION_URL, {cache:'no-store'})
+    .then(response => response.ok ? response.json() : null)
+    .catch(error => {
+      console.warn('[NEON XI XOX] player correction unavailable', error);
+      return null;
+    });
+
+  function mergeSupplement(players, supplement) {
+    if (!Array.isArray(players) || !supplement?.players) return {players, enriched:0, clubLinks:0};
+    let enriched = 0;
+    let clubLinks = 0;
+    for (const player of players) {
+      const extra = supplement.players[String(player?.id)];
+      if (!Array.isArray(extra) || !extra.length) continue;
+      const before = new Set(Array.isArray(player.clubs) ? player.clubs : []);
+      const merged = new Set(before);
+      extra.forEach(club => club && merged.add(club));
+      const added = merged.size - before.size;
+      if (added > 0) {
+        player.clubs = [...merged].sort((a,b)=>String(a).localeCompare(String(b),'tr'));
+        enriched += 1;
+        clubLinks += added;
+      }
+    }
+    return {players, enriched, clubLinks};
+  }
+
+  function mergeVerifiedCorrections(players, document) {
+    const rows = Array.isArray(players) ? players : [];
+    const corrections = document?.players || {};
+    let corrected = 0;
+    let addedClubLinks = 0;
+    for (const player of rows) {
+      const item = corrections[String(player?.id)];
+      if (!item) continue;
+      const sourceUrl = String(item.source_url || '');
+      const verifiedAt = String(item.verified_at || '');
+      if (!/^https:\/\//i.test(sourceUrl) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(verifiedAt)) continue;
+      if (typeof item.currentClub === 'string' && item.currentClub.trim()) {
+        player.currentClub = item.currentClub.trim();
+      }
+      if (Array.isArray(item.clubs)) {
+        const before = new Set(Array.isArray(player.clubs) ? player.clubs : []);
+        const correctedClubs = [...new Set(item.clubs.filter(club => typeof club === 'string' && club.trim()).map(club => club.trim()))];
+        addedClubLinks += correctedClubs.filter(club => !before.has(club)).length;
+        player.clubs = correctedClubs.sort((a,b)=>String(a).localeCompare(String(b),'tr'));
+      }
+      if (Array.isArray(item.leagues)) {
+        player.leagues = [...new Set(item.leagues.filter(league => typeof league === 'string' && league.trim()).map(league => league.trim()))]
+          .sort((a,b)=>String(a).localeCompare(String(b),'tr'));
+      }
+      player.verifiedCorrection = {verifiedAt, sourceUrl};
+      corrected += 1;
+    }
+    return {players:rows, corrected, addedClubLinks};
+  }
 
   window.fetch = async function xoxIntegrityFetch(input, init) {
     const url = typeof input === 'string' ? input : String(input?.url || '');
@@ -36,5 +99,4 @@
       return response;
     }
   };
-
 })();
