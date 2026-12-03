@@ -1643,3 +1643,16 @@ body.nx-prematch-active .nx-main-start { min-height: 50px; }
     display:none!important;
   }
 }
+
+/* Mobile app only: reserve the real cutout before placing the Draft toolbar and controls. */
+@media(max-width:760px) and (orientation:portrait){
+ html[data-nx-mobile-app] body.nx-draft-active .topbar{
+  box-sizing:border-box!important;position:sticky!important;top:0!important;
+  height:calc(62px + env(safe-area-inset-top,0px))!important;
+  min-height:calc(62px + env(safe-area-inset-top,0px))!important;
+  padding:env(safe-area-inset-top,0px) max(11px,env(safe-area-inset-right,0px)) 0 max(11px,env(safe-area-inset-left,0px))!important;
+ }
+ html[data-nx-mobile-app] body.nx-draft-active .nxDraftTopLogo{top:calc(31px + env(safe-area-inset-top,0px))!important;}
+ html[data-nx-mobile-app] body.nx-draft-active .nxDraftMobileNav{top:calc(66px + env(safe-area-inset-top,0px))!important;}
+ html[data-nx-mobile-app] body.nx-draft-active #draftScreen:not(.hidden){min-height:calc(100dvh - 62px - env(safe-area-inset-top,0px))!important;}
+}
