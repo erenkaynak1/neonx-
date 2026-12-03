@@ -402,7 +402,7 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
 
 /* Mobile v4: one Draft mode menu, with party and matchmaking as distinct actions. */
 body.dx .dx-mobile-match{display:none!important}
-html[data-nx-mobile-app] body.dx .dx-mobile-match{display:flex!important}
+html[data-nx-mobile-app] body.dx .dx-mobile-match{display:grid!important}
 html[data-nx-mobile-app] body.dx #modlar [data-mod="iki"]{order:0}
 html[data-nx-mobile-app] body.dx #modlar [data-mod="bot"]{order:1}
 html[data-nx-mobile-app] body.dx #modlar [data-online]{order:2}
