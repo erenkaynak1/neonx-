@@ -62,7 +62,7 @@ def select_metrics(players: list[dict[str, Any]], minimum_players: int) -> tuple
         key: sum(1 for player in players if has_metric(player, key))
         for key in METRICS
     }
-    active = [key for key in METRICS if coverage[key] >= minimum_players]
+    active = [key for key in METRICS if key != "peak_market_value_eur" and coverage[key] >= minimum_players]
     targets = [player for player in players if all(has_metric(player, key) for key in active)]
     while active and len(targets) < minimum_players:
         weakest = min(active, key=lambda key: (coverage[key], METRICS.index(key)))

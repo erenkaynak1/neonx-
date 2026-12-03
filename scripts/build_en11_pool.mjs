@@ -30,8 +30,6 @@ const FIELDS = {
   careerAppearances: 'career_appearances',
   internationalCaps: 'international_caps',
   internationalGoals: 'international_goals',
-  peakValue: 'peak_market_value_eur',
-  currentValue: 'current_market_value_eur',
   yellowCards: 'career_yellow_cards',
   redCards: 'career_red_cards',
   superLigApps: 'superlig_appearances',
@@ -47,8 +45,6 @@ const METRIC_FIELDS = {
   clubCount: 'clubCount',
   heightCm: 'heightCm',
   age: 'birthDate',
-  peakValue: 'peakValue',
-  currentValue: 'currentValue',
   yellowCards: 'yellowCards',
   redCards: 'redCards',
   superLigApps: 'superLigApps',
@@ -56,7 +52,7 @@ const METRIC_FIELDS = {
 };
 const CORRECTABLE_FIELDS = new Set([
   'birthDate', 'heightCm', 'clubCount', 'careerGoals', 'careerAssists',
-  'careerAppearances', 'internationalCaps', 'internationalGoals', 'peakValue',
+  'careerAppearances', 'internationalCaps', 'internationalGoals',
 ]);
 
 async function readJson(path) {
@@ -168,6 +164,8 @@ const metadata = {
   corrections_file: 'side-games/en11/data/corrections.json',
   verified_corrections: verifiedCorrectionCount,
   disabled_metrics: {
+    peakValue: 'Market-value comparisons retired.',
+    currentValue: 'Market-value comparisons retired.',
     trophies: 'The source does not provide a verified trophy table.',
     debutAge: 'The source does not provide the first senior national-team appearance date.',
   },

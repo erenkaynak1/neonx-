@@ -179,9 +179,7 @@
       {id:'clubCount',label:'Forma giyilen kulüp',detail:'Farklı A takım kulübü sayısı (altyapı ve B takımları hariç)',mode:'sum',directions:['high','low'],default:'high',isNew:true},
       {id:'heightCm',label:'Kadro boyu',detail:'Yedi oyuncunun boy ortalaması',mode:'avg',directions:['high','low'],default:'high'},
       {id:'age',label:'Kadro yaşı',detail:'Yedi oyuncunun güncel yaş ortalaması',mode:'avg',directions:['high','low'],default:'low'},
-      {id:'peakValue',label:'En yüksek piyasa değeri',detail:'Oyuncuların zirve değer toplamı',mode:'sum',directions:['high'],default:'high'},
       // Target mode (direction 'target'): the squad whose total lands closest to one of `targets` wins.
-      {id:'currentValue',label:'Güncel piyasa değeri',detail:'Oyuncuların bugünkü piyasa değeri toplamı',mode:'sum',directions:['high'],default:'high',targets:[100000000,250000000,450000000],isNew:true},
       {id:'yellowCards',label:'Sarı kart',detail:'2012 sonrası resmî kulüp maçlarında görülen sarı kartlar',mode:'sum',directions:['high'],default:'high',targets:[150,250,350],isNew:true},
       {id:'superLigApps',label:'Süper Lig maçı',detail:'Süper Lig\'de çıktığı lig maçları, tüm zamanlar',mode:'sum',directions:['high'],default:'high',isNew:true},
       {id:'worldCups',label:'Dünya Kupası kadrosu',detail:'Oyuncuların yer aldığı Dünya Kupası kadroları toplamı (1930-2026)',mode:'sum',directions:['high'],default:'high',targets:[8,14,20],isNew:true},
@@ -199,8 +197,8 @@
     function dataCutoffLabel(){const raw=S.poolMeta&&S.poolMeta.source_cutoff;if(!raw)return 'kaynak tarihi bilinmiyor';const d=new Date(raw+'T00:00:00Z');return Number.isNaN(d.getTime())?raw:new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)}
     function valueFor(p,id){if(id==='age')return ageFor(p);const v=p[id];return typeof v==='number'&&Number.isFinite(v)?v:null}
     function number(v){return new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(v)}
-    function formatPlayerValue(v,id){if(v==null)return '—';if(id==='heightCm')return number(v)+' cm';if(id==='age'||id==='debutAge')return number(v)+' yaş';if(id==='peakValue'||id==='currentValue')return number(v/1000000)+' M€';return number(v)}
-    function formatTotal(v,id){if(v==null)return '—';const m=metric(id);if(m&&m.mode==='avg')return number(v)+(id==='heightCm'?' cm':' yaş');if(id==='peakValue'||id==='currentValue')return number(v/1000000)+' M€';return number(v)}
+    function formatPlayerValue(v,id){if(v==null)return '—';if(id==='heightCm')return number(v)+' cm';if(id==='age'||id==='debutAge')return number(v)+' yaş';return number(v)}
+    function formatTotal(v,id){if(v==null)return '—';const m=metric(id);if(m&&m.mode==='avg')return number(v)+(id==='heightCm'?' cm':' yaş');return number(v)}
     // Target mode helpers: what the badge says, and how far a total is from the target.
     function isTarget(g){return !!g&&g.direction==='target'&&typeof g.target==='number'}
     // Target matches are played blind: no player value, total or distance is shown until both squads are complete.
