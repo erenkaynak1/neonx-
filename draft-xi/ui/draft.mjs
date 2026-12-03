@@ -86,10 +86,37 @@ $('kuraBasla').addEventListener('click', () => {
   render(); botMaybe(); saat();
 });
 // ONLINE: the shared NEON XI chooser (play with friends / random opponent) → lobby → back here with ?nxAuto=1
-document.querySelector('[data-online]')?.addEventListener('click', () => {
+const mobileMenu = document.documentElement.dataset.nxMobileApp === '1';
+const onlineButton = document.querySelector('[data-online]');
+if (mobileMenu && onlineButton) {
+  onlineButton.querySelector('.sgm-mode-copy small').textContent = 'Arkadaşlarınla parti kur';
+  onlineButton.setAttribute('aria-label', 'ONLINE. Arkadaşlarınla parti kur');
+}
+async function mobileOnlineChoice(button, choice) {
+  if (!mobileMenu || !button || button.disabled) return;
+  const controls = [...document.querySelectorAll('#modlar button')];
+  controls.forEach(b => { b.disabled = true; });
+  const copy = button.querySelector('.sgm-mode-copy small'), previous = copy.textContent;
+  copy.textContent = 'Bağlantı hazırlanıyor…';
+  try {
+    for (let i = 0; i < 80 && !window.NEON_ARCADE_UI?.choose; i++) await new Promise(r => setTimeout(r, 75));
+    if (!window.NEON_ARCADE_UI?.choose) throw new Error('Online bağlantı hazır değil. Tekrar dene.');
+    await window.NEON_ARCADE_UI.choose('draftxi', choice);
+  } catch (error) {
+    if (window.NEON_ARCADE_UI?.flash) window.NEON_ARCADE_UI.flash(error.message);
+    else alert(error.message);
+  } finally {
+    controls.forEach(b => { b.disabled = false; });
+    copy.textContent = previous;
+  }
+}
+onlineButton?.addEventListener('click', () => {
+  if (mobileMenu) { mobileOnlineChoice(onlineButton, 'friends'); return; }
   if (window.NEON_ARCADE_UI?.openChoice) window.NEON_ARCADE_UI.openChoice('draftxi');
   else alert('Online bağlantı yükleniyor, birazdan tekrar dene.');
 });
+const matchButton = document.querySelector('[data-match]');
+matchButton?.addEventListener('click', () => mobileOnlineChoice(matchButton, 'match'));
 // opened from the NEON XI home: ?mod=bot (against the bot) or ?mod=iki (two players on one phone) preselects the mode
 { const want = new URLSearchParams(location.search).get('mod'); if (want === 'bot' || want === 'iki' || want === 'turnuva') openMode(want); }
 
