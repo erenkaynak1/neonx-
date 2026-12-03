@@ -161,7 +161,7 @@ input,select{border-radius:8px!important}`;
     const scroller=stage.querySelector(".nxh-scroll"),nav=stage.querySelector(".nx-nav");
 
     const actions={
-      single:()=>{location.href=DRAFT+"?mod=bot"},
+      single:()=>{location.href=DRAFT+(document.documentElement.dataset.nxMobileApp==="1"?"?kaynak=uygulama":"?mod=bot")},
       bot:()=>{location.href=DRAFT+"?mod=bot"},
       local:()=>{location.href=DRAFT+"?mod=iki"},
       online:()=>{if(UI?.openChoice)UI.openChoice("draftxi");else clickTarget(online,status,"Online")}, // the new Draft XI online (friends / random)
