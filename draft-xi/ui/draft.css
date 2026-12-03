@@ -387,3 +387,15 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
   .hat:has(.slot:nth-child(5)) .slot{min-height:72px}
 }
 @media (max-width:370px){.takim-panel .ozet > *{padding:5px 6px 8px;font-size:10px}.takim-panel .th b{font-size:15px}}
+
+/* Mobile installed app only: the active Draft XI toolbar must stay below the cutout.
+   The 24px minimum is a conservative fallback for Android shells reporting zero insets. */
+@media(max-width:899px){
+ html[data-nx-mobile-app] body.dx .draft{padding-bottom:env(safe-area-inset-bottom,0px)}
+ html[data-nx-mobile-app] body.dx .draft>.ust{
+   flex-shrink:0;
+   padding:calc(8px + max(24px,env(safe-area-inset-top,0px))) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));
+ }
+ html[data-nx-mobile-app] body.dx #otomatik{min-height:44px;white-space:normal}
+ html[data-nx-mobile-app] body.dx .dx-bildirim{top:calc(62px + max(24px,env(safe-area-inset-top,0px)))}
+}
