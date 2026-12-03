@@ -1,6 +1,32 @@
 {
   "schema_version": 1,
   "players": {
+    "3226": {
+      "addClubs": [
+        "Paris Saint-Germain",
+        "Arsenal",
+        "Real Madrid",
+        "Liverpool",
+        "Manchester City",
+        "Fenerbahçe",
+        "Chelsea",
+        "Juventus"
+      ],
+      "addLeagues": [
+        "Ligue 1",
+        "Premier League",
+        "LaLiga",
+        "Süper Lig",
+        "Serie A"
+      ],
+      "verified_at": "2026-12-03",
+      "source_url": "https://www.fotmob.com/en-GB/players/37804/nicolas-anelka",
+      "league_source_url": "https://www.statmuse.com/fc/player/nicolas-anelka-4744/career-stats",
+      "additional_source_urls": [
+        "https://www.uefa.com/uefachampionsleague/news/0206-0e831104c4d0-3ca0a834917e-1000--juventus-announce-anelka-arrival/",
+        "https://www.transfermarkt.com/nicolas-anelka/profil/spieler/3226"
+      ]
+    },
     "52261": {
       "currentClub": "Başakşehir FK",
       "clubs": [

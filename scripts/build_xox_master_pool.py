@@ -100,7 +100,7 @@ CLUB_ALIASES = {
     "Borussia Dortmund": ["Borussia Dortmund"],
     "Bayer Leverkusen": ["Bayer 04 Leverkusen", "Bayer Leverkusen"],
     "RB Leipzig": ["RB Leipzig"],
-    "Paris Saint-Germain": ["Paris Saint-Germain", "Paris SG"],
+    "Paris Saint-Germain": ["Paris Saint-Germain", "Paris SG", "Paris Saint-Germain FC", "Paris Saint-Germain F.C.", "PSG"],
     "Olympique Marseille": ["Olympique Marseille", "Marseille"],
     "Olympique Lyon": ["Olympique Lyon", "Olympique Lyonnais"],
     "Ajax": ["Ajax Amsterdam", "Ajax"],
@@ -130,7 +130,7 @@ LEAGUE_ALIASES = {
     "LaLiga": ["LaLiga", "Primera División", "Primera Division"],
     "Serie A": ["Serie A"],
     "Bundesliga": ["Bundesliga"],
-    "Ligue 1": ["Ligue 1"],
+    "Ligue 1": ["Ligue 1", "Division 1 (France)", "French Division 1"],
     "Eredivisie": ["Eredivisie"],
     "Primeira Liga": ["Liga Portugal", "Primeira Liga"],
     "Saudi Pro League": ["Saudi Pro League", "Saudi Professional League", "Saudi League"],
@@ -176,6 +176,49 @@ def mapped_values(values: list[Any], index: dict[str, str], allowed: set[str]) -
         if canonical in allowed:
             mapped.add(canonical)
     return sorted(mapped)
+
+
+# Conservative, calendar-year-bounded continuous top-flight intervals.
+# Do not extrapolate a club's current division to its entire history.
+# Unmapped or ambiguous spells can establish club membership, never a league.
+HISTORICAL_TOP_FLIGHT = {
+    "Paris Saint-Germain": ("Ligue 1", 1975, 2026),
+    "Real Madrid": ("LaLiga", 1993, 2026),
+    "Barcelona": ("LaLiga", 1993, 2026),
+    "Arsenal": ("Premier League", 1993, 2026),
+    "Liverpool": ("Premier League", 1993, 2026),
+    "Manchester United": ("Premier League", 1993, 2026),
+    "Chelsea": ("Premier League", 1993, 2026),
+    "Tottenham Hotspur": ("Premier League", 1993, 2026),
+    "Manchester City": ("Premier League", 2003, 2026),
+    "Fenerbahçe": ("Süper Lig", 1993, 2026),
+    "Galatasaray": ("Süper Lig", 1993, 2026),
+    "Beşiktaş": ("Süper Lig", 1993, 2026),
+    "Inter": ("Serie A", 1993, 2026),
+    "Bayern Münih": ("Bundesliga", 1993, 2026),
+    "Borussia Dortmund": ("Bundesliga", 1993, 2026),
+}
+
+def historical_links(player: dict[str, Any]) -> tuple[set[str], set[str]]:
+    clubs, leagues = set(), set()
+    for spell in player.get("xox_career_stints") or []:
+        if not isinstance(spell, dict):
+            continue
+        apps = spell.get("apps")
+        if isinstance(apps, bool) or not isinstance(apps, (int, float)) or not 0 < apps <= 1200:
+            continue
+        club = CLUB_INDEX.get(norm(spell.get("club")))
+        if not club:
+            continue
+        clubs.add(club)
+        interval = HISTORICAL_TOP_FLIGHT.get(club)
+        start = re.match(r"^\d{4}", str(spell.get("start") or ""))
+        end = re.match(r"^\d{4}", str(spell.get("end") or ""))
+        if interval and start and end:
+            league, low, high = interval
+            if low <= int(start.group()) <= int(end.group()) <= high:
+                leagues.add(league)
+    return clubs, leagues
 
 
 def xox_recognition_score(player: dict[str, Any]) -> float:
@@ -260,7 +303,9 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             if (club_id := int(value)) in CLUB_ID_MAP and CLUB_ID_MAP[club_id] in allowed_clubs
         )
         league_sources = [*(player.get("leagues") or []), player.get("current_league")]
-        leagues = mapped_values(league_sources, LEAGUE_INDEX, allowed_leagues)
+        historical_clubs, historical_leagues = historical_links(player)
+        clubs.update(historical_clubs & allowed_clubs)
+        leagues = sorted(set(mapped_values(league_sources, LEAGUE_INDEX, allowed_leagues)) | (historical_leagues & allowed_leagues))
         if nationality not in allowed_nationalities and not clubs and not leagues:
             continue
         records.append(
