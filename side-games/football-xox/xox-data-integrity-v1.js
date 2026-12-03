@@ -4,7 +4,7 @@
   const nativeFetch = window.fetch.bind(window);
   const PLAYER_FILE_RE = /(?:^|\/)xox-players\.json(?:[?#]|$)/;
   const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20260911-transfer-supplement-v1';
-  const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261202-salah-league-v1';
+  const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261203-career-evidence-v2';
 
   const supplementPromise = nativeFetch(SUPPLEMENT_URL, {cache:'no-store'})
     .then(response => response.ok ? response.json() : null)
@@ -63,6 +63,15 @@
       if (Array.isArray(item.leagues)) {
         player.leagues = [...new Set(item.leagues.filter(league => typeof league === 'string' && league.trim()).map(league => league.trim()))]
           .sort((a,b)=>String(a).localeCompare(String(b),'tr'));
+      }
+      // Additive evidence must not erase independently established career links.
+      for (const [field, additions] of [['clubs', item.addClubs], ['leagues', item.addLeagues]]) {
+        if (!Array.isArray(additions)) continue;
+        const before = new Set(Array.isArray(player[field]) ? player[field] : []);
+        const combined = new Set(before);
+        for (const value of additions) if (typeof value === 'string' && value.trim()) combined.add(value.trim());
+        if (field === 'clubs') addedClubLinks += combined.size - before.size;
+        player[field] = [...combined].sort((a,b)=>String(a).localeCompare(String(b),'tr'));
       }
       player.verifiedCorrection = {verifiedAt, sourceUrl};
       corrected += 1;

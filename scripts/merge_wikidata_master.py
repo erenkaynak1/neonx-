@@ -173,6 +173,12 @@ def summarize(stints: list[dict[str, Any]], teams: dict[str, Any], labels: dict[
         "international_caps": sum(s["apps"] for s in caps) if caps else None,
         "international_goals": sum(s.get("goals") or 0 for s in caps) if caps else None,
         "career_clubs": path,
+        "xox_career_stints": [
+            {"club": teams.get(s["team"], {}).get("label"), "apps": s["apps"],
+             "start": s.get("start"), "end": s.get("end")}
+            for s in clubs if isinstance(s.get("apps"), (int, float)) and s["apps"] > 0
+            and teams.get(s["team"], {}).get("label")
+        ],
         "open_spell": open_spell,
         "last_year": max((int(m.group(0)) for s in clubs for m in [re.match(r"\d{4}", s.get("end") or s.get("start") or "")] if m), default=0),
     }
@@ -312,6 +318,7 @@ def main() -> None:
         stats["matched"] += 1
         s = summarize(wd.get("stints", []), teams, labels, wd.get("birth_date"), row.get("position") == "Goalkeeper")
         row["wikidata_id"] = q
+        row["xox_career_stints"] = s["xox_career_stints"]
         if s["career_clubs"]:
             row["career_clubs"] = s["career_clubs"]
         if s["club_count"]:
@@ -375,6 +382,7 @@ def main() -> None:
             "international_caps": s["international_caps"], "international_goals": s["international_goals"],
             "last_season": s["last_year"] or None, "first_appearance": None, "last_appearance": None,
             "turkish_familiar": False, "wikidata_id": q, "career_clubs": s["career_clubs"],
+            "xox_career_stints": s["xox_career_stints"],
             "career_stats_source": "wikidata_league" if s["career_goals"] is not None else None,
             "name_tr": wd.get("label_tr") if wd.get("label_tr") and wd.get("label_tr") != name else None,
         })

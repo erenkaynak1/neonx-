@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 
 import build_xox_transfer_supplement as supplement_builder
+import build_xox_master_pool as xox_builder
+import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +80,22 @@ class XoxDataIntegrityTest(unittest.TestCase):
             self.assertIn(player_id, by_id)
             merged = set(by_id[player_id].get("clubs") or []) | set(extras.get(player_id, []))
             self.assertTrue(required <= merged, f"{player_id}: missing {sorted(required - merged)}")
+
+    def test_anelka_runtime_accepts_juventus_and_ligue_1(self) -> None:
+        # Execute the actual browser integrity wrapper and production matches() function.
+        subprocess.run(["node", str(ROOT / "scripts" / "test_xox_anelka_runtime.cjs")],
+                       cwd=ROOT, check=True)
+
+    def test_historical_stints_require_positive_appearances_and_safe_league_dates(self) -> None:
+        clubs, leagues = xox_builder.historical_links({"xox_career_stints": [
+            {"club": "Paris Saint-Germain FC", "apps": 49, "start": "1995", "end": "2001"},
+            {"club": "Juventus", "apps": 2, "start": "2006", "end": "2007"},
+            {"club": "Chelsea", "apps": 0, "start": "2008", "end": "2010"},
+            {"club": "Arsenal U19", "apps": 30, "start": "2000", "end": "2001"},
+            {"club": "Manchester City", "apps": 12, "start": "2001", "end": "2002"},
+        ]})
+        self.assertEqual(clubs, {"Paris Saint-Germain", "Juventus", "Manchester City"})
+        self.assertEqual(leagues, {"Ligue 1"})
 
     def test_volkan_babacan_has_five_verified_professional_clubs(self) -> None:
         source_player = next(row for row in self.players if row["id"] == 52261)
