@@ -130,6 +130,22 @@ async function typedMatches(text){
  box.hidden=false;
 }
 // A failed start (permission, timeout) must not leave the button on "KAYDI DURDUR".
+
+const mobileMicApp=(()=>{try{const p=new URLSearchParams(location.search);const app=p.get('kaynak')==='uygulama'||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')||sessionStorage.getItem('nx-mobile-app')==='1';if(app)sessionStorage.setItem('nx-mobile-app','1');return app}catch{return false}})();
+function showMicPermission(mode,error){
+ if(!mobileMicApp||!['NotAllowedError','SecurityError','nogum','insecure'].includes(error?.micCode))return;
+ const button=$(mode==='name'?'record-name':'record-imitation');
+ if(!button)return;
+ const id='nx-mic-permission-'+mode;let panel=document.getElementById(id);
+ if(panel)panel.remove();
+ panel=document.createElement('div');panel.id=id;panel.setAttribute('role','status');
+ panel.style.cssText='margin-top:10px;padding:12px;border:1px solid #baff18;border-radius:10px;background:#101b11;color:#fff;text-align:left;font-size:13px;line-height:1.5';
+ const label=document.createElement('p');label.textContent='Sesli oyun için mikrofon izni gerekli. İzni etkinleştirip tekrar dene.';panel.append(label);
+ const retry=document.createElement('button');retry.type='button';retry.className='btn primary';retry.textContent='MİKROFONA İZİN VER / TEKRAR DENE';retry.onclick=()=>{panel.remove();button.click()};panel.append(retry);
+ const help=document.createElement('p');help.style.marginTop='10px';help.textContent=isIOS()?'iPhone: Ayarlar → Gizlilik ve Güvenlik → Mikrofon; uygulamayı veya tarayıcıyı etkinleştir.':'Android: Ayarlar → Uygulamalar → NEON XI → İzinler → Mikrofon → Uygulamayı kullanırken izin ver. Listede yoksa Chrome → Site ayarları → Mikrofon bölümünü kontrol et. Telefonun genel mikrofon erişimi de açık olmalı.';panel.append(help);
+ button.insertAdjacentElement('afterend',panel);
+}
+
 function recordingFailed(mode){cancelMic();try{state.speech?.stop()}catch{}state.speech=null;clearTimeout(state.stopWatchdog);state.recordingMode='';state.recorder=null;state.pcmStop=null;const b=$(mode==='name'?'record-name':'record-imitation');if(b){b.classList.remove('recording','live');b.textContent='🎙 KAYDI BAŞLAT'}state.micLive=false;state.stopping=false;releaseStream()}
 // Pauses every RE:VERSE audio player. Starting the mic while the opponent's clip is still playing (or
 // right after it) made iOS hand the recorder silence: "Kayıtta ses yok".
@@ -147,7 +163,7 @@ async function startManualRecording(mode){
  const button=$(mode==='name'?'record-name':'record-imitation');button.classList.add('recording');button.classList.remove('live');button.textContent='◌ MİKROFON AÇILIYOR…';
  const started=startMic({onLive:()=>{if(state.recordingMode===mode)markLive(button)},onDead:()=>{if(state.recordingMode===mode)toast(micMessage({code:'dead'}))}});
  state.recorder={mic:true};
- try{await started}catch(e){throw new Error(micMessage(e))}
+ try{await started}catch(e){const failure=new Error(micMessage(e));failure.micCode=typeof e?.code==='string'?e.code:e?.name;throw failure}
  if(state.recordingMode!==mode){cancelMic();return}
  if(mode==='name'){
   // On iPhone the speech recogniser and the recording cannot share the microphone (one of them gets silence):
@@ -179,10 +195,10 @@ async function reversePcm(rec){
  return blobData(encodeMicWav(reverseSamples(rec.samples,rec.rate,MIC_RATE),MIC_RATE));
 }
 function blobData(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
-$('record-name').onclick=async()=>{if(state.startingRecording)return;try{if(state.recordingMode==='name'){if(Date.now()-(state.recordStartedAt||0)<250)return;requestStop();return}if(state.recordingMode){toast('Önce devam eden kaydı durdur.');return}state.startingRecording=true;await startManualRecording('name')}catch(e){recordingFailed('name');toast(e.message||'Mikrofon açılamadı.')}finally{state.startingRecording=false}};
+$('record-name').onclick=async()=>{if(state.startingRecording)return;try{if(state.recordingMode==='name'){if(Date.now()-(state.recordStartedAt||0)<250)return;requestStop();return}if(state.recordingMode){toast('Önce devam eden kaydı durdur.');return}state.startingRecording=true;await startManualRecording('name')}catch(e){recordingFailed('name');showMicPermission('name',e);toast(mobileMicApp&&e.micCode?'Mikrofon izni ve bağlantısını kontrol et.':e.message||'Mikrofon açılamadı.')}finally{state.startingRecording=false}};
 $('confirm-name').onclick=async()=>{if(state.busy.confirm)return;const name=$('manual-name').value.trim();if(!name){toast('Futbolcu ismini yazıp onayla.');return}if(!state.originalPcm){toast('Ses kaydı bulunamadı. Tekrar kaydet.');return}const turnKey=state.turnKey;state.busy.confirm=true;lockButton('confirm-name','İŞLENİYOR…');try{const reverse=await withTimeout(reversePcm(state.originalPcm),15000,'Ses işlenemedi. Tekrar söyle.');if(turnKey!==state.turnKey)return;state.secretAnswer=name;localStorage.setItem('nxReverseXI:'+state.room+':'+uid(),name);await roomWrite({reverseOriginal:reverse,phase:'imitate',answerBy:uid()});}catch(e){state.busy.confirm=false;unlockButton('confirm-name');toast(e.message||'Ses işlenemedi.')}};
 $('retry-name').onclick=()=>{$('heard-result').hidden=true;const ns=$('name-suggest');if(ns){ns.hidden=true;ns.innerHTML=''}$('record-name').hidden=false;$('manual-name').hidden=true;$('speech-fallback').hidden=true;$('manual-name').value='';state.transcript='';state.originalPcm=null};
-$('record-imitation').onclick=async()=>{if(state.startingRecording)return;try{if(state.recordingMode==='imitation'){if(Date.now()-(state.recordStartedAt||0)<250)return;requestStop();return}if(state.recordingMode){toast('Önce devam eden kaydı durdur.');return}state.startingRecording=true;await startManualRecording('imitation')}catch(e){recordingFailed('imitation');toast(e.message||'Mikrofon kullanılamadı.')}finally{state.startingRecording=false}};
+$('record-imitation').onclick=async()=>{if(state.startingRecording)return;try{if(state.recordingMode==='imitation'){if(Date.now()-(state.recordStartedAt||0)<250)return;requestStop();return}if(state.recordingMode){toast('Önce devam eden kaydı durdur.');return}state.startingRecording=true;await startManualRecording('imitation')}catch(e){recordingFailed('imitation');showMicPermission('imitation',e);toast(mobileMicApp&&e.micCode?'Mikrofon izni ve bağlantısını kontrol et.':e.message||'Mikrofon kullanılamadı.')}finally{state.startingRecording=false}};
 $('send-guess').onclick=async()=>{if(state.busy.guess)return;const guess=$('guess-input').value.trim();if(!guess){toast('Tahminini yaz.');return}if(state.roomData?.phase!=='guess'){toast('Şu anda tahmin gönderilemez.');return}const guessId='g'+Date.now(),byName=state.local?(state.roomData?.players?.[mySide()]?.name||mySide()):mySide();state.busy.guess=true;lockButton('send-guess','…');try{$('guess-feedback').textContent='Cevap kontrol ediliyor…';await roomWrite({pendingGuess:{id:guessId,guess,byName:byName||'Oyuncu',createdAt:Date.now()},phase:'checking'})}catch(e){state.busy.guess=false;unlockButton('send-guess');$('guess-feedback').textContent='';toast('Tahmin gönderilemedi: '+e.message)}};
 $('next-turn').onclick=async()=>{const d=state.roomData;if(!d||d.phase!=='result'||state.busy.next)return;state.busy.next=true;lockButton('next-turn','…');const next=d.currentSpeaker==='A'?'B':'A';localStorage.removeItem('nxReverseXI:'+state.room+':'+uid());state.secretAnswer='';try{await roomWrite({currentSpeaker:next,turn:(d.turn||1)+1,phase:'speak',reverseOriginal:null,reverseImitation:null,lastResult:null,pendingGuess:null,answerBy:null,imitationBy:null})}catch(e){state.busy.next=false;unlockButton('next-turn');toast('Sonraki tura geçilemedi: '+e.message)}};
 
