@@ -399,3 +399,12 @@ body.dx{--kl:#ffd34d;--def:#5fd4ff;--os:#baff18;--for:#ff6b8a}
  html[data-nx-mobile-app] body.dx #otomatik{min-height:44px;white-space:normal}
  html[data-nx-mobile-app] body.dx .dx-bildirim{top:calc(62px + max(24px,env(safe-area-inset-top,0px)))}
 }
+
+/* Mobile v4: one Draft mode menu, with party and matchmaking as distinct actions. */
+body.dx .dx-mobile-match{display:none!important}
+html[data-nx-mobile-app] body.dx .dx-mobile-match{display:flex!important}
+html[data-nx-mobile-app] body.dx #modlar [data-mod="iki"]{order:0}
+html[data-nx-mobile-app] body.dx #modlar [data-mod="bot"]{order:1}
+html[data-nx-mobile-app] body.dx #modlar [data-online]{order:2}
+html[data-nx-mobile-app] body.dx #modlar [data-match]{order:3}
+html[data-nx-mobile-app] body.dx #modlar [data-mod="turnuva"]{order:4}
