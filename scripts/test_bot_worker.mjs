@@ -73,13 +73,15 @@ assert.equal(webhook.govde.secret_token, 'gizli-123');
 // Düz metin sorusu yalnızca yetkili sohbetten cevaplanır.
 bakiyeCevabi = { status: 200, body: { balance_infos: [{ currency: 'USD', total_balance: '4.20', granted_balance: '0.00', topped_up_balance: '4.20' }] } };
 const onceki = gonderilen.length;
-for (const soru of ['api bakiyemiz kaç', 'DeepSeek API  bakiyemiz kaç?', 'API bakiyem kac']) {
+const sorular = ['api bakiyemiz kaç', 'DeepSeek API  bakiyemiz kaç?', 'API bakiyem kac', 'Bakiyem ne kadar?', 'bakiye ne kadar kaldı', 'Bakiyemiz kaç?'];
+for (const soru of sorular) {
   await bot.fetch(guncelleme(42, soru), env);
   assert.match(gonderilen.at(-1).govde.text, /4\.20 USD/);
 }
-assert.equal(gonderilen.length, onceki + 3);
+assert.equal(gonderilen.length, onceki + sorular.length);
 await bot.fetch(guncelleme(99, 'api bakiyemiz kaç'), env);
 await bot.fetch(guncelleme(42, 'başka bir mesaj'), env);
-assert.equal(gonderilen.length, onceki + 3);
+await bot.fetch(guncelleme(42, 'bakiyem ne kadar olmalı sence'), env);
+assert.equal(gonderilen.length, onceki + sorular.length);
 
 console.log('bot worker testleri geçti ✓');

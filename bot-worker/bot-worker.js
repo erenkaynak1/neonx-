@@ -37,7 +37,7 @@ async function telegramWebhook(request, env) {
   const chatId = msg?.chat?.id;
   const metin = String(msg?.text || '').trim();
   const normalMetin = metin.toLocaleLowerCase('tr-TR').replace(/[?!.]+$/u, '').trim().replace(/\s+/gu, ' ');
-  const bakiyeSorusu = /^(?:deepseek )?ap[ıi] bakiye(?:miz|m)? ka[çc]$/u.test(normalMetin);
+  const bakiyeSorusu = /^(?:deepseek )?(?:ap[ıi] )?bakiye(?:miz|m)? (?:ne kadar|ka[çc])(?: kald[ıi])?$/u.test(normalMetin);
   const komut = metin.split(/[\s@]/)[0].toLowerCase();
   if (!chatId || (!komut.startsWith('/') && !bakiyeSorusu)) return new Response('ok');
 
