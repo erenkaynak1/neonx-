@@ -39,10 +39,13 @@
   const guide=entry.querySelector('#nxEntryGuide'),guideClose=guide.querySelector('.nx-entry-guide-close');
   const hotspots=[...entry.querySelectorAll('[data-entry-action]')];
   const artURL=new URL('./assets/entry/first-login-v1.png',document.baseURI).href;
+  const mobile=document.documentElement.dataset.nxMobileApp==='1';
   let checked=false,authUser=null,busy=false,intent='',previousFocus=null;
+  function showRetry(message){setStatus(message);const button=document.createElement('button');button.type='button';button.textContent='TEKRAR DENE';button.style.cssText='display:block;margin:10px auto 0;padding:10px 18px;border:0;border-radius:8px;background:#baff18;color:#050708;font-weight:800';button.addEventListener('click',()=>location.reload());status.append(button);}
+  if(mobile){performance.mark('nx-entry-mounted');art.src=artURL;}
   const timer=setTimeout(()=>{
-    if(!checked){showWelcome();setStatus('Oturum kontrolü gecikti. Bağlantını kontrol edip sayfayı yenileyebilirsin.')}
-  },12000);
+    if(!checked){if(mobile){showRetry('Bağlantı yavaş. Oturum kontrolü sürüyor.');}else{showWelcome();setStatus('Oturum kontrolü gecikti. Bağlantını kontrol edip sayfayı yenileyebilirsin.')}}
+  },mobile?8000:12000);
   function setStatus(value){status.textContent=value||''}
   function setBusy(value){
     busy=Boolean(value);
@@ -54,6 +57,13 @@
     entry.hidden=false;
     document.body.classList.add('nx-entry-open');
     if(art.complete&&art.naturalWidth){entry.dataset.phase='welcome';return}
+    if(mobile){
+      entry.dataset.phase='welcome';
+      if(!art.complete||!art.naturalWidth){
+        const fallback=document.createElement('div');fallback.style.cssText='position:absolute;z-index:2;inset:0;display:grid;align-content:center;gap:12px;padding:32px;background:#02070b';fallback.innerHTML='<strong style="font-size:24px;color:#baff18;text-align:center">NEON XI</strong><button type="button" data-entry-action="google">Google ile giriş yap</button><button type="button" data-entry-action="guest">Misafir olarak devam et</button>';fallback.querySelectorAll('button').forEach(b=>{b.style.cssText='min-height:48px;border:1px solid #baff18;border-radius:10px;background:#142215;color:white;font-weight:700';hotspots.push(b)});entry.querySelector('.nx-entry-fallback')?.remove();fallback.className='nx-entry-fallback';entry.append(fallback);art.addEventListener('load',()=>fallback.remove(),{once:true});
+      }
+      return;
+    }
     if(!art.getAttribute('src')){
       art.addEventListener('load',()=>{if(!entry.hidden)entry.dataset.phase='welcome'},{once:true});
       art.addEventListener('error',()=>{entry.dataset.phase='welcome';setStatus('Giriş görseli yüklenemedi. Sayfayı yenileyebilirsin.')},{once:true});
@@ -79,7 +89,7 @@
     // A guest switch signs out the previous identity before creating a fresh anonymous account.
     // Keep the welcome flow busy during that intentional null-auth transition to avoid a screen flash.
     if(!user&&busy&&intent==='guest')return;
-    checked=true;clearTimeout(timer);authUser=user||null;
+    checked=true;clearTimeout(timer);authUser=user||null;if(mobile){performance.mark('nx-auth-resolved');setStatus('');}
     if(user){
       const originatedHere=Boolean(intent),wasGuest=intent==='guest';
       intent='';hideWelcome();
@@ -96,6 +106,7 @@
   }
   function authError(error){
     checked=true;clearTimeout(timer);
+    if(mobile){showRetry('Oturum bağlantısı kurulamadı. İnternetini kontrol edip tekrar dene.');return;}
     showWelcome();
     setStatus('Oturum bağlantısı kurulamadı. İnternetini kontrol edip tekrar dene. '+(error?.code||''));
   }
@@ -140,4 +151,5 @@
     else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
   });
   window.NEON_XI_ENTRY={version:'20260929-v1',resolveAuth,authError,showWelcome,hideWelcome,openGuide,get isOpen(){return !entry.hidden}};
+  if(mobile)window.dispatchEvent(new Event('nx-entry-ready'));
 })();

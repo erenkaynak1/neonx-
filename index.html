@@ -28,18 +28,25 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
 <div class="boot">NEON XI YÜKLENİYOR <span class="dot">●</span></div>
 <script>
 (async()=>{
-  const VERSION='20261202-username-editor';
+  const MOBILE_APP=(()=>{try{const p=new URLSearchParams(location.search);const app=p.get('kaynak')==='uygulama'||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true||document.referrer.startsWith('android-app://')||sessionStorage.getItem('nx-mobile-app')==='1';if(app)sessionStorage.setItem('nx-mobile-app','1');return app}catch{return false}})();
+  const VERSION=MOBILE_APP?'20261203-mobile-v4-candidate':'20261202-username-editor';
+  if(MOBILE_APP){for(const url of ['https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js','https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js']){const link=document.createElement('link');link.rel='modulepreload';link.href=url;link.crossOrigin='anonymous';document.head.append(link);}}
   // installable app (Google Play): manifest, icons and the service worker (offline page only, see sw.js)
   const APP_TAGS='<style>html{overscroll-behavior-y:contain}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050708"><link rel="icon" type="image/png" href="./assets/app/favicon-48.png"><link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png">'+
     '<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});<\/script>';
   const BOOT_GUARD='<style id="nx-home-boot-guard">html,body{background:#050708!important}#bootHome:not(.nx-approved-home-v1){visibility:hidden!important;opacity:0!important;pointer-events:none!important}body::before{content:"NEON XI YÜKLENİYOR";position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#050708;color:#baff18;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.24em;text-align:center;pointer-events:auto}#nx-boot-retry{position:fixed;z-index:2147483647;top:calc(50% + 38px);left:50%;transform:translateX(-50%);padding:10px 16px;background:#baff18;color:#050708;border:0;border-radius:8px;font-weight:700}body:has(#nx-boot-retry)::before{content:""}</style>';
-  const REVEAL_SCRIPT="<script>(function guardStartup(){\n const guard=document.getElementById(\"nx-home-boot-guard\");\n let retry;\n function reveal(){\n   if(!document.querySelector(\"#bootHome.nx-approved-home-v1.active, #nxEntry[data-phase=welcome]:not([hidden])\"))return;\n   observer.disconnect();\n   clearTimeout(timeout);\n   retry?.remove();\n   guard?.remove();\n }\n const observer=new MutationObserver(reveal);\n const timeout=setTimeout(()=>{\n   retry=document.createElement(\"button\");\n   retry.id=\"nx-boot-retry\";\n   retry.type=\"button\";\n   retry.textContent=\"Açılış gecikti. Tekrar dene\";\n   retry.addEventListener(\"click\",()=>location.reload());\n   document.body.append(retry);\n },20000);\n observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:[\"class\",\"data-phase\",\"hidden\"]});\n reveal();\n})();<\/script>";
+  const REVEAL_SCRIPT="<script>(function guardStartup(){\n const guard=document.getElementById(\"nx-home-boot-guard\");\n let retry;\n function reveal(){\n   if(!document.querySelector(\"#bootHome.nx-approved-home-v1.active, #nxEntry[data-phase=welcome]:not([hidden]), html[data-nx-mobile-app] #nxEntry:not([hidden])\"))return;\n   observer.disconnect();\n   clearTimeout(timeout);\n   retry?.remove();\n   guard?.remove();\n }\n const observer=new MutationObserver(reveal);\n const timeout=setTimeout(()=>{\n   retry=document.createElement(\"button\");\n   retry.id=\"nx-boot-retry\";\n   retry.type=\"button\";\n   retry.textContent=\"Açılış gecikti. Tekrar dene\";\n   retry.addEventListener(\"click\",()=>location.reload());\n   document.body.append(retry);\n },20000);\n observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:[\"class\",\"data-phase\",\"hidden\"]});\n reveal();\n})();<\/script>";
   const HOME_SOCIAL_STYLE='<style id="nx-home-social-style">body:has(#bootHome.nx-approved-home-v1.active)>.nx-social-launch{display:none!important}.nx-social-launch{z-index:399999!important}.nx-social-shade{z-index:400000!important}</style>';
   const DRAFT_SELECTION_GUARD_STYLE='<style id="nx-draft-selection-guard">#draftScreen #selectedDetail{display:none!important}html.nx-draft-selection-ready #draftScreen #selectedDetail.highlight{display:block!important}</style>';
   try{
     const response=await fetch('./neon-xi-core.html?v='+encodeURIComponent(VERSION),{cache:'default'});
     if(!response.ok) throw new Error('NEON XI core '+response.status);
     let html=(await response.text()).replace(/\r\n?/g,'\n');
+    if(MOBILE_APP){
+      html=html.replace('content="width=device-width, initial-scale=1" name="viewport"','content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"');
+      const early='<script>document.documentElement.dataset.nxMobileApp="1";performance.mark("nx-mobile-core-start");<\/script><script type="module" async src="./side-games/neon-entry-auth-v1.js?v='+VERSION+'"><\/script>';
+      html=html.replace('<head>','<head>'+early);
+    }
     const headPos=html.search(/<\/head\s*>/i);
     if(headPos<0)throw new Error('Core document contract failed: </head> missing');
     html=html.slice(0,headPos)+APP_TAGS+BOOT_GUARD+HOME_SOCIAL_STYLE+DRAFT_SELECTION_GUARD_STYLE+'<link rel="stylesheet" href="./side-games/neon-entry-v1.css?v='+VERSION+'">'+
@@ -91,7 +98,7 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
       '<script type="module" src="./social/party-ready-notify-v1.js?v='+VERSION+'"><\/script>'+ 
       '<link rel="stylesheet" href="./match-mobile-layout-fix-v1.css?v='+VERSION+'">'+
       '<script src="./side-games/neon-entry-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./side-games/neon-entry-auth-v1.js?v='+VERSION+'"><\/script>'+
+      (MOBILE_APP?'':'<script type="module" src="./side-games/neon-entry-auth-v1.js?v='+VERSION+'"><\/script>')+
       REVEAL_SCRIPT;
     const pos=[...html.matchAll(/<\/body\s*>/gi)].at(-1)?.index ?? -1;
     if(pos<0)throw new Error('Core document contract failed: </body> missing');
