@@ -12,7 +12,6 @@
   const today = new Date();
   const ageOf = b => { if (!b) return null; const d = new Date(b + 'T00:00:00Z'); let a = today.getUTCFullYear() - d.getUTCFullYear(); if (today.getUTCMonth() < d.getUTCMonth() || (today.getUTCMonth() === d.getUTCMonth() && today.getUTCDate() < d.getUTCDate())) a--; return a; };
   const days = b => b ? Date.parse(b + 'T00:00:00Z') / 864e5 : null;
-  const money = v => v >= 1e6 ? nf.format(v / 1e6) + ' M€' : nf.format(v / 1e3) + ' B€';
   const POS = { Goalkeeper: 'Kaleci', Defender: 'Defans', Midfield: 'Orta saha', Attack: 'Forvet' };
 
   /* Question bank. value(p) must return a comparable number or null; higher wins unless low:true. */
@@ -21,8 +20,6 @@
     { id: 'ig', q: 'Hangisi millî takımda daha çok gol attı?', key: 'ig', fmt: v => nf.format(v) + ' millî gol' },
     { id: 'yc', q: 'Hangisi daha çok sarı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'yc', fmt: v => nf.format(v) + ' sarı kart' },
     { id: 'rc', q: 'Hangisi daha çok kırmızı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'rc', fmt: v => nf.format(v) + ' kırmızı kart' },
-    { id: 'pv', q: 'Hangisinin piyasa değeri daha yükseğe çıktı?', sub: 'Kariyerindeki en yüksek piyasa değeri', key: 'pv', fmt: money },
-    { id: 'cv', q: 'Hangisinin güncel piyasa değeri daha yüksek?', sub: 'Bugünkü Transfermarkt değeri', key: 'cv', fmt: money },
     { id: 'old', q: 'Hangisi daha yaşlı?', key: 'b', value: p => p.b ? -days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
     { id: 'young', q: 'Hangisi daha genç?', key: 'b', value: p => p.b ? days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
     { id: 'g', q: 'Hangisi kariyerinde daha çok lig golü attı?', sub: 'Kulüp kariyeri boyunca lig golleri', key: 'g', fmt: v => nf.format(v) + ' gol' },
@@ -165,7 +162,7 @@
     if (isDate && window.NXFX) { window.NXFX.roll(el, shown(q, p), { dur: ms }); return; }
     if (isDate || typeof target !== 'number' || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = shown(q, p); return; }
     const t0 = performance.now();
-    const step = now => { const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3); const fake = { ...p, [q.key]: Math.round(target * e * 10) / 10 }; el.textContent = q.fmt(q.key === 'pv' || q.key === 'cv' ? Math.round(target * e) : Math.round(target * e), fake); if (t < 1) requestAnimationFrame(step); else { el.textContent = shown(q, p); window.NXFX?.pop(el); } };
+    const step = now => { const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3); const fake = { ...p, [q.key]: Math.round(target * e * 10) / 10 }; el.textContent = q.fmt(Math.round(target * e), fake); if (t < 1) requestAnimationFrame(step); else { el.textContent = shown(q, p); window.NXFX?.pop(el); } };
     requestAnimationFrame(step);
   }
   function pick(id) {

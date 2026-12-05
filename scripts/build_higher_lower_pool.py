@@ -27,8 +27,6 @@ FIELDS = {
     "ig": "international_goals",
     "yc": "career_yellow_cards",
     "rc": "career_red_cards",
-    "pv": "peak_market_value_eur",
-    "cv": "current_market_value_eur",
     "g": "career_goals",
     "a": "career_assists",
     "ap": "career_appearances",
@@ -77,9 +75,6 @@ def build(args: argparse.Namespace) -> dict:
         }
         for key, field in FIELDS.items():
             value = number(p.get(field))
-            # Current market value only means something for players still playing.
-            if key == "cv" and p.get("status") != "active":
-                value = None
             # "Whole-career league" questions only use whole-career league totals (Wikidata), never the
             # 2012+ Transfermarkt counts, which miss earlier seasons and include cup matches.
             if key in ("g", "ap") and p.get("career_stats_source") not in ("wikidata_league", "wikipedia_infobox"):

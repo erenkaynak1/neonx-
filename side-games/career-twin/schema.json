@@ -11,7 +11,6 @@
     {"key":"trophies","label":"Kupa Sayısı","unit":"trophy","comparison":"absolute_difference"},
     {"key":"career_goals","label":"Kayıtlı Gol","unit":"goal","comparison":"absolute_difference"},
     {"key":"career_assists","label":"Kayıtlı Asist","unit":"assist","comparison":"absolute_difference"},
-    {"key":"peak_market_value_eur","label":"En Yüksek Piyasa Değeri","unit":"EUR","comparison":"absolute_difference"},
     {"key":"career_appearances","label":"Kayıtlı Maç","unit":"match","comparison":"absolute_difference"}
   ],
   "career_scope": "Official senior-club appearances covered by dcaribou/transfermarkt-datasets; national-team rows excluded.",
