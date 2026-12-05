@@ -35,8 +35,11 @@ async function telegramWebhook(request, env) {
   try { update = await request.json(); } catch { return new Response('ok'); }
   const msg = update?.message;
   const chatId = msg?.chat?.id;
-  const komut = String(msg?.text || '').trim().split(/[\s@]/)[0].toLowerCase();
-  if (!chatId || !komut.startsWith('/')) return new Response('ok');
+  const metin = String(msg?.text || '').trim();
+  const normalMetin = metin.toLocaleLowerCase('tr-TR').replace(/[?!.]+$/u, '').trim().replace(/\s+/gu, ' ');
+  const bakiyeSorusu = /^(?:deepseek )?ap[ıi] bakiye(?:miz|m)? ka[çc]$/u.test(normalMetin);
+  const komut = metin.split(/[\s@]/)[0].toLowerCase();
+  if (!chatId || (!komut.startsWith('/') && !bakiyeSorusu)) return new Response('ok');
 
   const sahip = env.TELEGRAM_CHAT_ID && String(chatId) === String(env.TELEGRAM_CHAT_ID);
   if (!sahip) {
@@ -46,7 +49,7 @@ async function telegramWebhook(request, env) {
     }
     return new Response('ok');
   }
-  if (komut === '/bakiye') await mesajGonder(env, chatId, await bakiyeMetni(env));
+  if (komut === '/bakiye' || bakiyeSorusu) await mesajGonder(env, chatId, await bakiyeMetni(env));
   else if (komut === '/start' || komut === '/yardim') await mesajGonder(env, chatId, 'Komutlar:\n/bakiye — DeepSeek kalan bakiye\nHer pazartesi 10:17\'de bakiyeyi kendiliğinden yazarım.');
   return new Response('ok');
 }
