@@ -10,7 +10,8 @@
 //   GEMINI_MODEL    (Text, isteğe bağlı) Belirli bir model zorlamak için. Boşsa Worker, anahtarın erişebildiği modelleri
 //                   Google'dan sorup en yeni hızlı (flash) modeli seçer; model kaldırılırsa sıradakine geçer.
 //
-// Durum: adresi tarayıcıda açmak (GET) anahtarın tanımlı olup olmadığını ve modeli gösterir; anahtarın kendisini asla göstermez.
+// Durum: adresi tarayıcıda açmak (GET) anahtarın tanımlı olup olmadığını, modeli ve DeepSeek kalan bakiyesini
+// (`deepseekBakiye`, 10 dk önbellekli) gösterir; anahtarın kendisini asla göstermez.
 //
 // Güvenlik: yalnızca NEON XI sitesinden ve giriş yapmış (Firebase, misafir dahil) oyunculardan istek kabul eder;
 // oyuncu başına dakikalık sınır vardır; serbest metin kabul etmez: istek konu ve madde kimlikleriyle gelir, metni
@@ -33,6 +34,29 @@ const YEDEK_MODEL = 'gemini-flash-latest';
 const MODEL_SURE_MS = 18000; // tek modele en fazla bu kadar beklenir; sonra sıradaki denenir
 const TOPLAM_SURE_MS = 80000; // bütün denemeler için üst sınır (oyun 100 sn bekler)
 let modelOnbellek = { at: 0, list: [] };
+let bakiyeOnbellek = { at: 0, deger: null };
+
+// DeepSeek kalan bakiye (durum sayfası için). Anahtar asla dönmez; sonuç 10 dk önbellekte tutulur.
+async function deepseekBakiye(env) {
+  if (!env.DEEPSEEK_API_KEY) return null;
+  if (Date.now() - bakiyeOnbellek.at < 10 * 60_000 && bakiyeOnbellek.deger) return bakiyeOnbellek.deger;
+  try {
+    const r = await fetch('https://api.deepseek.com/user/balance', {
+      headers: { authorization: `Bearer ${env.DEEPSEEK_API_KEY}` }, signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return { hata: `bakiye okunamadı (${r.status})` };
+    const v = await r.json();
+    const deger = {
+      kullanilabilir: !!v.is_available,
+      bakiyeler: (v.balance_infos || []).map((b) => ({ para: b.currency, toplam: b.total_balance, yuklenen: b.topped_up_balance, hediye: b.granted_balance })),
+      okundu: new Date().toISOString(),
+    };
+    bakiyeOnbellek = { at: Date.now(), deger };
+    return deger;
+  } catch {
+    return { hata: 'bakiye okunamadı (zaman aşımı)' };
+  }
+}
 
 // Anahtarın erişebildiği, generateContent destekleyen flash modelleri: en yeni sürüm önce, "lite" ve "preview" sonra.
 async function uygunModeller(env) {
@@ -138,9 +162,10 @@ export default {
     const origin = request.headers.get('origin') || '';
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (request.method === 'GET') {
-      const modeller = env.GEMINI_API_KEY ? await uygunModeller(env) : [];
+      const [modeller, bakiye] = await Promise.all([env.GEMINI_API_KEY ? uygunModeller(env) : [], deepseekBakiye(env)]);
       return json({ hakem: 'NEON Hakem', anahtar: !!(env.DEEPSEEK_API_KEY || env.GEMINI_API_KEY), deepseek: !!env.DEEPSEEK_API_KEY, gemini: !!env.GEMINI_API_KEY,
-        model: env.DEEPSEEK_API_KEY ? (env.DEEPSEEK_MODEL || 'deepseek-chat') : env.GEMINI_MODEL || modeller[0] || YEDEK_MODEL, modeller: modeller.slice(0, 6) }, 200, origin);
+        model: env.DEEPSEEK_API_KEY ? (env.DEEPSEEK_MODEL || 'deepseek-chat') : env.GEMINI_MODEL || modeller[0] || YEDEK_MODEL, modeller: modeller.slice(0, 6),
+        deepseekBakiye: bakiye }, 200, origin);
     }
     if (request.method !== 'POST') return json({ hata: 'yalnızca POST' }, 405, origin);
     if (!izinli(origin)) return json({ hata: 'izin yok' }, 403, origin);

@@ -95,7 +95,7 @@ assert.equal((await worker.fetch(new Request('https://h/', { method: 'POST', hea
 
 // Durum sayfası: anahtarın varlığını söyler, kendisini asla göstermez.
 const durum = await (await worker.fetch(new Request('https://h/', { method: 'GET' }), env)).json();
-assert.deepEqual(durum, { hakem: 'NEON Hakem', anahtar: true, deepseek: false, gemini: true, model: 'gemini-3-flash', modeller: ['gemini-3-flash', 'gemini-3.1-flash-preview', 'gemini-2.0-flash-lite'] });
+assert.deepEqual(durum, { hakem: 'NEON Hakem', anahtar: true, deepseek: false, gemini: true, model: 'gemini-3-flash', modeller: ['gemini-3-flash', 'gemini-3.1-flash-preview', 'gemini-2.0-flash-lite'], deepseekBakiye: null });
 assert.equal((await (await worker.fetch(new Request('https://h/', { method: 'GET' }), {})).json()).anahtar, false);
 assert.ok(!JSON.stringify(durum).includes('test-key'));
 
