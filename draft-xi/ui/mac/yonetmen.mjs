@@ -20,6 +20,11 @@ const REACH = 1.1;        // metres: a player at the ball can play it
 const CUT_FAR = 15;       // metres: a set-piece taker further than this from the spot is set up under a short cut
 const inPlay = (p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100;
 
+export function gateStatus(g, time) {
+  if (g.cond()) return 'ready';
+  return time > g.until ? 'timeout' : 'waiting';
+}
+
 export function createDirector(S, W, hooks) {
   const id2 = (id) => { const w = S.where[id]; return w ? [w.side, w.i] : null; };
   const body = (key) => (key ? W.bodies[key[0]][key[1]] : null);
@@ -669,11 +674,17 @@ export function createDirector(S, W, hooks) {
     for (let n = timers.length - 1; n >= 0; n--) if (timers[n].at <= bt) { const t = timers.splice(n, 1)[0]; t.fn(); }
     if (ctl.gate) {
       const g = ctl.gate;
-      if (g.cond() || bt > g.until) {
-        if (!g.cond()) globalThis.__gateLog?.push({ ev: S.E[W.k].type, set: ctl.set?.kind, k: W.k, who: g.key && W.lineup[g.key[0]][g.key[1]].mevki, d: g.key && body(g.key) ? metres(body(g.key), W.ball).toFixed(1) : null, ball: W.ball.state }); // test aid
+      const status = gateStatus(g, bt);
+      if (status === 'ready') {
         ctl.gate = null;
         const d = g.then();
         if (ctl.gate == null) beatDur = typeof d === 'number' ? bt + d : bt + 0.3;
+      } else if (status === 'timeout') {
+        // A missed rendezvous is not physical contact. Record it and skip the visual action
+        // rather than playing a pass, shot or restart from a player who never reached the ball.
+        globalThis.__gateLog?.push({ ev: S.E[W.k].type, set: ctl.set?.kind, k: W.k, who: g.key && W.lineup[g.key[0]][g.key[1]].mevki, d: g.key && body(g.key) ? metres(body(g.key), W.ball).toFixed(1) : null, ball: W.ball.state, timeout: true });
+        ctl.gate = null;
+        beatDur = bt + 0.3;
       }
     }
     if (ctl.claim) {
