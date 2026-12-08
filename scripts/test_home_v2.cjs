@@ -15,7 +15,12 @@ for(const action of ['single','bot','local','online','tournament','settings','ho
 for(const [id,why] of [['singleModeBtn','single player'],['botModeBtn','vs bot'],['onlineModeBtn','online']])assert(js.includes('getElementById("'+id+'")'),'Legacy '+why+' entry not forwarded');
 assert(js.includes('.neonHomeQuickRow button')&&js.includes('[data-open-neon-settings]'),'Tournament/settings must forward to the legacy controls');
 assert(js.includes('legacy.inert=true')&&js.includes('while(home.firstChild)legacy.append(home.firstChild)'),'Legacy home must be kept, hidden and inert');
-for(const mode of ['bot','local','online','tournament'])assert(js.includes('{action:"'+mode+'"'),'Draft XI mode missing from the hero: '+mode);
+for(const mode of ['local','bot','online','match','tournament'])assert(js.includes('data-draft-mode="'+mode+'"'),'Draft XI mode picker option missing: '+mode);
+assert(js.includes('function openDraftModePicker(stage)')&&js.includes('single:()=>openDraftModePicker(stage)'),'HEMEN BAŞLA must open the mode picker');
+assert(js.includes('location.href=DRAFT+"?mod=bot"')&&js.includes('location.href=DRAFT+"?mod=iki"')&&js.includes('location.href=DRAFT+"?mod=turnuva"'),'Offline modes must route to their existing Draft XI setup screens');
+assert(js.includes('api.chooseMode("draftxi","match")'),'Find opponent must start Draft XI matchmaking directly');
+assert(!js.includes('class="nxh-modes"'),'Duplicate quick-mode row must not bypass the mode picker');
+assert(css.includes('.nxh-mode-dialog')&&css.includes('prefers-reduced-motion:reduce'),'Mode picker styling and reduced-motion support missing');
 assert(js.includes('const DRAFT="./draft-xi/draft.html"')&&require('node:fs').existsSync(path.join(root,'draft-xi/draft.html')),'Draft XI must open the new game');
 
 // Game shelf: every link resolves and every thumbnail is a real image asset at the shared size.
@@ -55,4 +60,4 @@ const drawer=read('social/neon-social-drawer-v1.js');
 assert(drawer.indexOf('data-nx-drawer-tab="friends"')<drawer.indexOf('data-nx-drawer-tab="invites"')&&drawer.indexOf('data-nx-drawer-tab="invites"')<drawer.indexOf('data-nx-drawer-tab="lobby"'),'Drawer tab order: Friends, Invitations, Lobby');
 const safe=read('social/neon-social-safe-v4.js');
 assert(safe.includes("seni partisine çağırıyor.`,'invites')")&&safe.includes("arkadaşın olmak istiyor.`,'invites')"),'Toasts must open the Invitations section');
-console.log('PASS: connected screens, 12 wired actions, 6 linked games with 704x396 art, compatibility hooks, token-only colours, reduced motion, drawer order, toast routing.');
+console.log('PASS: connected screens, Draft XI mode picker (5 choices), 12 wired actions, 9 linked games with 704x396 art, compatibility hooks, token-only colours, reduced motion, drawer order, toast routing.');

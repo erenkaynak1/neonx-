@@ -13,7 +13,7 @@ yeni kontroller aynı düğmeleri tetikler. Böylece oyun akışları değişmed
 1. Üst çubuk: profil (sol) · bildirim zili + ayarlar (sağ)
 2. Logo
 3. Aktif parti göstergesi (yalnızca partideyken)
-4. Draft XI hero + 4 mod (Tek oyunculu · Bota karşı · Online · Turnuva)
+4. Draft XI hero + HEMEN BAŞLA → mod seçimi (Tek ekran · Bota karşı · Online · Rakip ara · Turnuva)
 5. Quiz oyunları: 6 görsel karo (2 sütun) + "Tümü"
 6. Nasıl oynanır · Şikayet ve öneri
 7. Sabit alt navigasyon: Ana sayfa · Sosyal · **Oyna** · Lobi · Liderlik
@@ -24,10 +24,12 @@ Tablet (≥600px): 3 sütun karo. Masaüstü (≥900px): solda hero, sağda quiz
 
 | Kontrol | `data-action` | Tetiklenen mevcut işlev |
 | --- | --- | --- |
-| Hemen başla, Tek oyunculu | `single` | `#singleModeBtn` |
-| Bota karşı | `bot` | `#botModeBtn` |
-| Online | `online` | `NEON_ARCADE_UI.openChoice('draft')` (yedek: `#onlineModeBtn`) |
-| Turnuva | `tournament` | `.neonHomeQuickRow button` → `NEON_MENU.openTournament` |
+| Hemen başla | `single` | Draft XI mod seçicisini açar |
+| Tek ekran | `local` | `draft.html?mod=iki` |
+| Bota karşı | `bot` | `draft.html?mod=bot` |
+| Online | `online` | `NEON_ARCADE_UI.openChoice('draftxi')` (arkadaş / rakip ara seçimi) |
+| Rakip ara | `match` | `NEON_SOCIAL.chooseMode('draftxi','match')` |
+| Turnuva | `tournament` | `draft.html?mod=turnuva` |
 | Ayarlar | `settings` | `[data-open-neon-settings]`; `?nxOpenSettings=1` derin bağlantısı korunur |
 | Profil | `profile` | Giriş yoksa giriş paneli; varsa hesap kartı (çıkış, Google'a bağla) |
 | Bildirimler | `notifications` | `NEON_SOCIAL.open('invites')` → çekmece › Davetler |

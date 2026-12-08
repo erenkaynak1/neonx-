@@ -245,3 +245,27 @@
 .nxh .nxh-nudge-go{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--nxu-action);color:var(--nxu-on-lime);font:800 14px/1 var(--nxu-display);letter-spacing:.08em;cursor:pointer}
 .nxh .nxh-nudge-later{min-height:32px;border:0;background:none;color:var(--nxu-text-2);font:600 13px/1 var(--nxu-body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .nxh .nxh-nudge :focus-visible{outline:2px solid var(--nxu-action);outline-offset:2px}
+
+
+/* Draft XI mode picker */
+.nxh .nxh-mode-shade{position:fixed;inset:0;z-index:500000;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:rgba(2,5,7,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:1}
+.nxh .nxh-mode-shade[hidden]{display:none!important}
+.nxh .nxh-mode-dialog{position:relative;width:min(100%,440px);max-height:min(88dvh,720px);overflow:auto;padding:28px 20px 20px;border:1px solid var(--nxu-line-strong);border-top:2px solid var(--nxu-action);border-radius:16px;background:linear-gradient(160deg,var(--nxu-surface-3),var(--nxu-surface-1) 45%);box-shadow:0 24px 80px rgba(0,0,0,.62);animation:nxh-mode-in 220ms var(--nxu-ease) both}
+.nxh .nxh-mode-close{position:absolute;top:12px;right:12px;width:38px;height:38px;border:1px solid var(--nxu-line);border-radius:9px;background:var(--nxu-surface-2);color:var(--nxu-text-2);font-size:25px;line-height:1;cursor:pointer}
+.nxh .nxh-mode-kicker{display:block;color:var(--nxu-action);font:700 11px/1 var(--nxu-display);letter-spacing:.2em}
+.nxh .nxh-mode-dialog h2{max-width:300px;margin:10px 0 6px;color:var(--nxu-text);font:800 clamp(24px,6vw,30px)/.98 var(--nxu-display);letter-spacing:.015em}
+.nxh .nxh-mode-intro{margin:0 0 18px;color:var(--nxu-text-2);font:500 13px/1.45 var(--nxu-body)}
+.nxh .nxh-mode-options{display:grid;gap:8px}
+.nxh .nxh-mode-option{display:grid;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:66px;padding:9px 12px;border:1px solid var(--nxu-line);border-radius:11px;background:var(--nxu-surface-2);color:var(--nxu-text);text-align:left;cursor:pointer;transition:border-color 140ms ease,background 140ms ease,transform 140ms ease}
+.nxh .nxh-mode-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:rgba(186,255,24,.08);color:var(--nxu-action)}
+.nxh .nxh-mode-icon svg{width:21px;height:21px}
+.nxh .nxh-mode-option>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.nxh .nxh-mode-option b{font:800 14px/1 var(--nxu-display);letter-spacing:.08em}
+.nxh .nxh-mode-option small{color:var(--nxu-text-2);font:500 12px/1.25 var(--nxu-body)}
+.nxh .nxh-mode-option>svg{width:17px;height:17px;color:var(--nxu-text-3)}
+.nxh .nxh-mode-option:focus-visible,.nxh .nxh-mode-close:focus-visible{outline:2px solid var(--nxu-action);outline-offset:3px}
+.nxh .nxh-mode-option:active{transform:scale(.99);border-color:var(--nxu-action);background:rgba(186,255,24,.07)}
+body.nxh-mode-open{overflow:hidden}
+@keyframes nxh-mode-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(hover:hover){.nxh .nxh-mode-option:hover{border-color:rgba(186,255,24,.48);background:rgba(186,255,24,.055)}}
+@media(prefers-reduced-motion:reduce){.nxh .nxh-mode-dialog{animation:none}}
