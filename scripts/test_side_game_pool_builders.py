@@ -409,8 +409,8 @@ class SourceCheckTest(unittest.TestCase):
                             " (12, 1, NULL, 'Cards', '2. Yellow card  , Foul'), (12, 1, NULL, 'Cards', 'Red card  , Foul'),"
                             " (13, 2, NULL, 'Cards', 'Second yellow  , Foul')")
             con.close()
-            profile, logged, events, cards = source_check.tm_sources(db)
-        return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, {}, cards)
+            profile, logged, events, cards, club_apps = source_check.tm_sources(db)
+        return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, {}, cards, club_apps)
 
     def player(self, **kw):
         base = {"id": 1, "name": "Test Oyuncu", "birth_date": "1990-05-04", "nationality": "Turkey", "position": "Attack",
@@ -433,6 +433,19 @@ class SourceCheckTest(unittest.TestCase):
         report = self.run_check([p])
         self.assertEqual(p["club_count"], 3)
         self.assertEqual(report["summary"]["superlig"]["clubs"], {"fixed": 1})
+
+    def test_club_names_spelled_differently_are_one_club(self):
+        same = source_check.same_club
+        t = source_check.club_tokens
+        for a, b in (("Club Internacional de Fútbol Miami", "Inter Miami CF"), ("FC Nordsjaelland", "FC Nordsjælland"),
+                     ("Bröndby IF", "Brøndby IF"), ("Allmänna Idrottsklubben", "AIK Fotboll"), ("1.FC Nuremberg", "1. FC Nürnberg"),
+                     ("Los Angeles Galaxy", "LA Galaxy")):
+            self.assertTrue(same(t(a), t(b)), (a, b))
+        # A spelling that shares only a city-like word is listed for a look, never counted as a new club.
+        self.assertTrue(source_check.maybe_same_club(t("Montpellier HSC"), t("Montpellier Hérault SC")))
+        self.assertFalse(same(t("Real Madrid"), t("Atlético Madrid")))
+        self.assertFalse(same(t("AC Milan"), t("Inter Milan")))
+        self.assertFalse(same(t("Newcastle United"), t("Leeds United")))
 
     def test_career_total_below_superlig_matches_is_dropped(self):
         p = self.player(career_appearances=1, career_goals=0, career_stats_source="wikipedia_infobox", superlig_appearances=352)

@@ -50,6 +50,7 @@ REEP = ROOT / ".tmp-reep" / "links.json"
 
 BEST_KNOWN = 3000
 FINDINGS_CAP = 1500
+MIN_CLUB_APPS = 3
 GROUPS = ("superlig", "best_known", "rest")
 WHOLE_CAREER = {"wikidata_league", "wikipedia_infobox"}
 COUNTRY_ALIASES = {
@@ -74,7 +75,8 @@ CLUB_STOP = {
     "fc", "cf", "sc", "sk", "jk", "ac", "as", "fk", "pfk", "pfc", "afc", "cd", "ud", "ss", "ssc", "sv", "vfl", "vfb", "tsv", "bk",
     "if", "ik", "kv", "krc", "rsc", "sm", "rcd", "ca", "cp", "sl", "sad", "spa", "nk", "hnk", "gnk", "fsv", "osc", "losc", "us",
     "club", "football", "futbol", "fussball", "calcio", "clube", "de", "da", "do", "del", "der", "di", "the", "and", "y", "e",
-    "royal", "sporting", "jimnastik", "kulubu", "spor", "kulubu", "stade", "association", "athletic", "sport", "sports",
+    "royal", "sporting", "jimnastik", "kulubu", "spor", "stade", "association", "athletic", "sport", "sports",
+    "fotboll", "fotbollforening", "fodbold", "fotballforening", "idrottsforening", "gymnastikforening", "ao", "rfk", "tov",
 }
 CLUB_TRANSLIT = {"moskva": "moscow", "munchen": "munich", "milano": "milan", "lisboa": "lisbon", "kobenhavn": "copenhagen",
                  "praha": "prague", "beograd": "belgrade", "bucuresti": "bucharest", "kiev": "kyiv", "internazionale": "inter",
@@ -83,12 +85,26 @@ CLUB_TRANSLIT = {"moskva": "moscow", "munchen": "munich", "milano": "milan", "li
                  "dinamo": "dynamo", "fenerbahce": "fenerbahce", "basaksehir": "basaksehir"}
 # Transfermarkt writes some clubs under their full legal names.
 CLUB_NAMES = {"athlitiki enosi konstantinoupoleos": "aek athens", "panthessalonikios athlitikos omilos konstantinoupoliton": "paok",
-              "istanbul basaksehir": "basaksehir", "medipol basaksehir": "basaksehir"}
+              "istanbul basaksehir": "basaksehir", "medipol basaksehir": "basaksehir", "allmanna idrottsklubben": "aik",
+              "omilos filathlon irakliou": "ofi crete", "volou neos podosferikos syllogos": "volos", "nuremberg": "nurnberg",
+              "club internacional de futbol miami": "inter miami", "athlitiki enosi kifisias": "kifisia",
+              "sonderjyske fodbold": "sonderjyske", "fortuna sittardia combinatie": "fortuna sittard",
+              "red star belgrade": "crvena zvezda", "fk crvena zvezda": "crvena zvezda", "aalborg bk": "aab",
+              "los angeles galaxy": "la galaxy", "fcv farul constanta": "farul constanta",
+              "football club internazionale milano": "internazionale", "internazionale milano": "internazionale",
+              "inter milan": "internazionale"}
+LETTERS = str.maketrans({"ı": "i", "æ": "ae", "Æ": "ae", "ø": "o", "Ø": "o", "ß": "ss", "đ": "d", "Đ": "d", "ł": "l",
+                         "Ł": "l", "œ": "oe", "þ": "th", "ð": "d"})
+# Words many clubs share: a match on them alone says nothing.
+COMMON_CLUB_WORDS = {"united", "city", "real", "atletico", "dynamo", "inter", "olympique", "olympic", "racing", "deportivo",
+                     "union", "saint", "rovers", "wanderers", "town", "county", "albion", "academy", "national", "nacional",
+                     "central", "spartak", "lokomotiv", "torpedo", "metalurg", "shakhtar", "red", "star", "young", "boys",
+                     "rapid", "sparta", "slavia", "olimpia", "independiente", "universidad", "esporte", "clube", "futebol"}
 
 
 def club_tokens(name: str | None) -> frozenset[str]:
     import unicodedata
-    s = unicodedata.normalize("NFKD", (name or "").replace("ı", "i")).encode("ascii", "ignore").decode().lower()
+    s = unicodedata.normalize("NFKD", (name or "").translate(LETTERS)).encode("ascii", "ignore").decode().lower()
     s = re.sub(r"\(.*?\)", " ", s).replace(".", "")
     for full, short in CLUB_NAMES.items():
         s = s.replace(full, short)
@@ -102,8 +118,21 @@ RARE_TOKENS: set[str] = set()  # words that name one club only ("zenit", "kasimp
 def same_club(a: frozenset[str], b: frozenset[str]) -> bool:
     """Two names of one club: after dropping legal forms and filler words, one name's words are all in the other
     ("Atlético de Madrid" / "Atlético Madrid", "Beşiktaş Jimnastik Kulübü" / "Beşiktaş J.K."), or both carry a
-    word that only one club in the pool uses ("Zenit Sankt-Peterburg" / "Zenit Saint Petersburg")."""
-    return bool(a and b) and (a <= b or b <= a or bool(a & b & RARE_TOKENS))
+    word that only one club in the pool uses ("Zenit Sankt-Peterburg" / "Zenit Saint Petersburg", "Montpellier HSC" /
+    "Montpellier Hérault SC"); a city name shared by several clubs ("Madrid") is not enough."""
+    shared = (a & b) - COMMON_CLUB_WORDS
+    return bool(a and b) and (a <= b or b <= a or bool(shared & RARE_TOKENS))
+
+
+def maybe_same_club(a: frozenset[str], b: frozenset[str]) -> bool:
+    """Weaker than same_club: the names share a distinctive word, or one starts like the other ("kifisias" /
+    "kifisia", "krylya" / "krylia" don't, "sovetov" does). Such a club is not counted as a new spell, because it
+    may be the same club under another spelling; it is listed instead."""
+    for x in a - COMMON_CLUB_WORDS:
+        for y in b - COMMON_CLUB_WORDS:
+            if len(x) >= 4 and len(y) >= 4 and (x == y or (len(x) >= 5 and len(y) >= 5 and x[:5] == y[:5])):
+                return True
+    return False
 
 
 def learn_rare_tokens(master: list[dict[str, Any]]) -> None:
@@ -129,13 +158,13 @@ def load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def tm_sources(path: Path) -> tuple[dict[str, dict], dict[str, dict], dict[str, dict], list[list[Any]]]:
+def tm_sources(path: Path) -> tuple[dict[str, dict], dict[str, dict], dict[str, dict], list[list[Any]], dict[str, dict[str, int]]]:
     """Raw Transfermarkt profile, appearance-log totals and match-event totals, by player id (as str).
 
     Event totals count only games that have events at all, and the appearance totals beside them are
     restricted to the same games, so a league that Transfermarkt logs without events never looks like a gap."""
     if not path.exists():
-        return {}, {}, {}, []
+        return {}, {}, {}, [], {}
     import duckdb
     con = duckdb.connect(str(path), read_only=True)
     try:
@@ -181,7 +210,12 @@ def tm_sources(path: Path) -> tuple[dict[str, dict], dict[str, dict], dict[str, 
             "SELECT regexp_replace(description, '^\\d+\\. ', '') AS d, count(*) AS n FROM game_events WHERE lower(type) = 'cards' "
             "GROUP BY 1 ORDER BY 2 DESC LIMIT 25")
         ] if "game_events" in tables else []
-        return profile, logged, events, cards
+        club_apps: dict[str, dict[str, int]] = {}
+        if {"appearances", "clubs"} <= tables:
+            for r in rows("SELECT a.player_id, c.name, count(*) AS n FROM appearances a JOIN clubs c ON a.player_club_id = c.club_id "
+                          "GROUP BY 1, 2"):
+                club_apps.setdefault(str(r["player_id"]), {})[r["name"]] = int(r["n"])
+        return profile, logged, events, cards, club_apps
     finally:
         con.close()
 
@@ -239,7 +273,8 @@ def group_of(p: dict[str, Any], best: set[str]) -> str:
 
 
 def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_events: dict,
-          sup: dict[str, Any], boxes: dict[str, Any], reep: dict[str, Any], card_descriptions: list | None = None) -> dict[str, Any]:
+          sup: dict[str, Any], boxes: dict[str, Any], reep: dict[str, Any], card_descriptions: list | None = None,
+          club_apps: dict[str, dict[str, int]] | None = None) -> dict[str, Any]:
     teams, labels, players, by_tm = sup.get("teams", {}), sup.get("labels", {}), sup.get("players", {}), sup.get("by_tm_id", {})
     ranked = sorted((p for p in master if group_of(p, set()) != "superlig"),
                     key=lambda p: -float(p.get("recognition_score") or 0))
@@ -404,6 +439,12 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
                     # which no game shows, misses it.
                     note("clubs", "agree")
                     tally[g]["career_clubs_path"]["incomplete"] += 1
+                elif any(maybe_same_club(club_tokens(c), x) for c in missing for x in path):
+                    note("clubs", "conflict", {**values, "note": "may be another spelling of a club already listed"})
+                elif club_apps and pid in club_apps and any(club_apps[pid].get(c, 0) < MIN_CLUB_APPS for c in missing):
+                    # One or two matches at a club the path never mentions is more often a mislabelled row in the
+                    # log (a game against the player's own club) than a real spell.
+                    note("clubs", "conflict", {**values, "appearances": {c: club_apps[pid].get(c, 0) for c in missing}})
                 elif path_names and len(distinct) <= MAX_CLUBS:
                     p["club_count"] = len(distinct)
                     note("clubs", "fixed", values, f"club_count {have_count} -> {len(distinct)}")
@@ -470,9 +511,9 @@ def main() -> None:
     ap.add_argument("--no-write-master", action="store_true", help="report only, leave the pool unchanged")
     args = ap.parse_args()
     master = json.loads(args.master.read_text(encoding="utf-8"))
-    profile, logged, events, cards = tm_sources(DUCKDB)
+    profile, logged, events, cards, club_apps = tm_sources(DUCKDB)
     report = check(master, profile, logged, events, load_json(SUPPLEMENT), load_json(INFOBOX).get("players", {}),
-                   load_json(REEP).get("by_tm", {}), cards)
+                   load_json(REEP).get("by_tm", {}), cards, club_apps)
     args.out.write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if report["fixed"] and not args.no_write_master:
         args.master.write_text(json.dumps(master, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
