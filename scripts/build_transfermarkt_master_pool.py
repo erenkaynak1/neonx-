@@ -129,6 +129,22 @@ def status_for(last_season: int | None, latest_season: int) -> str:
     return "legend"
 
 
+def red_cards(history: dict, events: dict | None, have_events: bool) -> int | None:
+    """Straight reds from the appearance log plus second-yellow sendings-off from the match-event log."""
+    straight = integer(history.get("career_red_cards"))
+    if straight is None:
+        return None
+    return straight + (int(events.get("second_yellows") or 0) if have_events and events else 0)
+
+
+def red_cards_partial(history: dict, events: dict | None, have_events: bool) -> bool | None:
+    """True when some of the player's games are missing from the match-event log, so a second yellow there
+    can't be seen and the red-card count may be low."""
+    if integer(history.get("career_red_cards")) is None:
+        return None
+    return not have_events or not events or int(events.get("uncovered_games") or 0) > 0
+
+
 def mislabelled_clubs_cte(connection: Any) -> str:
     """A `WITH mislabelled AS (...)` clause naming (player, club) pairs that come from a swapped appearance row.
 
@@ -251,6 +267,24 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             GROUP BY a.player_id
             """,
         )
+        # Red cards: the appearance log counts a sending-off for a second yellow as a yellow card only, so its
+        # red_cards are straight reds. The match-event log names second yellows; they are added to the red
+        # cards for the games where the player has an appearance row. Games the event log doesn't cover can
+        # still hide a second yellow, so such players are marked red_cards_partial.
+        tables = {row[0] for row in connection.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+        second_yellows = query_dicts(
+            connection,
+            """
+            WITH played AS (SELECT DISTINCT game_id, player_id FROM appearances),
+                 covered AS (SELECT DISTINCT game_id FROM game_events),
+                 sy AS (SELECT e.player_id, count(*) AS n FROM game_events e JOIN played USING (game_id, player_id)
+                        WHERE lower(e.type) = 'cards' AND lower(e.description) LIKE '%second yellow%' GROUP BY 1)
+            SELECT played.player_id, COALESCE(max(sy.n), 0)::BIGINT AS second_yellows,
+                   (count(*) FILTER (WHERE covered.game_id IS NULL))::BIGINT AS uncovered_games
+            FROM played LEFT JOIN covered USING (game_id) LEFT JOIN sy USING (player_id)
+            GROUP BY played.player_id
+            """,
+        ) if "game_events" in tables else []
         competition_rows = query_dicts(
             connection,
             "SELECT competition_id, name FROM competitions WHERE competition_id IS NOT NULL",
@@ -262,6 +296,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         connection.close()
 
     histories_by_id = {int(row["player_id"]): row for row in histories}
+    second_yellows_by_id = {int(row["player_id"]): row for row in second_yellows}
     competition_names = {
         str(row["competition_id"]): str(row["name"])
         for row in competition_rows
@@ -314,7 +349,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             "career_appearances": integer(history.get("career_appearances")),
             # Cards exist only in the appearance log (2012 onwards); players without one stay null.
             "career_yellow_cards": integer(history.get("career_yellow_cards")),
-            "career_red_cards": integer(history.get("career_red_cards")),
+            "career_red_cards": red_cards(history, second_yellows_by_id.get(player_id), bool(second_yellows)),
+            "red_cards_partial": red_cards_partial(history, second_yellows_by_id.get(player_id), bool(second_yellows)),
             "peak_market_value_eur": integer(profile.get("highest_market_value_in_eur")),
             "current_market_value_eur": integer(profile.get("market_value_in_eur")),
             "international_caps": integer(profile.get("international_caps")),

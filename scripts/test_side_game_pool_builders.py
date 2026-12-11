@@ -450,6 +450,15 @@ class SourceCheckTest(unittest.TestCase):
         self.assertEqual(p["international_goals"], 9)
         self.assertEqual(report["summary"]["superlig"]["international_caps"], {"fixed": 1})
 
+    def test_second_yellows_count_as_red_cards(self):
+        history = {"career_red_cards": 1}
+        self.assertEqual(master_builder.red_cards(history, {"second_yellows": 2, "uncovered_games": 0}, True), 3)
+        self.assertFalse(master_builder.red_cards_partial(history, {"second_yellows": 2, "uncovered_games": 0}, True))
+        self.assertTrue(master_builder.red_cards_partial(history, {"second_yellows": 0, "uncovered_games": 4}, True))
+        self.assertEqual(master_builder.red_cards(history, None, False), 1)
+        self.assertTrue(master_builder.red_cards_partial(history, None, False))
+        self.assertIsNone(master_builder.red_cards({}, None, True))
+
     def test_missing_sources_are_single_source(self):
         report = self.run_check([self.player(id=5, birth_date="1996-01-02")], events_db=False)
         self.assertEqual(report["summary"]["superlig"]["career_assists"], {"single_source": 1})
