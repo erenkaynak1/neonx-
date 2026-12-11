@@ -1,14 +1,14 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-11-15T20:35:21.957731+00:00",
-  "player_count": 63232,
+  "generated_at": "2026-12-11T18:39:10.412052+00:00",
+  "player_count": 61064,
   "status_counts": {
-    "active": 23402,
-    "recent": 14254,
-    "legend": 25509,
-    "unknown": 67
+    "active": 23408,
+    "recent": 14256,
+    "legend": 23338,
+    "unknown": 62
   },
-  "historical_player_count": 39763,
+  "historical_player_count": 37594,
   "minimum_required": 30000,
   "audience_minimum_required": 40000,
   "audience_market": "Türkiye",
@@ -18,7 +18,7 @@
   "minimum_players_per_available_condition": 12,
   "master_pool": "side-games/data/master/transfermarkt-players.json",
   "master_provider": "dcaribou/transfermarkt-datasets",
-  "master_provider_revision": null,
+  "master_provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "identity": "Transfermarkt player_id",
   "club_rule": "At least one dcaribou senior-club appearance, plus current-club membership.",
   "league_rule": "dcaribou appearance history, plus current domestic-league membership.",

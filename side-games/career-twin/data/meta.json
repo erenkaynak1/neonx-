@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-15T20:35:23.610383+00:00",
+  "generated_at": "2026-12-11T18:39:13.362748+00:00",
   "master_pool": "side-games/data/master/transfermarkt-players.json",
   "provider": "dcaribou/transfermarkt-datasets",
-  "provider_revision": null,
-  "player_count": 77729,
-  "target_eligible_count": 27021,
+  "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
+  "player_count": 75394,
+  "target_eligible_count": 12597,
   "metric_minimum_players": 100,
   "active_metrics": [
     "height_cm",
@@ -13,27 +13,28 @@
     "club_count",
     "career_goals",
     "career_assists",
-    "peak_market_value_eur",
     "career_appearances"
   ],
   "disabled_metrics": [
     "weight_kg",
-    "trophies"
+    "trophies",
+    "peak_market_value_eur"
   ],
   "metric_coverage": {
-    "height_cm": 63587,
+    "height_cm": 63158,
     "weight_kg": 0,
-    "birth_date": 77694,
-    "club_count": 64458,
+    "birth_date": 75357,
+    "club_count": 62569,
     "trophies": 0,
-    "career_goals": 38699,
+    "career_goals": 22475,
     "career_assists": 28487,
     "peak_market_value_eur": 41528,
-    "career_appearances": 38822
+    "career_appearances": 22475
   },
   "career_scope": "career_goals/career_appearances: whole-career league totals from Wikidata (Wikipedia infobox figures) when complete for every senior club spell; otherwise official appearances in dcaribou/transfermarkt-datasets (2012+). See career_stats_source per player.",
   "physical_data_policy": "weight_kg is intentionally null until a separate physical dataset is supplied; no value is estimated.",
   "fallback_policy": "Missing values remain null; Career Twin skips unavailable rounds.",
+  "whole_career_policy": "career_goals and career_appearances are kept only when career_stats_source is wikidata_league or wikipedia_infobox (whole-career league totals).",
   "runtime_pool": "side-games/career-twin/data/players.json",
-  "runtime_player_count": 77721
+  "runtime_player_count": 75385
 }
