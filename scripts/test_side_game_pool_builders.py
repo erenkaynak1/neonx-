@@ -18,6 +18,7 @@ import build_xox_master_pool as xox_builder
 import validate_side_game_pools as validator
 import build_wikipedia_infobox as infobox_builder
 import merge_wikidata_master as merge_builder
+import check_player_sources as source_check
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -385,6 +386,72 @@ class MergeSanityTest(unittest.TestCase):
         self.assertFalse(merge_builder.youth_caps_leak(20, None, [18]))  # no exact youth match: keep
         self.assertFalse(merge_builder.youth_caps_leak(37, 37, [12]))
         self.assertFalse(merge_builder.youth_caps_leak(0, None, [0]))
+
+
+class SourceCheckTest(unittest.TestCase):
+    """The cross-source check: Transfermarkt profile, appearance log and match events, Wikidata, Wikipedia."""
+
+    def run_check(self, master, events_db=True, sup=None, boxes=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "tm.duckdb"
+            con = duckdb.connect(str(db))
+            con.execute("CREATE TABLE players (player_id INT, date_of_birth DATE, height_in_cm INT, country_of_citizenship VARCHAR,"
+                        " position VARCHAR, international_caps INT, international_goals INT)")
+            con.execute("INSERT INTO players VALUES (1, '1990-05-04', 180, 'Turkey', 'Attack', 30, 5),"
+                        " (2, '1995-02-02', 190, 'France', 'Goalkeeper', 0, 0)")
+            con.execute("CREATE TABLE appearances (game_id INT, player_id INT, goals INT, assists INT, yellow_cards INT, red_cards INT)")
+            con.execute("INSERT INTO appearances VALUES (10, 1, 1, 1, 1, 0), (11, 1, 2, 0, 0, 0), (12, 1, 0, 0, 1, 0), (13, 2, 0, 0, 0, 0)")
+            con.execute("CREATE TABLE game_events (game_id INT, player_id INT, player_assist_id INT, type VARCHAR, description VARCHAR)")
+            if events_db:
+                con.execute("INSERT INTO game_events VALUES (10, 1, NULL, 'Goals', 'Right-footed shot'),"
+                            " (10, 9, 1, 'Goals', 'Header'), (10, 1, NULL, 'Cards', '1. Yellow card  , Foul'),"
+                            " (11, 1, NULL, 'Goals', 'Penalty'), (11, 1, NULL, 'Goals', 'Left-footed shot'),"
+                            " (12, 1, NULL, 'Cards', '2. Yellow card  , Foul'), (12, 1, NULL, 'Cards', 'Red card  , Foul')")
+            con.close()
+            profile, logged, events, cards = source_check.tm_sources(db)
+        return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, {}, cards)
+
+    def player(self, **kw):
+        base = {"id": 1, "name": "Test Oyuncu", "birth_date": "1990-05-04", "nationality": "Turkey", "position": "Attack",
+                "superlig_appearances": 50, "career_assists": 1, "career_yellow_cards": 2, "career_red_cards": 0,
+                "clubs": ["Kasimpasa", "Zenit Sankt-Peterburg"], "career_clubs": ["Kasımpaşa S.K.", "FC Zenit Saint Petersburg"],
+                "club_count": 2, "status": "active", "international_caps": 30}
+        base.update(kw)
+        return base
+
+    def test_event_log_disagreement_is_reported_not_fixed(self):
+        report = self.run_check([self.player()])
+        sl = report["summary"]["superlig"]
+        self.assertEqual(sl["tm_goals_2012"], {"agree": 1})
+        self.assertEqual(sl["career_assists"]["agree"], 1)
+        self.assertEqual(sl["career_red_cards"], {"conflict": 1})  # the event log has a red card the appearance log lacks
+        self.assertEqual(report["fixed"], 0)
+
+    def test_club_variants_match_and_missing_spell_raises_count(self):
+        p = self.player(clubs=["Kasimpasa", "Zenit Sankt-Peterburg", "Galatasaray"])
+        report = self.run_check([p])
+        self.assertEqual(p["club_count"], 3)
+        self.assertEqual(report["summary"]["superlig"]["clubs"], {"fixed": 1})
+
+    def test_career_total_below_superlig_matches_is_dropped(self):
+        p = self.player(career_appearances=1, career_goals=0, career_stats_source="wikipedia_infobox", superlig_appearances=352)
+        self.run_check([p])
+        self.assertIsNone(p["career_appearances"])
+        self.assertIsNone(p["career_goals"])
+
+    def test_retired_caps_settled_by_wikidata_and_infobox(self):
+        sup = {"teams": {"Q1": {"kind": "national", "label": "Turkey national football team"}}, "labels": {},
+               "players": {"Q9": {"stints": [{"team": "Q1", "apps": 62, "goals": 9}]}}, "by_tm_id": {"1": "Q9"}}
+        boxes = {"Q9": {"clubs": [], "national": [{"caps": 62, "goals": 9}]}}
+        p = self.player(status="retired", international_caps=30, wikidata_id="Q9")
+        report = self.run_check([p], sup=sup, boxes=boxes)
+        self.assertEqual(p["international_caps"], 62)
+        self.assertEqual(p["international_goals"], 9)
+        self.assertEqual(report["summary"]["superlig"]["international_caps"], {"fixed": 1})
+
+    def test_missing_sources_are_single_source(self):
+        report = self.run_check([self.player(id=5, birth_date="1996-01-02")], events_db=False)
+        self.assertEqual(report["summary"]["superlig"]["career_assists"], {"single_source": 1})
 
 
 if __name__ == "__main__":

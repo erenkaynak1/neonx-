@@ -14,6 +14,7 @@ on:
       - 'scripts/build_superlig_apps.py'
       - 'scripts/build_world_cups.py'
       - 'scripts/audit_master_pool.py'
+      - 'scripts/check_player_sources.py'
       - 'scripts/build_xox_master_pool.py'
       - 'scripts/build_career_twin_pool.py'
       - 'scripts/validate_side_game_pools.py'
@@ -61,6 +62,9 @@ jobs:
         run: python scripts/merge_wikidata_master.py
       - name: Add Süper Lig appearances
         run: python scripts/build_superlig_apps.py
+      - name: Cross-source check of every field the games use
+        continue-on-error: true
+        run: python scripts/check_player_sources.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -88,6 +92,7 @@ jobs:
           git add side-games/data/master/xox-meta.json
           git add side-games/data/master/country-tr.json
           git add side-games/data/master/quality-report.json
+          [ -f side-games/data/master/source-check.json ] && git add side-games/data/master/source-check.json
           git add side-games/career-twin/data
           git add side-games/en11/data
           git add side-games/higher-lower/data
