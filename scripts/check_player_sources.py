@@ -17,7 +17,9 @@ themselves settle it:
     and the pool's figure is different, the agreed figure is used. Active players keep the highest figure,
     because every source lags behind the current one.
   * assists and cards (2012/13 onwards): the appearance log and the match-event log are both Transfermarkt's,
-    so a disagreement is reported, never settled.
+    so a disagreement is reported, never settled. In the appearance log a second yellow counts as a yellow card
+    and not as a red one (red_cards are straight reds), so the events are counted the same way; the number of
+    second yellows is reported beside each red-card finding.
 
 Players are grouped in the order the checks are reviewed: Süper Lig players (current and former), then the
 3,000 best-known others, then the rest. Output: side-games/data/master/source-check.json.
@@ -165,13 +167,14 @@ def tm_sources(path: Path) -> tuple[dict[str, dict], dict[str, dict], dict[str, 
                                 JOIN played ON played.game_id = ev.game_id AND played.player_id = ev.player_assist_id
                                 WHERE t = 'goals' GROUP BY 1),
                      cards AS (SELECT ev.player_id,
-                                      count(*) FILTER (WHERE d LIKE '%yellow card%') AS yellow,
-                                      count(*) FILTER (WHERE d LIKE '%red card%' OR d LIKE '%second yellow%'
-                                                       OR d LIKE '%yellow-red%' OR d LIKE '%yellow red%') AS red
+                                      count(*) FILTER (WHERE d LIKE '%yellow card%' OR d LIKE '%second yellow%') AS yellow,
+                                      count(*) FILTER (WHERE d LIKE '%red card%') AS red,
+                                      count(*) FILTER (WHERE d LIKE '%second yellow%') AS second_yellow
                                FROM ev JOIN played USING (game_id, player_id) WHERE t = 'cards' GROUP BY 1),
                      ids AS (SELECT player_id FROM scorer UNION SELECT player_id FROM helper UNION SELECT player_id FROM cards)
                 SELECT ids.player_id, COALESCE(scorer.goals,0) AS goals, COALESCE(helper.assists,0) AS assists,
-                       COALESCE(cards.yellow,0) AS yellow, COALESCE(cards.red,0) AS red
+                       COALESCE(cards.yellow,0) AS yellow, COALESCE(cards.red,0) AS red,
+                       COALESCE(cards.second_yellow,0) AS second_yellow
                 FROM ids LEFT JOIN scorer USING (player_id) LEFT JOIN helper USING (player_id) LEFT JOIN cards USING (player_id)
                 WHERE ids.player_id IS NOT NULL""")}
         cards = [[r["d"], r["n"]] for r in rows(
@@ -365,7 +368,8 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
                 continue
             a, b = int(log.get(k) or 0), int(ev.get(k) or 0)
             tol = 0 if k == "red" else max(1, int(0.05 * max(a, b)))
-            note(field, "agree" if abs(a - b) <= tol else "conflict", {"appearance_log": a, "match_events": b})
+            extra = {"second_yellows": int(ev.get("second_yellow") or 0)} if k == "red" and ev.get("second_yellow") else {}
+            note(field, "agree" if abs(a - b) <= tol else "conflict", {"appearance_log": a, "match_events": b, **extra})
         for field, k in (("career_yellow_cards", "yellow"), ("career_red_cards", "red"), ("career_assists", "assists")):
             v = p.get(field)
             if v is not None and log and v > (log.get("apps") or 0) * (2 if k == "yellow" else 1) and v > 5:

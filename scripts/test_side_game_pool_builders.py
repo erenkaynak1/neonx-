@@ -406,7 +406,8 @@ class SourceCheckTest(unittest.TestCase):
                 con.execute("INSERT INTO game_events VALUES (10, 1, NULL, 'Goals', 'Right-footed shot'),"
                             " (10, 9, 1, 'Goals', 'Header'), (10, 1, NULL, 'Cards', '1. Yellow card  , Foul'),"
                             " (11, 1, NULL, 'Goals', 'Penalty'), (11, 1, NULL, 'Goals', 'Left-footed shot'),"
-                            " (12, 1, NULL, 'Cards', '2. Yellow card  , Foul'), (12, 1, NULL, 'Cards', 'Red card  , Foul')")
+                            " (12, 1, NULL, 'Cards', '2. Yellow card  , Foul'), (12, 1, NULL, 'Cards', 'Red card  , Foul'),"
+                            " (13, 2, NULL, 'Cards', 'Second yellow  , Foul')")
             con.close()
             profile, logged, events, cards = source_check.tm_sources(db)
         return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, {}, cards)
