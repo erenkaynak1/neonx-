@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-11T20:09:22.830366+00:00",
+  "generated_at": "2026-12-11T20:57:49.122042+00:00",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "dataset_url": "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb",
@@ -26,7 +26,7 @@
   ],
   "source_policy": "Transfermarkt (dcaribou/transfermarkt-datasets) for profiles, market values, current club and caps; Wikidata (CC0), joined by Transfermarkt player ID (P2446), for club history, career league totals, and players missing from the dataset (legends).",
   "world_cups_source": "world_cups: men's FIFA World Cup squads 1930-2026, from Wikidata (P1344) and the Fjelstul World Cup Database © 2023 Joshua C. Fjelstul, Ph.D. (https://www.github.com/jfjelstul/worldcup), CC-BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode); squad counts derived from it.",
-  "wikidata_generated_at": "2026-12-11T20:27:46.106952+00:00",
+  "wikidata_generated_at": "2026-12-11T21:15:25.001955+00:00",
   "wikidata_merge": {
     "matched": 41796,
     "club_count": 30772,
@@ -43,8 +43,8 @@
       "apps_stale_skipped": 286,
       "caps_agree": 9459,
       "caps_raised": 3860,
-      "clubs_agree": 6941,
-      "clubs_changed": 11586,
+      "clubs_agree": 6940,
+      "clubs_changed": 11587,
       "height_filled": 756,
       "height_conflict": 1136,
       "career_clubs_extended": 6997,

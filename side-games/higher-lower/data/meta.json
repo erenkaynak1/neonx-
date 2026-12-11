@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T20:38:57.199379+00:00",
+  "generated_at": "2026-12-11T21:21:43.876019+00:00",
   "source": "side-games/data/master/transfermarkt-players.json",
   "player_count": 3500,
   "coverage": {
