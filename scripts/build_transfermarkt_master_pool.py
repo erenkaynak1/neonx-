@@ -129,6 +129,60 @@ def status_for(last_season: int | None, latest_season: int) -> str:
     return "legend"
 
 
+def red_cards(history: dict, events: dict | None, have_events: bool) -> int | None:
+    """Straight reds from the appearance log plus second-yellow sendings-off from the match-event log."""
+    straight = integer(history.get("career_red_cards"))
+    if straight is None:
+        return None
+    return straight + (int(events.get("second_yellows") or 0) if have_events and events else 0)
+
+
+def red_cards_partial(history: dict, events: dict | None, have_events: bool) -> bool | None:
+    """True when some of the player's games are missing from the match-event log, so a second yellow there
+    can't be seen and the red-card count may be low."""
+    if integer(history.get("career_red_cards")) is None:
+        return None
+    return not have_events or not events or int(events.get("uncovered_games") or 0) > 0
+
+
+def mislabelled_clubs_cte(connection: Any) -> str:
+    """A `WITH mislabelled AS (...)` clause naming (player, club) pairs that come from a swapped appearance row.
+
+    The upstream appearance log occasionally files a whole team's line-up under the opponent's club id: every
+    Arsenal player in the 2018 Europa League match at Vorskla Poltava is logged as a Vorskla appearance, so
+    Saka, Smith Rowe, Willock and Nketiah "played for Vorskla". A club is dropped from a player's club list
+    (not from his match, goal or card totals) when all of his one or two appearances for it were against a
+    club he has at least ten appearances for. Without a games table nothing is dropped."""
+    columns = {
+        row[0]
+        for row in connection.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'games'"
+        ).fetchall()
+    }
+    if not {"game_id", "home_club_id", "away_club_id"} <= columns:
+        return "WITH mislabelled AS (SELECT NULL::INTEGER AS player_id, NULL::INTEGER AS player_club_id WHERE false)\n"
+    return """
+            WITH per_club AS (
+                SELECT player_id, player_club_id, count(*) AS n FROM appearances GROUP BY player_id, player_club_id
+            ),
+            opponents AS (
+                SELECT a.player_id, a.player_club_id,
+                       CASE WHEN g.home_club_id = a.player_club_id THEN g.away_club_id
+                            WHEN g.away_club_id = a.player_club_id THEN g.home_club_id END AS opponent_id
+                FROM appearances a INNER JOIN games g ON g.game_id = a.game_id
+            ),
+            mislabelled AS (
+                SELECT o.player_id, o.player_club_id
+                FROM opponents o
+                INNER JOIN per_club own ON own.player_id = o.player_id AND own.player_club_id = o.player_club_id
+                INNER JOIN per_club usual ON usual.player_id = o.player_id AND usual.player_club_id = o.opponent_id
+                WHERE own.n <= 2 AND usual.n >= 10
+                GROUP BY o.player_id, o.player_club_id, own.n
+                HAVING count(*) = own.n
+            )
+"""
+
+
 def recognition_score(profile: dict[str, Any], history: dict[str, Any], latest: int) -> float:
     current_value = integer(profile.get("market_value_in_eur")) or 0
     peak_value = integer(profile.get("highest_market_value_in_eur")) or 0
@@ -190,7 +244,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         )
         histories = query_dicts(
             connection,
-            """
+            mislabelled_clubs_cte(connection)
+            + """
             SELECT
                 a.player_id,
                 count(*)::BIGINT AS career_appearances,
@@ -198,19 +253,38 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 sum(COALESCE(a.assists, 0))::BIGINT AS career_assists,
                 sum(COALESCE(a.yellow_cards, 0))::BIGINT AS career_yellow_cards,
                 sum(COALESCE(a.red_cards, 0))::BIGINT AS career_red_cards,
-                count(DISTINCT a.player_club_id)::INTEGER AS club_count,
-                list(DISTINCT a.player_club_id ORDER BY a.player_club_id) AS club_ids,
-                list(DISTINCT c.name ORDER BY c.name) AS clubs,
+                count(DISTINCT a.player_club_id) FILTER (WHERE bad.player_id IS NULL)::INTEGER AS club_count,
+                list(DISTINCT a.player_club_id ORDER BY a.player_club_id) FILTER (WHERE bad.player_id IS NULL) AS club_ids,
+                list(DISTINCT c.name ORDER BY c.name) FILTER (WHERE bad.player_id IS NULL) AS clubs,
                 list(DISTINCT comp.name ORDER BY comp.name) AS leagues,
                 min(a.date) AS first_appearance,
                 max(a.date) AS last_appearance,
-                bool_or(a.player_club_id IN (36, 141, 114)) AS turkish_familiar
+                COALESCE(bool_or(a.player_club_id IN (36, 141, 114)) FILTER (WHERE bad.player_id IS NULL), false) AS turkish_familiar
             FROM appearances a
             INNER JOIN clubs c ON a.player_club_id = c.club_id
+            LEFT JOIN mislabelled bad ON bad.player_id = a.player_id AND bad.player_club_id = a.player_club_id
             LEFT JOIN competitions comp ON a.competition_id = comp.competition_id
             GROUP BY a.player_id
             """,
         )
+        # Red cards: the appearance log counts a sending-off for a second yellow as a yellow card only, so its
+        # red_cards are straight reds. The match-event log names second yellows; they are added to the red
+        # cards for the games where the player has an appearance row. Games the event log doesn't cover can
+        # still hide a second yellow, so such players are marked red_cards_partial.
+        tables = {row[0] for row in connection.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+        second_yellows = query_dicts(
+            connection,
+            """
+            WITH played AS (SELECT DISTINCT game_id, player_id FROM appearances),
+                 covered AS (SELECT DISTINCT game_id FROM game_events),
+                 sy AS (SELECT e.player_id, count(*) AS n FROM game_events e JOIN played USING (game_id, player_id)
+                        WHERE lower(e.type) = 'cards' AND lower(e.description) LIKE '%second yellow%' GROUP BY 1)
+            SELECT played.player_id, COALESCE(max(sy.n), 0)::BIGINT AS second_yellows,
+                   (count(*) FILTER (WHERE covered.game_id IS NULL))::BIGINT AS uncovered_games
+            FROM played LEFT JOIN covered USING (game_id) LEFT JOIN sy USING (player_id)
+            GROUP BY played.player_id
+            """,
+        ) if "game_events" in tables else []
         competition_rows = query_dicts(
             connection,
             "SELECT competition_id, name FROM competitions WHERE competition_id IS NOT NULL",
@@ -222,6 +296,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         connection.close()
 
     histories_by_id = {int(row["player_id"]): row for row in histories}
+    second_yellows_by_id = {int(row["player_id"]): row for row in second_yellows}
     competition_names = {
         str(row["competition_id"]): str(row["name"])
         for row in competition_rows
@@ -274,7 +349,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             "career_appearances": integer(history.get("career_appearances")),
             # Cards exist only in the appearance log (2012 onwards); players without one stay null.
             "career_yellow_cards": integer(history.get("career_yellow_cards")),
-            "career_red_cards": integer(history.get("career_red_cards")),
+            "career_red_cards": red_cards(history, second_yellows_by_id.get(player_id), bool(second_yellows)),
+            "red_cards_partial": red_cards_partial(history, second_yellows_by_id.get(player_id), bool(second_yellows)),
             "peak_market_value_eur": integer(profile.get("highest_market_value_in_eur")),
             "current_market_value_eur": integer(profile.get("market_value_in_eur")),
             "international_caps": integer(profile.get("international_caps")),

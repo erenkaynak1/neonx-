@@ -148,10 +148,17 @@ def legend_candidates(min_sl: int) -> dict[str, dict[str, Any]]:
 
 def turkish_club_players(path: Path) -> dict[str, dict[str, Any]]:
     """Footballers with a spell at a Turkish club that has a Transfermarkt ID (the professional clubs), so
-    Süper Lig names people know are in the pool even when few Wikipedias cover them."""
-    if not path.exists():
-        return {}
-    clubs = [q for q, tms in json.loads(path.read_text(encoding="utf-8")).items() if tms]
+    Süper Lig names people know are in the pool even when few Wikipedias cover them.
+
+    The club list comes from build_superlig_apps' cache when it exists. On a fresh checkout (every CI run) it
+    doesn't yet, because that step runs later, so the Turkish clubs with a Transfermarkt ID are asked from
+    Wikidata here. Without this the run added no such players and 2,397 Turkish legends fell out of the pool
+    (Erhan Namlı, Saffet Akyüz, Tamer Tuna, Sertan Eser)."""
+    if path.exists():
+        clubs = [q for q, tms in json.loads(path.read_text(encoding="utf-8")).items() if tms]
+    else:
+        clubs = sorted({qid(r["c"]) for r in sparql("SELECT DISTINCT ?c WHERE { ?c wdt:P17 wd:Q43 ; wdt:P7223 ?tm . }")})
+        print(f"Turkish clubs with a Transfermarkt ID (asked from Wikidata): {len(clubs)}")
     out: dict[str, dict[str, Any]] = {}
     for part in chunks(clubs, 8):
         rows = sparql(f"""SELECT ?p ?sl (SAMPLE(?tm) AS ?tmid) WHERE {{ VALUES ?club {{ {' '.join('wd:' + c for c in part)} }}

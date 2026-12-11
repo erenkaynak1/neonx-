@@ -18,6 +18,7 @@ import build_xox_master_pool as xox_builder
 import validate_side_game_pools as validator
 import build_wikipedia_infobox as infobox_builder
 import merge_wikidata_master as merge_builder
+import check_player_sources as source_check
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,6 +155,11 @@ class SideGamePoolPipelineTest(unittest.TestCase):
                 )
             finally:
                 master_builder.upstream_revision = original_revision
+            # The Wikidata merge marks whole-career totals; simulate it so Career Twin sees both kinds of rows.
+            merged = json.loads(master_path.read_text(encoding="utf-8"))
+            for index, player in enumerate(merged):
+                player["career_stats_source"] = "transfermarkt_2012" if index % 3 == 0 else "wikipedia_infobox"
+            master_path.write_text(json.dumps(merged), encoding="utf-8")
             xox_builder.build(
                 SimpleNamespace(
                     master=master_path,
@@ -198,6 +204,67 @@ class SideGamePoolPipelineTest(unittest.TestCase):
             self.assertEqual(len(career_players), career_meta["runtime_player_count"])
             self.assertTrue(all("clubs" not in player and "weight_kg" not in player for player in career_players))
             self.assertNotIn("weight_kg", career_meta["active_metrics"])
+            # "Career league goals / matches" only come from whole-career totals, never the 2012+ log.
+            sources = {player["id"]: player["career_stats_source"] for player in master}
+            for player in career_players:
+                if sources[player["id"]] == "transfermarkt_2012":
+                    self.assertNotIn("career_goals", player)
+                    self.assertNotIn("career_appearances", player)
+            self.assertTrue(any("career_goals" in player for player in career_players))
+
+    def test_swapped_appearance_rows_do_not_add_the_opponent_club(self) -> None:
+        """Arsenal's line-up at Vorskla Poltava (2018) is logged under Vorskla's club id upstream."""
+        with tempfile.TemporaryDirectory() as temporary:
+            database = Path(temporary) / "swap.duckdb"
+            connection = duckdb.connect(str(database))
+            connection.execute(
+                """
+                CREATE TABLE competitions(competition_id VARCHAR, name VARCHAR);
+                CREATE TABLE clubs(club_id INTEGER, name VARCHAR, domestic_competition_id VARCHAR);
+                CREATE TABLE national_teams(national_team_id INTEGER, name VARCHAR, country_name VARCHAR);
+                CREATE TABLE players(
+                  player_id INTEGER, name VARCHAR, player_code VARCHAR, date_of_birth DATE,
+                  height_in_cm INTEGER, position VARCHAR, sub_position VARCHAR, foot VARCHAR,
+                  current_club_id INTEGER, current_club_name VARCHAR,
+                  current_club_domestic_competition_id VARCHAR, country_of_citizenship VARCHAR,
+                  current_national_team_id INTEGER, market_value_in_eur BIGINT,
+                  highest_market_value_in_eur BIGINT, international_caps INTEGER,
+                  international_goals INTEGER, last_season INTEGER
+                );
+                CREATE TABLE appearances(
+                  appearance_id VARCHAR, game_id INTEGER, player_id INTEGER, player_club_id INTEGER,
+                  date DATE, competition_id VARCHAR, goals INTEGER, assists INTEGER,
+                  yellow_cards INTEGER, red_cards INTEGER
+                );
+                CREATE TABLE games(game_id INTEGER, home_club_id INTEGER, away_club_id INTEGER);
+                INSERT INTO competitions VALUES ('GB1', 'premier-league'), ('EL', 'europa-league');
+                INSERT INTO clubs VALUES (11, 'Arsenal FC', 'GB1'), (99, 'Vorskla Poltava', 'UKR1'), (5, 'Chelsea FC', 'GB1');
+                INSERT INTO players VALUES
+                  (1, 'Swapped Winger', 'w', DATE '2001-09-05', 178, 'Attack', NULL, 'left', 11, 'Arsenal FC', 'GB1',
+                   'England', NULL, 1, 1, 10, 2, 2025),
+                  (2, 'Real Loanee', 'l', DATE '2000-01-01', 180, 'Defender', NULL, 'right', 11, 'Arsenal FC', 'GB1',
+                   'England', NULL, 1, 1, 0, 0, 2025);
+                INSERT INTO games VALUES (500, 99, 11), (600, 5, 99);
+                """
+            )
+            rows = [(f"a{i}", 1000 + i, 1, 11, date(2019, 1, 1) + timedelta(days=i), "GB1", 0, 0, 0, 0) for i in range(12)]
+            rows.append(("swap", 500, 1, 99, date(2018, 11, 29), "EL", 0, 0, 0, 0))  # filed under the opponent
+            rows += [(f"b{i}", 2000 + i, 2, 11, date(2019, 1, 1) + timedelta(days=i), "GB1", 0, 0, 0, 0) for i in range(12)]
+            rows.append(("loan", 600, 2, 99, date(2018, 3, 1), "EL", 0, 0, 0, 0))  # a real Vorskla match, not vs Arsenal
+            connection.executemany("INSERT INTO appearances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+            connection.close()
+            output, meta = Path(temporary) / "master.json", Path(temporary) / "meta.json"
+            original_revision = master_builder.upstream_revision
+            master_builder.upstream_revision = lambda: "f" * 40
+            try:
+                master_builder.build(SimpleNamespace(database=database, output=output, meta=meta, min_players=1, max_players=0))
+            finally:
+                master_builder.upstream_revision = original_revision
+            players = {row["id"]: row for row in json.loads(output.read_text(encoding="utf-8"))}
+            self.assertEqual(players[1]["clubs"], ["Arsenal FC"])
+            self.assertEqual(players[1]["club_ids"], [11])
+            self.assertEqual(players[1]["career_appearances"], 13)  # the match itself still counts
+            self.assertEqual(players[2]["clubs"], ["Arsenal FC", "Vorskla Poltava"])
 
 
 
@@ -256,7 +323,168 @@ Body text."""
         self.assertEqual((row["career_appearances"], row["career_goals"], row["career_stats_source"]), (146, 76, "wikipedia_infobox"))
         self.assertEqual((row["international_caps"], row["international_goals"]), (112, 51))  # U21 caps left out
         self.assertEqual(row["club_count"], 3)  # Galatasaray twice counts once; the loan club counts
+        self.assertEqual(row["career_clubs"], ["Sakaryaspor", "Galatasaray S.K.", "Torino F.C.", "Galatasaray S.K."])
         self.assertEqual(row["height_cm"], 191)
+
+    def test_infobox_club_path_extends_but_never_drops_wikidata_clubs(self) -> None:
+        box = infobox_builder.parse(self.SAMPLE)
+        shorter = {"wikidata_id": "Q1", "career_clubs": ["Galatasaray S.K."], "height_cm": 191}
+        different = {"wikidata_id": "Q1", "career_clubs": ["Galatasaray S.K.", "Inter Milan"], "height_cm": 191}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "infobox.json"
+            path.write_text(json.dumps({"players": {"Q1": box}}), encoding="utf-8")
+            old, merge_builder.INFOBOX = merge_builder.INFOBOX, path
+            try:
+                merge_builder.cross_check_infoboxes([shorter, different], {})
+            finally:
+                merge_builder.INFOBOX = old
+        self.assertEqual(shorter["career_clubs"], ["Sakaryaspor", "Galatasaray S.K.", "Torino F.C.", "Galatasaray S.K."])
+        self.assertEqual(different["career_clubs"], ["Galatasaray S.K.", "Inter Milan"])  # Inter is not in the infobox
+
+    def test_youth_caps_from_transfermarkt_are_replaced_by_senior_caps(self) -> None:
+        sample = self.SAMPLE.replace("| national_caps2 = 112", "| national_caps2 = 1").replace(
+            "[[List of international goals scored by Hakan Şükür|51]]", "0")
+        box = infobox_builder.parse(sample)
+        leaked = {"wikidata_id": "Q2", "international_caps": 16, "international_goals": 5, "height_cm": 191}
+        youth_only = {"wikidata_id": "Q3", "international_caps": 16, "international_goals": 5, "height_cm": 191}
+        senior = {"wikidata_id": "Q4", "international_caps": 3, "international_goals": 0, "height_cm": 191}
+        no_senior_box = infobox_builder.parse(sample.replace("| national_team2 = [[Turkey national football team|Turkey]]\n", "")
+                                              .replace("| national_caps2 = 1\n", "").replace("| national_goals2 = 0\n", ""))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "infobox.json"
+            path.write_text(json.dumps({"players": {"Q2": box, "Q3": no_senior_box, "Q4": box}}), encoding="utf-8")
+            old, merge_builder.INFOBOX = merge_builder.INFOBOX, path
+            try:
+                stats: dict = {}
+                merge_builder.cross_check_infoboxes([leaked, youth_only, senior], stats)
+            finally:
+                merge_builder.INFOBOX = old
+        self.assertEqual((leaked["international_caps"], leaked["international_goals"]), (1, 0))  # Yasin Özcan's case
+        self.assertIsNone(youth_only["international_caps"])
+        self.assertEqual(senior["international_caps"], 3)  # Transfermarkt ahead of a lagging infobox stays
+        self.assertEqual(stats["infobox"]["caps_youth_fixed"], 2)
+
+
+class MergeSanityTest(unittest.TestCase):
+    def test_first_listed_position_wins_over_a_goalkeeper_label(self) -> None:
+        self.assertEqual(merge_builder.position_of(["forward", "goalkeeper"])[0], "Attack")
+        self.assertEqual(merge_builder.position_of(["goalkeeper", "forward"])[0], "Goalkeeper")
+        self.assertEqual(merge_builder.position_of(["goalkeeper", "forward"], outfield_only=True)[0], "Attack")
+        self.assertEqual(merge_builder.position_of(["goalkeeper"], outfield_only=True)[0], "Missing")
+        self.assertTrue(merge_builder.scoring_keeper(159, 354))  # Agustín Delgado
+        self.assertFalse(merge_builder.scoring_keeper(46, 600))  # Chilavert stays a keeper
+        self.assertFalse(merge_builder.scoring_keeper(None, 300))
+
+    def test_only_real_dates_are_kept(self) -> None:
+        self.assertIsNone(merge_builder.iso_date("http://www"))
+        self.assertIsNone(merge_builder.iso_date(None))
+        self.assertEqual(merge_builder.iso_date("1985-02-05T00:00:00Z"), "1985-02-05")
+
+    def test_youth_caps_leak(self) -> None:
+        self.assertTrue(merge_builder.youth_caps_leak(20, 1, [20, 8]))
+        self.assertTrue(merge_builder.youth_caps_leak(20, None, [20]))
+        self.assertFalse(merge_builder.youth_caps_leak(20, None, [18]))  # no exact youth match: keep
+        self.assertFalse(merge_builder.youth_caps_leak(37, 37, [12]))
+        self.assertFalse(merge_builder.youth_caps_leak(0, None, [0]))
+
+
+class SourceCheckTest(unittest.TestCase):
+    """The cross-source check: Transfermarkt profile, appearance log and match events, Wikidata, Wikipedia."""
+
+    def run_check(self, master, events_db=True, sup=None, boxes=None, reep=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "tm.duckdb"
+            con = duckdb.connect(str(db))
+            con.execute("CREATE TABLE players (player_id INT, date_of_birth DATE, height_in_cm INT, country_of_citizenship VARCHAR,"
+                        " position VARCHAR, international_caps INT, international_goals INT)")
+            con.execute("INSERT INTO players VALUES (1, '1990-05-04', 180, 'Turkey', 'Attack', 30, 5),"
+                        " (2, '1995-02-02', 190, 'France', 'Goalkeeper', 0, 0)")
+            con.execute("CREATE TABLE appearances (game_id INT, player_id INT, goals INT, assists INT, yellow_cards INT, red_cards INT)")
+            con.execute("INSERT INTO appearances VALUES (10, 1, 1, 1, 1, 0), (11, 1, 2, 0, 0, 0), (12, 1, 0, 0, 1, 0), (13, 2, 0, 0, 0, 0)")
+            con.execute("CREATE TABLE game_events (game_id INT, player_id INT, player_assist_id INT, type VARCHAR, description VARCHAR)")
+            if events_db:
+                con.execute("INSERT INTO game_events VALUES (10, 1, NULL, 'Goals', 'Right-footed shot'),"
+                            " (10, 9, 1, 'Goals', 'Header'), (10, 1, NULL, 'Cards', '1. Yellow card  , Foul'),"
+                            " (11, 1, NULL, 'Goals', 'Penalty'), (11, 1, NULL, 'Goals', 'Left-footed shot'),"
+                            " (12, 1, NULL, 'Cards', '2. Yellow card  , Foul'), (12, 1, NULL, 'Cards', 'Red card  , Foul'),"
+                            " (13, 2, NULL, 'Cards', 'Second yellow  , Foul')")
+            con.close()
+            profile, logged, events, cards, club_apps = source_check.tm_sources(db)
+        return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, reep or {}, cards, club_apps)
+
+    def player(self, **kw):
+        base = {"id": 1, "name": "Test Oyuncu", "birth_date": "1990-05-04", "nationality": "Turkey", "position": "Attack",
+                "superlig_appearances": 50, "career_assists": 1, "career_yellow_cards": 2, "career_red_cards": 0,
+                "clubs": ["Kasimpasa", "Zenit Sankt-Peterburg"], "career_clubs": ["Kasımpaşa S.K.", "FC Zenit Saint Petersburg"],
+                "club_count": 2, "status": "active", "international_caps": 30}
+        base.update(kw)
+        return base
+
+    def test_event_log_disagreement_is_reported_not_fixed(self):
+        report = self.run_check([self.player()])
+        sl = report["summary"]["superlig"]
+        self.assertEqual(sl["tm_goals_2012"], {"agree": 1})
+        self.assertEqual(sl["career_assists"]["agree"], 1)
+        self.assertEqual(sl["career_red_cards"], {"conflict": 1})  # the event log has a red card the appearance log lacks
+        self.assertEqual(report["fixed"], 0)
+
+    def test_club_variants_match_and_missing_spell_raises_count(self):
+        p = self.player(clubs=["Kasimpasa", "Zenit Sankt-Peterburg", "Galatasaray"])
+        report = self.run_check([p])
+        self.assertEqual(p["club_count"], 3)
+        self.assertEqual(report["summary"]["superlig"]["clubs"], {"fixed": 1})
+
+    def test_club_names_spelled_differently_are_one_club(self):
+        same = source_check.same_club
+        t = source_check.club_tokens
+        for a, b in (("Club Internacional de Fútbol Miami", "Inter Miami CF"), ("FC Nordsjaelland", "FC Nordsjælland"),
+                     ("Bröndby IF", "Brøndby IF"), ("Allmänna Idrottsklubben", "AIK Fotboll"), ("1.FC Nuremberg", "1. FC Nürnberg"),
+                     ("Los Angeles Galaxy", "LA Galaxy")):
+            self.assertTrue(same(t(a), t(b)), (a, b))
+        # A spelling that shares only a city-like word is listed for a look, never counted as a new club.
+        self.assertTrue(source_check.maybe_same_club(t("Montpellier HSC"), t("Montpellier Hérault SC")))
+        self.assertFalse(same(t("Real Madrid"), t("Atlético Madrid")))
+        self.assertFalse(same(t("AC Milan"), t("Inter Milan")))
+        self.assertFalse(same(t("Newcastle United"), t("Leeds United")))
+
+    def test_height_follows_the_sources_that_agree(self):
+        boxes = {"Q9": {"clubs": [], "national": [], "height_cm": 181}}
+        odd = self.player(height_cm=190, wikidata_id="Q9")
+        self.run_check([odd], boxes=boxes, reep={"1": {"height_cm": 180}})
+        self.assertEqual(odd["height_cm"], 180)
+        sides = self.player(height_cm=180, wikidata_id="Q9")
+        self.run_check([sides], boxes={"Q9": {"clubs": [], "national": [], "height_cm": 190}}, reep={"1": {"height_cm": 181}})
+        self.assertEqual(sides["height_cm"], 180)
+
+    def test_career_total_below_superlig_matches_is_dropped(self):
+        p = self.player(career_appearances=1, career_goals=0, career_stats_source="wikipedia_infobox", superlig_appearances=352)
+        self.run_check([p])
+        self.assertIsNone(p["career_appearances"])
+        self.assertIsNone(p["career_goals"])
+
+    def test_retired_caps_settled_by_wikidata_and_infobox(self):
+        sup = {"teams": {"Q1": {"kind": "national", "label": "Turkey national football team"}}, "labels": {},
+               "players": {"Q9": {"stints": [{"team": "Q1", "apps": 62, "goals": 9}]}}, "by_tm_id": {"1": "Q9"}}
+        boxes = {"Q9": {"clubs": [], "national": [{"caps": 62, "goals": 9}]}}
+        p = self.player(status="retired", international_caps=30, wikidata_id="Q9")
+        report = self.run_check([p], sup=sup, boxes=boxes)
+        self.assertEqual(p["international_caps"], 62)
+        self.assertEqual(p["international_goals"], 9)
+        self.assertEqual(report["summary"]["superlig"]["international_caps"], {"fixed": 1})
+
+    def test_second_yellows_count_as_red_cards(self):
+        history = {"career_red_cards": 1}
+        self.assertEqual(master_builder.red_cards(history, {"second_yellows": 2, "uncovered_games": 0}, True), 3)
+        self.assertFalse(master_builder.red_cards_partial(history, {"second_yellows": 2, "uncovered_games": 0}, True))
+        self.assertTrue(master_builder.red_cards_partial(history, {"second_yellows": 0, "uncovered_games": 4}, True))
+        self.assertEqual(master_builder.red_cards(history, None, False), 1)
+        self.assertTrue(master_builder.red_cards_partial(history, None, False))
+        self.assertIsNone(master_builder.red_cards({}, None, True))
+
+    def test_missing_sources_are_single_source(self):
+        report = self.run_check([self.player(id=5, birth_date="1996-01-02")], events_db=False)
+        self.assertEqual(report["summary"]["superlig"]["career_assists"], {"single_source": 1})
+
 
 if __name__ == "__main__":
     unittest.main()
