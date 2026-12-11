@@ -1,19 +1,19 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-11T18:14:16.174659+00:00",
+  "generated_at": "2026-12-11T18:55:23.493058+00:00",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "dataset_url": "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb",
   "dataset_last_appearance": "2026-06-28",
   "latest_season": 2025,
-  "player_count": 75394,
+  "player_count": 77790,
   "status_counts": {
     "active": 28367,
-    "legend": 30522,
+    "legend": 32908,
     "recent": 16403,
-    "unknown": 102
+    "unknown": 112
   },
-  "historical_player_count": 46925,
+  "historical_player_count": 49311,
   "minimum_required": 50000,
   "maximum_runtime_players": null,
   "selection_policy": "The complete upstream player table is retained without a recognition cap.",
@@ -26,37 +26,37 @@
   ],
   "source_policy": "Transfermarkt (dcaribou/transfermarkt-datasets) for profiles, market values, current club and caps; Wikidata (CC0), joined by Transfermarkt player ID (P2446), for club history, career league totals, and players missing from the dataset (legends).",
   "world_cups_source": "world_cups: men's FIFA World Cup squads 1930-2026, from Wikidata (P1344) and the Fjelstul World Cup Database © 2023 Joshua C. Fjelstul, Ph.D. (https://www.github.com/jfjelstul/worldcup), CC-BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode); squad counts derived from it.",
-  "wikidata_generated_at": "2026-12-11T18:32:32.950961+00:00",
+  "wikidata_generated_at": "2026-12-11T19:20:39.082688+00:00",
   "wikidata_merge": {
-    "matched": 41798,
-    "club_count": 30773,
+    "matched": 41796,
+    "club_count": 30772,
     "career_stats": 4502,
-    "filled": 3986,
-    "added": 25245,
-    "recognition_raised": 13047,
-    "birth_mismatch_skipped": 1093,
+    "filled": 3985,
+    "added": 27641,
+    "recognition_raised": 13046,
+    "birth_mismatch_skipped": 1095,
     "keeper_label_fixed": 1,
     "infobox": {
-      "players": 21040,
-      "apps_agree": 3043,
-      "apps_replaced": 12542,
-      "apps_stale_skipped": 252,
-      "caps_agree": 9227,
-      "caps_raised": 3784,
-      "clubs_agree": 6591,
-      "clubs_changed": 11061,
+      "players": 21058,
+      "apps_agree": 3049,
+      "apps_replaced": 12548,
+      "apps_stale_skipped": 251,
+      "caps_agree": 9229,
+      "caps_raised": 3787,
+      "clubs_agree": 6602,
+      "clubs_changed": 11064,
       "height_filled": 271,
-      "height_conflict": 1119,
-      "career_clubs_extended": 6954,
+      "height_conflict": 1118,
+      "career_clubs_extended": 6961,
       "both_languages": 3185,
-      "caps_youth_fixed": 2440
+      "caps_youth_fixed": 2445
     },
     "bio": {
-      "birth_confirmed": 67852,
+      "birth_confirmed": 69991,
       "birth_fixed": 4,
       "birth_filled": 0,
-      "height_confirmed": 43291,
-      "height_fixed": 4531,
+      "height_confirmed": 43604,
+      "height_fixed": 4530,
       "height_filled": 14
     },
     "world_cup_players": 8998
@@ -64,8 +64,8 @@
   "superlig_scope": "superlig_appearances: Süper Lig league matches. 2012-08-17 onwards from the TR1 appearance log (exact); earlier seasons from Wikidata club spells at Turkish top-flight clubs (spells overlapping 2012/13 count only the part before it). Null when an earlier spell has no match count.",
   "superlig_stats": {
     "exact_only": 9097,
-    "with_wikidata": 1167,
-    "unknown": 988,
-    "zero": 64142
+    "with_wikidata": 2181,
+    "unknown": 2033,
+    "zero": 64479
   }
 }

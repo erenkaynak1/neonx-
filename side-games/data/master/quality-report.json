@@ -1,29 +1,29 @@
 {
- "generated_at": "2026-12-11T18:39:29.062956+00:00",
- "player_count": 75394,
+ "generated_at": "2026-12-11T19:26:49.066475+00:00",
+ "player_count": 77790,
  "career_stats_source": {
-  "None": 38490,
-  "wikipedia_infobox": 15577,
-  "transfermarkt_2012": 14429,
-  "wikidata_league": 6898
+  "None": 40474,
+  "wikipedia_infobox": 15589,
+  "transfermarkt_2012": 14419,
+  "wikidata_league": 7308
  },
  "coverage_percent": {
   "all": {
-   "current_club": 62.6,
-   "career_clubs": 78.1,
-   "career_goals": 50.8,
-   "career_appearances": 50.9,
-   "career_assists": 37.8,
-   "career_yellow_cards": 37.8,
-   "career_red_cards": 37.8,
-   "international_caps": 44.1,
-   "international_goals": 42.5,
-   "world_cups": 88.9,
-   "superlig_appearances": 98.7,
-   "height_cm": 83.8,
-   "birth_date": 100.0,
-   "foot": 58.7,
-   "wikidata_id": 88.9
+   "current_club": 60.6,
+   "career_clubs": 78.8,
+   "career_goals": 49.8,
+   "career_appearances": 49.9,
+   "career_assists": 36.6,
+   "career_yellow_cards": 36.6,
+   "career_red_cards": 36.6,
+   "international_caps": 43.3,
+   "international_goals": 41.8,
+   "world_cups": 89.3,
+   "superlig_appearances": 97.4,
+   "height_cm": 81.6,
+   "birth_date": 99.9,
+   "foot": 56.9,
+   "wikidata_id": 89.3
   },
   "best_known_3000": {
    "current_club": 78.0,
@@ -60,31 +60,31 @@
    "wikidata_id": 81.8
   },
   "status_legend": {
-   "current_club": 17.6,
-   "career_clubs": 96.8,
-   "career_goals": 39.0,
-   "career_appearances": 39.4,
-   "career_assists": 12.5,
-   "career_yellow_cards": 12.5,
-   "career_red_cards": 12.5,
-   "international_caps": 46.1,
-   "international_goals": 44.7,
-   "world_cups": 97.1,
-   "superlig_appearances": 98.3,
-   "height_cm": 71.8,
+   "current_club": 16.3,
+   "career_clubs": 97.1,
+   "career_goals": 37.4,
+   "career_appearances": 37.8,
+   "career_assists": 11.6,
+   "career_yellow_cards": 11.6,
+   "career_red_cards": 11.6,
+   "international_caps": 44.1,
+   "international_goals": 42.8,
+   "world_cups": 97.3,
+   "superlig_appearances": 95.3,
+   "height_cm": 67.5,
    "birth_date": 99.9,
-   "foot": 15.7,
-   "wikidata_id": 97.1
+   "foot": 14.6,
+   "wikidata_id": 97.3
   },
   "status_recent": {
    "current_club": 100.0,
-   "career_clubs": 72.1,
+   "career_clubs": 72.0,
    "career_goals": 72.7,
    "career_appearances": 72.7,
    "career_assists": 72.3,
    "career_yellow_cards": 72.3,
    "career_red_cards": 72.3,
-   "international_caps": 12.1,
+   "international_caps": 12.0,
    "international_goals": 7.3,
    "world_cups": 86.0,
    "superlig_appearances": 98.1,
@@ -96,25 +96,25 @@
   "status_unknown": {
    "current_club": 0.0,
    "career_clubs": 100.0,
-   "career_goals": 34.3,
-   "career_appearances": 34.3,
+   "career_goals": 33.9,
+   "career_appearances": 33.9,
    "career_assists": 0.0,
    "career_yellow_cards": 0.0,
    "career_red_cards": 0.0,
-   "international_caps": 48.0,
-   "international_goals": 48.0,
+   "international_caps": 45.5,
+   "international_goals": 45.5,
    "world_cups": 100.0,
-   "superlig_appearances": 100.0,
-   "height_cm": 92.2,
+   "superlig_appearances": 99.1,
+   "height_cm": 88.4,
    "birth_date": 100.0,
    "foot": 0.0,
    "wikidata_id": 100.0
   }
  },
- "duplicate_names": 1347,
+ "duplicate_names": 1380,
  "issues": {
   "appearance_club_missing_from_career_clubs": {
-   "count": 14539,
+   "count": 14544,
    "best_known_examples": [
     {
      "id": 28003,
@@ -207,7 +207,7 @@
    ]
   },
   "partial_career_totals_for_pre_2012_debutant": {
-   "count": 5878,
+   "count": 5877,
    "best_known_examples": [
     {
      "id": 211325,
@@ -296,7 +296,7 @@
    ]
   },
   "current_club_missing_from_career_clubs": {
-   "count": 5624,
+   "count": 5626,
    "best_known_examples": [
     {
      "id": 28003,
@@ -420,7 +420,7 @@
    ]
   },
   "young_player_with_many_caps_check_youth_caps": {
-   "count": 135,
+   "count": 134,
    "best_known_examples": [
     {
      "id": 937958,
