@@ -52,7 +52,7 @@ GROUPS = ("superlig", "best_known", "rest")
 WHOLE_CAREER = {"wikidata_league", "wikipedia_infobox"}
 COUNTRY_ALIASES = {
     "turkiye": "turkey", "turkey": "turkey", "unitedstates": "unitedstatesofamerica", "usa": "unitedstatesofamerica",
-    "korearepublic": "southkorea", "southkorea": "southkorea", "czechia": "czechrepublic", "ivorycoast": "cotedivoire",
+    "korearepublic": "southkorea", "koreasouth": "southkorea", "koreanorth": "northkorea", "southkorea": "southkorea", "czechia": "czechrepublic", "ivorycoast": "cotedivoire",
     "cotedivoire": "cotedivoire", "drcongo": "democraticrepublicofthecongo", "congodr": "democraticrepublicofthecongo",
     "bosniaherzegovina": "bosniaandherzegovina", "northmacedonia": "northmacedonia", "macedonia": "northmacedonia",
     "capeverde": "caboverde", "caboverde": "caboverde", "ireland": "republicofireland", "republicofireland": "republicofireland",
@@ -153,24 +153,30 @@ def tm_sources(path: Path) -> tuple[dict[str, dict], dict[str, dict], dict[str, 
                 SELECT a.player_id, count(*) AS apps, sum(COALESCE(a.goals,0)) AS goals, sum(COALESCE(a.assists,0)) AS assists,
                        sum(COALESCE(a.yellow_cards,0)) AS yellow, sum(COALESCE(a.red_cards,0)) AS red
                 FROM appearances a JOIN ev USING (game_id) GROUP BY a.player_id""")}
+            # Only events in games where the player has an appearance row: cards shown on the bench and games
+            # missing from the appearance log would otherwise make the event log look higher.
             events = {str(r["player_id"]): r for r in rows("""
-                WITH ev AS (SELECT game_id, player_id, player_assist_id, lower(COALESCE(type,'')) AS t,
+                WITH played AS (SELECT DISTINCT game_id, player_id FROM appearances),
+                     ev AS (SELECT game_id, player_id, player_assist_id, lower(COALESCE(type,'')) AS t,
                                    lower(COALESCE(description,'')) AS d FROM game_events),
-                     scorer AS (SELECT player_id, count(*) AS goals FROM ev WHERE t = 'goals' AND d NOT LIKE '%own-goal%'
-                                AND d NOT LIKE '%own goal%' GROUP BY player_id),
-                     helper AS (SELECT player_assist_id AS player_id, count(*) AS assists FROM ev
-                                WHERE t = 'goals' AND player_assist_id IS NOT NULL GROUP BY player_assist_id),
-                     cards AS (SELECT player_id,
-                                      count(*) FILTER (WHERE d LIKE '%yellow%' AND d NOT LIKE '%second yellow%' AND d NOT LIKE '%yellow-red%') AS yellow,
-                                      count(*) FILTER (WHERE d LIKE '%red card%' OR d LIKE '%second yellow%' OR d LIKE '%yellow-red%') AS red
-                               FROM ev WHERE t = 'cards' GROUP BY player_id),
+                     scorer AS (SELECT ev.player_id, count(*) AS goals FROM ev JOIN played USING (game_id, player_id)
+                                WHERE t = 'goals' AND d NOT LIKE '%own-goal%' AND d NOT LIKE '%own goal%' GROUP BY 1),
+                     helper AS (SELECT ev.player_assist_id AS player_id, count(*) AS assists FROM ev
+                                JOIN played ON played.game_id = ev.game_id AND played.player_id = ev.player_assist_id
+                                WHERE t = 'goals' GROUP BY 1),
+                     cards AS (SELECT ev.player_id,
+                                      count(*) FILTER (WHERE d LIKE '%yellow card%') AS yellow,
+                                      count(*) FILTER (WHERE d LIKE '%red card%' OR d LIKE '%second yellow%'
+                                                       OR d LIKE '%yellow-red%' OR d LIKE '%yellow red%') AS red
+                               FROM ev JOIN played USING (game_id, player_id) WHERE t = 'cards' GROUP BY 1),
                      ids AS (SELECT player_id FROM scorer UNION SELECT player_id FROM helper UNION SELECT player_id FROM cards)
                 SELECT ids.player_id, COALESCE(scorer.goals,0) AS goals, COALESCE(helper.assists,0) AS assists,
                        COALESCE(cards.yellow,0) AS yellow, COALESCE(cards.red,0) AS red
                 FROM ids LEFT JOIN scorer USING (player_id) LEFT JOIN helper USING (player_id) LEFT JOIN cards USING (player_id)
                 WHERE ids.player_id IS NOT NULL""")}
         cards = [[r["d"], r["n"]] for r in rows(
-            "SELECT description AS d, count(*) AS n FROM game_events WHERE lower(type) = 'cards' GROUP BY 1 ORDER BY 2 DESC LIMIT 12")
+            "SELECT regexp_replace(description, '^\\d+\\. ', '') AS d, count(*) AS n FROM game_events WHERE lower(type) = 'cards' "
+            "GROUP BY 1 ORDER BY 2 DESC LIMIT 25")
         ] if "game_events" in tables else []
         return profile, logged, events, cards
     finally:
@@ -278,7 +284,7 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
             note("height_cm", "missing")
         elif len(hs) < 2:
             note("height_cm", "single_source")
-        elif max(hs.values()) - min(hs.values()) <= 2:
+        elif max(hs.values()) - min(hs.values()) <= 3:  # sources round and measure at different ages
             note("height_cm", "agree")
         else:
             note("height_cm", "conflict", hs)
@@ -311,17 +317,21 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
             note("international_caps", "missing")
         elif len(caps) < 2:
             note("international_caps", "single_source")
-        elif max(caps.values()) - min(caps.values()) <= max(1, int(0.1 * max(caps.values()))):
-            note("international_caps", "agree")
         else:
+            # Retired players: when Wikidata and Wikipedia agree with each other and not with the pool, the pool
+            # figure is wrong (often Transfermarkt's youth-team caps) and theirs is used.
             agreed = wd.get("caps") if close(wd.get("caps"), ib.get("caps")) else None
             retired = p.get("status") in ("retired", "legend")
-            if retired and agreed is not None and have is not None and not close(have, agreed) and agreed > 0:
+            if retired and agreed and have is not None and not close(have, agreed):
                 values = {**caps, "pool": have}
                 p["international_caps"] = agreed
                 if close(wd.get("intl_goals"), ib.get("intl_goals"), 0) and (wd.get("intl_goals") or 0) <= agreed:
                     p["international_goals"] = wd.get("intl_goals")
                 note("international_caps", "fixed", values, f"Wikidata and Wikipedia agree on {agreed}")
+            elif have is not None and any(abs(c - have) <= max(1, int(0.1 * max(c, have))) for c in caps.values()):
+                # Every source lags behind an active player's latest cap, so the pool figure only needs one
+                # source that backs it; a figure no source backs is a conflict.
+                note("international_caps", "agree")
             else:
                 note("international_caps", "conflict", {**caps, "pool": have})
         ig = p.get("international_goals")
