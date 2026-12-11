@@ -129,6 +129,44 @@ def status_for(last_season: int | None, latest_season: int) -> str:
     return "legend"
 
 
+def mislabelled_clubs_cte(connection: Any) -> str:
+    """A `WITH mislabelled AS (...)` clause naming (player, club) pairs that come from a swapped appearance row.
+
+    The upstream appearance log occasionally files a whole team's line-up under the opponent's club id: every
+    Arsenal player in the 2018 Europa League match at Vorskla Poltava is logged as a Vorskla appearance, so
+    Saka, Smith Rowe, Willock and Nketiah "played for Vorskla". A club is dropped from a player's club list
+    (not from his match, goal or card totals) when all of his one or two appearances for it were against a
+    club he has at least ten appearances for. Without a games table nothing is dropped."""
+    columns = {
+        row[0]
+        for row in connection.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'games'"
+        ).fetchall()
+    }
+    if not {"game_id", "home_club_id", "away_club_id"} <= columns:
+        return "WITH mislabelled AS (SELECT NULL::INTEGER AS player_id, NULL::INTEGER AS player_club_id WHERE false)\n"
+    return """
+            WITH per_club AS (
+                SELECT player_id, player_club_id, count(*) AS n FROM appearances GROUP BY player_id, player_club_id
+            ),
+            opponents AS (
+                SELECT a.player_id, a.player_club_id,
+                       CASE WHEN g.home_club_id = a.player_club_id THEN g.away_club_id
+                            WHEN g.away_club_id = a.player_club_id THEN g.home_club_id END AS opponent_id
+                FROM appearances a INNER JOIN games g ON g.game_id = a.game_id
+            ),
+            mislabelled AS (
+                SELECT o.player_id, o.player_club_id
+                FROM opponents o
+                INNER JOIN per_club own ON own.player_id = o.player_id AND own.player_club_id = o.player_club_id
+                INNER JOIN per_club usual ON usual.player_id = o.player_id AND usual.player_club_id = o.opponent_id
+                WHERE own.n <= 2 AND usual.n >= 10
+                GROUP BY o.player_id, o.player_club_id, own.n
+                HAVING count(*) = own.n
+            )
+"""
+
+
 def recognition_score(profile: dict[str, Any], history: dict[str, Any], latest: int) -> float:
     current_value = integer(profile.get("market_value_in_eur")) or 0
     peak_value = integer(profile.get("highest_market_value_in_eur")) or 0
@@ -190,7 +228,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         )
         histories = query_dicts(
             connection,
-            """
+            mislabelled_clubs_cte(connection)
+            + """
             SELECT
                 a.player_id,
                 count(*)::BIGINT AS career_appearances,
@@ -198,15 +237,16 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 sum(COALESCE(a.assists, 0))::BIGINT AS career_assists,
                 sum(COALESCE(a.yellow_cards, 0))::BIGINT AS career_yellow_cards,
                 sum(COALESCE(a.red_cards, 0))::BIGINT AS career_red_cards,
-                count(DISTINCT a.player_club_id)::INTEGER AS club_count,
-                list(DISTINCT a.player_club_id ORDER BY a.player_club_id) AS club_ids,
-                list(DISTINCT c.name ORDER BY c.name) AS clubs,
+                count(DISTINCT a.player_club_id) FILTER (WHERE bad.player_id IS NULL)::INTEGER AS club_count,
+                list(DISTINCT a.player_club_id ORDER BY a.player_club_id) FILTER (WHERE bad.player_id IS NULL) AS club_ids,
+                list(DISTINCT c.name ORDER BY c.name) FILTER (WHERE bad.player_id IS NULL) AS clubs,
                 list(DISTINCT comp.name ORDER BY comp.name) AS leagues,
                 min(a.date) AS first_appearance,
                 max(a.date) AS last_appearance,
-                bool_or(a.player_club_id IN (36, 141, 114)) AS turkish_familiar
+                COALESCE(bool_or(a.player_club_id IN (36, 141, 114)) FILTER (WHERE bad.player_id IS NULL), false) AS turkish_familiar
             FROM appearances a
             INNER JOIN clubs c ON a.player_club_id = c.club_id
+            LEFT JOIN mislabelled bad ON bad.player_id = a.player_id AND bad.player_club_id = a.player_club_id
             LEFT JOIN competitions comp ON a.competition_id = comp.competition_id
             GROUP BY a.player_id
             """,

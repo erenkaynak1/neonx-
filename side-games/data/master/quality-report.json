@@ -1,0 +1,737 @@
+{
+ "generated_at": "2026-12-11T17:38:18.161800+00:00",
+ "player_count": 77729,
+ "career_stats_source": {
+  "None": 40531,
+  "transfermarkt_2012": 15054,
+  "wikipedia_infobox": 14836,
+  "wikidata_league": 7308
+ },
+ "coverage_percent": {
+  "all": {
+   "current_club": 60.7,
+   "career_clubs": 74.3,
+   "career_goals": 49.8,
+   "career_appearances": 49.9,
+   "career_assists": 36.6,
+   "career_yellow_cards": 36.6,
+   "career_red_cards": 36.6,
+   "international_caps": 46.2,
+   "international_goals": 44.6,
+   "world_cups": 88.8,
+   "superlig_appearances": 97.3,
+   "height_cm": 81.8,
+   "birth_date": 100.0,
+   "foot": 56.9,
+   "wikidata_id": 88.8
+  },
+  "best_known_3000": {
+   "current_club": 78.1,
+   "career_clubs": 95.9,
+   "career_goals": 99.0,
+   "career_appearances": 99.1,
+   "career_assists": 79.9,
+   "career_yellow_cards": 79.9,
+   "career_red_cards": 79.9,
+   "international_caps": 97.3,
+   "international_goals": 94.0,
+   "world_cups": 99.6,
+   "superlig_appearances": 98.4,
+   "height_cm": 99.8,
+   "birth_date": 100.0,
+   "foot": 79.4,
+   "wikidata_id": 99.6
+  },
+  "status_active": {
+   "current_club": 89.5,
+   "career_clubs": 49.8,
+   "career_goals": 50.7,
+   "career_appearances": 50.7,
+   "career_assists": 45.2,
+   "career_yellow_cards": 45.2,
+   "career_red_cards": 45.2,
+   "international_caps": 68.5,
+   "international_goals": 68.5,
+   "world_cups": 81.2,
+   "superlig_appearances": 99.4,
+   "height_cm": 91.4,
+   "birth_date": 100.0,
+   "foot": 86.7,
+   "wikidata_id": 81.2
+  },
+  "status_legend": {
+   "current_club": 16.4,
+   "career_clubs": 96.9,
+   "career_goals": 37.7,
+   "career_appearances": 38.0,
+   "career_assists": 11.6,
+   "career_yellow_cards": 11.6,
+   "career_red_cards": 11.6,
+   "international_caps": 44.1,
+   "international_goals": 42.8,
+   "world_cups": 97.1,
+   "superlig_appearances": 95.2,
+   "height_cm": 68.0,
+   "birth_date": 99.9,
+   "foot": 14.6,
+   "wikidata_id": 97.1
+  },
+  "status_recent": {
+   "current_club": 100.0,
+   "career_clubs": 71.2,
+   "career_goals": 72.7,
+   "career_appearances": 72.7,
+   "career_assists": 72.3,
+   "career_yellow_cards": 72.3,
+   "career_red_cards": 72.3,
+   "international_caps": 11.7,
+   "international_goals": 6.8,
+   "world_cups": 85.3,
+   "superlig_appearances": 98.1,
+   "height_cm": 92.7,
+   "birth_date": 99.9,
+   "foot": 90.6,
+   "wikidata_id": 85.3
+  },
+  "status_unknown": {
+   "current_club": 0.0,
+   "career_clubs": 100.0,
+   "career_goals": 29.1,
+   "career_appearances": 29.1,
+   "career_assists": 0.0,
+   "career_yellow_cards": 0.0,
+   "career_red_cards": 0.0,
+   "international_caps": 46.4,
+   "international_goals": 46.4,
+   "world_cups": 100.0,
+   "superlig_appearances": 99.1,
+   "height_cm": 88.2,
+   "birth_date": 100.0,
+   "foot": 0.0,
+   "wikidata_id": 100.0
+  }
+ },
+ "duplicate_names": 1379,
+ "issues": {
+  "appearance_club_missing_from_career_clubs": {
+   "count": 16472,
+   "best_known_examples": [
+    {
+     "id": 28003,
+     "name": "Lionel Messi",
+     "clubs": [
+      "Club Internacional de Fútbol Miami"
+     ]
+    },
+    {
+     "id": 401923,
+     "name": "Victor Osimhen",
+     "clubs": [
+      "LOSC Lille"
+     ]
+    },
+    {
+     "id": 502670,
+     "name": "Khvicha Kvaratskhelia",
+     "clubs": [
+      "Футбольный клуб \"Локомотив\" Москва"
+     ]
+    },
+    {
+     "id": 433177,
+     "name": "Bukayo Saka",
+     "clubs": [
+      "Vorskla Poltava"
+     ]
+    },
+    {
+     "id": 44162,
+     "name": "Miralem Pjanić",
+     "clubs": [
+      "PFK CSKA Moskva"
+     ]
+    },
+    {
+     "id": 341429,
+     "name": "Davinson Sánchez",
+     "clubs": [
+      "Ajax Amsterdam",
+      "Galatasaray"
+     ]
+    },
+    {
+     "id": 369081,
+     "name": "Federico Valverde",
+     "clubs": [
+      "Deportivo de La Coruña"
+     ]
+    },
+    {
+     "id": 349066,
+     "name": "Alexander Isak",
+     "clubs": [
+      "Allmänna Idrottsklubben"
+     ]
+    },
+    {
+     "id": 174915,
+     "name": "Islam Slimani",
+     "clubs": [
+      "RSC Anderlecht"
+     ]
+    },
+    {
+     "id": 225083,
+     "name": "N'Golo Kanté",
+     "clubs": [
+      "SM Caen"
+     ]
+    },
+    {
+     "id": 687626,
+     "name": "Moisés Caicedo",
+     "clubs": [
+      "Beerschot VA"
+     ]
+    },
+    {
+     "id": 147487,
+     "name": "Vincent Aboubakar",
+     "clubs": [
+      "Valenciennes FC"
+     ]
+    }
+   ]
+  },
+  "current_club_missing_from_career_clubs": {
+   "count": 7641,
+   "best_known_examples": [
+    {
+     "id": 28003,
+     "name": "Lionel Messi",
+     "current_club": "Club Internacional de Fútbol Miami",
+     "career_tail": [
+      "FC Barcelona",
+      "Paris Saint-Germain FC",
+      "Inter Miami CF"
+     ]
+    },
+    {
+     "id": 44162,
+     "name": "Miralem Pjanić",
+     "current_club": "PFK CSKA Moskva",
+     "career_tail": [
+      "Beşiktaş J.K.",
+      "Sharjah FC",
+      "PFC CSKA Moscow"
+     ]
+    },
+    {
+     "id": 341429,
+     "name": "Davinson Sánchez",
+     "current_club": "Galatasaray",
+     "career_tail": [
+      "Atlético Nacional",
+      "Tottenham Hotspur F.C."
+     ]
+    },
+    {
+     "id": 343463,
+     "name": "Cyle Larin",
+     "current_club": "Feyenoord Rotterdam",
+     "career_tail": [
+      "Orlando City SC",
+      "Beşiktaş J.K.",
+      "RCD Mallorca"
+     ]
+    },
+    {
+     "id": 46083,
+     "name": "Domagoj Vida",
+     "current_club": "Athlitiki Enosi Konstantinoupoleos",
+     "career_tail": [
+      "FC Dynamo Kyiv",
+      "Beşiktaş J.K.",
+      "AEK Athens F.C."
+     ]
+    },
+    {
+     "id": 149729,
+     "name": "João Mário",
+     "current_club": "Athlitiki Enosi Konstantinoupoleos",
+     "career_tail": [
+      "AEK Athens F.C.",
+      "Beşiktaş J.K.",
+      "AEK Athens F.C."
+     ]
+    },
+    {
+     "id": 392085,
+     "name": "Nicolò Zaniolo",
+     "current_club": "Udinese Calcio",
+     "career_tail": [
+      "ACF Fiorentina",
+      "Inter Milan"
+     ]
+    },
+    {
+     "id": 648779,
+     "name": "Wilfried Singo",
+     "current_club": "Galatasaray",
+     "career_tail": [
+      "AS Monaco FC",
+      "Torino FC"
+     ]
+    },
+    {
+     "id": 45671,
+     "name": "Cenk Tosun",
+     "current_club": "Kasimpasa",
+     "career_tail": [
+      "Kasımpaşa S.K.",
+      "Fatih Karagümrük S.K.",
+      "Everton F.C."
+     ]
+    },
+    {
+     "id": 39333,
+     "name": "Caner Erkin",
+     "current_club": "Eyüpspor",
+     "career_tail": [
+      "Inter Milan",
+      "Beşiktaş J.K.",
+      "Fenerbahçe Istanbul"
+     ]
+    },
+    {
+     "id": 69374,
+     "name": "Adem Ljajic",
+     "current_club": "FK Novi Pazar",
+     "career_tail": [
+      "Beşiktaş J.K.",
+      "Fatih Karagümrük S.K.",
+      "FK Sarajevo"
+     ]
+    },
+    {
+     "id": 55619,
+     "name": "Nordin Amrabat",
+     "current_club": "Athlitiki Enosi Konstantinoupoleos",
+     "career_tail": [
+      "Hull City A.F.C.",
+      "Wydad Athletic Club",
+      "FC Utrecht"
+     ]
+    }
+   ]
+  },
+  "partial_career_totals_for_pre_2012_debutant": {
+   "count": 6145,
+   "best_known_examples": [
+    {
+     "id": 211325,
+     "name": "Badou Ndiaye",
+     "goals": 41,
+     "appearances": 288,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 10471,
+     "name": "Luiz Gustavo",
+     "goals": 29,
+     "appearances": 358,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 107665,
+     "name": "Filip Novak",
+     "goals": 35,
+     "appearances": 220,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 72772,
+     "name": "Josué",
+     "goals": 23,
+     "appearances": 180,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 9915,
+     "name": "Reto Ziegler",
+     "goals": 0,
+     "appearances": 40,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 84695,
+     "name": "Maicon",
+     "goals": 12,
+     "appearances": 118,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 52848,
+     "name": "Fabiano",
+     "goals": 0,
+     "appearances": 37,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 14132,
+     "name": "Pepe",
+     "goals": 28,
+     "appearances": 403,
+     "source": null
+    },
+    {
+     "id": 54984,
+     "name": "Diego Perotti",
+     "goals": 45,
+     "appearances": 237,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 126665,
+     "name": "Idrissa Gueye",
+     "goals": 23,
+     "appearances": 483,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 62920,
+     "name": "Víctor Ruiz",
+     "goals": 6,
+     "appearances": 298,
+     "source": "transfermarkt_2012"
+    },
+    {
+     "id": 80205,
+     "name": "Jimmy Durmaz",
+     "goals": 36,
+     "appearances": 288,
+     "source": "transfermarkt_2012"
+    }
+   ]
+  },
+  "young_player_with_many_caps_check_youth_caps": {
+   "count": 173,
+   "best_known_examples": [
+    {
+     "id": 937958,
+     "name": "Lamine Yamal",
+     "birth_date": "2007-07-13",
+     "caps": 37
+    },
+    {
+     "id": 861410,
+     "name": "Arda Güler",
+     "birth_date": "2005-02-25",
+     "caps": 37
+    },
+    {
+     "id": 914562,
+     "name": "Désiré Doué",
+     "birth_date": "2005-06-03",
+     "caps": 20
+    },
+    {
+     "id": 1390649,
+     "name": "Yan Diomande",
+     "birth_date": "2006-11-14",
+     "caps": 16
+    },
+    {
+     "id": 962110,
+     "name": "Pau Cubarsí",
+     "birth_date": "2007-01-22",
+     "caps": 24
+    },
+    {
+     "id": 1043003,
+     "name": "Yasin Özcan",
+     "birth_date": "2006-04-20",
+     "caps": 20
+    },
+    {
+     "id": 845654,
+     "name": "Kenan Yıldız",
+     "birth_date": "2005-05-04",
+     "caps": 31
+    },
+    {
+     "id": 1056993,
+     "name": "Estêvão",
+     "birth_date": "2007-04-24",
+     "caps": 15
+    },
+    {
+     "id": 926993,
+     "name": "Victor Froholdt",
+     "birth_date": "2006-02-25",
+     "caps": 17
+    },
+    {
+     "id": 927353,
+     "name": "Johan Manzambi",
+     "birth_date": "2005-10-14",
+     "caps": 20
+    },
+    {
+     "id": 971570,
+     "name": "Endrick",
+     "birth_date": "2006-07-21",
+     "caps": 25
+    },
+    {
+     "id": 905011,
+     "name": "Ibrahim Maza",
+     "birth_date": "2005-11-24",
+     "caps": 24
+    }
+   ]
+  },
+  "more_international_goals_than_caps": {
+   "count": 26,
+   "best_known_examples": [
+    {
+     "id": 418560,
+     "name": "Erling Haaland",
+     "caps": 54,
+     "goals": 62
+    },
+    {
+     "id": 344152,
+     "name": "Odsonne Édouard",
+     "caps": 14,
+     "goals": 17
+    },
+    {
+     "id": 668265,
+     "name": "Kayky",
+     "caps": 1,
+     "goals": 2
+    },
+    {
+     "id": 358003,
+     "name": "Simone Canestrelli",
+     "caps": 2,
+     "goals": 3
+    },
+    {
+     "id": 933018,
+     "name": "Tom Watson",
+     "caps": 1,
+     "goals": 2
+    },
+    {
+     "id": 1058520,
+     "name": "Otto Stange",
+     "caps": 11,
+     "goals": 12
+    },
+    {
+     "id": 929943,
+     "name": "Francis Onyeka",
+     "caps": 6,
+     "goals": 8
+    },
+    {
+     "id": 918414,
+     "name": "Paris Brunner",
+     "caps": 4,
+     "goals": 8
+    },
+    {
+     "id": 817843,
+     "name": "Aleksandr Koksharov",
+     "caps": 1,
+     "goals": 2
+    },
+    {
+     "id": 1409754,
+     "name": "Pepijn Reulen",
+     "caps": 3,
+     "goals": 5
+    },
+    {
+     "id": 447216,
+     "name": "Anthony Fontana",
+     "caps": 2,
+     "goals": 4
+    },
+    {
+     "id": 446996,
+     "name": "Ivan Mamut",
+     "caps": 3,
+     "goals": 4
+    }
+   ]
+  },
+  "active_player_aged_44_plus": {
+   "count": 14,
+   "best_known_examples": [
+    {
+     "id": 7825,
+     "name": "Pepe Reina",
+     "birth_date": "1982-08-31",
+     "current_club": "Como 1907"
+    },
+    {
+     "id": 12589,
+     "name": "Craig Gordon",
+     "birth_date": "1982-12-31",
+     "current_club": "Heart of Midlothian FC"
+    },
+    {
+     "id": 44118,
+     "name": "Marc Pujol",
+     "birth_date": "1982-08-21",
+     "current_club": null
+    },
+    {
+     "id": 29574,
+     "name": "Jesús Corona",
+     "birth_date": "1981-01-26",
+     "current_club": "Club Tijuana"
+    },
+    {
+     "id": 77785,
+     "name": "Miguel Lloyd",
+     "birth_date": "1982-10-23",
+     "current_club": null
+    },
+    {
+     "id": 29091,
+     "name": "Nenê",
+     "birth_date": "1981-07-19",
+     "current_club": "Esporte Clube Juventude"
+    },
+    {
+     "id": 26906,
+     "name": "Marek Matejovsky",
+     "birth_date": "1981-12-20",
+     "current_club": "FK Mlada Boleslav"
+    },
+    {
+     "id": 205194,
+     "name": "Wardun Yussof",
+     "birth_date": "1981-09-14",
+     "current_club": null
+    },
+    {
+     "id": 26436,
+     "name": "Kyriakos Stamatopoulos",
+     "birth_date": "1979-08-28",
+     "current_club": "Allmänna Idrottsklubben"
+    },
+    {
+     "id": 22415,
+     "name": "Fábio",
+     "birth_date": "1980-09-30",
+     "current_club": "Fluminense Football Club"
+    },
+    {
+     "id": 32899,
+     "name": "Andreas Johansson",
+     "birth_date": "1982-03-10",
+     "current_club": "Halmstads BK"
+    },
+    {
+     "id": 30753,
+     "name": "Enrique Bologna",
+     "birth_date": "1982-02-13",
+     "current_club": "Club Social y Deportivo Defensa y Justicia"
+    }
+   ]
+  },
+  "over_1000_league_appearances": {
+   "count": 4,
+   "best_known_examples": [
+    {
+     "id": 17121,
+     "name": "Pelé",
+     "appearances": 1840,
+     "source": null
+    },
+    {
+     "id": 101383,
+     "name": "Peter Shilton",
+     "appearances": 1005,
+     "source": "wikipedia_infobox"
+    },
+    {
+     "id": 135633,
+     "name": "Jan Jongbloed",
+     "appearances": 1086,
+     "source": "wikidata_league"
+    },
+    {
+     "id": 22415,
+     "name": "Fábio",
+     "appearances": 1175,
+     "source": "wikipedia_infobox"
+    }
+   ]
+  },
+  "goalkeeper_with_striker_goals": {
+   "count": 4,
+   "best_known_examples": [
+    {
+     "id": 55838,
+     "name": "René Higuita",
+     "goals": 40,
+     "appearances": 367
+    },
+    {
+     "id": 13811,
+     "name": "Rogério Ceni",
+     "goals": 103,
+     "appearances": 882
+    },
+    {
+     "id": 3849,
+     "name": "Agustín Delgado",
+     "goals": 159,
+     "appearances": 354
+    },
+    {
+     "id": 143337,
+     "name": "Ove Kindvall",
+     "goals": 259,
+     "appearances": 380
+    }
+   ]
+  },
+  "invalid_birth_date": {
+   "count": 4,
+   "best_known_examples": [
+    {
+     "id": 796930,
+     "name": "Enrique Chimento",
+     "birth_date": "http://www"
+    },
+    {
+     "id": 796934,
+     "name": "Francisco Pérez",
+     "birth_date": "http://www"
+    },
+    {
+     "id": 796932,
+     "name": "Alfonso Lorenzo",
+     "birth_date": "http://www"
+    },
+    {
+     "id": 796906,
+     "name": "Tom Lynch",
+     "birth_date": "http://www"
+    }
+   ]
+  }
+ },
+ "notes": {
+  "current_club_missing_from_career_clubs": "Usually a recent transfer that Wikidata has not recorded yet, or a club spelled very differently in the two sources.",
+  "appearance_club_missing_from_career_clubs": "A club in the 2012+ appearance log that the Wikidata club path lacks. XOX unions both lists, so these clubs still count there.",
+  "young_player_with_many_caps_check_youth_caps": "Transfermarkt reports caps for a player's current national team, which can be an under-21 side; merge_wikidata_master.py replaces them when Wikidata or Wikipedia lists the youth and senior caps."
+ }
+}

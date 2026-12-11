@@ -44,6 +44,15 @@ def same_birth(a: str | None, b: str | None) -> bool | None:
     if a[5:] == "01-01" or b[5:] == "01-01":
         return True
     return a[:10] == b[:10]
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def iso_date(value: Any) -> str | None:
+    """A YYYY-MM-DD date, or None. Wikidata's "unknown value" is a blank-node IRI, which the supplement used to
+    cut to "http://www" and store as a birth date (Enrique Chimento, Tom Lynch...)."""
+    return value[:10] if isinstance(value, str) and ISO_DATE.match(value) else None
+
+
 MAX_CLUBS = 25
 LEGEND_ID_BASE = 900_000_000  # ids for players without a Transfermarkt ID: base + Wikidata number
 
@@ -59,23 +68,34 @@ COUNTRY_FIX = {
 }
 
 
-def position_of(labels: list[str]) -> tuple[str, str | None]:
+def position_of(labels: list[str], outfield_only: bool = False) -> tuple[str, str | None]:
+    """Main position from Wikidata's position labels. The first listed label wins, as Transfermarkt's main
+    position does. A goalkeeper label further down the list no longer overrides it: Agustín Delgado and Ove
+    Kindvall (159 and 259 league goals) were filed as goalkeepers because one of their labels said so."""
     text = " ".join(labels).lower()
-    if "goalkeeper" in text:
+    first = labels[0].lower() if labels else ""
+    if not outfield_only and "goalkeeper" in first:
         return "Goalkeeper", "Goalkeeper"
     order = [
         ("Defender", ("centre-back", "center back", "full-back", "fullback", "left-back", "right-back", "wing-back", "sweeper", "libero", "defender")),
         ("Midfield", ("midfielder", "playmaker", "regista", "mezzala")),
         ("Attack", ("forward", "striker", "winger", "attacker", "centre-forward")),
     ]
-    first = labels[0].lower() if labels else ""
     for position, words in order:  # the first listed position wins, like Transfermarkt's main position
         if any(w in first for w in words):
             return position, labels[0].title()
     for position, words in order:
         if any(w in text for w in words):
             return position, None
+    if not outfield_only and "goalkeeper" in text:
+        return "Goalkeeper", "Goalkeeper"
     return "Missing", None
+
+
+def scoring_keeper(goals: int | None, apps: int | None) -> bool:
+    """More league goals than any goalkeeper scores: Rogério Ceni, the record holder, has about 130 in all
+    competitions over 1,200 matches, so 20+ goals at a rate above one in ten matches is an outfield player."""
+    return goals is not None and goals > 20 and goals > 0.1 * max(apps or 0, 1)
 
 
 # Reserve, youth and academy sides that Wikidata stores as separate clubs: they do not count as clubs.
@@ -122,6 +142,20 @@ NOT_SENIOR_NT = re.compile(r"women|ladies|f[eé]minin|femen|frauen|\bB team|\bC 
                            r"semi-professional|amateur|under|olympic|representative", re.I)
 WOMEN_TEAM = re.compile(r"women|ladies|f[eé]minin|femen|frauen|\bLFC\b|\bW\.?F\.?C\b", re.I)
 MAX_CAPS = 250  # the men's record is in the low 200s; anything above is a Wikidata typo
+YOUTH_NT = re.compile(r"\bU-?\d{2}\b|under[- ]?\d{2}|\byouth\b|olympic", re.I)
+
+
+def youth_caps_leak(tm_caps: int | None, senior_caps: int | None, youth_caps: list[int]) -> bool:
+    """Transfermarkt's international_caps are the caps for the player's *current* national team, which for a
+    young player is often an under-21 side: Yasin Özcan showed 20 caps (Türkiye U21) with one senior cap.
+    True when the Transfermarkt figure matches a youth side's caps and is above the senior figure (or there
+    is no senior team at all)."""
+    if not tm_caps or not youth_caps:
+        return False
+    matches_youth = any(abs(tm_caps - y) <= 1 for y in youth_caps)
+    if senior_caps is None:
+        return tm_caps in youth_caps
+    return matches_youth and senior_caps < tm_caps
 
 
 def senior_national(label: str) -> bool:
@@ -150,6 +184,9 @@ def summarize(stints: list[dict[str, Any]], teams: dict[str, Any], labels: dict[
     nats = [s for s in stints if teams.get(s["team"], {}).get("kind") == "national"
             and senior_national(teams.get(s["team"], {}).get("label") or "")
             and not (s.get("apps") is not None and (s.get("goals") or 0) > s["apps"])]  # more goals than caps: a typo
+    youth_caps = sorted({s["apps"] for s in stints if teams.get(s["team"], {}).get("kind") == "national"
+                         and YOUTH_NT.search(teams.get(s["team"], {}).get("label") or "")
+                         and isinstance(s.get("apps"), int) and s["apps"] > 0})
     ordered = sorted(clubs, key=lambda s: (s.get("start") or "9999", s.get("end") or "9999"))  # ISO dates sort lexically
     path: list[str] = []
     for s in ordered:
@@ -179,6 +216,7 @@ def summarize(stints: list[dict[str, Any]], teams: dict[str, Any], labels: dict[
             for s in clubs if isinstance(s.get("apps"), (int, float)) and s["apps"] > 0
             and teams.get(s["team"], {}).get("label")
         ],
+        "youth_caps": youth_caps,
         "open_spell": open_spell,
         "last_year": max((int(m.group(0)) for s in clubs for m in [re.match(r"\d{4}", s.get("end") or s.get("start") or "")] if m), default=0),
     }
@@ -235,11 +273,30 @@ def cross_check_infoboxes(master: list[dict[str, Any]], stats: dict[str, Any]) -
                     xs["apps_replaced"] += 1
                 row["career_appearances"], row["career_goals"], row["career_stats_source"] = ib_apps, ib_goals, "wikipedia_infobox"
         if clubs:
+            # Club path: Wikidata often misses spells that the infobox has (Davinson Sánchez had only Atlético
+            # Nacional and Tottenham, no Ajax or Galatasaray). When the infobox lists every club of the Wikidata
+            # path and more, its path replaces it. Article titles lose their "(football)" qualifier.
+            ib_path: list[str] = []
+            for c in clubs:
+                name = re.sub(r"\s*\([^)]*\)\s*$", "", c.get("club") or c.get("label") or "").strip()
+                if name and (not ib_path or ib_path[-1] != name):
+                    ib_path.append(name)
+            have_path = row.get("career_clubs") or []
+            ib_keys, have_keys = {norm(c) for c in ib_path}, {norm(c) for c in have_path}
+            if len(ib_keys) > len(have_keys) and have_keys <= ib_keys and len(ib_path) <= MAX_CLUBS * 2:
+                row["career_clubs"] = ib_path
+                xs["career_clubs_extended"] = xs.get("career_clubs_extended", 0) + 1
             n = len({norm(c["club"]) for c in clubs})
             if 0 < n <= MAX_CLUBS:
                 xs["clubs_agree" if n == row.get("club_count") else "clubs_changed"] += 1
                 row["club_count"] = n
         senior = [t for t in box.get("national", []) if not t.get("youth") and t.get("caps") is not None]
+        youth = sorted({t["caps"] for t in box.get("national", []) if t.get("youth") and t.get("caps")})
+        if youth_caps_leak(row.get("international_caps"), sum(t["caps"] for t in senior) if senior else None, youth):
+            # Transfermarkt's figure is a youth side's: use the infobox's senior caps, or none if it lists none.
+            xs["caps_youth_fixed"] = xs.get("caps_youth_fixed", 0) + 1
+            row["international_caps"] = sum(t["caps"] for t in senior) if senior else None
+            row["international_goals"] = sum(t.get("goals") or 0 for t in senior) if senior else None
         if senior:
             caps, goals = sum(t["caps"] for t in senior), sum(t.get("goals") or 0 for t in senior)
             have = row.get("international_caps") or 0
@@ -270,7 +327,7 @@ def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats
         q, r = row.get("wikidata_id"), reep.get(str(row.get("id")), {})
         wd = players.get(q, {}) if q else {}
         # birth date (full dates only)
-        others = [d[:10] for d in (wd.get("birth_date"), r.get("dob")) if d and len(d) >= 10 and d[5:10] != "01-01"]
+        others = [d for d in map(iso_date, (wd.get("birth_date"), r.get("dob"))) if d and d[5:10] != "01-01"]
         tm = row.get("birth_date")
         if others:
             if tm and len(tm) >= 10:
@@ -339,8 +396,11 @@ def main() -> None:
                       + (wd.get("sitelinks") or 0) * 2.2, 2)
         if whole > float(row.get("recognition_score") or 0):
             row["recognition_score"] = whole; stats["recognition_raised"] = stats.get("recognition_raised", 0) + 1
+        if youth_caps_leak(row.get("international_caps"), s["international_caps"], s["youth_caps"]):
+            stats["caps_youth_fixed"] = stats.get("caps_youth_fixed", 0) + 1
+            row["international_caps"], row["international_goals"] = s["international_caps"], s["international_goals"]
         for field, value in (("international_caps", s["international_caps"]), ("international_goals", s["international_goals"]),
-                             ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None), ("birth_date", wd.get("birth_date"))):
+                             ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None), ("birth_date", iso_date(wd.get("birth_date")))):
             if row.get(field) in (None, 0) and value:
                 if field == "international_goals" and value > (row.get("international_caps") or 0):
                     continue  # goals can't outnumber the caps they were scored in
@@ -355,7 +415,14 @@ def main() -> None:
             continue
         if womens_player(wd.get("stints", []), teams):
             continue  # the game covers men's football only
-        position, sub = position_of([labels.get(p, "") for p in wd.get("positions", [])])
+        position_labels = [labels.get(p, "") for p in wd.get("positions", [])]
+        position, sub = position_of(position_labels)
+        if position == "Goalkeeper":
+            outfield = summarize(wd.get("stints", []), teams, labels, wd.get("birth_date"), False)
+            other, other_sub = position_of(position_labels, outfield_only=True)
+            if other != "Missing" and scoring_keeper(outfield["career_goals"], outfield["career_appearances"]):
+                position, sub = other, other_sub
+                stats["keeper_label_fixed"] = stats.get("keeper_label_fixed", 0) + 1
         s = summarize(wd.get("stints", []), teams, labels, wd.get("birth_date"), position == "Goalkeeper")
         name = wd.get("label_en")
         if not name or not s["career_clubs"]:
@@ -374,7 +441,7 @@ def main() -> None:
             "status": "unknown" if s["open_spell"] and s["last_year"] >= datetime.now().year - 1 else "legend",
             "recognition_score": recognition, "nationality": nat, "national_team": None,
             "current_club": None, "current_league": None, "position": position, "sub_position": sub, "foot": None,
-            "birth_date": wd.get("birth_date"), "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None, "weight_kg": None,
+            "birth_date": iso_date(wd.get("birth_date")), "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None, "weight_kg": None,
             "club_ids": [], "clubs": s["career_clubs"], "leagues": [], "club_count": s["club_count"], "trophies": None,
             "career_goals": s["career_goals"], "career_assists": None, "career_appearances": s["career_appearances"],
             "career_yellow_cards": None, "career_red_cards": None,
@@ -390,14 +457,20 @@ def main() -> None:
     master.extend(added)
     cross_check_infoboxes(master, stats)
     cross_check_bio(master, players, stats)
+    for row in master:
+        if row.get("birth_date") is not None and iso_date(row["birth_date"]) is None:
+            row["birth_date"] = None
+            stats["birth_date_dropped"] = stats.get("birth_date_dropped", 0) + 1
     # World Cup squads (1930-2026). The squad lists are complete, so a player with a Wikidata item and no
     # entry was in no World Cup squad (0); without a Wikidata item the count is unknown (null).
     wc_doc = json.loads(WORLD_CUPS.read_text()) if WORLD_CUPS.exists() else None
     if wc_doc:
-        wc_years = wc_doc["years"]
+        # "counts" is build_world_cups.py's fallback (last week's numbers) when its sources were unreachable.
+        wc_counts = wc_doc.get("counts") or {q: len(ys) for q, ys in wc_doc.get("years", {}).items()}
         for row in master:
             q = row.get("wikidata_id")
-            row["world_cups"] = len(wc_years.get(q, [])) if q else None
+            # Squad lists are complete, so a missing item means no World Cup; from the fallback it means unknown.
+            row["world_cups"] = (wc_counts.get(q) if wc_doc.get("counts") else wc_counts.get(q, 0)) if q else None
         stats["world_cup_players"] = sum(1 for r in master if r.get("world_cups"))
     master.sort(key=lambda r: (-float(r.get("recognition_score") or 0), r["name"], str(r["id"])))
     MASTER.write_text(json.dumps(master, ensure_ascii=False, separators=(",", ":")))
