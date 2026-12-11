@@ -391,7 +391,7 @@ class MergeSanityTest(unittest.TestCase):
 class SourceCheckTest(unittest.TestCase):
     """The cross-source check: Transfermarkt profile, appearance log and match events, Wikidata, Wikipedia."""
 
-    def run_check(self, master, events_db=True, sup=None, boxes=None):
+    def run_check(self, master, events_db=True, sup=None, boxes=None, reep=None):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "tm.duckdb"
             con = duckdb.connect(str(db))
@@ -410,7 +410,7 @@ class SourceCheckTest(unittest.TestCase):
                             " (13, 2, NULL, 'Cards', 'Second yellow  , Foul')")
             con.close()
             profile, logged, events, cards, club_apps = source_check.tm_sources(db)
-        return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, {}, cards, club_apps)
+        return source_check.check(master, profile, logged, events, sup or {}, boxes or {}, reep or {}, cards, club_apps)
 
     def player(self, **kw):
         base = {"id": 1, "name": "Test Oyuncu", "birth_date": "1990-05-04", "nationality": "Turkey", "position": "Attack",
@@ -446,6 +446,15 @@ class SourceCheckTest(unittest.TestCase):
         self.assertFalse(same(t("Real Madrid"), t("Atlético Madrid")))
         self.assertFalse(same(t("AC Milan"), t("Inter Milan")))
         self.assertFalse(same(t("Newcastle United"), t("Leeds United")))
+
+    def test_height_follows_the_sources_that_agree(self):
+        boxes = {"Q9": {"clubs": [], "national": [], "height_cm": 181}}
+        odd = self.player(height_cm=190, wikidata_id="Q9")
+        self.run_check([odd], boxes=boxes, reep={"1": {"height_cm": 180}})
+        self.assertEqual(odd["height_cm"], 180)
+        sides = self.player(height_cm=180, wikidata_id="Q9")
+        self.run_check([sides], boxes={"Q9": {"clubs": [], "national": [], "height_cm": 190}}, reep={"1": {"height_cm": 181}})
+        self.assertEqual(sides["height_cm"], 180)
 
     def test_career_total_below_superlig_matches_is_dropped(self):
         p = self.player(career_appearances=1, career_goals=0, career_stats_source="wikipedia_infobox", superlig_appearances=352)

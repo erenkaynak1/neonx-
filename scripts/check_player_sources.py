@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import statistics
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -296,7 +297,7 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
 
         def note(field: str, status: str, values: dict[str, Any] | None = None, action: str | None = None) -> None:
             tally[g][field][status] += 1
-            if status in ("conflict", "fixed", "impossible"):
+            if status in ("conflict", "fixed", "impossible", "unusual"):
                 findings[g].append([p.get("id"), p.get("name"), field, status,
                                     {k: v for k, v in (values or {}).items() if v not in (None, "", [], {})}, action])
 
@@ -315,7 +316,7 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
         else:
             note("birth_date", "conflict", dates)
 
-        # height: within 2 cm
+        # height: sources within 3 cm agree; otherwise the side three or more sources back wins
         hs = {s: h for s, h in (("pool", p.get("height_cm")), ("transfermarkt", tm.get("height_in_cm")), ("wikidata", wd.get("height_cm")),
                                 ("wikipedia", ib.get("height_cm")), ("reep", rp.get("height_cm"))) if h and 140 <= h <= 220}
         if not hs:
@@ -323,9 +324,24 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
         elif len(hs) < 2:
             note("height_cm", "single_source")
         elif max(hs.values()) - min(hs.values()) <= 3:  # sources round and measure at different ages
-            note("height_cm", "agree")
+            if "pool" in hs:
+                note("height_cm", "agree")
+            else:  # the pool has no height but every source gives the same one
+                p["height_cm"] = int(statistics.median(hs.values()))
+                note("height_cm", "fixed", hs, f"height_cm None -> {p['height_cm']}")
         else:
-            note("height_cm", "conflict", hs)
+            others = [h for s, h in hs.items() if s != "pool"]
+            pool_h = hs.get("pool")
+            near = sum(abs(h - pool_h) <= 3 for h in others) if pool_h else 0
+            mid = statistics.median(others)
+            backing = sum(abs(h - mid) <= 1 for h in others)
+            if pool_h and near >= 2 and near > len(others) - near:
+                note("height_cm", "agree")  # one source is off, the pool sides with the rest
+            elif backing >= 3 and backing > len(others) / 2 and (not pool_h or abs(pool_h - mid) > 3):
+                p["height_cm"] = int(mid)  # three or more sources agree and the pool is the odd one out
+                note("height_cm", "fixed", hs, f"height_cm {pool_h} -> {p['height_cm']}")
+            else:
+                note("height_cm", "conflict", hs)
 
         # nationality: the pool's country must be one of Wikidata's citizenships (dual nationals are common)
         nat = key(p.get("nationality"))
@@ -373,8 +389,9 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
             else:
                 note("international_caps", "conflict", {**caps, "pool": have})
         ig = p.get("international_goals")
+        # More goals than caps happens (Haaland), so it is only listed for a look, never changed.
         if ig is not None and have is not None and ig > have:
-            note("international_goals", "impossible", {"caps": have, "goals": ig})
+            note("international_goals", "unusual", {"caps": have, "goals": ig})
 
         # whole-career league apps/goals vs the 2012+ Transfermarkt log: the log can't be far above the whole
         # career unless the whole-career figure is stale or wrong.
@@ -386,7 +403,7 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
         elif src in WHOLE_CAREER:
             note("career_appearances", "agree" if apps >= 10 or not log else "single_source")
             if goals is not None and apps and goals > apps * (0.3 if gk else 1.6):
-                note("career_goals", "impossible", {"appearances": apps, "goals": goals, "source": src})
+                note("career_goals", "unusual", {"appearances": apps, "goals": goals, "source": src})
         else:
             note("career_appearances", "single_source")
             if (birth_year(p) or 9999) < 1992:
@@ -451,9 +468,9 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
                 else:
                     note("clubs", "conflict", values)
 
-        # world cups need senior caps
+        # A World Cup squad member with no caps is possible (an unused third goalkeeper), so it is only listed.
         if (p.get("world_cups") or 0) > 0 and have == 0:
-            note("world_cups", "impossible", {"world_cups": p.get("world_cups"), "caps": have})
+            note("world_cups", "unusual", {"world_cups": p.get("world_cups"), "caps": have})
 
         # Süper Lig matches can't exceed whole-career league matches. Far below (under 80%) means the whole-career
         # figure is broken (an infobox parsed from one row), so it is dropped and the games leave it out; close
@@ -520,7 +537,9 @@ def main() -> None:
     for g in GROUPS:
         conflicts = sum(c.get("conflict", 0) for c in report["summary"][g].values())
         impossible = sum(c.get("impossible", 0) for c in report["summary"][g].values())
-        print(f"{g}: {report['group_sizes'][g]} players, {conflicts} conflicts, {impossible} impossible values")
+        unusual = sum(c.get("unusual", 0) for c in report["summary"][g].values())
+        print(f"{g}: {report['group_sizes'][g]} players, {conflicts} conflicts, {impossible} impossible values, "
+              f"{unusual} unusual values")
     print(f"fixed: {report['fixed']}; sources: {report['sources_present']}")
 
 
