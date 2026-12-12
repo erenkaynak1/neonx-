@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T21:21:43.876019+00:00",
+  "generated_at": "2026-12-12T14:35:01.030478+00:00",
   "source": "side-games/data/master/transfermarkt-players.json",
   "player_count": 3500,
   "coverage": {
@@ -8,9 +8,9 @@
     "ig": 2895,
     "yc": 2550,
     "rc": 2550,
-    "g": 3317,
+    "g": 3319,
     "a": 2550,
-    "ap": 3317,
+    "ap": 3319,
     "h": 3415,
     "cl": 3500,
     "sl": 3458,
