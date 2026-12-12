@@ -227,6 +227,10 @@ def rmean(values: list[int | float]) -> int:
 
 
 NT_SUFFIX = re.compile(r"\s+(men's\s+)?national\s+(association\s+)?(football|soccer)\s+team$", re.I)
+# Second teams and teams of regions that FIFA doesn't list say nothing about the country a player chose.
+NOT_A_COUNTRY_TEAM = re.compile(r"\b(A2?|B)$|catalonia|galicia|basque|euskadi|andalusia|corsica|brittany|occitania|padania|"
+                                r"kurdistan|tibet|zanzibar|sapmi|monaco|vatican|gozo|greenland|northern cyprus", re.I)
+TEAM_COUNTRY = {"canadian": "canada", "emirates": "unitedarabemirates", "cuban": "cuba", "irish": "ireland"}
 
 
 def national_team_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> str | None:
@@ -237,11 +241,16 @@ def national_team_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> 
         except ValueError:
             return 0
 
+    def country(s: dict[str, Any]) -> str:
+        return NT_SUFFIX.sub("", teams.get(s["team"], {}).get("label") or "").strip()
+
+    nats = [s for s in nats if country(s) and not NOT_A_COUNTRY_TEAM.search(country(s))]
     played = [s for s in nats if num(s.get("apps")) > 0] or [s for s in nats if s.get("apps") in (None, "")]
     if not played:
         return None
     pick = max(played, key=lambda s: (num(s.get("start")), num(s.get("apps"))))
-    return key(NT_SUFFIX.sub("", teams.get(pick["team"], {}).get("label") or "")) or None
+    k = key(country(pick))
+    return TEAM_COUNTRY.get(k, k) or None
 
 
 def wikidata_view(wd: dict[str, Any], teams: dict[str, Any], labels: dict[str, str]) -> dict[str, Any]:
@@ -389,7 +398,9 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
         # A player's nationality is the senior national team he played for; without one, Wikidata's citizenship.
         target = wd.get("national_team")
         how = "national team"
-        if not target and cits and nat not in cits:
+        same_country = bool(nat) and (nat in cits or (nat in UK_NATIONS and "unitedkingdom" in cits)
+                                      or any(nat in c or c in nat for c in cits))
+        if not target and cits and not same_country:
             target = next((c for c in wd.get("citizenship_order", []) if c in pool_name), None)
             how = "Wikidata"
         if target and target != nat and target in pool_name:
@@ -452,7 +463,8 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
                 note("international_goals", "agree")
             else:
                 p["international_goals"] = ig_new = rmean(list(gsrc.values()))
-                note("international_goals", "averaged", {**gsrc, "pool": ig}, f"international_goals {ig} -> {ig_new} (mean)")
+                status = "fixed" if ig is None else "averaged"  # an empty pool figure is filled, not averaged
+                note("international_goals", status, {**gsrc, "pool": ig}, f"international_goals {ig} -> {ig_new} (mean)")
                 ig = ig_new
         # More goals than caps happens (Haaland), so it is only listed for a look, never changed.
         if ig is not None and have is not None and ig > have:

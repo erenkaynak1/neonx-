@@ -445,6 +445,16 @@ class SourceCheckTest(unittest.TestCase):
         never = self.player(wikidata_id="Q9", international_caps=0)
         self.run_check([never, self.player(id=2, nationality="Germany")], sup=sup)
         self.assertEqual(never["nationality"], "Germany")
+        sup["players"]["Q9"]["citizenship"] = ["Q22"]
+        sup["labels"]["Q22"] = "United Kingdom"
+        english = self.player(wikidata_id="Q9", nationality="England", international_caps=0)
+        self.run_check([english, self.player(id=2, nationality="United Kingdom")], sup=sup)
+        self.assertEqual(english["nationality"], "England")  # a home nation is part of the United Kingdom
+        sup["teams"]["Q2"] = {"kind": "national", "label": "Catalonia national football team"}
+        sup["players"]["Q9"]["stints"] = [{"team": "Q1", "apps": 5, "start": "2010"}, {"team": "Q2", "apps": 3, "start": "2016"}]
+        catalan = self.player(wikidata_id="Q9", nationality="Spain", international_caps=5)
+        self.run_check([catalan, self.player(id=2, nationality="Germany")], sup=sup)
+        self.assertEqual(catalan["nationality"], "Germany")  # Catalonia is not a country team
 
     def test_club_variants_match_and_missing_spell_raises_count(self):
         p = self.player(clubs=["Kasimpasa", "Zenit Sankt-Peterburg", "Galatasaray"])
