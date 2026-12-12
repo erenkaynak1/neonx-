@@ -1,19 +1,19 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-12T15:20:58.177820+00:00",
+  "generated_at": "2026-12-12T16:17:09.650745+00:00",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "dataset_url": "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfermarkt-datasets.duckdb",
   "dataset_last_appearance": "2026-06-28",
   "latest_season": 2025,
-  "player_count": 77791,
+  "player_count": 77792,
   "status_counts": {
     "active": 28367,
-    "legend": 32909,
+    "legend": 32910,
     "recent": 16403,
     "unknown": 112
   },
-  "historical_player_count": 49312,
+  "historical_player_count": 49313,
   "minimum_required": 50000,
   "maximum_runtime_players": null,
   "selection_policy": "The complete upstream player table is retained without a recognition cap.",
@@ -26,37 +26,37 @@
   ],
   "source_policy": "Transfermarkt (dcaribou/transfermarkt-datasets) for profiles, market values, current club and caps; Wikidata (CC0), joined by Transfermarkt player ID (P2446), for club history, career league totals, and players missing from the dataset (legends).",
   "world_cups_source": "world_cups: men's FIFA World Cup squads 1930-2026, from Wikidata (P1344) and the Fjelstul World Cup Database © 2023 Joshua C. Fjelstul, Ph.D. (https://www.github.com/jfjelstul/worldcup), CC-BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode); squad counts derived from it.",
-  "wikidata_generated_at": "2026-12-12T15:48:52.343759+00:00",
+  "wikidata_generated_at": "2026-12-12T16:44:35.423148+00:00",
   "wikidata_merge": {
-    "matched": 41795,
-    "club_count": 30771,
+    "matched": 41793,
+    "club_count": 30770,
     "career_stats": 4504,
     "filled": 3996,
-    "added": 27642,
-    "recognition_raised": 13046,
-    "birth_mismatch_skipped": 1096,
+    "added": 27643,
+    "recognition_raised": 13045,
+    "birth_mismatch_skipped": 1098,
     "keeper_label_fixed": 1,
     "infobox": {
-      "players": 21960,
+      "players": 21961,
       "apps_agree": 3158,
-      "apps_replaced": 12974,
+      "apps_replaced": 12975,
       "apps_stale_skipped": 286,
-      "caps_agree": 9462,
+      "caps_agree": 9463,
       "caps_raised": 3859,
-      "clubs_agree": 6942,
+      "clubs_agree": 6943,
       "clubs_changed": 11583,
       "height_filled": 756,
-      "height_conflict": 1136,
-      "career_clubs_extended": 6994,
-      "both_languages": 3667,
-      "caps_youth_fixed": 2448
+      "height_conflict": 1135,
+      "career_clubs_extended": 6993,
+      "both_languages": 3669,
+      "caps_youth_fixed": 2447
     },
     "bio": {
-      "birth_confirmed": 69993,
+      "birth_confirmed": 69994,
       "birth_fixed": 4,
       "birth_filled": 0,
-      "height_confirmed": 43794,
-      "height_fixed": 4530,
+      "height_confirmed": 43795,
+      "height_fixed": 4529,
       "height_filled": 14
     },
     "world_cup_players": 8998
@@ -66,6 +66,6 @@
     "exact_only": 9096,
     "with_wikidata": 2181,
     "unknown": 2034,
-    "zero": 64480
+    "zero": 64481
   }
 }

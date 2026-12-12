@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-12T15:58:33.437059+00:00",
+  "generated_at": "2026-12-12T16:52:46.356742+00:00",
   "master_pool": "side-games/data/master/transfermarkt-players.json",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
-  "player_count": 77791,
+  "player_count": 77792,
   "target_eligible_count": 12601,
   "metric_minimum_players": 100,
   "active_metrics": [
@@ -23,8 +23,8 @@
   "metric_coverage": {
     "height_cm": 63952,
     "weight_kg": 0,
-    "birth_date": 77752,
-    "club_count": 64963,
+    "birth_date": 77753,
+    "club_count": 64964,
     "trophies": 0,
     "career_goals": 23190,
     "career_assists": 28487,
@@ -36,5 +36,5 @@
   "fallback_policy": "Missing values remain null; Career Twin skips unavailable rounds.",
   "whole_career_policy": "career_goals and career_appearances are kept only when career_stats_source is wikidata_league or wikipedia_infobox (whole-career league totals).",
   "runtime_pool": "side-games/career-twin/data/players.json",
-  "runtime_player_count": 77782
+  "runtime_player_count": 77783
 }

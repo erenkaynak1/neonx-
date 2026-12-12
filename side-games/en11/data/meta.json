@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-12T15:58:27.382Z",
+  "generated_at": "2026-12-12T16:52:40.490Z",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
-  "source_snapshot_at": "2026-12-12T15:20:58.177820+00:00",
+  "source_snapshot_at": "2026-12-12T16:17:09.650745+00:00",
   "source_cutoff": "2026-06-28",
   "latest_season": 2025,
-  "player_count": 77205,
+  "player_count": 77206,
   "position_counts": {
     "Goalkeeper": 8543,
     "Defender": 24281,
-    "Midfield": 22995,
+    "Midfield": 22996,
     "Attack": 21386
   },
   "metric_coverage": {
@@ -40,7 +40,7 @@
       "yellowCards": 9098,
       "redCards": 9098,
       "superLigApps": 23663,
-      "worldCups": 21790
+      "worldCups": 21789
     },
     "Midfield": {
       "internationalGoals": 9567,
@@ -48,17 +48,17 @@
       "careerGoals": 7004,
       "careerAssists": 8510,
       "careerAppearances": 7004,
-      "clubCount": 19683,
+      "clubCount": 19684,
       "heightCm": 18778,
-      "age": 22985,
+      "age": 22986,
       "yellowCards": 8510,
       "redCards": 8510,
-      "superLigApps": 22392,
-      "worldCups": 20873
+      "superLigApps": 22393,
+      "worldCups": 20874
     },
     "Attack": {
-      "internationalGoals": 9457,
-      "internationalCaps": 9622,
+      "internationalGoals": 9459,
+      "internationalCaps": 9623,
       "careerGoals": 6715,
       "careerAssists": 8534,
       "careerAppearances": 6715,
@@ -68,7 +68,7 @@
       "yellowCards": 8534,
       "redCards": 8534,
       "superLigApps": 20891,
-      "worldCups": 19605
+      "worldCups": 19604
     }
   },
   "selection_policy": "Every source player with a supported on-field position and a name is included. Missing stats remain unavailable.",
