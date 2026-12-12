@@ -71,8 +71,21 @@ def select_metrics(players: list[dict[str, Any]], minimum_players: int) -> tuple
     return active, targets
 
 
+# The game labels these "KARİYER LİG GOLÜ / MAÇI": only whole-career league totals may answer them. The 2012+
+# appearance log (career_stats_source "transfermarkt_2012" or none) misses earlier seasons and counts cup
+# matches, so a 2008 debutant would be compared on half a career. Higher or Lower and EN 11 already drop them.
+WHOLE_CAREER_SOURCES = {"wikidata_league", "wikipedia_infobox"}
+WHOLE_CAREER_METRICS = ("career_goals", "career_appearances")
+
+
+def whole_career_only(player: dict[str, Any]) -> dict[str, Any]:
+    if player.get("career_stats_source") in WHOLE_CAREER_SOURCES:
+        return player
+    return {key: value for key, value in player.items() if key not in WHOLE_CAREER_METRICS}
+
+
 def build(args: argparse.Namespace) -> dict[str, Any]:
-    players = json.loads(args.master.read_text(encoding="utf-8"))
+    players = [whole_career_only(player) for player in json.loads(args.master.read_text(encoding="utf-8"))]
     master_meta = json.loads(args.master_meta.read_text(encoding="utf-8"))
     active_metrics, targets = select_metrics(players, args.min_metric_players)
     if len(active_metrics) < args.min_active_metrics:
@@ -99,6 +112,8 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "career_scope": master_meta.get("career_scope"),
         "physical_data_policy": master_meta.get("physical_data_policy"),
         "fallback_policy": "Missing values remain null; Career Twin skips unavailable rounds.",
+        "whole_career_policy": "career_goals and career_appearances are kept only when career_stats_source is "
+                               "wikidata_league or wikipedia_infobox (whole-career league totals).",
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     # The game used to download the whole master pool (tens of MB) on every visit. It only needs the

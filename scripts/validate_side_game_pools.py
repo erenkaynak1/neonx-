@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -78,6 +79,10 @@ def validate_master(players: list[dict[str, Any]], meta: dict[str, Any], minimum
             require(int(goals) >= 0, f"negative goals for {player['id']}")
         if assists is not None:
             require(int(assists) >= 0, f"negative assists for {player['id']}")
+        birth = player.get("birth_date")
+        if birth is not None:
+            require(isinstance(birth, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", birth)),
+                    f"invalid birth date {birth!r} for {player['id']}")
 
 
 def validate_xox(
