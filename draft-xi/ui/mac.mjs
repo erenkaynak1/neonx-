@@ -1,3 +1,4 @@
+import { matchSoundLevels, playMatchSound, unlockMatchSounds } from './mac/ses.mjs?v=1';
 // Draft XI — match screen. Layers (see ui/mac/): durum (game state + stats + highlight reel), taktik (tactical engine),
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
@@ -78,7 +79,25 @@ const NUM = { GK: 1, RB: 2, RWB: 2, LB: 3, LWB: 3, RCB: 4, CB: 5, LCB: 5, DM: 6,
 let M = null;
 const TWIN = '~2';
 const byId = (id) => HAVUZ_BY_ID[String(id).replace(TWIN, '')];
+let crowdAudio;
+function syncCrowdAudio() {
+  if (!M?.playing || document.hidden || $('mac').hidden) {
+    crowdAudio?.pause();
+    return;
+  }
+  if (!crowdAudio) {
+    crowdAudio = new Audio(new URL('../../side-games/audio/mac_sesi_1.ogg', import.meta.url).href);
+    crowdAudio.loop = true;
+  }
+  crowdAudio.volume = 0.18 * matchSoundLevels().master;
+  if (crowdAudio.paused) crowdAudio.play().catch(() => {});
+}
+document.addEventListener('visibilitychange', syncCrowdAudio);
+window.addEventListener('pagehide', () => crowdAudio?.pause());
+window.addEventListener('pageshow', syncCrowdAudio);
+
 function start(given) {
+  unlockMatchSounds();
   let home = given?.home || bestXI($('kA').value), away = given?.away || bestXI($('kB').value);
   if (home.name === away.name) away.name += ' (2)';
   // the same player in both teams (a club against itself): give the away copies their own ids, or every event, stat
@@ -104,6 +123,7 @@ function start(given) {
   };
   const komik = $('komik').checked;
   try { localStorage.setItem('nxDraftKomik', komik ? '1' : '0'); } catch { /* ignore */ }
+  document.documentElement.dataset.nxMusic = 'game';
   M = { r, S, W, seed, short, names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
     view: izle, reel: izle === 'spiker' ? [] : highlights(S, { budget: MODES[izle].budget, lead: MODES[izle].lead }), hi: -1, tt: 0, mode: 'cut', cutT: 0, cutFrom: 0, playing: true, speed: 1, score: [0, 0],
     acc: 0, last: performance.now(), dim: 0, recent: [], shown: -1, online: given?.online || null, turnuva: given?.turnuva || null, reported: false };
@@ -118,6 +138,8 @@ function start(given) {
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
   tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
   $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
+  if (crowdAudio) crowdAudio.currentTime = 0;
+  syncCrowdAudio();
   $('oynat').textContent = '❚❚'; $('hiz').textContent = '1x';
   window.__draftMac = M; // inspection aid for tests
   M.render.resize();
@@ -189,6 +211,17 @@ function onEvent(k, silent) {
     for (const line of lines) if (!(silent || j < k) || line.kind !== 'build') addLine(ev, line);
     if (ev.type === 'goal' && (silent || j < k)) scoreGoal(ev);   // goals passed in a cut still count
     if (!silent && j === k) {
+      if (ev.type === 'possession' && ev.how === 'kickoff') {
+        if (ev.t < 600 || M.S.E[j - 1]?.type === 'half_time') {
+          if (window.NXFX?.hasSound('start')) window.NXFX.playSound('start'); else playMatchSound({ type: 'kickoff' });
+        }
+      } else {
+        const sound = { foul: 'foul', goal: 'goal' }[ev.type];
+        if (sound && window.NXFX?.hasSound(sound)) {
+          window.NXFX.playSound(sound, { key: M.seed + '|' + j });
+          if (ev.type === 'foul' && ev.card) playMatchSound({ type: ev.card });
+        } else if (ev.type !== 'save' && ev.type !== 'full_time') playMatchSound(ev);
+      }
       if (['pass', 'through', 'cross', 'pass_bad', 'clear'].includes(ev.type)) {
         const a = M.S.F[j].b, b = (M.S.F[j + 1] || M.S.F[j]).b;
         M.render.cue({ kind: 'line', a, b, color: ev.team === 0 ? 'rgba(186,255,24,.9)' : 'rgba(47,224,255,.9)', dash: ev.type === 'pass_bad', life: 1.1 });
@@ -272,7 +305,8 @@ function onGoal(k) {
 function onCue(c) {
   if (c.kind === 'duel') { M.render.cue({ kind: 'ring', x: M.W.ball.x, y: M.W.ball.y, color: c.team === 0 ? '#baff18' : '#2fe0ff', life: 0.6 }); return; }
   if (c.kind === 'save') toast('KURTARIŞ!');
-  else if (c.kind === 'post') toast('DİREK!');
+  else if (c.kind === 'shot') window.NXFX?.playSound('shot');
+  else if (c.kind === 'post') { window.NXFX?.playSound('post'); toast('DİREK!'); }
   else if (c.kind === 'offside') toast('OFSAYT', 'yel');
   else if (c.kind === 'oline') M.render.cue({ kind: 'oline', y: c.y, life: 2.2 });
   else if (c.kind === 'block') toast('BLOK!');
@@ -350,8 +384,10 @@ function statRows(T) {
 const renderStats = () => { $('ist').innerHTML = statRows(M.stats.T); };
 
 function finish() {
-  if (!M) return;
+  if (!M || M.finished) return;
+  M.finished = true;
   M.playing = false;
+  syncCrowdAudio();
   if (M.turnuva && !M.turnuva.izle && !M.reported) {   // tournament: hand the score and a summary to the bracket page (it settles a draw on penalties); a replay reports nothing
     M.reported = true;
     try { sessionStorage.setItem('draftxi-turnuva-sonuc', JSON.stringify({ ...M.turnuva, skor: M.r.score, ozet: macOzeti(M.r) })); } catch { /* the bracket page replays the match from its seed */ }
@@ -379,6 +415,17 @@ function finish() {
   const takim = (side) => `<div class="pt ${side ? 'b' : 'a'}"><h3>${esc(M.names[side])}</h3><ol>${all.filter((x) => x.side === side).map(satir).join('')}</ol></div>`;
   $('sonPuan').innerHTML = `<h2>OYUNCULAR</h2>${motm ? `<div class="motm-kart ${motm.side ? 'b' : 'a'}"><span class="etiket">★ MAÇIN OYUNCUSU</span><b class="ad">${esc(M.short(motm.id))}</b><span class="tk">${esc(M.names[motm.side])} · ${esc(mevkiOf(motm.side, motm.id))}</span><small>${esc(line(motm))}</small><strong>${motm.rating.toFixed(1)}</strong></div>` : ''}<div class="puan-iki">${takim(0)}${takim(1)}</div>`;
   $('mac').hidden = true; $('son').hidden = false;
+  const match = M, fx = window.NXFX;
+  const whistle = fx?.hasSound('finish')
+    ? fx.playSound('finish', { key: 'full-time|' + M.seed + '|' + M.names.join('|') })
+    : (playMatchSound({ type: 'full_time' }), Promise.resolve(0.76));
+  if (r.score[0] !== r.score[1] && fx) {
+    whistle.then((duration) => {
+      setTimeout(() => {
+        if (M === match && !$('son').hidden) fx.winnerSound(match);
+      }, (duration || 0) * 1000);
+    });
+  }
   window.scrollTo(0, 0);
 }
 
@@ -386,6 +433,7 @@ function finish() {
 $('basla').addEventListener('click', () => start());
 $('oynat').addEventListener('click', () => { M.playing = !M.playing; M.last = performance.now(); $('oynat').textContent = M.playing ? '❚❚' : '▶'; $('oynat').setAttribute('aria-label', M.playing ? 'Duraklat' : 'Oynat'); });
 $('hiz').addEventListener('click', () => { M.speed = M.speed === 1 ? 2 : 1; $('hiz').textContent = `${M.speed}x`; });
+$('oynat').addEventListener('click', () => { unlockMatchSounds(); syncCrowdAudio(); });
 $('atla').addEventListener('click', finish);
 $('istAc').addEventListener('click', () => { const open = $('istPanel').classList.toggle('acik'); $('istAc').setAttribute('aria-expanded', String(open)); renderStats(); });
 $('tekrarOyna').addEventListener('click', () => {
@@ -434,6 +482,7 @@ $('tekrarOyna').addEventListener('click', () => {
         const b = e.target.closest('[data-izle]'); if (!b) return;
         izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ }
         secilen = izle;
+        unlockMatchSounds();
         if (!hazir) { b.closest('#izleBuyuk').querySelectorAll('[data-izle]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); return; }
         basla();
       });

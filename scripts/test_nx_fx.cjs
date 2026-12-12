@@ -12,7 +12,7 @@ const webp=p=>{const b=fs.readFileSync(path.join(root,p));assert.equal(b.toStrin
   const kind=b.toString('ascii',12,16);assert(kind==='VP8X'&&(b[20]&0x10),'sprite must have an alpha channel: '+p);return b.length};
 
 // the library loads in a page without errors and exposes its API
-const ctx={window:{},document:{currentScript:{src:'https://x/side-games/nx-fx-v1.js'},createElement:()=>({}),body:{appendChild(){}}},matchMedia:()=>({matches:true}),URL,location:{href:'https://x/'},Image:function(){},setTimeout,performance:{now:()=>0},requestAnimationFrame:f=>setTimeout(f,0),navigator:{}};
+const ctx={window:{addEventListener(){}},document:{addEventListener(){},currentScript:{src:'https://x/side-games/nx-fx-v1.js'},createElement:()=>({}),body:{appendChild(){}}},matchMedia:()=>({matches:true}),URL,location:{href:'https://x/'},Image:function(){},setTimeout,performance:{now:()=>0},requestAnimationFrame:f=>setTimeout(f,0),navigator:{}};
 vm.runInNewContext(js,ctx);
 const F=ctx.window.NXFX;
 for(const k of ['roll','count','burst','pop','shake','sweep','stamp','once','vibrate','preload','still'])assert.equal(typeof F[k],'function','NXFX.'+k+' missing');

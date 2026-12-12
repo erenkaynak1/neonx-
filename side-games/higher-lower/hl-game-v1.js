@@ -97,7 +97,7 @@
       <span class="hl-value${hidden ? ' hidden' : ''}" data-value="${p.id}">${hidden ? '?' : esc(shown(q, p))}</span>
     </button>`;
   }
-  function renderMenu() {
+  function renderMenu() {document.documentElement.dataset.nxMusic='menu';
     S.screen = 'menu'; document.body.classList.remove('hl-oyunda');
     const best = store.get('best', 0);
     app.innerHTML = `<header class="hl-top"><a class="hl-back" href="../index.html" aria-label="Yan oyunlar">‹</a><div class="hl-brand"><small>NEON XI · YAN OYUN</small><h1 class="sr">Higher or Lower</h1></div></header>
@@ -148,7 +148,7 @@
     el.innerHTML = `<small>BU OYUNUN SORUSU</small><b>${esc(S.q.q)}</b>${S.q.sub ? `<em>${esc(S.q.sub)}</em>` : ''}`;
     document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1900); setTimeout(() => el.remove(), 2300);
   }
-  function renderGame(enter, both) {
+  function renderGame(enter, both) {document.documentElement.dataset.nxMusic='game';
     S.screen = 'game'; document.body.classList.add('hl-oyunda'); window.NXFX?.preload();
     app.innerHTML = `<header class="hl-top"><button type="button" class="hl-back" id="hlQuit" aria-label="Oyundan çık">‹</button><div class="hl-streak"><small>SERİ</small><b id="hlStreak">${S.streak}</b></div><div class="hl-best"><small>REKOR</small><b>${store.get('best', 0)}</b></div></header>
       <section class="hl-question"><b>${esc(S.q.q)}</b>${S.q.sub ? `<small>${esc(S.q.sub)}</small>` : ''}</section>
@@ -243,6 +243,7 @@
       <div class="hl-over-btns"><button type="button" class="hl-play" id="hlAgain">YENİ OYUN · YENİ SORU</button><button type="button" class="hl-ghost" id="hlMenu">REKORLAR</button></div>
     </div>`;
     document.body.appendChild(el);
+    if (cleared || record) window.NXFX?.winnerSound(el);
     const num = el.querySelector('#hlOverNum'), t0 = performance.now(), dur = Math.min(2200, 500 + S.streak * 90);
     const step = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); num.textContent = Math.round(S.streak * e); if (t < 1) requestAnimationFrame(step); else { num.classList.add('done'); if (record) { window.NXFX?.burst(num, { tone: 'gold', size: 300 }); window.NXFX?.vibrate([30, 40, 60]); } } };
     setTimeout(() => requestAnimationFrame(step), 450);

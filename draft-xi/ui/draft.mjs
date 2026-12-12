@@ -132,6 +132,7 @@ function place(t, id, slot) {
   bildir(t, p, target);
   if (NET.on && NET.host) NET.send({ c: 'pick', id, slot: target.slot, n: S.pick - 1 });
   try { navigator.vibrate?.(20); } catch { /* ignore */ }
+  window.NXFX?.playSound('pick');
   if (done()) return finish();
   render(); botMaybe(); saat();
   return true;
@@ -305,11 +306,13 @@ function bildir(t, p, target) {
 
 function render() {
   if (!S) return;
+  document.documentElement.dataset.nxMusic = 'game';
   const t = cur();
   const who = S.teams[t].name;
   const siraKey = `${S.pick}:${t}`;
   $('sira').className = 'sira ' + (t === 0 ? 'a' : 'b') + (S.siraKey !== siraKey ? ' gel' : '');
   S.siraKey = siraKey;
+  window.NXFX?.turnSound('draft', done() ? null : t, NET.on ? mine(t) : t === 0);
   $('sira').innerHTML = done() ? 'Draft tamam' : (isBot(t) || !mine(t)) ? `${esc(who)} seçiyor<span class="dusun" aria-hidden="true"><i></i><i></i><i></i></span><small>${NET.on ? `Rakibin seçiyor<span id="saatEl">${saatYazi()}</span>` : S.mod === 'turnuva' ? `Sıradaki seçimin: ${siradaki()}` : 'Bot düşünüyor'}</small>`
     : `Sıra: ${NET.on ? 'SENDE' : esc(who)}<small>${S.bekliyor ? 'Seçimin iletiliyor…' : S.selected ? 'Sahada parlayan yere dokun ya da listeden başka oyuncu seç' : 'Bir oyuncu seç: en uygun boş yere yerleşir'}<span id="saatEl">${saatYazi()}</span></small>`;
   $('turNo').textContent = `Tur ${Math.min(11, round() + 1)}/11`;
@@ -354,7 +357,9 @@ $('liste').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.targe
 function sec(t, id, slot) {
   if (!mine(t)) return false;
   if (NET.on && !NET.host) { NET.send({ c: 'try', id, slot: slot || null, n: S.pick }); S.selected = null; kartKapat(); bekle(true); return true; }
-  return place(t, id, slot);
+  const placed = place(t, id, slot);
+  if (placed === false) window.NXFX?.playSound('invalid');
+  return placed;
 }
 document.addEventListener('click', (e) => {
   const y = e.target.closest('[data-yer]'); if (!y || !S?.selected) return;

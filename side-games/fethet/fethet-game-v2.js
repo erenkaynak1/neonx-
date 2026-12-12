@@ -140,7 +140,7 @@
   const sgmFrame = inner => `<div class="sgm"><a class="sgm-logo" href="../index.html" aria-label="Yan oyunlara dön"><img src="../../assets/ui/logo-neon-xi.svg" alt="NEON XI"><span>YAN OYUNLAR</span></a>
     <div class="sgm-hero"><h1>SAHA <span>FETHİ</span></h1><p>Türkiye haritasında futbol bilginle şehir fethet.</p></div>
     <img class="sgm-emblem" src="../assets/fethet-emblem-v1.svg?v=1" alt="" aria-hidden="true" decoding="async" draggable="false">${inner}</div>`;
-  function renderMenu(view = 'modes') {
+  function renderMenu(view = 'modes') {document.documentElement.dataset.nxMusic='menu';
     S.phase = 'menu';
     document.body.classList.add('fx-menu', 'sg-skin');
     let inner;
@@ -185,7 +185,7 @@
   }
 
   /* ---------- board ---------- */
-  function renderBoard(highlight = [], onPick = null) {
+  function renderBoard(highlight = [], onPick = null) {document.documentElement.dataset.nxMusic='game';
     document.body.classList.remove('fx-menu', 'sg-skin');
     const m = S.map;
     const counts = S.players.map(p => regionsOf(p.id).length);
@@ -328,6 +328,7 @@
   // Whose turn: a sweep in the player's colour.
   async function animTurn(pid) {
     const p = S.players[pid]; if (!p) return;
+    window.NXFX?.turnSound('fethet', pid, pid === S.me);
     const el = document.createElement('div'); el.className = 'fx-turn'; el.style.setProperty('--c', p.color);
     el.innerHTML = `<div><small>SIRA</small><b>${pid === S.me ? 'SENDE' : esc(p.name)}</b></div>`;
     document.body.appendChild(el); await sleep(reduced() ? 500 : 1150); el.remove();
@@ -555,6 +556,7 @@
     });
   }
   async function revealCur(html, ms, picks, answer) {
+    if (picks && answer != null && Object.values(picks).includes(answer)) window.NXFX?.playSound('answer');
     let cur = CUR; CUR = null;
     if (!cur) { const el = document.createElement('div'); el.className = 'fx-q'; el.innerHTML = '<div class="fx-qbox"></div>'; document.body.appendChild(el); cur = { el }; }
     cur.cancel?.();
@@ -831,6 +833,7 @@
         ? '<button type="button" class="fx-play" id="fxLobby">LOBİYE DÖN</button><button type="button" class="fx-ghost" id="fxMenu">MENÜ</button>'
         : '<button type="button" class="fx-play" id="fxAgain">TEKRAR OYNA</button><button type="button" class="fx-ghost" id="fxMenu">MENÜ</button>'}</div></div>`;
     document.body.appendChild(el);
+    if (winners.length === 1) window.NXFX?.winnerSound(el);
     if (won) confetti();
     if (online()) report(won ? 'wins' : mine ? 'draws' : 'losses');
     el.querySelector('#fxAgain')?.addEventListener('click', () => { el.remove(); start(); });

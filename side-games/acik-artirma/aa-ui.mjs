@@ -65,7 +65,7 @@ const sgmFrame = (inner) => `<div class="sgm"><a class="sgm-logo" href="../index
 
 function setSkin(on) { document.body.classList.toggle('sg-skin', on); document.body.classList.toggle('sg-auction', on); }
 
-function menu(view = 'modes') {
+function menu(view = 'modes') {document.documentElement.dataset.nxMusic='menu';
   stopTimer();
   setSkin(true);
   let inner;
@@ -168,7 +168,7 @@ function slotHTML(p, k) {
   }).join('');
 }
 
-function oyunEkrani() {
+function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
   const k = S.konu;
   const side = (i) => `<aside class="aa-side p${i}" aria-label="${esc(S.oyuncular[i].ad)} kadrosu">
       <div class="aa-who" id="aaWho${i}"><span>${esc(online() && i === NET.me ? 'SEN' : S.oyuncular[i].ad)}</span><div class="aa-money" id="aaMoney${i}">${np(S.oyuncular[i].para)}</div></div>
@@ -240,7 +240,9 @@ function teklifGoster(kim, teklif) {
   const num = document.getElementById('aaBidNum');
   const who = document.getElementById('aaBidWho');
   const c = `var(--aa-p${kim})`;
-  const once = Number(num.textContent) || 0;
+  const once = Number(num.dataset.acceptedBid || num.textContent) || 0;
+  num.dataset.acceptedBid = String(teklif);
+  if (teklif > once) window.NXFX?.playSound('bid');
   if (window.NXFX && teklif > once) window.NXFX.count(num, teklif, { from: once, dur: 260 }); else num.textContent = teklif;
   num.style.setProperty('--lc', c);
   who.textContent = S.oyuncular[kim].ad; who.style.setProperty('--lc', c);
@@ -249,6 +251,7 @@ function teklifGoster(kim, teklif) {
 
 function siraCiz() {
   const sec = secenekler(S);
+  window.NXFX?.turnSound('auction', sec?.kim, sec?.kim === (online() && NET.role === 'guest' ? 1 : 0));
   const actions = document.getElementById('aaActions');
   [0, 1].forEach((i) => document.getElementById('aaWho' + i).classList.toggle('turn', !!sec && sec.kim === i));
   if (!sec) return;
@@ -480,6 +483,7 @@ function sonuc(karar) {
     </div>
   </div>`;
   const kazananBaslik = app.querySelector('.aa-res-head.win h2');
+  if (kazananBaslik) window.NXFX?.winnerSound('aa|' + kazanan + '|' + JSON.stringify(S.oyuncular.map((p) => p.secimler)));
   if (kazananBaslik && window.NXFX?.once('aa-sonuc|' + kazanan + '|' + (S.oyuncular[0].secimler.length + S.oyuncular[1].secimler.length) + '|' + S.konu.baslik)) { window.NXFX.stamp(kazananBaslik); window.NXFX.burst(kazananBaslik, { tone: 'gold', size: 320, delay: 150 }); window.NXFX.vibrate([30, 40, 60]); }
   document.getElementById('aaHome').addEventListener('click', () => { leaveOnline(); menu(); });
   document.getElementById('aaNew')?.addEventListener('click', () => baslat());

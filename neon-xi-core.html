@@ -1548,6 +1548,14 @@ body.nx-event-cinema-open{overflow:inherit!important}
           </span>
         </label>
 
+        <label class="nxSettingsRangeRow" for="nxMenuMusicVolume">
+          <span class="nxSettingsLabel"><strong>Ana menü müziği</strong></span>
+          <span class="nxSettingsRangeControl">
+            <input id="nxMenuMusicVolume" type="range" min="0" max="100" step="1" value="35" />
+            <output id="nxMenuMusicVolumeValue">35%</output>
+          </span>
+        </label>
+
         <div class="nxSettingsToggleRow">
           <span class="nxSettingsLabel"><strong>Arayüz sesleri</strong><small>Buton dokunma ve seçim geri bildirimi.</small></span>
           <button class="nxSettingToggle" id="nxUiSoundsToggle" type="button" role="switch" aria-checked="true"><span></span><b>AÇIK</b></button>
@@ -17453,17 +17461,17 @@ import { getDatabase, get, onDisconnect, onValue, ref, remove, runTransaction, s
 (() => {
   "use strict";
   const STORAGE_KEY = "neon-xi-settings-v1";
-  const defaults = Object.freeze({masterVolume:85,eventVolume:100,uiSounds:true,reducedEffects:false,haptics:true});
+  const defaults = Object.freeze({masterVolume:85,eventVolume:100,menuMusicVolume:35,uiSounds:true,reducedEffects:false,haptics:true});
   const clamp = value => Math.max(0,Math.min(100,Number(value)||0));
   function load(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")};}catch(_){return {...defaults};}}
   const state=load(),byId=id=>document.getElementById(id),overlay=byId("nxSettingsOverlay");
   let audioContext=null;
   function mediaVolume(){return(clamp(state.masterVolume)/100)*(clamp(state.eventVolume)/100);}
-  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(_){}}
+  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(_){}window.dispatchEvent(new Event("nx-audio-settings"));}
   function applyMediaVolume(){const volume=mediaVolume();document.querySelectorAll("audio,video").forEach(media=>{try{media.volume=volume;}catch(_){}});}
   function setToggle(button,enabled){if(!button)return;button.setAttribute("aria-checked",enabled?"true":"false");const text=button.querySelector("b");if(text)text.textContent=enabled?"AÇIK":"KAPALI";}
   function updateFullscreenLabel(){const button=byId("nxFullscreenBtn");if(button)button.textContent=document.fullscreenElement?"TAM EKRANDAN ÇIK":"TAM EKRANA GEÇ";}
-  function render(){const master=byId("nxMasterVolume"),event=byId("nxEventVolume");if(master)master.value=clamp(state.masterVolume);if(event)event.value=clamp(state.eventVolume);if(byId("nxMasterVolumeValue"))byId("nxMasterVolumeValue").textContent=`${clamp(state.masterVolume)}%`;if(byId("nxEventVolumeValue"))byId("nxEventVolumeValue").textContent=`${clamp(state.eventVolume)}%`;setToggle(byId("nxUiSoundsToggle"),Boolean(state.uiSounds));setToggle(byId("nxReducedEffectsToggle"),Boolean(state.reducedEffects));setToggle(byId("nxHapticsToggle"),Boolean(state.haptics));document.body.classList.toggle("nx-reduced-effects",Boolean(state.reducedEffects));updateFullscreenLabel();applyMediaVolume();}
+  function render(){const master=byId("nxMasterVolume"),event=byId("nxEventVolume");const music=byId("nxMenuMusicVolume"),musicOutput=byId("nxMenuMusicVolumeValue");if(music)music.value=clamp(state.menuMusicVolume);if(musicOutput)musicOutput.textContent=clamp(state.menuMusicVolume)+"%";if(master)master.value=clamp(state.masterVolume);if(event)event.value=clamp(state.eventVolume);if(byId("nxMasterVolumeValue"))byId("nxMasterVolumeValue").textContent=`${clamp(state.masterVolume)}%`;if(byId("nxEventVolumeValue"))byId("nxEventVolumeValue").textContent=`${clamp(state.eventVolume)}%`;setToggle(byId("nxUiSoundsToggle"),Boolean(state.uiSounds));setToggle(byId("nxReducedEffectsToggle"),Boolean(state.reducedEffects));setToggle(byId("nxHapticsToggle"),Boolean(state.haptics));document.body.classList.toggle("nx-reduced-effects",Boolean(state.reducedEffects));updateFullscreenLabel();applyMediaVolume();}
   function status(message){const node=byId("nxSettingsStatus");if(node)node.textContent=message;}
   function open(){if(!overlay)return;render();overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>byId("nxMasterVolume")?.focus(),30);}
   function close(){if(!overlay)return;overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");document.body.style.overflow="";}
@@ -17472,6 +17480,7 @@ import { getDatabase, get, onDisconnect, onValue, ref, remove, runTransaction, s
   function updateRange(key,input,output){state[key]=clamp(input.value);output.textContent=`${state[key]}%`;save();applyMediaVolume();status("Ses ayarı kaydedildi.");}
   byId("nxMasterVolume")?.addEventListener("input",event=>updateRange("masterVolume",event.currentTarget,byId("nxMasterVolumeValue")));
   byId("nxEventVolume")?.addEventListener("input",event=>updateRange("eventVolume",event.currentTarget,byId("nxEventVolumeValue")));
+  byId("nxMenuMusicVolume")?.addEventListener("input",event=>updateRange("menuMusicVolume",event.currentTarget,byId("nxMenuMusicVolumeValue")));
   byId("nxUiSoundsToggle")?.addEventListener("click",()=>{state.uiSounds=!state.uiSounds;save();render();status("Arayüz sesleri güncellendi.");});
   byId("nxReducedEffectsToggle")?.addEventListener("click",()=>{state.reducedEffects=!state.reducedEffects;save();render();status(state.reducedEffects?"Azaltılmış efekt modu açıldı.":"Tam efekt modu açıldı.");});
   byId("nxHapticsToggle")?.addEventListener("click",()=>{state.haptics=!state.haptics;save();render();status("Dokunsal geri bildirim güncellendi.");});
@@ -17485,7 +17494,7 @@ import { getDatabase, get, onDisconnect, onValue, ref, remove, runTransaction, s
   document.addEventListener("click",event=>{const button=event.target.closest?.("button");if(!button||button.disabled)return;if(button.matches(".neonHomeAction,.neonHomeQuickBtn,.neonTopControl,.nxSettingToggle,.nxSettingsButton,.nxSettingsClose")){clickSound();haptic();}},true);
   new MutationObserver(applyMediaVolume).observe(document.documentElement,{childList:true,subtree:true});
   render();
-  window.NEON_XI_SETTINGS={state,open,close,render,eventMediaVolume:mediaVolume,get masterVolume(){return clamp(state.masterVolume)/100;},get eventVolume(){return clamp(state.eventVolume)/100;}};
+  window.NEON_XI_SETTINGS={state,open,close,render,eventMediaVolume:mediaVolume,get masterVolume(){return clamp(state.masterVolume)/100;},get eventVolume(){return clamp(state.eventVolume)/100;},get menuMusicVolume(){return clamp(state.menuMusicVolume)/100;}};
 })();
 </script>
 

@@ -143,7 +143,7 @@ input,select{border-radius:8px!important}`;
   }
 
   function initialize(){
-    const home=document.getElementById("bootHome");
+    const home=document.getElementById("bootHome");document.documentElement.dataset.nxMusic='menu';
     if(!home||home.dataset.nxApprovedHome===VERSION)return;
     const single=document.getElementById("singleModeBtn"),bot=document.getElementById("botModeBtn"),online=document.getElementById("onlineModeBtn");
     const tournament=home.querySelector(".neonHomeQuickRow button"),settings=home.querySelector("[data-open-neon-settings]");

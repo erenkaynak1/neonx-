@@ -248,7 +248,7 @@
       '<div class="sgm-hero"><h1>EN <span>11</span></h1><p>Yedi kişilik kadronu kur, değerler sahada belirsin, rakibini geç.</p></div>'+
       '<img class="sgm-emblem" src="../assets/en11-emblem-v1.svg" alt="" aria-hidden="true" decoding="async" draggable="false">'+inner+'</div>';
     }
-    function renderMenu(){
+    function renderMenu(){document.documentElement.dataset.nxMusic='menu';
       const view=S.menuView||'modes';
       const err='<div class="sgm-error" id="menuError">'+esc(S.error)+'</div>';
       const back='<button type="button" class="sgm-back" id="menuBack">← GERİ</button>';
@@ -386,9 +386,10 @@
       });
       return '<section class=\"pitch\" data-team-index=\"'+teamIndex+'\"><div class=\"pitchBox top\"></div><div class=\"pitchBox bottom\"></div><div class=\"centerCircle\"></div><div class=\"formation\">'+rows+'</div></section>';
     }
-    function renderGame(){
+    function renderGame(){document.documentElement.dataset.nxMusic='game';
       const g=S.game;if(!g){renderMenu();return}
       let pick=currentPick();
+      if(g.phase==='draft'&&pick)window.NXFX?.turnSound('en11',pick.team,pick.team===(S.mode==='online'&&S.role==='guest'?1:0));
       if(g.phase==='draft'&&pick&&S.lastAutoTurn!==g.turnIndex){S.viewTeam=pick.team;S.lastAutoTurn=g.turnIndex}
       if(g.phase==='reveal'&&g.reveal&&S.lastAutoRevealId!==g.reveal.id){S.viewTeam=g.reveal.team;S.lastAutoRevealId=g.reveal.id}
       app.dataset.teamColor=String(S.viewTeam);
@@ -498,7 +499,7 @@
     }
     function finalFx(key){
       const F=window.NXFX;if(!F||!F.once('en11-final|'+key))return;let n=0;
-      (function wait(){const w=app.querySelector('.finalPanel .winner');if((!w||app.classList.contains('valuesPending'))&&n++<60){setTimeout(wait,200);return}if(!w)return;F.stamp(w);F.burst(w,{tone:'gold',size:320,delay:120});F.vibrate([30,40,60])})();
+      (function wait(){const w=app.querySelector('.finalPanel .winner');if((!w||app.classList.contains('valuesPending'))&&n++<60){setTimeout(wait,200);return}if(!w)return;F.winnerSound('en11|'+key);F.stamp(w);F.burst(w,{tone:'gold',size:320,delay:120});F.vibrate([30,40,60])})();
     }
     function renderFinal(){
       const g=S.game,m=metric(g.metric),a=teamMetric(g.teams[0]),b=teamMetric(g.teams[1]);
@@ -552,7 +553,7 @@
     init();
   })();
   </script>
-<script src="../nx-fx-v1.js?v=3"></script>
+<script src="../nx-fx-v1.js?v=5" data-sounds="turn winner"></script>
 <script src="./en11-intro-v1.js?v=20261114-target"></script>
 <script type="module" src="../../social/party-match-broker-v1.js?v=20261116-fx-online"></script>
 <script type="module" src="../../social/neon-social.js?v=20261201-oyna"></script>

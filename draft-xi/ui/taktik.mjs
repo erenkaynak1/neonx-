@@ -106,6 +106,7 @@ const tac = TEAMS.map((tm) => (tm.bot ? planTaktik(tm.plan || 'dengeli') : tm.ta
 
 function render() {
   const t = order[step], tm = TEAMS[t], T = tac[t], plan = hangiPlan(T);
+  window.NXFX?.turnSound('draft-tactics', t, t === 0);
   document.body.dataset.taraf = t ? 'b' : 'a';
   $('planEkran').hidden = view !== 'plan'; $('ince').hidden = view !== 'ince';
   $('inceBtn').textContent = view === 'plan' ? 'İNCE AYAR' : '← HAZIR PLANLAR';
@@ -355,6 +356,7 @@ $('ayarlar').addEventListener('click', (e) => {
   const a = e.target.closest('[data-ayar]'); if (a && focus !== a.dataset.ayar) { focus = a.dataset.ayar; render(); }
 });
 $('hazir').addEventListener('click', () => {
+  window.NXFX?.playSound('lock');
   if (step < order.length - 1) { step++; focus = 'direction'; $('ekran').hidden = true; $('devir').hidden = false; $('devirAd').textContent = TEAMS[order[step]].name; window.scrollTo(0, 0); return; }
   const out = { ...D, home: { ...D.home, tactic: tac[0], plan: hangiPlan(tac[0]) || 'ozel' }, away: { ...D.away, tactic: tac[1], plan: hangiPlan(tac[1]) || 'ozel' } };
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(out)); } catch { /* the match screen falls back to plan ids */ }

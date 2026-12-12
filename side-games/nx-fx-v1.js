@@ -21,6 +21,92 @@
   const still = () => reduce.matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const seen = new Set();
+  const audioFiles = {
+    winner: 'kazanma.mp3', pick: 'oyuncu-sec.mp3', invalid: 'gecersiz-secim.mp3',
+    lock: 'kadro-kilitle.mp3', shot: 'sut.mp3', post: 'direk.mp3', foul: 'hakem-faul.mp3',
+    start: 'baslama-dudugu.mp3', finish: 'mac-sonu-dudugu.mp3', goal: 'gol-spiker.mp3',
+    answer: 'dogru-cevap.mp3', bid: 'teklif-yukselt.mp3', turn: 'sira-gecisi.mp3',
+  };
+  let winnerAudio;
+  const soundBuffers = new Map();
+  const soundLoads = new Map();
+  const turnOwners = new Map();
+  let goalVoice;
+
+  function resultVolume() {
+    try {
+      const settings = JSON.parse(localStorage.getItem('neon-xi-settings-v1') || '{}');
+      const level = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) / 100 : fallback;
+      return 0.6 * level(settings?.masterVolume, 0.85) * level(settings?.eventVolume, 1);
+    } catch { return 0.51; }
+  }
+
+  function unlockSounds() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    winnerAudio ||= sharedContext() || new AudioContext();
+    if (winnerAudio.state === 'suspended') winnerAudio.resume().catch(() => {});
+    for (const name of (script?.dataset?.sounds || '').split(' ')) loadSound(name);
+  }
+
+  function sharedContext() {
+    try { return parent.nxEffectContext?.(); } catch { return null; }
+  }
+  if (sharedContext()) unlockSounds();
+  document.addEventListener('pointerdown', unlockSounds, { passive: true });
+  document.addEventListener('keydown', unlockSounds);
+
+  function loadSound(name) {
+    if (!audioFiles[name] || !winnerAudio) return;
+    if (!soundLoads.has(name)) {
+      const url = new URL('audio/' + audioFiles[name], base);
+      soundLoads.set(name, fetch(url).then((response) => response.ok ? response.arrayBuffer() : null)
+        .then((bytes) => bytes && winnerAudio.decodeAudioData(bytes))
+        .then((buffer) => { if (buffer) soundBuffers.set(name, buffer); }).catch(() => {}));
+    }
+    return soundLoads.get(name);
+  }
+
+  async function playSound(name, { key, rate = 1 } = {}) {
+    if (!winnerAudio || document.hidden || !resultVolume()) return;
+    if (!soundBuffers.has(name)) await loadSound(name);
+    const buffer = soundBuffers.get(name);
+    const volume = resultVolume();
+    const soundKey = typeof key === 'string' ? name + '|' + key : key;
+    if (!volume || document.hidden || !buffer || winnerAudio.state !== 'running' || (key !== undefined && !once(soundKey))) return;
+    if (name === 'goal') {
+      goalVoice ||= new Audio(new URL('audio/' + audioFiles.goal, base).href);
+      goalVoice.currentTime = 0;
+      goalVoice.volume = volume;
+      goalVoice.playbackRate = 2;
+      goalVoice.preservesPitch = true;
+      try { await goalVoice.play(); } catch { return; }
+      return buffer.duration / 2;
+    }
+    const source = winnerAudio.createBufferSource();
+    const gain = winnerAudio.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = volume;
+    source.connect(gain).connect(winnerAudio.destination);
+    source.start();
+    return buffer.duration / rate;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) goalVoice?.pause(); });
+  window.addEventListener('pagehide', () => goalVoice?.pause());
+  const winnerSound = (key) => playSound('winner', { key });
+
+  function turnSound(game, owner, high) {
+    if (owner == null) { turnOwners.delete(game); return; }
+    const previous = turnOwners.get(game);
+    turnOwners.set(game, owner);
+    if (previous == null || previous === owner || document.hidden) return;
+    try {
+      const settings = JSON.parse(localStorage.getItem('neon-xi-settings-v1') || '{}');
+      if (settings?.haptics !== false) vibrate(25);
+    } catch { vibrate(25); }
+    playSound('turn', { rate: high ? 1.12 : 0.89 });
+  }
   let sparkReady = null;
   const preload = () => sparkReady || (sparkReady = new Promise(res => { const i = new Image(); i.onload = i.onerror = () => res(); i.src = SPARK; }));
 
@@ -100,5 +186,6 @@
 
   function vibrate(p) { try { navigator.vibrate?.(p); } catch { /* not allowed here */ } }
 
-  window.NXFX = { roll, count, burst, pop, shake, sweep, stamp, once, vibrate, preload, still, asset };
+  const hasSound = (name) => soundBuffers.has(name);
+  window.NXFX = { roll, count, burst, pop, shake, sweep, stamp, once, vibrate, preload, still, asset, winnerSound, playSound, turnSound, hasSound };
 })();
