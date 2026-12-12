@@ -420,13 +420,31 @@ class SourceCheckTest(unittest.TestCase):
         base.update(kw)
         return base
 
-    def test_event_log_disagreement_is_reported_not_fixed(self):
-        report = self.run_check([self.player()])
+    def test_event_log_disagreement_takes_the_mean(self):
+        p = self.player()
+        report = self.run_check([p])
         sl = report["summary"]["superlig"]
         self.assertEqual(sl["tm_goals_2012"], {"agree": 1})
         self.assertEqual(sl["career_assists"]["agree"], 1)
-        self.assertEqual(sl["career_red_cards"], {"conflict": 1})  # the event log has a red card the appearance log lacks
-        self.assertEqual(report["fixed"], 0)
+        # the event log has a red card the appearance log lacks: the mean of 0 and 1 rounds up to 1
+        self.assertEqual(sl["career_red_cards"], {"averaged": 1})
+        self.assertEqual(p["career_red_cards"], 1)
+
+    def test_nationality_follows_the_national_team_and_birth_date_follows_wikidata(self):
+        sup = {"teams": {"Q1": {"kind": "national", "label": "Germany national football team"}},
+               "labels": {"Q20": "Turkey", "Q21": "Germany"},
+               "players": {"Q9": {"stints": [{"team": "Q1", "apps": 12, "goals": 1, "start": 2015}],
+                                  "citizenship": ["Q20", "Q21"], "birth_date": "1990-05-07"}}, "by_tm_id": {}}
+        played = self.player(wikidata_id="Q9", international_caps=12)
+        germans = self.player(id=2, name="Başka", nationality="Germany")
+        self.run_check([played, germans], sup=sup)
+        self.assertEqual(played["nationality"], "Germany")
+        self.assertEqual(played["birth_date"], "1990-05-07")
+        sup["players"]["Q9"]["stints"] = []
+        sup["players"]["Q9"]["citizenship"] = ["Q21"]
+        never = self.player(wikidata_id="Q9", international_caps=0)
+        self.run_check([never, self.player(id=2, nationality="Germany")], sup=sup)
+        self.assertEqual(never["nationality"], "Germany")
 
     def test_club_variants_match_and_missing_spell_raises_count(self):
         p = self.player(clubs=["Kasimpasa", "Zenit Sankt-Peterburg", "Galatasaray"])

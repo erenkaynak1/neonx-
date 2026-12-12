@@ -221,6 +221,23 @@ def tm_sources(path: Path) -> tuple[dict[str, dict], dict[str, dict], dict[str, 
         con.close()
 
 
+def rmean(values: list[int | float]) -> int:
+    """The mean of the sources, rounded to a whole number (halves round up)."""
+    return int(sum(values) / len(values) + 0.5)
+
+
+NT_SUFFIX = re.compile(r"\s+(men's\s+)?national\s+(association\s+)?(football|soccer)\s+team$", re.I)
+
+
+def national_team_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> str | None:
+    """The country of the senior national team a player chose: the latest one they played for (most caps on a tie)."""
+    played = [s for s in nats if (s.get("apps") or 0) > 0] or [s for s in nats if s.get("apps") is None]
+    if not played:
+        return None
+    pick = max(played, key=lambda s: (s.get("start") or 0, s.get("apps") or 0))
+    return key(NT_SUFFIX.sub("", teams.get(pick["team"], {}).get("label") or "")) or None
+
+
 def wikidata_view(wd: dict[str, Any], teams: dict[str, Any], labels: dict[str, str]) -> dict[str, Any]:
     stints = wd.get("stints", [])
     clubs = [s for s in stints if teams.get(s["team"], {}).get("kind") == "club"
@@ -235,6 +252,8 @@ def wikidata_view(wd: dict[str, Any], teams: dict[str, Any], labels: dict[str, s
         "birth_date": iso_date(wd.get("birth_date")),
         "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None,
         "citizenship": {key(labels.get(q, "")) for q in (wd.get("citizenship", []) + wd.get("nationality", [])) if labels.get(q)},
+        "citizenship_order": [key(labels.get(q, "")) for q in (wd.get("citizenship", []) + wd.get("nationality", [])) if labels.get(q)],
+        "national_team": national_team_country(nats, teams),
         "goalkeeper": any("goalkeeper" in (labels.get(p, "") or "").lower() for p in wd.get("positions", [])),
         "outfield_only": bool(wd.get("positions")) and not any("goalkeeper" in (labels.get(p, "") or "").lower() for p in wd.get("positions", [])),
         "caps": caps if caps is not None and caps <= MAX_CAPS else None,
@@ -284,6 +303,13 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
     tally: dict[str, dict[str, Counter]] = {g: defaultdict(Counter) for g in GROUPS}
     findings: dict[str, list[list[Any]]] = {g: [] for g in GROUPS}
     sizes = Counter()
+    # The pool's own spelling of each country ("Korea, South", "Cote d'Ivoire"), so a country taken from Wikidata
+    # is written the way the games already read it.
+    spellings: dict[str, Counter] = defaultdict(Counter)
+    for p in master:
+        if p.get("nationality"):
+            spellings[key(p["nationality"])][p["nationality"]] += 1
+    pool_name = {k: c.most_common(1)[0][0] for k, c in spellings.items()}
 
     for p in master:
         pid = str(p.get("id"))
@@ -297,7 +323,7 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
 
         def note(field: str, status: str, values: dict[str, Any] | None = None, action: str | None = None) -> None:
             tally[g][field][status] += 1
-            if status in ("conflict", "fixed", "impossible", "unusual"):
+            if status in ("conflict", "fixed", "averaged", "impossible", "unusual"):
                 findings[g].append([p.get("id"), p.get("name"), field, status,
                                     {k: v for k, v in (values or {}).items() if v not in (None, "", [], {})}, action])
 
@@ -313,6 +339,13 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
             note("birth_date", "single_source")
         elif len(set(dates.values())) == 1:
             note("birth_date", "agree")
+        elif wd.get("birth_date") in dates.values() and dates.get("wikidata"):
+            # Wikidata is the reference for birth dates
+            if dates.get("pool") != dates["wikidata"]:
+                note("birth_date", "fixed", dates, f"birth_date {p.get('birth_date')} -> {dates['wikidata']} (Wikidata)")
+                p["birth_date"] = dates["wikidata"]
+            else:
+                note("birth_date", "agree")
         else:
             note("birth_date", "conflict", dates)
 
@@ -340,13 +373,28 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
             elif backing >= 3 and backing > len(others) / 2 and (not pool_h or abs(pool_h - mid) > 3):
                 p["height_cm"] = int(mid)  # three or more sources agree and the pool is the odd one out
                 note("height_cm", "fixed", hs, f"height_cm {pool_h} -> {p['height_cm']}")
-            else:
-                note("height_cm", "conflict", hs)
+            else:  # the sources split: take their mean
+                p["height_cm"] = rmean(others)
+                note("height_cm", "averaged", hs, f"height_cm {pool_h} -> {p['height_cm']} (mean)")
 
         # nationality: the pool's country must be one of Wikidata's citizenships (dual nationals are common)
         nat = key(p.get("nationality"))
         cits = wd.get("citizenship") or set()
-        if not nat:
+        # A player's nationality is the senior national team he played for; without one, Wikidata's citizenship.
+        target = wd.get("national_team")
+        how = "national team"
+        if not target and cits and nat not in cits:
+            target = next((c for c in wd.get("citizenship_order", []) if c in pool_name), None)
+            how = "Wikidata"
+        if target and target != nat and target in pool_name:
+            note("nationality", "fixed", {"pool": p.get("nationality"), "wikidata": sorted(cits)},
+                 f"nationality {p.get('nationality')} -> {pool_name[target]} ({how})")
+            p["nationality"] = pool_name[target]
+        elif target and target != nat:
+            note("nationality", "conflict", {"pool": p.get("nationality"), "national_team": target})
+        elif target:
+            note("nationality", "agree")
+        elif not nat:
             note("nationality", "missing")
         elif not cits:
             note("nationality", "single_source")
@@ -386,9 +434,20 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
                 # Every source lags behind an active player's latest cap, so the pool figure only needs one
                 # source that backs it; a figure no source backs is a conflict.
                 note("international_caps", "agree")
-            else:
-                note("international_caps", "conflict", {**caps, "pool": have})
+            else:  # no source backs the pool figure: take the sources' mean
+                p["international_caps"] = have = rmean(list(caps.values()))
+                note("international_caps", "averaged", {**caps, "pool": p.get("international_caps")}, f"international_caps -> {have} (mean)")
+        # international goals: Transfermarkt, Wikidata, infobox, same rule as caps
+        gsrc = {s: v for s, v in (("transfermarkt", tm.get("international_goals")), ("wikidata", wd.get("intl_goals")),
+                                  ("wikipedia", ib.get("intl_goals"))) if v is not None}
         ig = p.get("international_goals")
+        if len(gsrc) >= 2:
+            if ig is not None and any(abs(v - ig) <= max(1, int(0.1 * max(v, ig))) for v in gsrc.values()):
+                note("international_goals", "agree")
+            else:
+                p["international_goals"] = ig_new = rmean(list(gsrc.values()))
+                note("international_goals", "averaged", {**gsrc, "pool": ig}, f"international_goals {ig} -> {ig_new} (mean)")
+                ig = ig_new
         # More goals than caps happens (Haaland), so it is only listed for a look, never changed.
         if ig is not None and have is not None and ig > have:
             note("international_goals", "unusual", {"caps": have, "goals": ig})
@@ -421,7 +480,13 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
             a, b = int(log.get(k) or 0), int(ev.get(k) or 0)
             tol = 0 if k == "red" else max(1, int(0.05 * max(a, b)))
             extra = {"second_yellows": int(ev.get("second_yellow") or 0)} if k == "red" and ev.get("second_yellow") else {}
-            note(field, "agree" if abs(a - b) <= tol else "conflict", {"appearance_log": a, "match_events": b, **extra})
+            if abs(a - b) <= tol or field == "tm_goals_2012":
+                note(field, "agree" if abs(a - b) <= tol else "conflict", {"appearance_log": a, "match_events": b, **extra})
+            else:  # the two logs split: take their mean (red cards keep the second-yellow sendings-off on top)
+                old = p.get(field)
+                p[field] = rmean([a, b]) + (int(ev.get("second_yellow") or 0) if k == "red" else 0)
+                note(field, "averaged", {"appearance_log": a, "match_events": b, "pool": old, **extra},
+                     f"{field} {old} -> {p[field]} (mean)")
         for field, k in (("career_yellow_cards", "yellow"), ("career_red_cards", "red"), ("career_assists", "assists")):
             v = p.get(field)
             if v is not None and log and v > (log.get("apps") or 0) * (2 if k == "yellow" else 1) and v > 5:
@@ -499,7 +564,7 @@ def check(master: list[dict[str, Any]], tm_profile: dict, tm_logged: dict, tm_ev
                 kept.append(f)
         truncated[g] = len(findings[g]) - len(kept)
         findings[g] = kept
-    fixed = sum(c.get("fixed", 0) for g in GROUPS for c in tally[g].values())
+    fixed = sum(c.get("fixed", 0) + c.get("averaged", 0) for g in GROUPS for c in tally[g].values())
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "player_count": len(master),
