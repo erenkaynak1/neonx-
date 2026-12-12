@@ -109,6 +109,16 @@ export function stepBall(ball, dt, bodies) {
     const s = f.kind === 'ground' ? u + 0.55 * u * (1 - u) : f.kind === 'drive' ? u + 0.25 * u * (1 - u) : u;
     ball.x = f.fx + (f.tx - f.fx) * s; ball.y = f.fy + (f.ty - f.fy) * s;
     const base = f.fz + (f.z1 - f.fz) * u;   // from the height it was struck at to the height it is met at
+    // Lateral spin peaks halfway and always converges on the simulated contact point.
+    if (f.kind === 'air' && f.h > 0) {
+      const dx = (f.tx - f.fx) * MX, dy = (f.ty - f.fy) * MY;
+      const length = Math.hypot(dx, dy);
+      if (length > 1) {
+        const bend = Math.sign(dx) * Math.min(length * 0.05, f.h * 0.32) * 4 * u * (1 - u);
+        ball.x -= dy / length * bend / MX;
+        ball.y += dx / length * bend / MY;
+      }
+    }
     ball.z = f.kind === 'air' ? base + 4 * f.h * u * (1 - u) : f.kind === 'shot' ? base + f.h * Math.sin(Math.PI * u) : f.fz * (1 - u) * (1 - u);
     if (ball.trail.length > 14) ball.trail.shift();
     ball.trail.push([ball.x, ball.y, ball.z]);
@@ -124,8 +134,9 @@ export function stepBall(ball, dt, bodies) {
     }
   } else if (ball.state === 'roll') {
     const k = Math.exp(-1.6 * dt);
+    const travel = (1 - k) / 1.6;
+    ball.x += ball.vx * travel; ball.y += ball.vy * travel;
     ball.vx *= k; ball.vy *= k;
-    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
     if (ball.hop) { const H = ball.hop; H.t += dt; const u = H.t / H.dur; if (u >= 1) { ball.hop = null; ball.z = 0; } else ball.z = H.z0 * (1 - u) + 4 * H.h * u * (1 - u); }
     if (Math.hypot(ball.vx * MX, ball.vy * MY) < 0.2 && !ball.hop) ball.state = 'dead';
   } else if (ball.hop || ball.z) { ball.hop = null; ball.z = 0; }

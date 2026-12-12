@@ -64,7 +64,7 @@
     // half of that at streak 7-8, and never below a quarter of it, so long streaks stay fair.
     const minGap = (q.key === 'b' ? 3 : q.key === 'h' ? 0.7 : 0.30) * Math.max(0.25, 1 - S.streak / 15);
     const onSide = p => { const v = valueOf(q, p); return dir === 'up' ? v > sv : v < sv; };
-    const free = p => p.id !== stay.id && !S.used.has(p.id);
+    const free = p => p.id !== stay.id && p.n.trim().toLowerCase() !== stay.n.trim().toLowerCase() && !S.used.has(p.id);
     let list = pool.slice(0, depth).filter(p => free(p) && onSide(p));
     if (!list.length) list = pool.filter(p => free(p) && onSide(p));
     if (!list.length) return null; // nobody on that side (e.g. the stayer is the top value): caller draws a new pair

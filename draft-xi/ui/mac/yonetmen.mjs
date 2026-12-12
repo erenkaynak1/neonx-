@@ -10,7 +10,7 @@
 // Several engine events can share one timestamp (cross → header → miss); durations therefore come from the action
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel } from './saha.mjs?v=2';
-import { kick, giveBall, setState } from './fizik.mjs?v=6';
+import { kick, giveBall, setState } from './fizik.mjs?v=7';
 import { updateTargets, discipline } from './taktik.mjs?v=10';
 
 const SPEED = { short: 13.5, long: 18, cross: 19, clear: 22, shot: 26, through: 15 }; // m/s along the path
@@ -191,7 +191,9 @@ export function createDirector(S, W, hooks) {
       if (rcv) ctl.receiver = { side: rcv[0], i: rcv[1], at: { ...dest }, eta: W.time + dur };
       if (rcv && ctl.runner && same(ctl.runner, rcv)) ctl.runner.at = { ...dest };
       if (kicker) setState(body(kicker), 'kick', 0.25);
-      kick(W.ball, dest, dur, kind, h, () => { if (rcv) claim(rcv); end?.(); }, z1);
+      // Scale loft to distance and time aloft, keeping short crosses below long switches.
+      const apex = kind === 'air' ? Math.min(h, dist * 0.24, 9.81 * dur * dur / 8) : h;
+      kick(W.ball, dest, dur, kind, apex, () => { if (rcv) claim(rcv); end?.(); }, z1);
       ctl.holder = null;
       return dur + (rcv ? 0.25 : 0.1);
     });

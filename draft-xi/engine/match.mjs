@@ -6,7 +6,7 @@
 import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted } from './core.mjs';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 
-export const ENGINE_VERSION = '0.5.2';
+export const ENGINE_VERSION = '0.5.3';
 const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
@@ -634,10 +634,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (dirSide === 'centre' && Math.abs(mr.x - PITCH_W / 2) <= COL_W) w *= 2;  // centre: the middle corridor
       // vision: better passers favour open, forward options (4.2)
       w = Math.trunc((w * (50 + h.a.vis)) / 100) + (open > 40 ? Math.trunc(h.a.vis) : 0);
-      // a plan that asks for a corridor still plays into it when the lane is tight (the lane does not count there)
+      // a plan that asks for a corridor still plays into it when the lane is tight (retain some preference while respecting blockers)
       const istenen = dirSide && dirSide !== 'centre' && onDirSide(dirSide, Math.sign(mr.x - PITCH_W / 2)) && Math.abs(mr.x - PITCH_W / 2) > COL_W / 2;
       // … and a wings plan commits fewer men centrally, so its central lanes are more crowded (lane counts twice)
-      out.push([m, Math.max(5, Math.trunc(w * (istenen ? 1 : dirSide === 'wings' ? laneF * laneF : laneF)))]);
+      out.push([m, Math.max(5, Math.trunc(w * (istenen ? (1 + 2 * laneF) / 3 : dirSide === 'wings' ? laneF * laneF : laneF)))]);
     }
     return out;
   }
@@ -734,7 +734,23 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     // 0.5: a carry is not a take-on: unless a defender is right on him (≤ 2.5 m) he runs with the ball, and only part of
     // the time does a defender 2.5–5 m away step in (take-ons were 43 a team a match, about 16 in real football)
     const engage = dd <= 25 || (dd <= 50 && rng.int(100) < 40);
-    if (!d || (kind === 'carry' && !engage)) { advance(durOf(30, 60, 50, side)); h.cur = stepTo(dd > 50 ? 100 : 60); st.ball = { ...h.cur }; log('carry', side, h); return; }
+    if (!d || (kind === 'carry' && !engage)) {
+      const duration = durOf(30, 60, 50, side);
+      const dest = stepTo(dd > 50 ? 100 : 60);
+      // Check the full run in decimetres. Stop short of the first defender in the lane.
+      let fraction = 1;
+      const dx = dest.x - h.cur.x, dy = dest.y - h.cur.y;
+      const length = Math.max(1, dist(h.cur, dest));
+      for (const marker of active(ds)) {
+        if (marker === st.beaten || marker.mevki === 'GK') continue;
+        const along = ((marker.cur.x - h.cur.x) * dx + (marker.cur.y - h.cur.y) * dy) / length;
+        if (along > 0 && segDist(marker.cur, h.cur, dest) < 15)
+          fraction = Math.min(fraction, Math.max(0, along - 15) / length);
+      }
+      const next = { x: h.cur.x + Math.trunc(dx * fraction), y: h.cur.y + Math.trunc(dy * fraction) };
+      advance(duration);
+      h.cur = next; st.ball = { ...next }; log('carry', side, h); return;
+    }
     stats[side].dribbles++;
     const second = active(ds).some(p => p !== d && p.mevki !== 'GK' && dist(p.cur, h.cur) < 60) ? 300 : 0;
     const pts = defPoints(ds, h.cur, 'tackle');
