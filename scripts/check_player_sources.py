@@ -229,7 +229,7 @@ def rmean(values: list[int | float]) -> int:
 NT_SUFFIX = re.compile(r"\s+(men's\s+)?national\s+(association\s+)?(football|soccer)\s+team$", re.I)
 # Second teams and teams of regions that FIFA doesn't list say nothing about the country a player chose.
 NOT_A_COUNTRY_TEAM = re.compile(r"\b(A2?|B)$|catalonia|galicia|basque|euskadi|andalusia|corsica|brittany|occitania|padania|"
-                                r"kurdistan|tibet|zanzibar|sapmi|monaco|vatican|gozo|greenland|northern cyprus", re.I)
+                                r"kurdistan|tibet|zanzibar|sapmi|monaco|vatican|gozo|greenland|northern cyprus|great britain|united kingdom|olympic", re.I)
 TEAM_COUNTRY = {"canadian": "canada", "emirates": "unitedarabemirates", "cuban": "cuba", "irish": "ireland"}
 
 
