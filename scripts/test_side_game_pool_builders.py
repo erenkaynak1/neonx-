@@ -433,7 +433,7 @@ class SourceCheckTest(unittest.TestCase):
     def test_nationality_follows_the_national_team_and_birth_date_follows_wikidata(self):
         sup = {"teams": {"Q1": {"kind": "national", "label": "Germany national football team"}},
                "labels": {"Q20": "Turkey", "Q21": "Germany"},
-               "players": {"Q9": {"stints": [{"team": "Q1", "apps": 12, "goals": 1, "start": 2015}],
+               "players": {"Q9": {"stints": [{"team": "Q1", "apps": 12, "goals": 1, "start": "2015"}],
                                   "citizenship": ["Q20", "Q21"], "birth_date": "1990-05-07"}}, "by_tm_id": {}}
         played = self.player(wikidata_id="Q9", international_caps=12)
         germans = self.player(id=2, name="Başka", nationality="Germany")

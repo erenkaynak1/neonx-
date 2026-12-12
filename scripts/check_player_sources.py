@@ -231,10 +231,16 @@ NT_SUFFIX = re.compile(r"\s+(men's\s+)?national\s+(association\s+)?(football|soc
 
 def national_team_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> str | None:
     """The country of the senior national team a player chose: the latest one they played for (most caps on a tie)."""
-    played = [s for s in nats if (s.get("apps") or 0) > 0] or [s for s in nats if s.get("apps") is None]
+    def num(v: Any) -> int:  # Wikidata years and totals can arrive as text
+        try:
+            return int(str(v)[:4]) if v not in (None, "") else 0
+        except ValueError:
+            return 0
+
+    played = [s for s in nats if num(s.get("apps")) > 0] or [s for s in nats if s.get("apps") in (None, "")]
     if not played:
         return None
-    pick = max(played, key=lambda s: (s.get("start") or 0, s.get("apps") or 0))
+    pick = max(played, key=lambda s: (num(s.get("start")), num(s.get("apps"))))
     return key(NT_SUFFIX.sub("", teams.get(pick["team"], {}).get("label") or "")) or None
 
 
