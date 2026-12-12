@@ -6,7 +6,13 @@ import { SQUADS, BY_ID } from '../draft-xi/engine/sample-players.mjs';
 import { buildState, createStats, highlights } from '../draft-xi/ui/mac/durum.mjs';
 import { maçAnalizi } from '../draft-xi/ui/analiz.mjs';
 import { PLANLAR, planTaktik } from '../draft-xi/ui/ortak.mjs';
-import { discipline, decideIndividually } from '../draft-xi/ui/mac/taktik.mjs';
+import { discipline, decideIndividually, pressSupportCount } from '../draft-xi/ui/mac/taktik.mjs';
+
+// press intensity: only a high press sends a second player to cover; a fast carrier does not
+// silently turn a low / balanced press into a two-man press, and there is no undocumented third presser.
+assert.equal(pressSupportCount('low'), 1);
+assert.equal(pressSupportCount('mid'), 1);
+assert.equal(pressSupportCount('high'), 2);
 
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
