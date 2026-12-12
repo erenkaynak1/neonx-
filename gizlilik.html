@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 <main>
   <a class="top" href="./index.html" aria-label="NEON XI ana sayfa"><img src="./assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
   <h1>GİZLİLİK <span>POLİTİKASI</span></h1>
-  <p class="mut">Son güncelleme: 29 Kasım 2026</p>
+  <p class="mut">Son güncelleme: 5 Aralık 2026</p>
 
   <p>Bu politika NEON XI web sitesi ve Android uygulamasında (Draft XI ve yan oyunlar) hangi bilgilerin toplandığını,
   ne için kullanıldığını ve nasıl silebileceğini anlatır. Kısaca: oyunu oynatmak için gereken en az veriyi tutuyoruz,
@@ -35,14 +35,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
     <tr><td><b>Maç sonuçları, istatistikler, liderlik ve rekor kayıtları</b></td><td>Profil istatistikleri, haftalık ve genel sıralama</td><td>Sıralama tabloları herkese açık; ayrıntılı istatistiklerin yalnızca sana</td></tr>
     <tr><td><b>Arkadaş listesi, istekler, parti ve davetler, engellediğin oyuncular</b></td><td>Arkadaşlarınla oynamak</td><td>Sen ve ilgili oyuncular</td></tr>
     <tr><td><b>Çevrimiçi durumu</b> (çevrimiçi / son görülme)</td><td>Arkadaşlarının seni davet edebilmesi, rakip eşleştirme</td><td>Diğer oyuncular</td></tr>
-    <tr><td><b>Oyun odalarındaki hamleler</b> (RE:VERSE'te ters çevrilmiş ses kaydı dahil)</td><td>Çok oyunculu maçın iki telefonda aynı oynanması</td><td>Maçtaki oyuncular; oda geçicidir</td></tr>
+    <tr><td><b>Oyun odalarındaki hamleler</b> (RE:VERSE'te ters çevrilmiş ses kaydı dahil)</td><td>Çok oyunculu maçın iki telefonda aynı oynanması</td><td>Maçtaki oyuncular; tur bitince, yarım kalan maçlarda en geç 24 saat içinde silinir</td></tr>
     <tr><td><b>Bildirimler</b> (bir oyuncuyu ya da yapay zekâ kararını bildirdiğinde)</td><td>Kötüye kullanımı incelemek</td><td>Yalnızca biz</td></tr>
     <tr><td><b>Kullanım istatistikleri</b> (Google Analytics, yalnızca web sitesinde: ziyaret edilen sayfalar, cihaz ve tarayıcı türü, IP adresinden yaklaşık konum)</td><td>Hangi oyunların oynandığını anlamak, hataları bulmak</td><td>Yalnızca biz (Google bizim adımıza işler)</td></tr>
     <tr><td><b>Cihazındaki yerel ayarlar</b> (izleme şekli, ses, son seçimler)</td><td>Tercihlerini hatırlamak</td><td>Yalnızca senin cihazın</td></tr>
   </table>
-  <p><b>Mikrofon (yalnızca RE:VERSE):</b> mikrofon sadece RE:VERSE oyununda sen kayıt düğmesine bastığında kullanılır.
-  Kaydın ters çevrilmiş hâli, online oyunda rakibine iletilmek için geçici oyun odasına yazılır ve tur bitince odadan silinir;
-  aynı telefonda oynarken cihazından çıkmaz. Ses kayıtlarını başka bir amaçla kullanmıyor ve saklamıyoruz.</p>
+  <p><b>Mikrofon (yalnızca RE:VERSE):</b> mikrofon yalnızca RE:VERSE oyununda sen kayıt düğmesine bastığında açılır ve kayıt bitince kapanır.
+Kaydının ters çevrilmiş hâli, online oyunda rakibine iletilmek için oyun odasına yazılır ve bir sonraki tura geçildiğinde odadan silinir;
+maç yarıda kalırsa son turun kaydı, oda ile birlikte en geç 24 saat içinde silinir. Aynı telefonda oynarken kayıt sunucularımıza gönderilmez.
+Söylediğin futbolcu adını yazıya dökmek için tarayıcının ya da cihazının konuşma tanıma özelliği kullanılabilir; bu özellik sesini tarayıcı
+veya cihaz sağlayıcısının (ör. Google) sunucularında işleyebilir. İstersen adı elle yazabilirsin. Ses kayıtlarını başka bir amaçla kullanmıyor,
+saklamıyor ve kimseyle paylaşmıyoruz.</p>
   <p>Konum, kişiler, fotoğraf ya da ödeme bilgisi istemiyoruz.</p>
 
   <h2>2. Yapay zekâ hakemi (Açık Artırma)</h2>
@@ -55,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
   <ul>
     <li><b>Google Firebase</b> (Authentication ve Realtime Database, sunucular Avrupa'da): hesap ve oyun verileri</li>
     <li><b>Google Analytics</b>: web sitesindeki kullanım istatistikleri</li>
-    <li><b>Cloudflare Workers</b>: yapay zekâ hakemine giden istekler (istek kayıtları kısa süre tutulur)</li>
+    <li><b>Cloudflare Workers</b>: yapay zekâ hakemine giden istekler ve eski oyun odalarının otomatik silinmesi (istek kayıtları kısa süre tutulur)</li>
     <li><b>Google Gemini / DeepSeek</b>: yapay zekâ hakem kararları</li>
     <li><b>GitHub Pages</b>: web sitesinin barındırılması</li>
   </ul>
