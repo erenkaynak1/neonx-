@@ -159,17 +159,18 @@
       // Portrait phones: the camera centres on the goal and the cannon sits in front of it.
       const portrait = innerHeight > innerWidth;
       // Portrait phones show a narrow slice around the goal, so the dive and the shot stay closer to the middle.
-      const L = portrait ? { vb: '600 140 880 760', cx: 905, cy: 780, cs: 0.6, zoom: 0, wx: 1040, wy: 330, wsize: 104, reach: 0.55 }
+      const L = portrait ? { vb: '790 0 500 900', cx: 905, cy: 780, cs: 0.6, zoom: 0, wx: 1040, wy: 330, wsize: 82, reach: 0.55 }
                          : { vb: '220 150 1240 698', cx: 520, cy: 712, cs: 1.0, zoom: 0.12, wx: 860, wy: 340, wsize: 140, reach: 1 };
       const root = document.createElement('div');
       root.className = 'fc-shade';
       root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `${attLabel} saldırısı`);
       root.innerHTML = `<div class="fc-top"><div class="fc-side" style="--c:${aC}">${attCrest}<span><b>${esc(att.name)}</b><small>${esc(attLabel)}</small></span></div>
           <i class="fc-vs">VS</i><div class="fc-side r" style="--c:${dC}"><span><b>${esc(def.name)}</b><small>${esc(defLabel)}</small></span>${defCrest}</div></div>
-        <div class="fc-stage"><svg viewBox="${L.vb}" preserveAspectRatio="xMidYMid slice">
+        <div class="fc-stage"><svg viewBox="${L.vb}" preserveAspectRatio="xMidYMid ${portrait ? 'meet' : 'slice'}">
           <defs>
             <linearGradient id="fcPost" x1="0" x2="1"><stop offset="0" stop-color="#8f9ba6"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#b3bec7"/></linearGradient>
             <linearGradient id="fcBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a1adb7"/></linearGradient>
+            <radialGradient id="fcAura"><stop stop-color="${aC}" stop-opacity=".75"/><stop offset="1" stop-color="${aC}" stop-opacity="0"/></radialGradient>
             <radialGradient id="fcBall" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e8edf1"/><stop offset="1" stop-color="#8a95a0"/></radialGradient>
             <linearGradient id="fcBronze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c56a"/><stop offset=".3" stop-color="#c08833"/><stop offset=".7" stop-color="#7d5119"/><stop offset="1" stop-color="#43290a"/></linearGradient>
             <linearGradient id="fcBronzeBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0"/><stop offset=".5" stop-color="#a06c22"/><stop offset="1" stop-color="#3d2508"/></linearGradient>
@@ -190,6 +191,7 @@
           <g class="fc-zoom"><g class="fc-cam">
             <image href="./assets/battle-stage.webp?v=20261116-stage2" x="0" y="0" width="1600" height="900"/>
             <g class="fc-crowd"></g>
+            <path d="M740 60 L820 60 L1150 580 L905 580 Z M1260 60 L1340 60 L1175 580 L930 580 Z" fill="url(#fcBeam)" opacity=".42"/>
             <path d="M120 0 L330 0 L760 640 L420 640Z M1480 0 L1270 0 L1320 640 L1660 640Z" fill="url(#fcBeam)"/>
             ${goalSVG()}
             <ellipse class="fc-kShadow" cx="1040" cy="562" rx="52" ry="10" fill="url(#fcShade)" opacity=".5"/>
@@ -200,7 +202,7 @@
             <circle class="fc-flash" cx="0" cy="0" r="80" fill="url(#fcFlash)" opacity="0"/>
             <path class="fc-trail" fill="none" stroke="${aC}" stroke-opacity=".45" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
             <path class="fc-trailCore" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
-            <g class="fc-ballPos" transform="translate(-200,-200)">${ballSVG()}</g>
+            <g class="fc-ballPos" transform="translate(-200,-200)"><circle r="55" fill="url(#fcAura)"/>${ballSVG()}</g>
             <g class="fc-fx"></g>
           </g></g>
           <rect x="-400" y="-400" width="2400" height="1700" fill="url(#fcVig)" pointer-events="none"/>
@@ -296,7 +298,7 @@
       const T_AIM = 800, T_FLY = 1250, T_END = 4300;
       const warpU = u => u < 0.72 ? u * 0.86 / 0.72 : 0.86 + (u - 0.72) / 0.28 * 0.14;  // 0..1 → 0..1, slower near the end
       const t0 = performance.now();
-      const hist = [];
+
       let fired = false, landed = false, landT = 0;
       setPose(POSE.ready, 1040, diveDir);
       const ballAt = e => ({
@@ -344,15 +346,37 @@
           ballPos.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${sc.toFixed(3)})`);
           ball.setAttribute('transform', `rotate(${(u * 1440).toFixed(0)})`);
           shadowB.setAttribute('transform', `translate(${lerp(muzzle.x, target.x, e).toFixed(1)},${lerp(800, 566, e).toFixed(1)}) scale(${lerp(1.7, .7, e).toFixed(2)})`);
-          hist.push([p.x, p.y]); if (hist.length > 14) hist.shift();
-          const d = 'M' + hist.map(q => q.map(v => v.toFixed(1)).join(',')).join('L');
-          trail.setAttribute('d', d); trail.setAttribute('stroke-width', (22 * sc).toFixed(1));
+          // Sample by flight time for the same taper at 30, 60 and 120 Hz.
+          const edge = [], opposite = [], spine = [];
+          for (let i = 0; i <= 10; i++) {
+            const r = i / 10, phase = warpU(clamp01(fu - 0.16 * (1 - r)));
+            const v = easeInOut(phase) * 0.3 + phase * 0.7;
+            const point = ballAt(v), ahead = ballAt(v + 0.001);
+            const angle = Math.atan2(ahead.y - point.y, ahead.x - point.x);
+            const w = 17 * sc * r * r;
+            const coord = sign => [(point.x + sign * w * Math.sin(angle)).toFixed(1),
+              (point.y - sign * w * Math.cos(angle)).toFixed(1)].join(',');
+            edge.push(coord(1)); opposite.unshift(coord(-1)); spine.push(coord(0));
+          }
+          const d = 'M' + spine.join('L');
+          trail.setAttribute('d', 'M' + edge.concat(opposite).join('L') + 'Z');
+          trail.setAttribute('fill', aC); trail.setAttribute('fill-opacity', '.56');
           trailCore.setAttribute('d', d); trailCore.setAttribute('stroke-width', (5 * sc).toFixed(1));
           if (u >= 1) {
             landed = true; landT = t;
             trail.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
             trailCore.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
             twinkle(36, true);
+            const accent = scene === 'post' ? '#ffd76a' : won ? aC : dC;
+            for (const radius of [54, 92]) {
+              const wave = el('circle', { cx: target.x, cy: target.y, r: radius,
+                stroke: accent, 'stroke-width': 4, fill: 'none' }, fx);
+              wave.style.transformBox = 'fill-box';
+              wave.style.transformOrigin = 'center';
+              wave.animate([{ transform: 'scale(.15)', opacity: .95 },
+                { transform: 'scale(1.4)', opacity: 0 }],
+                { duration: radius * 6, easing: 'ease-out', fill: 'forwards' });
+            }
             const hit = el('circle', { cx: target.x, cy: target.y, r: 70, fill: won ? 'url(#fcHit)' : 'url(#fcFlash)' }, fx);
             hit.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' });
             if (scene === 'post') {

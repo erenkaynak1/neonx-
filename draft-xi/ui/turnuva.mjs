@@ -7,7 +7,7 @@ import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=5';
+} from './turnuva-ortak.mjs?v=6';
 import { esc, planTaktik } from './ortak.mjs?v=4';
 
 const $ = (id) => document.getElementById(id);

@@ -57,10 +57,29 @@
   }
 
   /* ---------- data ---------- */
+  // Quarantine conflicting prompts across regular play and tie-breakers without changing IDs.
+  function consistentQuestions(rows) {
+    const answers = new Map(), conflicts = new Set();
+    // A career path or a comparison set is part of the question.
+    const key = q => JSON.stringify([
+      q.q.trim().toLocaleLowerCase('tr').replace(/\s+/g, ' '),
+      q.path || (['older', 'caps', 'colors', 'symbol', 'notplayed'].includes(q.type)
+        ? [...q.options].sort() : null)
+    ]);
+    for (const row of rows) for (const q of [row, row.followUp]) {
+      if (!q) continue;
+      const k = key(q), a = String(q.answer).trim();
+      if (answers.has(k) && answers.get(k) !== a) conflicts.add(k);
+      answers.set(k, a);
+    }
+    return rows.filter(row => !conflicts.has(key(row)) &&
+      (!row.followUp || !conflicts.has(key(row.followUp))) &&
+      (!row.options || (new Set(row.options).size === row.options.length && row.options.includes(row.answer))));
+  }
   async function load() {
     const [big, small, bank, art] = await Promise.all([fetch('./data/map-tr.json').then(r => r.json()), fetch('./data/map-tr-2.json').then(r => r.json()),
       fetch('./data/questions.json').then(r => r.json()), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
-    S.maps = { L: big, S: small }; S.bank = bank.questions; S.artVB = art?.viewBox || big.viewBox;  // both arts share one projection
+    S.maps = { L: big, S: small }; S.bank = consistentQuestions(bank.questions); S.artVB = art?.viewBox || big.viewBox;  // both arts share one projection
     useMap('L');
   }
   // 2 players play on the smaller map (32 villages), 3-4 players on the full one (50).
