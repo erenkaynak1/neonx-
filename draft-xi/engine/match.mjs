@@ -6,7 +6,7 @@
 import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted } from './core.mjs';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 
-export const ENGINE_VERSION = '0.5.4';
+export const ENGINE_VERSION = '0.5.5';
 const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
@@ -250,7 +250,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   const durOf = (lo, hi, frac, side) => { const T = tac(side); const m = T.tempo === 'fast' ? 80 : T.tempo === 'patient' ? 115 : 100; return Math.trunc(((lo + Math.trunc(((hi - lo) * clamp(frac, 0, 100)) / 100)) * m) / 100); };
   // line height in possession (0.4): in the opponent half a deep team has fewer players in support (harder passes,
   // through balls easier to read), a high line keeps the team compact; without this the line was a free choice
-  const supportB = (side, pt) => { const T = tac(side); if (rel(side, pt).y < PITCH_L / 2) return 0; return T.line === 'low' ? 250 : T.line === 'high' ? -300 : 0; };   // 0.5: a high line's support −400 → −220 (with short passing it carried tiki-taka); 0.5.4: low 400 → 250, high −220 → −300 (the low block carried every deep plan)
+  const supportB = (side, pt) => { const T = tac(side); if (rel(side, pt).y < PITCH_L / 2) return 0; return T.line === 'low' ? 500 : T.line === 'high' ? -300 : 0; };   // 0.5: a high line's support −400 → −220 (with short passing it carried tiki-taka); 0.5.5: low 400 → 500, high −220 → −300 (a deep side's own attack is thin: the low block carried every deep plan)
   function advance(dt) { st.lastDt = dt; t += dt; stats[st.poss].possession += dt; }
 
   function setPoss(side, holder, pt, how) {
@@ -278,9 +278,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (T.closed === 'wings') list.push(wing ? 20 : -10); else if (T.closed === 'centre') list.push(wing ? -20 : 10);
     // 0.5.4: hard +15 → +10 (it was worth +0.40 goals a match for a few extra yellows)
     if (kind === 'tackle' || kind === 'press') { if (T.tackling === 'hard') list.push(10); else if (T.tackling === 'careful') list.push(-10); }
-    if (kind === 'press') { if (T.press === 'high') list.push(15); else if (T.press === 'low') list.push(-15); }
+    if (kind === 'press') { if (T.press === 'high') list.push(20); else if (T.press === 'low') list.push(-15); }
     // 0.5.4: a side that does not press keeps its block: tackles in its own half +10 (low press was all cost, −0.24)
-    if (kind === 'tackle' && T.press === 'low' && rel(ds, pt).y < PITCH_L / 2) list.push(10);
+    // 0.5.5: +5, and not on top of a low line (the deep block already has its own; together they conceded 1 a match)
+    if (kind === 'tackle' && T.press === 'low' && T.line !== 'low' && rel(ds, pt).y < PITCH_L / 2) list.push(5);
     return tacticPts(list);
   }
 
@@ -358,7 +359,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       let blocker = null, bd = 1e9; for (const p of active(ds)) { if (p.mevki === 'GK') continue; const sd = segDist(p.cur, fromPt, goal); if (sd < bd) { bd = sd; blocker = p; } }
       if (blocker) {
         const Sb = weighted(blocker.a, W.block), Ss = weighted(shooter.a, type === 'out' ? W.shotOut : W.shotIn);
-        const deep = tac(ds).line === 'low' ? 125 : tac(ds).line === 'high' ? 85 : 100;
+        const deep = tac(ds).line === 'low' ? 112 : tac(ds).line === 'high' ? 85 : 100;
         const pB = Math.min(6000, Math.trunc((((type === 'out' ? BLOCK_OUT : BLOCK_IN) * deep) / 100) * prob(Sb, Ss, K.duel, 0) / 5000));
         if (rng.roll() < pB) { log('block', ds, blocker, { by: shooter.player.id }); return secondBall(side, 'block', fromPt); }
       }
@@ -375,7 +376,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const spHead = type === 'head' && st.spHead; st.spHead = false;
     if (spHead) B -= 800;
     if (type === 'out' && tac(ds).line === 'low') B -= 400; // 0.4: a deep block leaves the edge of the box
-    if ((type === 'in' || type === 'head') && tac(ds).line === 'low') B += 350; // 0.5: … but the box itself is packed: less time, bodies in the way
+    if ((type === 'in' || type === 'head') && tac(ds).line === 'low') B += 200;   // 0.5.5: 350 → 200 // 0.5: … but the box itself is packed: less time, bodies in the way
     // 0.5: accuracy against the defence in front of him, not a fixed bar: two equal teams of any level create and
     // finish chances at a similar rate (average clubs scored half as much as star teams before)
     const pOn = prob(S, REF.shotFixed + Math.trunc((defQ(ds) - 850) * 9 / 10), K.shot, B); const r = rng.roll();
@@ -504,7 +505,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const S = weighted(crosser.a, W.cross) - weakFoot(crosser);
     // 0.5: an open flank gives the crosser time (half the closed-area effect), it does not make the ball land: a deep
     // line fills the box, so a cross into it is harder (crosses against the bus were 69 % accurate, 28 % otherwise)
-    const packed = tac(ds).line === 'low' ? 500 : tac(ds).line === 'high' ? -150 : 0;
+    const packed = tac(ds).line === 'low' ? 300 : tac(ds).line === 'high' ? -150 : 0;
     const pAcc = prob(S, REF.crossFixed, K.cross, REF.crossB + press + Math.trunc(crossPts * PT / 2) + packed);
     const r = rng.roll();
     advance(durOf(30, 50, 50, side));
@@ -589,7 +590,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     // then a quarter …, capped at ×3; reducing factors multiply. (Fast tempo + through-ball finishing + a counter used to
     // multiply the through ball by ×8.) Short passing: ×2 in build-up, ×1.2 in the final third (it crowded out shots).
     const F = { short: [], long: [], cross: [], through: [], shotOut: [], dribble: [], carry: [], shotIn: [] };
-    if (T.passing === 'short') F.short.push(z.row >= 5 ? 1.2 : 2); else if (T.passing === 'long') F.long.push(2);
+    if (T.passing === 'short') F.short.push(z.row >= 5 ? 1.2 : 2); else if (T.passing === 'long') F.long.push(1.5);   // 0.5.5: ×2 → ×1.5 (alone +0.39 goals a match, 83 long balls carried the counter plan)
     if (T.finishing === 'cross') F.cross.push(2); else if (T.finishing === 'through') F.through.push(2);
     else if (T.finishing === 'long') F.shotOut.push(2); else if (T.finishing === 'dribble') F.dribble.push(2);
     if (T.tempo === 'fast') { F.through.push(2); F.carry.push(2); }
@@ -853,9 +854,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const trigger = hr.x < 60 || hr.x > PITCH_W - 60 || st.lastAction === 'lost_touch' || (st.lastPasser && st.lastPasser.cur && rel(side, st.lastPasser.cur).y > hr.y + 50);
     let p = trigger ? (T.press === 'high' ? 7500 : T.press === 'low' ? 1500 : 4000) : (T.press === 'high' ? 3000 : T.press === 'low' ? 0 : 1000);
     // 0.5: a team that goes long early gives the press less to press (it bypasses it)
-    if (tac(side).passing === 'long') p = Math.trunc(p * 6 / 10);
-    // 0.5: a high press tires: from the 65th minute it triggers less often and loses its extra man
-    const tired = T.press === 'high' && t > 39000;
+    if (tac(side).passing === 'long') p = Math.trunc(p * 8 / 10);
+    // 0.5: a high press tires: from the 65th minute (0.5.5: 75th) it triggers less often and loses its extra man
+    const tired = T.press === 'high' && t > 45000;   // 0.5.5: from the 75th minute (was 65th: high press was the weakest plan)
     if (tired) p = Math.trunc(p * 6 / 10);
     if (rng.roll() >= p) return false;
     stats[ds].presses++;
@@ -876,7 +877,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     setPoss(ds, d, h.cur, 'press');
     // 0.5.4: a ball won by the press in the opponent's half catches them turned (gegenpress): at least two counter
     // actions whatever the plan. High press was the weakest plan (its wins gave nothing a normal tackle did not)
-    if (rel(ds, h.cur).y >= PITCH_L / 2 && st.poss === ds) st.counter = Math.max(st.counter, 2);
+    if (rel(ds, h.cur).y >= PITCH_L / 2 && st.poss === ds) st.counter = Math.max(st.counter, 3);
     return true;
   }
 

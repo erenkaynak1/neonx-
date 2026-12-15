@@ -3,7 +3,7 @@
 // relevant attributes of our and the opponent's players in the match-up it sets up; the pitch draws what the focused setting changes. Bots keep the plan of their draft style.
 import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W } from '../engine/formations.mjs?v=2';
-import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD } from './ortak.mjs?v=5';
+import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD } from './ortak.mjs?v=6';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -221,9 +221,9 @@ function ciz() {
 const PLAN_METIN = {
   dengeli: ['Her şey orta karar', 'Pas karışık, tempo dengeli, hat orta, pres orta.', 'Belirgin bir üstünlük de yok.'],
   tikitaka: ['Kısa pas, topa sahip ol', 'Kısa pas, sabırlı tempo, yüksek hat, yoğun pres, ara pasıyla bitir.', 'Hattın arkası boş: hızlı forvete karşı tehlikeli.'],
-  kontra: ['Geride bekle, hızlı çık', 'Alçak hat, az pres, top kazanınca kontra, uzun pas, hızlı tempo.', 'Rakibe topu bırakırsın; uzaktan şuta açık.'],
+  kontra: ['Geride bekle, hızlı çık', 'Alçak hat, az pres, top kazanınca kontra, hızlı tempo, ara pasıyla bitir.', 'Rakibe topu bırakırsın; uzaktan şuta açık.'],
   kanat: ['İki kanattan orta', 'Hücum yönü kanatlar, bitiriş orta, bekler öne çıkar.', 'Merkez boşalır; hava topu zayıf forvette verim düşer.'],
-  pres: ['Rakibi kendi alanında boğ', 'Yoğun pres, yüksek hat, sert müdahale, kısa pas.', 'Faul ve kart riski; pres kırılırsa arka boş.'],
+  pres: ['Rakibi kendi alanında boğ', 'Yoğun pres, yüksek hat; top kazanınca hemen kontra.', 'Pres kırılırsa arka boş; 75. dakikadan sonra pres yorulur.'],
   otobus: ['Kaleyi kapat, puanı koru', 'Alçak hat, merkezi kapat, disiplinli oyun, kontra.', 'Az gol atarsın; ortalara açık kalırsın.'],
 };
 let anim = null, lastPos = {}; // running ball animation; dot positions of the previous render (for the glide)

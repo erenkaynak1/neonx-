@@ -12,9 +12,9 @@
 // room numbering; `G` (local → room) and `L` (room → local) translate.
 import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { uygun } from './ortak.mjs?v=5';
-import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=7';
-import { simulateMatch } from '../engine/match.mjs?v=16';
+import { uygun } from './ortak.mjs?v=6';
+import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=8';
+import { simulateMatch } from '../engine/match.mjs?v=17';
 
 export const PICK_SURE = 45;            // seconds a human has for a pick before the duty phone picks for him
 export const TAKTIK_SURE = 150;         // seconds for a round's tactics before the duty phone uses the default plan
