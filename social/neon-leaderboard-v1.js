@@ -73,8 +73,11 @@
         <span class="nxlb-who"><b>@${esc(r.username)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>${d.mark}<strong>${score(r)}</strong></div>`;
     };
     const mine = me ? list.find(r => r.uid === me) : null;
+    // opts.top: the board only holds the top N places, so a player below them has no exact rank ("50+").
+    const outside = !!(mine && opts.top && list.indexOf(mine) >= opts.top);
+    if (outside) mine.rank = `${opts.top}+`;
     const pinned = mine && list.indexOf(mine) >= limit
-      ? `<div class="nxlb-mine"><span>SENİN SIRAN</span>${row(mine)}${(() => { const above = list[list.indexOf(mine) - 1]; return above ? `<p>Bir üst sıra için <b>${nf.format(above.score - mine.score + (above.score === mine.score ? 0 : 1))}</b> ${esc(unit || 'puan')} daha.</p>` : ''; })()}</div>` : '';
+      ? `<div class="nxlb-mine"><span>SENİN SIRAN</span>${row(mine)}${outside ? '' : (() => { const above = list[list.indexOf(mine) - 1]; return above ? `<p>Bir üst sıra için <b>${nf.format(above.score - mine.score + (above.score === mine.score ? 0 : 1))}</b> ${esc(unit || 'puan')} daha.</p>` : ''; })()}</div>` : '';
     return `<div class="nxlb"><div class="nxlb-podium n${podium.length}">${pod}</div>${rest.length ? `<div class="nxlb-list">${rest.map(row).join('')}</div>` : ''}${pinned}</div>`;
   }
 
