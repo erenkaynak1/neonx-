@@ -8,6 +8,7 @@ import { simulateMatch } from '../engine/match.mjs?v=15';
 import { createSpiker, dakika } from './spiker.mjs?v=3';
 import { PLANLAR, planTaktik } from './ortak.mjs?v=4';
 import { connectRoom, reportResult } from './online.mjs?v=1';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=1';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=7';
@@ -388,7 +389,10 @@ function finish() {
   M.finished = true;
   M.playing = false;
   syncCrowdAudio();
-  if (M.turnuva && !M.turnuva.izle && !M.reported) {   // tournament: hand the score and a summary to the bracket page (it settles a draw on penalties); a replay reports nothing
+  if (M.turnuva?.oda) {   // party tournament: the room holds the official result; note that this phone has watched it
+    const o = odaBilgi(), k = `${o?.code}:${o?.match}:${M.turnuva.oda.tur}`;
+    try { const l = JSON.parse(sessionStorage.getItem('draftxi-oda-izlendi') || '[]'); if (!l.includes(k)) { l.push(k); sessionStorage.setItem('draftxi-oda-izlendi', JSON.stringify(l)); } } catch { /* the bracket shows the score anyway */ }
+  } else if (M.turnuva && !M.turnuva.izle && !M.reported) {   // tournament: hand the score and a summary to the bracket page (it settles a draw on penalties); a replay reports nothing
     M.reported = true;
     try { sessionStorage.setItem('draftxi-turnuva-sonuc', JSON.stringify({ ...M.turnuva, skor: M.r.score, ozet: macOzeti(M.r) })); } catch { /* the bracket page replays the match from its seed */ }
   }
@@ -437,7 +441,7 @@ $('oynat').addEventListener('click', () => { unlockMatchSounds(); syncCrowdAudio
 $('atla').addEventListener('click', finish);
 $('istAc').addEventListener('click', () => { const open = $('istPanel').classList.toggle('acik'); $('istAc').setAttribute('aria-expanded', String(open)); renderStats(); });
 $('tekrarOyna').addEventListener('click', () => {
-  if (Q.has('draft')) { location.href = M?.turnuva ? './turnuva.html' : M?.online ? '../index.html' : './draft.html'; return; }
+  if (Q.has('draft')) { location.href = M?.turnuva?.oda ? './turnuva.html?oda=1' : M?.turnuva ? './turnuva.html' : M?.online ? '../index.html' : './draft.html'; return; }
   $('son').hidden = true; $('kur').hidden = false; M = null;
 });
 // coming from the draft: ask how to watch, then kick off
@@ -473,7 +477,32 @@ $('tekrarOyna').addEventListener('click', () => {
       window.addEventListener('pagehide', () => room.close());
       $('tekrarOyna').textContent = 'ANA MENÜ';
     }
-    if (Q.get('izle') && !d.online) start(d);
+    if (d.turnuva?.oda && !d.turnuva.oda.izle) {
+      const o = d.turnuva.oda, info = odaBilgi(), durum = (t) => { $('izlemeDurum').hidden = !t; $('izlemeDurum').textContent = t || ''; };
+      hazir = false; durum('Taktiğin turnuva odasına gönderiliyor…');
+      let raw = null; try { raw = JSON.parse(sessionStorage.getItem('draftxi-mac') || 'null'); } catch { raw = null; }
+      const benim = o.ben === 0 ? raw?.home : raw?.away;
+      const sq = (t, dz) => ({ name: t.name, formation: dz?.formation || t.formation, players: Object.fromEntries(Object.entries(dz?.slots || t.slots).map(([sl, id]) => [sl, HAVUZ_BY_ID[id]])) });
+      (async () => {
+        if (!info || !benim) { durum('Turnuva bilgisi bulunamadı. Turnuvaya dönüp yeniden dene.'); return; }
+        const api = await odaAc(info);
+        await api.katil(info.name).catch(() => {});
+        const ok = await api.tak(o.tur, o.g[o.ben], { tactic: benim.tactic || planTaktik(benim.plan || 'dengeli'), plan: benim.plan || 'ozel', formation: benim.formation, slots: benim.slots }).catch(() => false);
+        if (!ok) durum('Süre dolduğu için bu maça dengeli planla çıktın. Rakip bekleniyor…');
+        else durum('Rakibin taktiğini bitirmesi bekleniyor…');
+        let oda = null;
+        setInterval(() => { if (oda) turnuvaGorevi(api, info, oda); }, 10000);
+        api.izle((room) => {
+          oda = room; turnuvaGorevi(api, info, room);
+          const r = room?.res?.[o.tur]?.[o.j];
+          if (!r || hazir || !raw) return;
+          d.home = sq(raw.home, r.diz?.[0]); d.away = sq(raw.away, r.diz?.[1]);
+          if (Array.isArray(r.tak)) { d.tacA = r.tak[0]; d.tacB = r.tak[1]; }
+          hazir = true; durum(''); api.kapat(); basla();
+        });
+      })().catch((e) => durum(`${e?.message || 'Turnuva odasına bağlanılamadı.'} Turnuvaya dönüp yeniden dene.`));
+    }
+    if (Q.get('izle') && !d.online && !d.turnuva?.oda) start(d);
     else {
       $('kur').hidden = true; $('izleme').hidden = false;
       $('izlemeAlt').textContent = `${d.home.name} – ${d.away.name}`;

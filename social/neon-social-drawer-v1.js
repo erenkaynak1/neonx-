@@ -5,7 +5,7 @@ import {getDatabase,get,onValue,ref,remove,runTransaction,serverTimestamp,set,up
 
 const VERSION='20261030-reverse-party-v1';
 const MODES={
-  draftxi:{label:'Draft XI',code:'numeric4',minParty:2,maxParty:2},
+  draftxi:{label:'Draft XI',code:'numeric4',minParty:2,maxParty:8},
   draft:{label:'Draft XI (Klasik)',code:'alpha6',minParty:2,maxParty:8},
   xox:{label:'Futbol XOX',code:'numeric4',minParty:2,maxParty:2},
   twin:{label:'Kariyer İkizi',code:'numeric4',minParty:2,maxParty:2},

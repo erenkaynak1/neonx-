@@ -6,6 +6,8 @@ import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=4';
 import { BOT_ADLARI, kuraCek, secimSirasi, renk } from './turnuva-ortak.mjs?v=6';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=1';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=1';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -49,6 +51,7 @@ document.querySelectorAll('[data-zor]').forEach((b) => b.addEventListener('click
 }));
 
 function start(o = {}) {
+  if (o.oda) return odaStart(o.oda);
   const styleKeys = Object.keys(STYLE), pickStyle = () => styleKeys[Math.floor(Math.random() * styleKeys.length)];
   if (o.names) mod = 'online';
   const teams = [
@@ -100,9 +103,9 @@ const round = () => Math.floor(S.pick / NT());
 const teamAt = (p) => (S.order ? secimSirasi(S.order, p) : Math.floor(p / NT()) % 2 === 0 ? p % NT() : NT() - 1 - (p % NT()));
 const cur = () => teamAt(S.pick);
 const isBot = (t) => (S.mod === 'bot' && t === 1) || (S.mod === 'turnuva' && t !== 0);
-const mine = (t) => !NET.on || t === NET.me;   // online: only your own team is yours to pick for
+const mine = (t) => (OT.on ? t === 0 : !NET.on || t === NET.me);   // online: only your own team is yours to pick for (party tournament: yours is 0)
 const FINE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;   // mouse / trackpad
-const tasinabilir = (t) => !NET.on && !isBot(t);   // rearranging placed players on the pitch (offline modes)
+const tasinabilir = (t) => !NET.on && !OT.on && !isBot(t);   // rearranging placed players on the pitch (offline modes)
 const done = () => S.pick >= 11 * NT();
 // the second team panel: the opponent (tournament: the bot on the clock, or the last bot that picked)
 const ikinci = () => (S.mod !== 'turnuva' ? 1 : cur() !== 0 && !done() ? cur() : S.lastBot);
@@ -189,6 +192,7 @@ function choose(t, level) {
   return level === 'orta' ? scored[Math.floor(Math.random() * Math.min(3, scored.length))] : scored[0];
 }
 function botMaybe() {
+  if (OT.on) return;   // party tournament: the duty phone picks for bots (odaGorev)
   if (done() || !isBot(cur())) return;
   setTimeout(() => {
     if (!S || done() || !isBot(cur())) return;
@@ -287,7 +291,7 @@ function kartAc(id) {
     <div class="kart-gr">${grup}</div>
     <div class="kart-alt">${b ? `<p class="kart-yer">Takımına <b>${b.mevki}</b> olarak girer</p>` : `<p class="kart-yer yok">Takımında bu oyuncuya uyan boş yer yok.</p>`}
       ${bag.length ? `<p class="kart-bag">Kimya bağı: ${bag.map(({ o, ortak }) => `<b>${esc(o.name.split(' ').slice(-1)[0])}</b> (${ortak.join(', ')})`).join(' · ')}</p>` : ''}
-      <button type="button" class="kart-al" data-al="${esc(p.id)}" ${b && benim ? '' : 'disabled'}>${benim ? 'KADROYA AL' : NET.on ? 'SIRA RAKİPTE' : 'SIRA BOTTA'}</button></div></div>`;
+      <button type="button" class="kart-al" data-al="${esc(p.id)}" ${b && benim ? '' : 'disabled'}>${benim ? 'KADROYA AL' : NET.on || OT.on ? 'SIRA RAKİPTE' : 'SIRA BOTTA'}</button></div></div>`;
   $('kart').hidden = false;
   requestAnimationFrame(() => $('kart').classList.add('acik'));
   $('kart').querySelector('.kart-al:not(:disabled), .kart-x')?.focus({ preventScroll: true });
@@ -312,9 +316,9 @@ function render() {
   const siraKey = `${S.pick}:${t}`;
   $('sira').className = 'sira ' + (t === 0 ? 'a' : 'b') + (S.siraKey !== siraKey ? ' gel' : '');
   S.siraKey = siraKey;
-  window.NXFX?.turnSound('draft', done() ? null : t, NET.on ? mine(t) : t === 0);
-  $('sira').innerHTML = done() ? 'Draft tamam' : (isBot(t) || !mine(t)) ? `${esc(who)} seçiyor<span class="dusun" aria-hidden="true"><i></i><i></i><i></i></span><small>${NET.on ? `Rakibin seçiyor<span id="saatEl">${saatYazi()}</span>` : S.mod === 'turnuva' ? `Sıradaki seçimin: ${siradaki()}` : 'Bot düşünüyor'}</small>`
-    : `Sıra: ${NET.on ? 'SENDE' : esc(who)}<small>${S.bekliyor ? 'Seçimin iletiliyor…' : S.selected ? 'Sahada parlayan yere dokun ya da listeden başka oyuncu seç' : 'Bir oyuncu seç: en uygun boş yere yerleşir'}<span id="saatEl">${saatYazi()}</span></small>`;
+  window.NXFX?.turnSound('draft', done() ? null : t, NET.on || OT.on ? mine(t) : t === 0);
+  $('sira').innerHTML = done() ? 'Draft tamam' : (isBot(t) || !mine(t)) ? `${esc(who)} seçiyor<span class="dusun" aria-hidden="true"><i></i><i></i><i></i></span><small>${NET.on ? `Rakibin seçiyor<span id="saatEl">${saatYazi()}</span>` : OT.on ? `Sıradaki seçimin: ${siradaki()}<span id="saatEl">${saatYazi()}</span>` : S.mod === 'turnuva' ? `Sıradaki seçimin: ${siradaki()}` : 'Bot düşünüyor'}</small>`
+    : `Sıra: ${NET.on || OT.on ? 'SENDE' : esc(who)}<small>${S.bekliyor ? 'Seçimin iletiliyor…' : S.selected ? 'Sahada parlayan yere dokun ya da listeden başka oyuncu seç' : 'Bir oyuncu seç: en uygun boş yere yerleşir'}<span id="saatEl">${saatYazi()}</span></small>`;
   $('turNo').textContent = `Tur ${Math.min(11, round() + 1)}/11`;
   $('otomatik').disabled = done() || isBot(t) || !mine(t) || !!S.bekliyor;
   $('panelA').innerHTML = teamPanel(0);
@@ -357,6 +361,7 @@ $('liste').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.targe
 function sec(t, id, slot) {
   if (!mine(t)) return false;
   if (NET.on && !NET.host) { NET.send({ c: 'try', id, slot: slot || null, n: S.pick }); S.selected = null; kartKapat(); bekle(true); return true; }
+  if (OT.on) return odaSec(t, id, slot);
   const placed = place(t, id, slot);
   if (placed === false) window.NXFX?.playSound('invalid');
   return placed;
@@ -440,6 +445,7 @@ document.addEventListener('change', (e) => {
   const sel = e.target.closest('[data-dizilis]'); if (!sel) return;
   const t = Number(sel.dataset.dizilis), old = S.teams[t].formation;
   if (!mine(t)) { sel.value = old; return; }
+  if (OT.on) { const f = sel.value; sel.value = old; odaDiz(t, f); return; }
   if (!changeFormation(t, sel.value)) { alert('Seçtiğin oyuncular bu dizilişe sığmıyor. Başka bir diziliş dene.'); sel.value = old; return; }
   if (NET.on) NET.send({ c: 'form', t, f: sel.value });
   S.last = null; render();
@@ -454,6 +460,7 @@ function siradaki() { for (let k = 1; k <= 2 * NT(); k++) { if (teamAt(S.pick + 
 
 // ── end: the tactics screen (bot keeps the plan of its draft style), then the match ──
 function finish() {
+  if (OT.on) { OT.bitti = true; clearTimeout(OT.gorevH); clearInterval(NET.saatI); render(); setTimeout(() => { OT.api?.kapat(); location.href = './turnuva.html?oda=1'; }, 1200); return; }
   if (S.mod === 'turnuva') {   // the bracket page takes over: every team with its bot plan, the player's team first
     const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
     try { sessionStorage.setItem('draftxi-turnuva-yeni', JSON.stringify(turnuva)); } catch { /* the bracket page shows a link back */ }
@@ -471,8 +478,9 @@ function finish() {
 // ── online (host authoritative) ──
 const PICK_SURE = 45;   // seconds per pick online; the host auto-picks when it runs out
 const NET = { on: false, host: false, me: 0, info: null, room: null, send() {}, started: false, bitti: false, saatH: 0, saatBas: 0 };
-const saatYazi = () => (NET.on && NET.started && !done() ? ` · ${Math.max(0, PICK_SURE - Math.floor((Date.now() - NET.saatBas) / 1000))} sn` : '');
+const saatYazi = () => ((NET.on && NET.started) || OT.on) && S && !done() ? ` · ${Math.max(0, (OT.on ? ODA_SURE : PICK_SURE) - Math.floor((Date.now() - NET.saatBas) / 1000))} sn` : '';
 function saat() {
+  if (OT.on) { odaSaat(); return; }
   if (!NET.on || !S || done()) return;
   NET.saatBas = Date.now(); clearInterval(NET.saatI);
   NET.saatI = setInterval(() => { if (!S || done()) { clearInterval(NET.saatI); return; } const el = $('saatEl'); if (el) el.textContent = saatYazi(); }, 1000);
@@ -539,8 +547,111 @@ function guestData(m) {
   if (m.c === 'state') { uygulaDurum(m.state); return; }
   if (m.c === 'form' && m.t === 0 && FORMS.includes(m.f)) { if (changeFormation(0, m.f)) { S.last = null; render(); } }
 }
+// ── party tournament (3–8 players, bots fill to 4 or 8): the shared room (./oda.mjs). Every phone replays the room's
+// draft log and shows it from its own side (own team = 0); picks and formation changes go to the room and come back
+// through the log. The duty phone (first online human) picks for bots and for a player whose clock ran out. ──
+const OT = { on: false, info: null, api: null, meta: null, map: null, n: 0, oda: null, gorevH: 0, lobiH: 0, kuraH: 0, saatKey: -1, bitti: false };
+const G = (l) => OT.map.G[l], Lc = (g) => OT.map.L[g];
+function odaStart(meta) {
+  OT.meta = meta; mod = 'turnuva';
+  const teams = OT.map.G.map((g) => ({ name: meta.teams[g].name, formation: meta.teams[g].formation, slots: {} }));
+  S = { mod: 'turnuva', zor: 'orta', pick: 0, selected: null, filter: 'Tümü', query: '', tab: 'havuz', teams,
+    style: meta.teams[G(0)].style, styles: OT.map.G.map((g) => meta.teams[g].style), lastBot: 1, taken: new Set(), order: meta.order.map((g) => Lc(g)) };
+  $('oda').hidden = true; $('kur').hidden = true; kuraGoster();
+  OT.kuraH = setTimeout(() => { if (!$('kura').hidden) $('kuraBasla').click(); }, 9000);   // the draft goes on meanwhile
+}
+/** new log events → this phone's draft (in order; a log that went back or skipped means the room was reset: reload) */
+function odaUygula(room) {
+  const list = logDizi(room.log);
+  if (list.length < OT.n) { location.reload(); return; }
+  for (; OT.n < list.length && !OT.bitti; OT.n++) {
+    const e = list[OT.n], t = Lc(e.t);
+    if (e.k === 'p') {
+      if (S.pick !== e.n) { location.reload(); return; }
+      S.bekliyor = false; place(t, e.id, e.slot);
+      if (S.pick !== e.n + 1) { location.reload(); return; }
+    } else if (e.k === 'f' && changeFormation(t, e.f)) { S.last = null; render(); }
+  }
+}
+function odaSec(t, id, slot) {
+  const p = HAVUZ_BY_ID[id];
+  const target = slot ? emptySlots(t).find((x) => x.slot === slot && uygun(p, x.mevki)) : bestSlot(t, p);
+  if (!target || S.taken.has(id) || S.bekliyor) { window.NXFX?.playSound('invalid'); return false; }
+  const n = S.pick; S.selected = null; kartKapat(); bekle(true);
+  OT.api.olay(OT.meta, { k: 'p', n, t: G(t), id, slot: target.slot })
+    .then((ok) => { if (!ok && S.pick === n) { bekle(false); window.NXFX?.playSound('invalid'); } })
+    .catch(() => { if (S.pick === n) bekle(false); });
+  return true;
+}
+function odaDiz(t, f) {
+  OT.api.olay(OT.meta, { k: 'f', t: G(t), f }).then((ok) => { if (!ok) alert('Seçtiğin oyuncular bu dizilişe sığmıyor. Başka bir diziliş dene.'); }).catch(() => {});
+}
+function odaSaat() {
+  if (!S || done() || OT.bitti) return;
+  if (OT.saatKey !== S.pick) { OT.saatKey = S.pick; NET.saatBas = Date.now(); }
+  clearInterval(NET.saatI);
+  NET.saatI = setInterval(() => { if (!S || done()) { clearInterval(NET.saatI); return; } const el = $('saatEl'); if (el) el.textContent = saatYazi(); }, 1000);
+  odaGorev();
+}
+/** duty phone: a bot's pick after a moment, a human's when his clock ran out */
+function odaGorev() {
+  clearTimeout(OT.gorevH);
+  if (!S || done() || OT.bitti || !gorevliMi(OT.oda, OT.api.uid)) return;
+  const n = S.pick, t = cur(), bot = OT.meta.teams[G(t)].bot;
+  const ms = bot ? 700 : Math.max(0, ODA_SURE * 1000 + 2500 - (Date.now() - NET.saatBas));
+  OT.gorevH = setTimeout(() => {
+    if (!S || done() || S.pick !== n) return;
+    const c = choose(t, 'orta'); if (!c) return;
+    OT.api.olay(OT.meta, { k: 'p', n, t: G(t), id: c.p.id, slot: c.slot }).catch(() => {});
+  }, ms);
+}
+const insanlar = (room) => Object.entries(room.players || {}).map(([uid, p]) => ({ uid, name: p?.name || 'NEON Oyuncu', at: Number(p?.at) || 0 }))
+  .sort((a, b) => (a.uid === room.hostUid ? -1 : b.uid === room.hostUid ? 1 : a.at - b.at));
+/** the leader draws the tournament once everyone is in (or after a wait, with whoever came; bots fill the rest) */
+function odaKur(zaman) {
+  const room = OT.oda; if (!room || room.meta || !OT.info.host) return;
+  const h = insanlar(room);
+  if (h.length < OT.info.size && !zaman) return;
+  clearTimeout(OT.lobiH);
+  OT.api.kur(metaKur(h.slice(0, 8), (Date.now() % 1000003) + 1, OT.api.uid)).catch((e) => odaHata(e?.message || 'Turnuva kurulamadı.'));
+}
+function odaHata(text) { clearTimeout(OT.gorevH); oda([OT.info?.name || ''], text, true); }
+function odaGuncel(room) {
+  if (!room) { if (!OT.bitti) odaHata('Turnuva odasıyla bağlantı kesildi.'); return; }
+  if (OT.info.match && room.match && room.match !== OT.info.match) { oda([OT.info.name], 'Parti liderinin turnuva odasını açması bekleniyor…'); return; }
+  OT.oda = room;
+  if (!room.meta) {
+    const h = insanlar(room);
+    oda(h.map((x) => x.name).concat(Array(Math.max(0, OT.info.size - h.length)).fill(null)),
+      `${h.length}/${OT.info.size} oyuncu odada. Herkes gelince seçim sırası çekilir; boş kalan yerlere bot girer.`);
+    $('odaBaslik').textContent = 'PARTİ TURNUVASI';
+    odaKur(false); return;
+  }
+  if (!S) {
+    OT.map = sirala(room.meta, OT.api.uid);
+    if (!OT.map) { odaHata('Turnuva sen gelmeden başladı. Partinle bir sonraki turnuvaya katılabilirsin.'); return; }
+    odaStart(room.meta);
+  }
+  odaUygula(room);
+  if (S && !done() && !OT.bitti) { render(); odaGorev(); }
+}
+async function odaGiris(info) {
+  Object.assign(OT, { on: true, info });
+  oda([info.name], 'Turnuva odasına bağlanılıyor…'); $('odaBaslik').textContent = 'PARTİ TURNUVASI';
+  try {
+    OT.api = await odaAc(info);
+    if (info.host) await OT.api.ac();
+    await OT.api.katil(info.name);
+  } catch (e) { odaHata(e?.message || 'Turnuva odasına bağlanılamadı.'); return; }
+  OT.api.izle(odaGuncel);
+  if (info.host) OT.lobiH = setTimeout(() => odaKur(true), 35000);
+}
 {
-  const info = autoFromUrl();
+  const parti = odaBilgiUrl();
+  if (parti) odaGiris(parti);
+}
+{
+  const info = odaBilgiUrl() ? null : autoFromUrl();
   if (info) {
     Object.assign(NET, { on: true, host: info.role === 'host', me: info.me, info });
     oda(NET.host ? [info.name, null] : ['Maçı kuran', info.name], NET.host ? 'Rakibin bekleniyor…' : 'Maç odasına bağlanılıyor…');

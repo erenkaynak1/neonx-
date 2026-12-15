@@ -11,12 +11,14 @@
  // Menus, boards and the online screens a party/random match opens straight into (waiting card, scoreboard).
  // The waiting card has a .label row; the games' own old boot card (.card.center with only a spinner) does not,
  // so it no longer counts as ready and the loader stays up until the real menu appears.
- const READY=['.fx-hero .fx-play','.aa-lobby','.fx-lobby','.fx-map','.hl-hero .hl-play','.hl-card','.boardWrap .cell','.scorebar','.metricTitle','.card.center > .label','.lobbyCenter','.gameTop','.menuPanel .menuMode','.sgm .sgm-mode','.nx-imp-menu .nx-imp-mode','#board .tile','.pitch','#game:not([hidden])','.error','.status.error:not(:empty)'];
+ // data-ready="sel|sel" replaces the list (the NEON XI home: its own screens decide, not the legacy app inside it)
+ const READY_ALL=['.fx-hero .fx-play','.aa-lobby','.fx-lobby','.fx-map','.hl-hero .hl-play','.hl-card','.boardWrap .cell','.scorebar','.metricTitle','.card.center > .label','.lobbyCenter','.gameTop','.menuPanel .menuMode','.sgm .sgm-mode','.nx-imp-menu .nx-imp-mode','#board .tile','.pitch','#game:not([hidden])','.error','.status.error:not(:empty)'];
+ const READY=me.dataset.ready?me.dataset.ready.split('|'):READY_ALL;
  const font=f=>new URL('../assets/ui/fonts/'+f,me.src).href;
  const css=`
  @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("${font('BarlowCondensed-Bold.woff')}") format("woff")}
  @font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;font-display:swap;src:url("${font('BarlowCondensed-ExtraBoldItalic.woff')}") format("woff")}
- .nx-sgl{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(ellipse 70% 45% at 50% 38%,rgba(186,255,24,.09),transparent 70%),linear-gradient(180deg,#0a0d10,#050708 70%);opacity:0;transition:opacity .28s ease;pointer-events:all}
+ .nx-sgl{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:radial-gradient(ellipse 70% 45% at 50% 38%,rgba(186,255,24,.09),transparent 70%),linear-gradient(180deg,#0a0d10,#050708 70%);opacity:0;transition:opacity .28s ease;pointer-events:all}
  .nx-sgl.show{opacity:1}.nx-sgl.hide{opacity:0;pointer-events:none}
  .nx-sgl-box{display:grid;justify-items:center;gap:14px;width:min(86vw,340px);text-align:center}
  .nx-sgl-logo{width:min(56vw,200px);height:auto;filter:drop-shadow(0 0 12px rgba(186,255,24,.25))}
