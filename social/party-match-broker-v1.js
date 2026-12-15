@@ -4,7 +4,7 @@ import {getDatabase,get,onValue,ref,remove,runTransaction,serverTimestamp,set,up
 
 const CONFIG={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonxi.firebaseapp.com',databaseURL:'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'neonxi',storageBucket:'neonxi.firebasestorage.app',messagingSenderId:'667191549799',appId:'1:667191549799:web:1e40feacbee09ed7f3d9c2'};
 const MODES={
-  draftxi:{label:'Draft XI',path:'draft-xi/draft.html',code:'numeric4',min:2,max:2,roomPath:code=>`rooms/DX-${code}`},
+  draftxi:{label:'Draft XI',path:'draft-xi/draft.html',code:'numeric4',min:2,max:8,roomPath:code=>`rooms/DX-${code}`},   // 3–8: party tournament (draft-xi/ui/oda.mjs)
   draft:{label:'Draft XI (Klasik)',path:'index.html',code:'alpha6',min:2,max:2,roomPath:code=>`rooms/${code}`},
   xox:{label:'Futbol XOX',path:'side-games/football-xox/index.html',code:'numeric4',min:2,max:2,roomPath:code=>`rooms/XOX-${code}`},
   twin:{label:'Kariyer İkizi',path:'side-games/career-twin/index.html',code:'numeric4',min:2,max:2,roomPath:code=>`rooms/CT-${code}`},

@@ -9,6 +9,8 @@ import {
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
 } from './turnuva-ortak.mjs?v=6';
 import { esc, planTaktik } from './ortak.mjs?v=4';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=1';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=1';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
@@ -28,7 +30,35 @@ if (Q.has('yeni')) {
   sSil('draftxi-turnuva-yeni');
   history.replaceState(null, '', './turnuva.html');
 }
-if (!gecerliMi(st)) {
+// ── party tournament: the room keeps the bracket; this phone shows it from its own side (own team = 0) ──
+const ODA = { on: false, info: null, api: null, oda: null, map: null, ui: null };
+const izlenenKey = 'draftxi-oda-izlendi';
+const izlendi = (tur) => { try { return (JSON.parse(sessionStorage.getItem(izlenenKey) || '[]')).includes(`${ODA.info?.code}:${ODA.info?.match}:${tur}`); } catch { return false; } };
+const dizKey = () => `draftxi-oda-diz-${ODA.info?.code}-${ODA.info?.match}`;
+function odaYerel(room) {
+  const g = turnuvaDurumu(room.meta, room.log, room.res), v = yerel(g, ODA.map);
+  // this round's formation chosen here (before the tactics screen) stays until the match is played
+  const d = sOku(dizKey());
+  if (d && d.tur === v.tur && v.teams[0]) v.teams[0] = { ...v.teams[0], formation: d.formation, slots: d.slots };
+  v.oda = { tak: room.tak || {}, G: ODA.map.G };
+  return v;
+}
+async function odaBasla(info) {
+  ODA.on = true; ODA.info = info;
+  $('ekran').hidden = false; $('cik').hidden = false; $('hero').innerHTML = '<p class="tv-hero-yazi">Turnuva odasına bağlanılıyor…</p>';
+  try { ODA.api = await odaAc(info); await ODA.api.katil(info.name); } catch (e) { $('hero').innerHTML = `<p class="tv-hero-yazi">${esc(e?.message || 'Turnuva odasına bağlanılamadı.')}</p>`; return; }
+  ODA.api.izle((room) => {
+    if (!room?.meta || !draftBitti(room.meta, room.log)) { $('hero').innerHTML = '<p class="tv-hero-yazi">Draft sürüyor ya da oda kapandı.</p><div class="tv-tuslar"><a class="tv-btn" href="../index.html">ANA MENÜ</a></div>'; return; }
+    ODA.oda = room; ODA.map = ODA.map || sirala(room.meta, ODA.api.uid);
+    if (!ODA.map) { $('hero').innerHTML = '<p class="tv-hero-yazi">Bu turnuvada takımın yok.</p>'; return; }
+    turnuvaGorevi(ODA.api, info, room);
+    st = odaYerel(room);
+    if (!ODA.ui) ODA.ui = baslat(); else ODA.ui.yenile();
+  });
+  setInterval(() => { if (ODA.oda) turnuvaGorevi(ODA.api, info, ODA.oda); }, 10000);   // the tactics clock runs even when nothing changes
+}
+if (Q.has('oda') && odaBilgi()) odaBasla(odaBilgi());
+else if (!gecerliMi(st)) {
   $('yok').hidden = false; $('ustYazi').textContent = 'DRAFT XI';
 } else {
   $('ekran').hidden = false; $('cik').hidden = false;
@@ -38,8 +68,8 @@ if (!gecerliMi(st)) {
 function baslat() {
   let son = null;   // the round just finished: { tur, list } — revealed on top, its matches glow in the bracket
 
-  // your result from the match screen (a replay writes nothing)
-  {
+  // your result from the match screen (a replay writes nothing; a party tournament's results come from the room)
+  if (!ODA.on) {
     const r = sOku('draftxi-turnuva-sonuc'), m = benimMac(st);
     if (r && m && r.tur === st.tur && m.seed === r.seed && m.kazanan == null && Array.isArray(r.skor)) {
       const d = sOku('draftxi-mac'), benim = d && (m.a === 0 ? d.home : d.away);
@@ -100,6 +130,7 @@ function baslat() {
   function hero() {
     const m = benimMac(st), out = elendi(st);
     if (st.sampiyon != null) return sampiyonKart();
+    if (ODA.on) { const h = odaHero(m, out); if (h != null) return h; }
     if (out) {
       const kim = yol(st, 0).filter((x) => x.m.kazanan != null).pop();
       return `<p class="tv-kicker kotu">TURNUVA SENİN İÇİN BİTTİ</p><h2 class="tv-hero-baslik">ELENDİN</h2>
@@ -124,6 +155,26 @@ function baslat() {
       <div class="tv-tuslar"><button type="button" class="tv-btn" id="hazirlan">TAKTİĞİNİ KUR · MAÇA ÇIK</button></div>`;
   }
 
+  // party tournament: where your match stands (set up, waiting for the rival, played and waiting to be watched)
+  function odaHero(m, out) {
+    const bekleyen = st.turlar[st.tur].filter((x) => x.kazanan == null).length;
+    if (out) return `<p class="tv-kicker kotu">TURNUVA SENİN İÇİN BİTTİ</p><h2 class="tv-hero-baslik">ELENDİN</h2><p class="tv-hero-yazi">Turnuva sürüyor${bekleyen ? `: ${turAdi(st.tur).toLocaleLowerCase('tr')}de ${bekleyen} maç oynanacak` : ''}. Oynanan maçlara dokunup izleyebilirsin.</p>`;
+    if (!m) return null;
+    const r = m.a === 0 ? m.b : m.a, tak = st.oda.tak?.[st.tur] || {}, benG = st.oda.G[0], rakG = st.oda.G[r];
+    if (m.kazanan != null && !izlendi(st.tur)) {
+      return `<p class="tv-kicker">${turAdi(st.tur)} · SENİN MAÇIN</p><h2 class="tv-hero-baslik">MAÇIN OYNANDI</h2>
+        <p class="tv-hero-yazi">${ad(0)} – ${ad(r)}. Sonucu görmeden önce izle.</p><div class="tv-tuslar"><button type="button" class="tv-btn" data-izle="${st.tur}:${st.turlar[st.tur].indexOf(m)}">MAÇINI İZLE</button></div>`;
+    }
+    if (m.kazanan != null) return `<p class="tv-kicker">${turAdi(st.tur)}</p><h2 class="tv-hero-baslik">TUR ATLADIN</h2><p class="tv-hero-yazi">Diğer ${bekleyen} maç bitince ${turAdi(st.tur + 1).toLocaleLowerCase('tr')} eşleşmesi burada.</p>`;
+    if (tak[benG]) {
+      const rakipHazir = st.teams[r].bot || tak[rakG];
+      return `<p class="tv-kicker">${turAdi(st.tur)} · SENİN MAÇIN</p><h2 class="tv-hero-baslik">TAKTİĞİN HAZIR</h2>
+        <p class="tv-hero-yazi">${tak[benG].varsayilan ? 'Süre dolduğu için dengeli planla çıkıyorsun. ' : ''}${rakipHazir ? 'Rakibin de hazır: maç birazdan oynanır.' : `${ad(r)} taktiğini seçiyor.`}</p>
+        <div class="tv-tuslar"><button type="button" class="tv-btn" id="hazirlan">MAÇ EKRANINA GİT</button></div>`;
+    }
+    return null;   // not set up yet: the usual match preview with the formation and the tactics button
+  }
+
   function sampiyonKart() {
     const s = st.sampiyon, sen = s === 0, kr = golKralligi(st)[0], yz = turnuvaYildizi(st);
     const yolu = yol(st, s).filter((x) => x.m.kazanan != null);
@@ -136,7 +187,7 @@ function baslat() {
       <p class="tv-hero-yazi">${sen ? 'Kupa senin! Draft ettiğin takım turnuvayı kazandı.' : 'Turnuva bitti.'}</p>
       <ol class="tv-yol">${yolu.map((x) => `<li><span>${TUR_KISA[turBoy(x.tur)] || ''}</span><em>${sonucCumle(s, x.m)}</em></li>`).join('')}</ol>
       <div class="tv-odul">${kr ? `<div><small>GOL KRALI</small><b>${esc(kisa(kr.id))}</b><span>${ad(kr.takim)} · ${kr.gol} gol</span></div>` : ''}${yz ? `<div><small>TURNUVANIN YILDIZI</small><b>${esc(kisa(yz.id))}</b><span>${ad(yz.takim)} · ort. ${yz.ort.toFixed(1)}</span></div>` : ''}</div>
-      <div class="tv-tuslar"><a class="tv-btn" href="./draft.html?mod=turnuva">YENİ TURNUVA</a></div></div>`;
+      <div class="tv-tuslar"><a class="tv-btn" href="${ODA.on ? '../index.html' : './draft.html?mod=turnuva'}">${ODA.on ? 'ANA MENÜ' : 'YENİ TURNUVA'}</a></div></div>`;
   }
 
   // ── the round just finished (yours on top, then the rest one by one) ──
@@ -144,7 +195,9 @@ function baslat() {
     if (!son) return '';
     const mine = son.list.find(benimMi), diger = son.list.filter((m) => m !== mine);
     let ust = '';
-    if (mine) {
+    if (mine && ODA.on && !izlendi(son.tur)) {
+      ust = `<p class="tv-sonuc">MAÇIN OYNANDI</p><div class="tv-tuslar"><button type="button" class="tv-btn" data-izle="${son.tur}:${son.list.indexOf(mine)}">MAÇINI İZLE</button></div>`;
+    } else if (mine) {
       const kaz = kazanan(mine) === 0;
       ust = `<p class="tv-sonuc ${kaz ? 'iyi' : 'kotu'}">${kaz ? (st.sampiyon === 0 ? 'ŞAMPİYONSUN!' : 'TUR ATLADIN') : 'ELENDİN'}</p>
         <button type="button" class="tv-skor" data-mac="${son.tur}:${son.list.indexOf(mine)}">${arma(mine.a)}<span>${ad(mine.a)}</span><b>${skorYazi(mine)}${mine.pen ? `<small>${penYazi(mine)}</small>` : ''}</b><span>${ad(mine.b)}</span>${arma(mine.b)}</button>
@@ -178,6 +231,7 @@ function baslat() {
     $('agac').innerHTML = cols.join('');
   }
   function macKart(m, k, j, yeni) {
+    if (m && ODA.on && benimMi(m) && m.skor && !izlendi(k)) m = { ...m, skor: null, pen: null, kazanan: null };   // watch it first
     if (!m) return '<div class="tv-mac bos"><span class="sat"><i class="nokta"></i><span class="ad">—</span></span><span class="sat"><i class="nokta"></i><span class="ad">—</span></span></div>';
     const w = kazanan(m), cls = (i) => `${i === 0 ? ' sen' : ''}${w == null ? '' : w === i ? ' kaz' : ' el'}`;
     const sat = (i, g) => `<span class="sat${cls(i)}">${arma(i, 'kucuk')}<span class="ad">${ad(i)}</span><b class="sk">${g ?? ''}</b></span>`;
@@ -231,20 +285,28 @@ function baslat() {
     const iz = t.closest('[data-izle]');
     if (iz) {
       const [k, j] = iz.dataset.izle.split(':').map(Number), m = st.turlar[k]?.[j]; if (!m) return;
-      sYaz('draftxi-mac', izleVerisi(st, m)); location.href = './mac.html?draft=1'; return;
+      const v = izleVerisi(st, m);
+      if (ODA.on) {
+        [['home', 0], ['away', 1]].forEach(([k2, s2]) => { const dz2 = m.diz?.[s2]; if (dz2?.slots) v[k2] = { ...v[k2], formation: dz2.formation, slots: dz2.slots }; });
+        v.turnuva = { ...v.turnuva, oda: { tur: k, izle: true } };
+      }
+      sYaz('draftxi-mac', v); location.href = './mac.html?draft=1'; return;
     }
     if (t.closest('#sheetKapat')) { sheetKapat($('sheet')); return; }
     const dz = t.closest('[data-diz]');
     if (dz) {
       const d = dizilisDegis(st.teams[0], dz.dataset.diz);
-      if (d) { st.teams[0].formation = d.formation; st.teams[0].slots = d.slots; kayitYaz(st); render(); document.querySelector(`[data-diz="${CSS.escape(d.formation)}"]`)?.focus(); }
+      if (d && ODA.on) sYaz(dizKey(), { tur: st.tur, formation: d.formation, slots: d.slots });
+      if (d) { st.teams[0].formation = d.formation; st.teams[0].slots = d.slots; if (!ODA.on) kayitYaz(st); render(); document.querySelector(`[data-diz="${CSS.escape(d.formation)}"]`)?.focus(); }
       return;
     }
     if (t.closest('#hazirlan')) {
       const m = benimMac(st); if (!m) return;
       const T = (i) => ({ ...st.teams[i] });
-      sYaz('draftxi-mac', { mod: 'turnuva', home: T(m.a), away: T(m.b), online: null, turnuva: { tur: st.tur, seed: m.seed } });
-      location.href = './taktik.html'; return;
+      const oda = ODA.on ? { tur: st.tur, j: st.turlar[st.tur].indexOf(m), ben: m.a === 0 ? 0 : 1, g: [st.oda.G[m.a], st.oda.G[m.b]] } : undefined;
+      sYaz('draftxi-mac', { mod: 'turnuva', home: T(m.a), away: T(m.b), online: null, turnuva: { tur: st.tur, seed: m.seed, oda } });
+      // already set up (came back to the bracket): straight to the match screen, which waits for the rival
+      location.href = ODA.on && st.oda.tak?.[st.tur]?.[st.oda.G[0]] ? './mac.html?draft=1' : './taktik.html'; return;
     }
     if (t.closest('#sonrakiTur')) { son = turuBitir(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (t.closest('#kalan')) {
@@ -254,9 +316,20 @@ function baslat() {
     }
     if (t.closest('#cik')) { const d = $('onay'); if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); return; }
     if (t.closest('#onayHayir')) { sheetKapat($('onay')); return; }
-    if (t.closest('#onayEvet')) { kayitSil(); location.href = './draft.html?mod=turnuva'; return; }
+    if (t.closest('#onayEvet')) { if (ODA.on) { ODA.api?.kapat(); odaUnut(); location.href = '../index.html'; return; } kayitSil(); location.href = './draft.html?mod=turnuva'; return; }
     // a tap on the dimmed backdrop closes a sheet
     if (t.tagName === 'DIALOG') sheetKapat(t);
   });
+  // party tournament: a round that finished since this phone last looked is revealed on top
+  const gorulenKey = () => `draftxi-oda-gorulen-${ODA.info?.code}-${ODA.info?.match}`;
+  function odaSon() {
+    const isaret = `${st.tur}|${st.sampiyon != null ? 's' : ''}`, eski = sOku(gorulenKey());
+    sYaz(gorulenKey(), isaret);
+    if (!eski || eski === isaret) return son;
+    const k = st.sampiyon != null ? st.tur : st.tur - 1;
+    return k >= 0 ? { tur: k, list: st.turlar[k].map((m) => ({ ...m })) } : son;
+  }
+  if (ODA.on) son = odaSon();
   render();
+  return { yenile() { son = odaSon(); render(); } };
 }
