@@ -55,7 +55,7 @@ ardından Cloudflare'da **Edit code** → yeni `worker/hakem-worker.js` içeriğ
 
 ## Güvenlik özeti
 
-- Yalnızca `erenkaynak1.github.io` (ve yerel geliştirme) kökeninden gelen istekler kabul edilir.
+- Yalnızca `neonfootball.com`, `www.neonfootball.com`, `erenkaynak1.github.io` (ve yerel geliştirme) kökeninden gelen istekler kabul edilir.
 - Firebase giriş jetonu (misafir girişi dahil) Google'ın açık anahtarlarıyla doğrulanır; giriş yapmamış istek reddedilir.
 - Oyuncu başına 10 dakikada en fazla 8 istek (kaba sınır).
 - İstek yalnızca konu ve madde kimliklerinden oluşur; metni Worker kurar, kadro kuralları (5'er madde, aynı madde iki tarafta olamaz, bütçe ≤ 20) kontrol edilir.

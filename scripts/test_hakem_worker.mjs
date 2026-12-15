@@ -56,6 +56,7 @@ const iyiJeton = await jeton({});
 
 assert.equal((await istek(null, { method: 'OPTIONS' })).status, 204);
 assert.equal((await istek({ konu: konu.id, taraflar }, { token: iyiJeton, origin: 'https://kotu.example' })).status, 403, 'yabancı köken reddedilir');
+for (const o of ['https://neonfootball.com', 'https://www.neonfootball.com']) assert.notEqual((await istek({ konu: konu.id, taraflar }, { token: iyiJeton, origin: o })).status, 403, `${o} kabul edilir`);
 assert.equal((await istek({ konu: konu.id, taraflar })).status, 401, 'jetonsuz istek reddedilir');
 assert.equal((await istek({ konu: konu.id, taraflar }, { token: await jeton({ aud: 'baska-proje' }) })).status, 401, 'başka projenin jetonu reddedilir');
 assert.equal((await istek({ konu: konu.id, taraflar }, { token: await jeton({ exp: 1 }) })).status, 401, 'süresi dolmuş jeton reddedilir');
