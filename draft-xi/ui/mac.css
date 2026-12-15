@@ -242,3 +242,5 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 .pt b.p1{background:var(--a)}.pt b.p2{background:#7fdc6a}.pt b.p3{background:#c9d2cc}.pt b.p4{background:#ffb0a0}
 .pt details small{display:block;padding:4px 6px 6px 36px;color:var(--mut);font-size:11.5px;line-height:1.35}
 .son-grid{grid-template-columns:1fr}   /* players get the full width: names are not cut */
+/* the social button sat on top of SONUCA ATLA: the match itself is full screen, social stays on the pre-match and full-time screens */
+body:has(#mac:not([hidden])) .nx-social-launch{display:none}

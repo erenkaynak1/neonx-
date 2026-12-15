@@ -6,7 +6,7 @@
 import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted } from './core.mjs';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 
-export const ENGINE_VERSION = '0.5.3';
+export const ENGINE_VERSION = '0.5.4';
 const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
@@ -177,8 +177,15 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
             // lateral shift towards the ball (4.5.2)
             const dx = ballRel.x - PITCH_W / 2; const dirB = Math.sign(dx);
             let f = 50; // percent of a column
-            if (T.closed === 'wings') f = wingBall && Math.sign(base.x - PITCH_W / 2) === dirB ? 100 : 50;
-            else if (T.closed === 'centre') f = (base.x > COL_W && base.x < PITCH_W - COL_W) ? 0 : -50;
+            if (T.closed === 'wings') f = wingBall && Math.sign(base.x - PITCH_W / 2) === dirB ? 75 : 50;
+            else if (T.closed === 'centre') {
+              // 0.5.4: a narrow block. Wide men tuck in half a column whatever the ball does and the middle shifts a
+              // little less. Before, wide men shifted *away* from the ball (f = -50): the far one ran to his touchline
+              // and the near one left the flank, so closing the centre opened both wings (+62 % wing attacks against)
+              const w = Math.sign(base.x - PITCH_W / 2);
+              if (base.x <= COL_W || base.x >= PITCH_W - COL_W) base.x -= Math.trunc((w * COL_W) / 2);
+              f = 35;
+            }
             if (Math.abs(dx) > COL_W / 2) base.x += Math.trunc((dirB * COL_W * f) / 100);
           }
         } else if (!has && T.line === 'high') base.y += 50;
@@ -240,10 +247,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   const goalPt = side => toAbs(side, { x: PITCH_W >> 1, y: PITCH_L }); // goal side attacks
   const tacticPts = list => combineTactics(list);
   const weakFoot = pl => (pl.player.weakFoot < 5 && rng.int(4) === 0 ? (5 - pl.player.weakFoot) * 50 : 0); // ×10 units
-  const durOf = (lo, hi, frac, side) => { const T = tac(side); const m = T.tempo === 'fast' ? 80 : T.tempo === 'patient' ? 125 : 100; return Math.trunc(((lo + Math.trunc(((hi - lo) * clamp(frac, 0, 100)) / 100)) * m) / 100); };
+  const durOf = (lo, hi, frac, side) => { const T = tac(side); const m = T.tempo === 'fast' ? 80 : T.tempo === 'patient' ? 115 : 100; return Math.trunc(((lo + Math.trunc(((hi - lo) * clamp(frac, 0, 100)) / 100)) * m) / 100); };
   // line height in possession (0.4): in the opponent half a deep team has fewer players in support (harder passes,
   // through balls easier to read), a high line keeps the team compact; without this the line was a free choice
-  const supportB = (side, pt) => { const T = tac(side); if (rel(side, pt).y < PITCH_L / 2) return 0; return T.line === 'low' ? 400 : T.line === 'high' ? -220 : 0; };   // 0.5: a high line's support −400 → −220 (with short passing it carried tiki-taka)
+  const supportB = (side, pt) => { const T = tac(side); if (rel(side, pt).y < PITCH_L / 2) return 0; return T.line === 'low' ? 250 : T.line === 'high' ? -300 : 0; };   // 0.5: a high line's support −400 → −220 (with short passing it carried tiki-taka); 0.5.4: low 400 → 250, high −220 → −300 (the low block carried every deep plan)
   function advance(dt) { st.lastDt = dt; t += dt; stats[st.poss].possession += dt; }
 
   function setPoss(side, holder, pt, how) {
@@ -269,8 +276,11 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     // closed area (0.4): wing columns are 2 of 5 and see about a third of the contests, so ±15 / ±15 made closing the
     // centre a free win; wings +20 / −10 and centre +10 / −20 are even on average and still beat the matching attack
     if (T.closed === 'wings') list.push(wing ? 20 : -10); else if (T.closed === 'centre') list.push(wing ? -20 : 10);
-    if (kind === 'tackle' || kind === 'press') { if (T.tackling === 'hard') list.push(15); else if (T.tackling === 'careful') list.push(-10); }
+    // 0.5.4: hard +15 → +10 (it was worth +0.40 goals a match for a few extra yellows)
+    if (kind === 'tackle' || kind === 'press') { if (T.tackling === 'hard') list.push(10); else if (T.tackling === 'careful') list.push(-10); }
     if (kind === 'press') { if (T.press === 'high') list.push(15); else if (T.press === 'low') list.push(-15); }
+    // 0.5.4: a side that does not press keeps its block: tackles in its own half +10 (low press was all cost, −0.24)
+    if (kind === 'tackle' && T.press === 'low' && rel(ds, pt).y < PITCH_L / 2) list.push(10);
     return tacticPts(list);
   }
 
@@ -325,7 +335,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   const closedB = (side, pt) => {
     const c = tac(opp(side)).closed, r = rel(side, pt); if (r.y < PITCH_L / 2 || c === 'balanced' || !c) return 0;
     const central = Math.abs(r.x - PITCH_W / 2) <= COL_W;
-    return c === 'centre' ? (central ? 320 : -120) : (central ? -120 : 320);
+    // 0.5.4: closing the wings was the strongest single setting (+0.70 goals a match, crosses against −52 %): the
+    // flanks shut at 240 (was 320) and the middle they leave open is clearly easier (−220, was −120)
+    return c === 'centre' ? (central ? 320 : -120) : (central ? -220 : 240);
   };
   // defensive quality of a side: its back line and holding midfielders (tackling, marking, pace), ×10
   const defQ = (side) => {
@@ -492,7 +504,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const S = weighted(crosser.a, W.cross) - weakFoot(crosser);
     // 0.5: an open flank gives the crosser time (half the closed-area effect), it does not make the ball land: a deep
     // line fills the box, so a cross into it is harder (crosses against the bus were 69 % accurate, 28 % otherwise)
-    const packed = tac(ds).line === 'low' ? 750 : tac(ds).line === 'high' ? -150 : 0;
+    const packed = tac(ds).line === 'low' ? 500 : tac(ds).line === 'high' ? -150 : 0;
     const pAcc = prob(S, REF.crossFixed, K.cross, REF.crossB + press + Math.trunc(crossPts * PT / 2) + packed);
     const r = rng.roll();
     advance(durOf(30, 50, 50, side));
@@ -625,7 +637,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (m.mevki === 'GK' && hr.y > PITCH_L / 2) continue;
       const [, od] = nearest(opp(side), m.cur);
       const open = clamp(od, 0, 100);
-      let fwd = mr.y - hr.y; fwd = T.tempo === 'patient' ? Math.trunc(fwd / 2) : T.tempo === 'fast' ? fwd * 2 : fwd;
+      let fwd = mr.y - hr.y; fwd = T.tempo === 'patient' ? Math.trunc((fwd * 3) / 4) : T.tempo === 'fast' ? fwd * 2 : fwd;
       // creativity: free play values forward runs over free space (riskier passes), disciplined play the opposite
       const openW = cre > 0 ? 2 : cre < 0 ? 4 : 3;
       const fwdW = cre > 0 ? Math.trunc(fwd * 3 / 2) : cre < 0 ? Math.trunc(fwd / 2) : fwd;
@@ -682,7 +694,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       + (rel(side, m.cur).y >= 5 * ROW_L ? 200 : 0);   // 0.5: the last 30 m are the most crowded part of the pitch
     // creativity: free play forces the ball into tighter windows (harder passes); disciplined play picks the safe one
     // short passing (0.4): combination play is more accurate (it had a frequency effect and no benefit at all)
-    const creB = (tac(side).creativity === 'high' ? CRE_PASS_B : tac(side).creativity === 'low' ? -CRE_SAFE_B : 0) - (kind !== 'long' && tac(side).passing === 'short' ? 120 : 0);   // 0.5: 250 → 120 (base short passing got more accurate)
+    const creB = (tac(side).creativity === 'high' ? CRE_PASS_B : tac(side).creativity === 'low' ? -CRE_SAFE_B : 0) - (kind !== 'long' && tac(side).passing === 'short' ? 120 : 0)   // 0.5: 250 → 120 (base short passing got more accurate)
+      + (tac(side).tempo === 'fast' ? 150 : tac(side).tempo === 'patient' ? -150 : 0);   // 0.5.4: a rushed pass misses more, a patient one less
     const pOk = prob(S, kind === 'long' ? REF.longFixed : REF.shortFixed, kind === 'long' ? K.long : K.short, B + creB);
     stats[side].passes++; if (kind === 'long') stats[side].longPasses++;
     advance(kind === 'long' ? durOf(30, 50, Math.trunc((d - 250) / 3), side) : durOf(20, 40, Math.trunc((d - 40) / 2.4), side));
@@ -861,6 +874,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     stats[ds].pressWins++;
     log('press_win', ds, d, { on: h.player.id, p: pC });
     setPoss(ds, d, h.cur, 'press');
+    // 0.5.4: a ball won by the press in the opponent's half catches them turned (gegenpress): at least two counter
+    // actions whatever the plan. High press was the weakest plan (its wins gave nothing a normal tackle did not)
+    if (rel(ds, h.cur).y >= PITCH_L / 2 && st.poss === ds) st.counter = Math.max(st.counter, 2);
     return true;
   }
 
