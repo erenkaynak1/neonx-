@@ -6,14 +6,34 @@
 import { MX, MY, clamp } from './saha.mjs?v=2';
 
 export const DT = 1 / 50;                       // 50 physics steps per match second
-const MODE_SPEED = { walk: 1.7, jog: 4.0, run: 6.0 }; // m/s; 'sprint' = the player's own top speed
-const MODE_ACC = { walk: 0.6, jog: 0.85, run: 1, sprint: 1.15 };   // a sprinting man accelerates harder than a jogging one
+// paces in m/s as measured on footballers (GPS): walking < 2, jogging 2–4, running 4–5.5, high-speed 5.5–7, sprint ≥ 7;
+// 'sprint' = the player's own top speed. Over a match players walk or jog most of the time and sprint 1–3 % of it —
+// the old paces (jog 4, run 6) and a sprint for every 16 m made the pitch look like everybody was always flying
+const MODE_SPEED = { walk: 1.6, jog: 3.4, run: 5.2 };
+// how hard a man pushes off at each pace (share of his maximal acceleration): nobody accelerates flat out to jog
+const MODE_ACC = { walk: 0.35, jog: 0.55, run: 0.8, sprint: 1 };
+const BRAKE = 6.0, TURN = 5.0;   // m/s²: hardest braking, hardest sideways (cornering) acceleration
 
 /** A player body. pac / age come from the player data; gk changes nothing but the drawing. */
 export function makeBody({ x, y, pac = 70, age = 26, gk = false }) {
   const top = 6.1 + (3.4 * clamp(pac, 1, 99)) / 99;           // 6.1–9.5 m/s (same range as the engine)
-  return { x, y, vx: 0, vy: 0, px: x, py: y, tx: x, ty: y, face: 0, mode: 'jog', top, acc: 3.6 + (3.2 * pac) / 99,
+  // acceleration–speed profile (in-situ A-S profile, Morin et al.): the push-off falls linearly with speed,
+  // a(v) = A0 · (1 − v / S0); A0 ≈ 5.8–7.6 m/s² from Hız, S0 a little above the top speed he reaches in a match
+  return { x, y, vx: 0, vy: 0, px: x, py: y, tx: x, ty: y, face: 0, mode: 'jog', top, acc: 5.8 + (1.8 * pac) / 99, s0: top * 1.08,
     age, gk, stride: 0, state: '', stateT: 0, lookX: 50, lookY: 50 };
+}
+/** The forward push-off a man has at speed v (m/s²). */
+export const pushAt = (b, v, mode = 'sprint') => Math.max(0.25, b.acc * (MODE_ACC[mode] || 1) * (1 - v / (b.s0 || b.top * 1.08)));
+/**
+ * How far a man gets in T seconds running in one direction, from speed v0 along it, the way stepBody moves him
+ * (reaction first, then the A-S profile up to his top speed). The director uses it to play passes into his path.
+ */
+export function runDistance(b, T, v0 = 0, react = 0.2, mode = 'sprint') {
+  const top = mode === 'sprint' ? b.top * 0.97 : Math.min(b.top, MODE_SPEED[mode] || 4);
+  let v = clamp(v0, 0, top), dist = 0;
+  const h = 0.05;
+  for (let t = 0; t < T; t += h) { if (t >= react) v = Math.min(top, v + pushAt(b, v, mode) * h); dist += v * h; }
+  return dist;
 }
 
 /** One step for a body. minute: match minute (fatigue); boost: short burst allowed (e.g. reaching a pass). */
@@ -26,20 +46,31 @@ export function stepBody(b, dt, minute) {
   const kT = 1 - Math.exp(-dt / 0.3);
   b.sx += (b.tx - b.sx) * kT; b.sy += (b.ty - b.sy) * kT;
   const ex = (b.sx - b.x) * MX, ey = (b.sy - b.y) * MY, d = Math.hypot(ex, ey);
-  // the speed ceiling follows the chosen pace smoothly (≈2.5 m/s² up, 3.5 m/s² down): a change of pace is a few strides,
-  // not a jump — players no longer surge and stall when their pace flips between jog and run
+  // the speed ceiling follows the chosen pace smoothly: a change of pace is a few strides, not a jump
   const capT = (b.mode === 'sprint' ? b.top : Math.min(b.top, MODE_SPEED[b.mode] || 4)) * tired;
   if (b.capS == null) b.capS = capT;
-  b.capS += clamp(capT - b.capS, -3.5 * dt, 2.5 * dt);
+  b.capS += clamp(capT - b.capS, -3.0 * dt, 2.5 * dt);
   const cap = b.capS;
-  let vd = d < 0.12 ? 0 : Math.min(cap, d / 0.5);              // arrive: slow down over the last half second
+  // arrive: the speed he can still brake from over the distance left (v² = 2·a·d, a gentle 3.5 m/s²), so he slows
+  // down in good time and stops on the spot instead of overshooting it
+  let vd = d < 0.12 ? 0 : Math.min(cap, Math.sqrt(2 * 3.5 * Math.max(0, d - 0.1)), d / 0.35);
   const dx = d > 1e-6 ? (ex / d) * vd : 0, dy = d > 1e-6 ? (ey / d) * vd : 0;
   let cx = b.vx * MX, cy = b.vy * MY;
+  // the change of velocity he wants, split along his run (speeding up / braking) and across it (turning): each has
+  // its own limit, and speeding up follows the A-S profile — so a man at full tilt cannot jink like a man standing
   let ax = dx - cx, ay = dy - cy;
-  const braking = dx * cx + dy * cy < 0 || vd < Math.hypot(cx, cy);
-  const amax = b.acc * (MODE_ACC[b.mode] || 1) * (braking ? 1.35 : 1) * dt;
-  const a = Math.hypot(ax, ay);
-  if (a > amax) { ax *= amax / a; ay *= amax / a; }
+  const v = Math.hypot(cx, cy);
+  if (v > 0.3) {
+    const ux = cx / v, uy = cy / v;
+    let along = ax * ux + ay * uy, side = -ax * uy + ay * ux;
+    const up = pushAt(b, v, b.mode) * dt, down = BRAKE * dt, turnMax = TURN * dt;
+    along = clamp(along, -down, up);
+    side = clamp(side, -turnMax, turnMax);
+    ax = along * ux - side * uy; ay = along * uy + side * ux;
+  } else {
+    const amax = pushAt(b, v, b.mode) * dt, a = Math.hypot(ax, ay);
+    if (a > amax) { ax *= amax / a; ay *= amax / a; }
+  }
   cx += ax; cy += ay;
   b.vx = cx / MX; b.vy = cy / MY;
   b.x += b.vx * dt; b.y += b.vy * dt;
@@ -51,25 +82,32 @@ export function stepBody(b, dt, minute) {
   if (b.stateT > 0) { b.stateT -= dt; if (b.stateT <= 0) b.state = ''; }
   return sp;
 }
-// players are bodies, not ghosts: two men closer than a shoulder's width are eased apart, a little each step (team-mates
-// keep a bit more room, so two of them never share one spot); men in contact (a duel, a tackle, a header, a dive) and a
-// celebration are left alone
+// players are bodies, not ghosts: two men closer than a shoulder's width steer apart (team-mates keep a bit more room,
+// so two of them never share one spot). The push goes into their velocity — a sidestep that their legs carry out —
+// and only men actually overlapping are also nudged in position; pushing positions straight away (as before) made
+// bunched players shiver at up to 3 m/s. Men in contact (a duel, a tackle, a header, a dive) and a celebration are
+// left alone.
 export function separate(teams, dt, off = false) {
   if (off) return;
   const list = [];
   teams.forEach((L, s) => L.forEach((b) => { if (b && !b.state) list.push([b, s]); }));
-  const step = 3 * dt;
+  const step = 1.2 * dt;
   for (let a = 0; a < list.length; a++) {
     const [p, sp] = list[a];
     for (let c = a + 1; c < list.length; c++) {
       const [q, sq] = list[c];
-      const min = sp === sq ? 1.0 : 0.75;
+      const min = sp === sq ? 1.1 : 0.8;
       const dx = (q.x - p.x) * MX, dy = (q.y - p.y) * MY;
       if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
       const d = Math.hypot(dx, dy);
       if (d >= min) continue;
-      const ux = d > 1e-3 ? dx / d : 1, uy = d > 1e-3 ? dy / d : 0, push = Math.min((min - d) * 0.5, step);
-      p.x -= (ux * push) / MX; p.y -= (uy * push) / MY; q.x += (ux * push) / MX; q.y += (uy * push) / MY;
+      const ux = d > 1e-3 ? dx / d : 1, uy = d > 1e-3 ? dy / d : 0;
+      const dv = Math.min(min - d, 0.6) * 7 * dt;   // up to ≈ 4 m/s² of sidestep each
+      p.vx -= (ux * dv) / MX; p.vy -= (uy * dv) / MY; q.vx += (ux * dv) / MX; q.vy += (uy * dv) / MY;
+      if (d < 0.5) {
+        const push = Math.min((0.5 - d) * 0.5, step);
+        p.x -= (ux * push) / MX; p.y -= (uy * push) / MY; q.x += (ux * push) / MX; q.y += (uy * push) / MY;
+      }
     }
   }
 }

@@ -11,10 +11,10 @@ import { connectRoom, reportResult } from './online.mjs?v=1';
 import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=3';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=7';
-import { basePositions } from './mac/taktik.mjs?v=10';
+import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=8';
+import { basePositions } from './mac/taktik.mjs?v=11';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=12';
+import { createDirector } from './mac/yonetmen.mjs?v=13';
 import { createRenderer } from './mac/cizim.mjs?v=8';
 import { macOzeti } from './turnuva-ortak.mjs?v=8';
 
