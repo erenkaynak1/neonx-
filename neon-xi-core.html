@@ -1551,8 +1551,8 @@ body.nx-event-cinema-open{overflow:inherit!important}
         <label class="nxSettingsRangeRow" for="nxMenuMusicVolume">
           <span class="nxSettingsLabel"><strong>Ana menü müziği</strong></span>
           <span class="nxSettingsRangeControl">
-            <input id="nxMenuMusicVolume" type="range" min="0" max="100" step="1" value="35" />
-            <output id="nxMenuMusicVolumeValue">35%</output>
+            <input id="nxMenuMusicVolume" type="range" min="0" max="100" step="1" value="30" />
+            <output id="nxMenuMusicVolumeValue">30%</output>
           </span>
         </label>
 
@@ -17461,7 +17461,7 @@ import { getDatabase, get, onDisconnect, onValue, ref, remove, runTransaction, s
 (() => {
   "use strict";
   const STORAGE_KEY = "neon-xi-settings-v1";
-  const defaults = Object.freeze({masterVolume:85,eventVolume:100,menuMusicVolume:35,uiSounds:true,reducedEffects:false,haptics:true});
+  const defaults = Object.freeze({masterVolume:85,eventVolume:100,menuMusicVolume:30,uiSounds:true,reducedEffects:false,haptics:true});
   const clamp = value => Math.max(0,Math.min(100,Number(value)||0));
   function load(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")};}catch(_){return {...defaults};}}
   const state=load(),byId=id=>document.getElementById(id),overlay=byId("nxSettingsOverlay");
