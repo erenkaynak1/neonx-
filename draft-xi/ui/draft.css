@@ -17,7 +17,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 
 /* setup sheet controls (inside the shared .sgm-sheet) */
 .dx-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border:1px solid var(--line2);border-radius:12px;background:#0a0d10}
-.dx-devam{display:flex!important;align-items:center;justify-content:center;min-height:50px;margin-bottom:14px;border-radius:12px;background:rgba(186,255,24,.1)!important;border:1px solid rgba(186,255,24,.45)!important;color:var(--a,#baff18)!important;font:800 15px/1.2 "Barlow Condensed",system-ui!important;letter-spacing:.08em;text-decoration:none;text-align:center;padding:8px 12px}
+.dx-devam:not([hidden]){display:flex!important;align-items:center;justify-content:center;min-height:50px;margin-bottom:14px;border-radius:12px;background:rgba(186,255,24,.1)!important;border:1px solid rgba(186,255,24,.45)!important;color:var(--a,#baff18)!important;font:800 15px/1.2 "Barlow Condensed",system-ui!important;letter-spacing:.08em;text-decoration:none;text-align:center;padding:8px 12px}
 .dx-seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:800 14px/1 var(--disp);letter-spacing:.1em;cursor:pointer;transition:background .15s,color .15s}
 .dx-seg button[aria-pressed="true"]{background:var(--a);color:#0b1005;box-shadow:0 0 16px rgba(186,255,24,.25)}
 .dx-select{width:100%;min-height:48px;padding:0 13px;border:1px solid var(--line2);border-radius:12px;background:#0a0d10;color:var(--fg);font:700 16px/1 var(--disp);letter-spacing:.06em;
