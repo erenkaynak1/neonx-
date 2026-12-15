@@ -23,7 +23,7 @@ const HAKEM_STILLERI = /*STILLER*/;  // kurgusal hakem karakterleri: id → üsl
 const hakemIstegi = /*ISTEK*/;
 
 const FIREBASE_PROJECT = 'neonxi';
-const ORIGINS = ['https://erenkaynak1.github.io'];
+const ORIGINS = ['https://neonfootball.com', 'https://www.neonfootball.com', 'https://erenkaynak1.github.io'];
 const LIMIT = { pencereMs: 10 * 60 * 1000, istek: 8 };
 const BUTCE = 20, SECIM = 5;
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
