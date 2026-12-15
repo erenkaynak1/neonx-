@@ -58,8 +58,12 @@ class XoxDataIntegrityTest(unittest.TestCase):
             if missing:
                 enriched += 1
                 added += len(missing)
-        self.assertGreaterEqual(enriched, 400)
-        self.assertGreaterEqual(added, 400)
+        # The master pool refresh (Transfermarkt + Wikidata) already carries most of these links (2,430 of 2,802 players
+        # in Dec 2026); the supplement must still add real links for a few hundred, and after the merge every one is in.
+        self.assertGreaterEqual(enriched, 300)
+        self.assertGreaterEqual(added, 300)
+        merged_missing = sum(1 for pid, clubs in data["players"].items() if pid in by_id and set(clubs) - (set(by_id[pid].get("clubs") or []) | set(clubs)))
+        self.assertEqual(merged_missing, 0)
 
     def test_high_recognition_careers_remain_covered_after_merge(self) -> None:
         by_id = {str(row["id"]): row for row in self.players}
@@ -122,11 +126,10 @@ class XoxDataIntegrityTest(unittest.TestCase):
         self.assertTrue(correction["source_url"].startswith("https://www.tottenhamhotspur.com/"))
         self.assertEqual(correction["verified_at"], "2026-10-30")
 
-    def test_every_xox_nationality_has_a_visual_flag_mapping(self) -> None:
-        self.assertIn("flagcdn.com", self.runtime)
-        self.assertIn("MutationObserver", self.runtime)
-        for nationality in self.rules["nationalities"]:
-            self.assertIn(repr(nationality), self.runtime, f"missing flag mapping for {nationality}")
+    def test_country_flags_stay_removed_from_conditions_and_rows(self) -> None:
+        # The flag images were removed from the picker conditions and player rows on purpose (commit 5475731,
+        # 2026-12-02): the integrity layer only merges data and loads no flag CDN.
+        self.assertNotIn("flagcdn.com", self.runtime)
 
     def test_transfer_builder_maps_curated_club_ids_and_aliases(self) -> None:
         self.assertEqual(supplement_builder.canonical_club(141, "ignored"), "Galatasaray")

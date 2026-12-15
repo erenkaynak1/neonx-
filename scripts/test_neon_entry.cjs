@@ -18,8 +18,11 @@ assert(code.includes('viewBox="0 0 941 1672"'),'Image and SVG controls must shar
 for(const action of ['google','guest','help'])assert(code.includes('data-entry-action="'+action+'"'),'Missing image control '+action);
 assert(css.includes('width:min(100vw,56.2799dvh)'),'Responsive image ratio changed');
 assert(css.includes('#nxEntry[hidden]'),'Signed-in screen must be hidden');
-assert(social.includes('window.NEON_XI_ENTRY?.resolveAuth?.(user)'),'Entry screen must reuse the primary Firebase auth observer');
-assert(!index.includes('neon-entry-auth-v1.js'),'Do not load a second delayed Firebase auth observer');
+// the bridge from the Firebase session to the welcome screen lives in social/ or in its own module (neon-entry-auth-v1.js)
+const entryAuth=fs.readFileSync(path.join(root,'side-games/neon-entry-auth-v1.js'),'utf8');
+assert(social.includes('window.NEON_XI_ENTRY?.resolveAuth?.(user)')||(entryAuth.includes('onAuthStateChanged(auth,user=>entry.resolveAuth(user)')&&!entryAuth.includes('signInAnonymously')),'Entry screen must reuse the primary Firebase auth observer');
+// one observer only: either social/ resolves the entry, or the bridge module is loaded exactly once (never both)
+assert(social.includes('window.NEON_XI_ENTRY?.resolveAuth?.(user)') ? !index.includes('neon-entry-auth-v1.js') : index.split('neon-entry-auth-v1.js').length - 1 === 1,'Do not load a second delayed Firebase auth observer');
 const guestFlow=social.slice(social.indexOf('async function continueAsGuest()'),social.indexOf('async function signOutGoogle()'));
 assert(guestFlow.indexOf('await signOut(auth)')<guestFlow.indexOf('await signInAnonymously(auth)'),'Every explicit guest login must replace the previous Firebase identity');
 assert(code.includes("api[method]()"),'Buttons must delegate to existing social auth implementation');

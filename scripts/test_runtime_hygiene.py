@@ -73,11 +73,19 @@ class RuntimeHygieneTest(unittest.TestCase):
 
     def test_boot_masks_legacy_home_until_approved_home_is_ready(self) -> None:
         root_index = (ROOT / "index.html").read_text(encoding="utf-8")
+        loader = (ROOT / "side-games" / "sidegame-loader-v1.js").read_text(encoding="utf-8")
+        # the legacy home stays hidden until the approved home is ready; the reveal waits for it (or the sign-in screen)
         self.assertIn('#bootHome:not(.nx-approved-home-v1){visibility:hidden!important', root_index)
-        self.assertIn('body::before{content:"NEON XI YÜKLENİYOR"', root_index)
-        self.assertIn('const ready=()=>!!document.querySelector("#bootHome.nx-approved-home-v1")', root_index)
-        self.assertIn('requestAnimationFrame(reveal)', root_index)
-        self.assertIn('setTimeout(()=>{o.disconnect();reveal();},9000)', root_index)
+        self.assertIn('#bootHome.nx-approved-home-v1.active, #nxEntry[data-phase=welcome]:not([hidden])', root_index)
+        # no text band: the shared game loading screen covers the boot, in the app document and again in the core one
+        self.assertNotIn('content:"NEON XI YÜKLENİYOR"', root_index)
+        self.assertNotIn('NEON XI YÜKLENİYOR <span', root_index)
+        self.assertIn("loader.src='./side-games/sidegame-loader-v1.js", root_index)
+        self.assertIn('<body$1><script src="./side-games/sidegame-loader-v1.js', root_index)
+        self.assertIn("window.NX_SG_LOADER=false", root_index)
+        self.assertIn('#nxEntry[data-phase="welcome"]:not([hidden])|#nxEntry[hidden]', root_index)
+        self.assertIn("const READY=me.dataset.ready?me.dataset.ready.split('|'):READY_ALL;", loader)
+        self.assertIn("z-index:2147483646", loader)   # above the sign-in screen's session check
 
     def test_match_scoreboard_is_an_ordered_external_runtime_slice(self) -> None:
         core = (ROOT / "neon-xi-core.html").read_text(encoding="utf-8")
