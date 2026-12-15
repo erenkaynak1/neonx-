@@ -55,10 +55,34 @@
     }
     if (!track.paused) fade = requestAnimationFrame(step);
   }
+  // The address bar shows the page inside the frame (/draft-xi/draft.html, /side-games/...), so a link can be shared,
+  // a refresh opens the same page and the browser's back button moves through the frame's pages. Only the visible
+  // URL of the current history entry is replaced: the frame's own navigations already add the history entries.
+  function mirror() {
+    let inner;
+    try { inner = new URL(frame.contentWindow.location.href); } catch { return; }
+    if (inner.origin !== location.origin || inner.protocol === 'about:') return;
+    for (const key of [...inner.searchParams.keys()]) if (/^nx/i.test(key)) inner.searchParams.delete(key);   // shell / one-off launch params
+    if (/\/index\.html$/.test(inner.pathname)) inner.pathname = inner.pathname.replace(/index\.html$/, '');
+    const next = inner.pathname + inner.search + inner.hash;
+    if (next !== location.pathname + location.search + location.hash) {
+      try { history.replaceState(history.state, '', next); } catch { /* ignore */ }
+    }
+    try { if (frame.contentDocument?.title) document.title = frame.contentDocument.title; } catch { /* ignore */ }
+  }
   frame.addEventListener('load', () => {
     observer?.disconnect();
+    mirror();
     const doc = frame.contentDocument;
     if (!doc) { track.pause(); return; }
+    // in-page navigations inside the frame (history API, #hash) update the address bar too
+    const win = doc.defaultView;
+    if (win?.history) for (const name of ['pushState', 'replaceState']) {
+      const original = win.history[name];
+      if (typeof original === 'function') win.history[name] = function (...args) { const out = original.apply(this, args); mirror(); return out; };
+    }
+    win?.addEventListener?.('popstate', mirror);
+    win?.addEventListener?.('hashchange', mirror);
     const root = doc.documentElement;
     const update = () => {
       const phase = root.dataset.nxMusic;
