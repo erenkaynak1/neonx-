@@ -4,11 +4,11 @@ import { matchSoundLevels, playMatchSound, unlockMatchSounds } from './mac/ses.m
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch } from '../engine/match.mjs?v=15';
+import { simulateMatch } from '../engine/match.mjs?v=16';
 import { createSpiker, dakika } from './spiker.mjs?v=3';
-import { PLANLAR, planTaktik } from './ortak.mjs?v=4';
+import { PLANLAR, planTaktik, hangiPlan, guc } from './ortak.mjs?v=5';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=1';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=2';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=7';
@@ -16,7 +16,7 @@ import { basePositions } from './mac/taktik.mjs?v=10';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=12';
 import { createRenderer } from './mac/cizim.mjs?v=8';
-import { macOzeti } from './turnuva-ortak.mjs?v=6';
+import { macOzeti } from './turnuva-ortak.mjs?v=7';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,6 +35,16 @@ let izle = 'onemli';
 try { if (MODES[localStorage.getItem('nxDraftIzle')]) izle = localStorage.getItem('nxDraftIzle'); } catch { /* default */ }
 if (MODES[Q.get('izle')]) izle = Q.get('izle'); // test aid
 const modeButtons = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}"><b>${m.ad}</b><span>${m.alt}</span><small>${m.sure}</small></button>`).join('');
+// the pre-match screen's version: an icon, what you get, how long (a bar against the longest)
+const MOD_IKON = {
+  spiker: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
+  onemli: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  uzun: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>',
+};
+const MOD_DK = { spiker: 1.5, onemli: 4.5, uzun: 7 };
+const modKartlari = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}" class="mo-mod ${id}">
+  <i class="mo-ikon">${MOD_IKON[id] || ''}</i><span class="mo-metin"><b>${m.ad}</b><span>${m.alt}</span></span>
+  <span class="mo-sure"><small>${m.sure}</small><i style="--w:${Math.round((100 * MOD_DK[id]) / 7)}%"></i></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
 function drawModes() { $('izleSec').innerHTML = modeButtons(izle); }
 drawModes();
 $('izleSec').addEventListener('click', (e) => { const b = e.target.closest('[data-izle]'); if (!b) return; izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ } drawModes(); });
@@ -61,6 +71,16 @@ function bestXI(club) {
     const p = c.sort((a, b) => lv(b) - lv(a))[0]; used.add(p.id); players[slot] = p;
   }
   return { name: club, formation: '4-3-3', players };
+}
+// the match-up on the pre-match screen: both teams (initials in their colour), shape, plan, strength and the balance bar
+function eslesme(d) {
+  const T = (sq) => { const tpl = FORMATIONS[sq.formation] || []; const g = tpl.map(([s, , m]) => (sq.players[s] ? guc(sq.players[s], m) : 0)).filter(Boolean); return g.length ? Math.round(g.reduce((a, b) => a + b, 0) / g.length) : 0; };
+  const harf = (n) => { const w = String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w[1]?.[0] || w[0]?.[1] || '')).toLocaleUpperCase('tr'); };
+  const plan = (t) => { const id = hangiPlan(t || {}); return (PLANLAR.find((x) => x[0] === id) || [null, 'Özel taktik'])[1]; };
+  const ga = T(d.home), gb = T(d.away);
+  const taraf = (sq, tac, g, cls) => `<div class="mo-taraf ${cls}"><span class="mo-arma">${esc(harf(sq.name))}</span><b>${esc(sq.name)}</b><small>${esc(sq.formation)} · ${esc(plan(tac))}</small><span class="mo-guc">GÜÇ <b>${g}</b></span></div>`;
+  return `${taraf(d.home, d.tacA, ga, 'a')}<span class="mo-x" aria-hidden="true">VS</span>${taraf(d.away, d.tacB, gb, 'b')}
+    <div class="mo-bar" role="img" aria-label="Takım gücü ${ga} – ${gb}"><i style="width:${(100 * ga) / (ga + gb || 1)}%"></i></div>`;
 }
 function fromDraft() {
   if (!Q.has('draft')) return null;
@@ -506,7 +526,10 @@ $('tekrarOyna').addEventListener('click', () => {
     else {
       $('kur').hidden = true; $('izleme').hidden = false;
       $('izlemeAlt').textContent = `${d.home.name} – ${d.away.name}`;
-      $('izleBuyuk').innerHTML = modeButtons(izle);
+      $('izleBuyuk').innerHTML = modKartlari(izle);
+      $('izlemeVs').innerHTML = eslesme(d);
+      if (d.turnuva) $('izlemeUst').textContent = d.turnuva.oda ? 'PARTİ TURNUVASI · MAÇ ÖNÜ' : 'TURNUVA · MAÇ ÖNÜ';
+      else if (d.online) $('izlemeUst').textContent = 'ONLINE MAÇ · MAÇ ÖNÜ';
       $('izleBuyuk').addEventListener('click', (e) => {
         const b = e.target.closest('[data-izle]'); if (!b) return;
         izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ }

@@ -1,0 +1,71 @@
+/* pre-match screen ("maç önü"): night stadium, Draft XI cards, Barlow Condensed */
+@font-face{font-family:"BC";src:url(../../assets/ui/fonts/BarlowCondensed-ExtraBold.woff) format("woff");font-weight:800;font-display:swap}
+@font-face{font-family:"BC";src:url(../../assets/ui/fonts/BarlowCondensed-ExtraBoldItalic.woff) format("woff");font-weight:800;font-style:italic;font-display:swap}
+@font-face{font-family:"BC";src:url(../../assets/ui/fonts/BarlowCondensed-Bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:"BC";src:url(../../assets/ui/fonts/BarlowCondensed-SemiBold.woff) format("woff");font-weight:600;font-display:swap}
+@font-face{font-family:"BB";src:url(../../assets/ui/fonts/Barlow-Medium.woff) format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:"BB";src:url(../../assets/ui/fonts/Barlow-SemiBold.woff) format("woff");font-weight:600;font-display:swap}
+
+.mo{position:relative;isolation:isolate;max-width:620px;margin:0 auto;padding:18px 16px 32px;font-family:"BB",system-ui,sans-serif}
+.mo[hidden]{display:none}
+/* floodlights + pitch glow behind the whole screen */
+.mo::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 60% 38% at 12% -6%,rgba(186,255,24,.13),transparent 70%),
+             radial-gradient(ellipse 60% 38% at 88% -6%,rgba(47,224,255,.12),transparent 70%),
+             radial-gradient(ellipse 90% 40% at 50% 112%,rgba(40,120,70,.22),transparent 70%),
+             linear-gradient(180deg,#071322,#050c16 60%,#040910)}
+.mo-kicker{margin:0 0 12px;text-align:center;font:700 12px/1 "BC",system-ui;letter-spacing:.32em;color:#8fa3b8}
+
+/* match-up card */
+.mo-vs{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:6px 10px;padding:16px 14px 14px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#0b1a2c;box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.07);overflow:hidden}
+.mo-vs::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,rgba(186,255,24,.08),transparent 38%,transparent 62%,rgba(47,224,255,.08))}
+.mo-vs:empty{display:none}
+.mo-taraf{display:grid;justify-items:center;gap:5px;text-align:center;min-width:0}
+.mo-arma{display:grid;place-items:center;width:54px;height:60px;font:800 italic 22px/1 "BC",system-ui;color:#061018;
+  clip-path:polygon(50% 0,100% 14%,100% 62%,50% 100%,0 62%,0 14%);background:linear-gradient(160deg,#e6ff8a,#baff18 55%,#7fbf00)}
+.mo-taraf.b .mo-arma{background:linear-gradient(160deg,#a8f4ff,#2fe0ff 55%,#0f9fc0)}
+.mo-taraf>b{max-width:100%;font:800 italic 20px/1.05 "BC",system-ui;text-transform:uppercase;letter-spacing:.01em;color:#fff;overflow-wrap:anywhere}
+.mo-taraf>small{font:600 13px/1.2 "BC",system-ui;letter-spacing:.06em;color:#9fb3c8}
+.mo-guc{font:700 11px/1 "BC",system-ui;letter-spacing:.18em;color:#8fa3b8}
+.mo-guc b{margin-left:3px;font-size:17px;letter-spacing:0;color:#baff18}
+.mo-taraf.b .mo-guc b{color:#2fe0ff}
+.mo-x{align-self:center;margin-top:-18px;font:800 italic 26px/1 "BC",system-ui;color:rgba(255,255,255,.28)}
+.mo-bar{grid-column:1/-1;height:6px;margin-top:6px;border-radius:3px;background:#2fe0ff;box-shadow:0 0 12px rgba(47,224,255,.35);overflow:hidden}
+.mo-bar i{display:block;height:100%;background:#baff18;box-shadow:2px 0 0 #071322}
+.mo .note{margin:10px 0 0;text-align:center;color:#9fb3c8}
+
+.mo h1{margin:22px 0 4px;text-align:center;font:800 italic clamp(26px,7.4vw,36px)/1 "BC",system-ui;letter-spacing:.005em;text-transform:uppercase;color:#fff}
+.mo h1 span{color:#baff18}
+.mo-ipucu{margin:0 0 14px;text-align:center;font-size:13.5px;color:#8fa3b8}
+
+/* watch-mode cards */
+.izle-sec.mo-modlar{gap:10px;margin-top:0}
+.izle-sec .mo-mod{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:"ikon metin" "ikon sure";align-items:center;gap:6px 14px;
+  min-height:0;padding:16px 46px 16px 14px;border:0;border-radius:16px;text-align:left;color:#e8f0f8;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#0b1a2c;box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.07);
+  transition:transform .15s ease,box-shadow .2s ease,background .2s ease}
+.izle-sec .mo-mod:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 0 0 1px rgba(186,255,24,.35)}
+.izle-sec .mo-mod:active{transform:scale(.99)}
+.izle-sec .mo-mod:focus-visible{outline:2px solid #baff18;outline-offset:2px}
+.mo-ikon{grid-area:ikon;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:rgba(186,255,24,.1);box-shadow:inset 0 0 0 1px rgba(186,255,24,.25)}
+.mo-ikon svg{width:24px;height:24px;fill:none;stroke:#baff18;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mo-mod.onemli .mo-ikon svg{fill:#baff18;stroke:none}
+.mo-metin{grid-area:metin;display:grid;gap:3px;min-width:0}
+.izle-sec .mo-mod .mo-metin b{font:800 italic 21px/1 "BC",system-ui;letter-spacing:.02em;text-transform:uppercase;color:#fff}
+.izle-sec .mo-mod .mo-metin span{font-size:13px;line-height:1.35;color:#9fb3c8}
+.mo-sure{grid-area:sure;display:flex;align-items:center;gap:10px}
+.izle-sec .mo-mod .mo-sure small{flex:none;padding:4px 8px;border-radius:999px;font:700 12px/1 "BC",system-ui;letter-spacing:.1em;color:#baff18;background:rgba(186,255,24,.1)}
+.mo-sure i{flex:1;max-width:160px;height:4px;border-radius:2px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.mo-sure i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:2px;background:linear-gradient(90deg,#7fbf00,#baff18)}
+.mo-tik{position:absolute;right:14px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+/* selected (remembered) choice */
+.izle-sec .mo-mod[aria-pressed="true"]{background:linear-gradient(180deg,rgba(186,255,24,.13),rgba(186,255,24,.03)),#0d1f22;box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 24px rgba(186,255,24,.12),inset 0 0 0 1.5px #baff18}
+.izle-sec .mo-mod[aria-pressed="true"] .mo-metin b{color:#baff18}
+.izle-sec .mo-mod[aria-pressed="true"] .mo-ikon{background:#baff18}
+.izle-sec .mo-mod[aria-pressed="true"] .mo-ikon svg{stroke:#071322}
+.izle-sec .mo-mod.onemli[aria-pressed="true"] .mo-ikon svg{fill:#071322}
+.izle-sec .mo-mod[aria-pressed="true"] .mo-tik{background:#baff18 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23071322' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:none}
+.mo .izleme-durum{text-align:left}
+@media (min-width:700px){.mo{padding-top:34px}.mo-arma{width:64px;height:72px;font-size:26px}.mo-taraf>b{font-size:24px}}
+@media (prefers-reduced-motion:reduce){.izle-sec .mo-mod{transition:none}}

@@ -12,3 +12,6 @@ side-games/career-twin/data/pipeline-status.json
 .tmp-reep/
 .tmp-openfootball/
 .tmp-geo/
+
+# local output of scripts/test_xox_data_integrity.py
+artifacts/xox-data-audit/

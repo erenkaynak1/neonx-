@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Draft XI · Maç</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./ui/mac.css?v=16">
+<link rel="stylesheet" href="./ui/mac.css?v=17">
+<link rel="stylesheet" href="./ui/mac-mo.css?v=1">
 </head>
 <body>
 <main id="app">
@@ -21,11 +22,14 @@
     <button id="basla" class="go" type="button">MAÇA BAŞLA</button>
   </section>
 
-  <section id="izleme" class="kur" hidden aria-labelledby="izlemeBaslik">
+  <section id="izleme" class="mo" hidden aria-labelledby="izlemeBaslik">
+    <p class="mo-kicker" id="izlemeUst">DRAFT XI · MAÇ ÖNÜ</p>
+    <div class="mo-vs" id="izlemeVs"></div>
+    <p class="note" id="izlemeAlt" hidden></p>
     <h1 id="izlemeBaslik">MAÇI NASIL <span>İZLEMEK</span> İSTERSİN?</h1>
-    <p class="note" id="izlemeAlt"></p>
+    <p class="mo-ipucu">Birine dokun, düdük çalsın. Seçimin sonraki maçlar için hatırlanır.</p>
     <p class="note izleme-durum" id="izlemeDurum" hidden role="status" aria-live="polite"></p>
-    <div class="izle-sec buyuk" role="group" aria-label="İzleme şekli" id="izleBuyuk"></div>
+    <div class="izle-sec buyuk mo-modlar" role="group" aria-label="İzleme şekli" id="izleBuyuk"></div>
   </section>
 
   <section id="mac" class="mac" hidden aria-label="Maç">
@@ -70,7 +74,7 @@
 </main>
 <script src="../side-games/career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="draftxi" data-prefix="neonxi-draftxi-" data-room-prefix="DX-"></script>
 <script src="../side-games/nx-fx-v1.js?v=5" data-sounds="shot post foul start finish goal winner"></script>
-<script type="module" src="./ui/mac.mjs?v=20261215-parti"></script>
+<script type="module" src="./ui/mac.mjs?v=20261215-taktik"></script>
 <script type="module" src="../social/neon-social.js?v=20261215-parti"></script>
 <script type="module" src="../social/neon-safety-v1.js?v=20261129"></script>
 <script type="module" src="../social/party-rally-v1.js?v=20261127-dx"></script>

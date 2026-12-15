@@ -62,15 +62,15 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 export const TAKTIK = [
   { grup: 'TOPLA', k: 'direction', ad: 'Hücum yönü', o: [
     ['balanced', 'Dengeli', 'Pasların yönü oyunun akışına bırakılır.'],
-    ['left', 'Sol', 'Sol koridora pas ağırlığı ×2.'], ['centre', 'Merkez', 'Merkeze pas ağırlığı ×2.'],
-    ['right', 'Sağ', 'Sağ koridora pas ağırlığı ×2.'], ['wings', 'Kanatlar', 'İki kanada da pas ağırlığı ×2.']] },
+    ['left', 'Sol', 'Sol koridora pas ağırlığı ×3, çizgi kenarına ×5,5; koridor kapalıyken de pas oraya aranır.'], ['centre', 'Merkez', 'Merkez koridora pas ağırlığı ×2; orta sahalar öne çıkar.'],
+    ['right', 'Sağ', 'Sağ koridora pas ağırlığı ×3, çizgi kenarına ×5,5; koridor kapalıyken de pas oraya aranır.'], ['wings', 'Kanatlar', 'İki kanada da pas ağırlığı ×3, çizgi kenarına ×5,5; merkezde daha az adam olduğu için içerideki paslar daha zor açılır.']] },
   { grup: 'TOPLA', k: 'passing', ad: 'Pas tarzı', o: [
     ['mixed', 'Karışık', 'Kısa ve uzun pas eşit ağırlıkta.'], ['short', 'Kısa', 'Kısa pas ağırlığı ×2 (son üçte birde ×1,2); kısa paslar daha isabetli.'],
     ['long', 'Uzun', 'Uzun pas ağırlığı ×2; top çoğu zaman havadan forvete gider, uzun pasın isabeti kısa pastan düşük.']] },
   { grup: 'TOPLA', k: 'tempo', ad: 'Tempo', o: [
     ['balanced', 'Dengeli', 'Aksiyon süreleri normal.'],
-    ['patient', 'Sabırlı', 'Aksiyonlar %25 yavaş; ileri pas eğilimi yarıya iner.'],
-    ['fast', 'Hızlı', 'Aksiyonlar %20 hızlı; ara pası ve top sürme ×2 (başka bir artışla birlikteyse ikincisi yarım sayılır, en fazla ×3); forvetler önde bekler.']] },
+    ['patient', 'Sabırlı', 'Aksiyonlar %15 yavaş; ileri pas eğilimi ×0,75; paslar daha isabetli.'],
+    ['fast', 'Hızlı', 'Aksiyonlar %20 hızlı; ileri pas eğilimi ×2; ara pası ve top sürme ×2 (başka bir artışla birlikteyse ikincisi yarım sayılır, en fazla ×3); forvetler önde bekler; aceleyle atılan paslar daha az isabetli.']] },
   { grup: 'TOPLA', k: 'finishing', ad: 'Bitiriş', o: [
     ['mixed', 'Karışık', 'Bitiriş türleri eşit ağırlıkta.'], ['cross', 'Orta', 'Kanattan orta ağırlığı ×2.'],
     ['through', 'Ara pası', 'Ara pası ağırlığı ×2.'], ['long', 'Uzaktan', 'Ceza sahası dışından şut ağırlığı ×2.'],
@@ -78,26 +78,26 @@ export const TAKTIK = [
   { grup: 'TOPLA', k: 'creativity', ad: 'Yaratıcılık', o: [
     ['balanced', 'Dengeli', 'Pas seçimi normal.'],
     ['low', 'Disiplinli', 'Ara pası ve çalım ×0,6, uzaktan şut ×0,7, kısa pas ×1,25; daha güvenli pas açısı; top kaybında şekil korunur.'],
-    ['high', 'Serbest', 'Ara pası ve çalım ×1,6, uzaktan şut ×1,4; daha dar pas açıları; top kaybında takım açık yakalanır.']] },
+    ['high', 'Serbest', 'Ara pası ve çalım ×1,6, uzaktan şut ×1,4, kısa pas ×0,85; daha dar pas açıları; top kaybında takım açık yakalanır.']] },
   { grup: 'GEÇİŞ', k: 'onWin', ad: 'Top kazanınca', o: [
     ['settled', 'Yerleşik', 'Top kazanılınca takım yerleşip oyunu kurar.'],
-    ['counter', 'Kontra', 'Top kazanılınca ilk 2 aksiyon kontra: ara pası, uzun pas ve top sürme ×1,5.']] },
+    ['counter', 'Kontra', 'Top kazanılınca ilk 2 aksiyon (rakip hattı yüksekse 3) kontra: ara pası, uzun pas ve top sürme ×1,5.']] },
   { grup: 'TOPSUZ', k: 'line', ad: 'Hat yüksekliği', o: [
     ['mid', 'Orta', 'Savunma hattı normal yükseklikte.'],
     ['low', 'Alçak', 'Savunma 10 m geride; ofsayt ve arkaya koşu mücadelesinde −15. Rakip yarı sahada destek az: paslar zorlaşır; ceza sahası önü boş kalır: rakibin uzaktan şutları kolaylaşır.'],
     ['high', 'Yüksek', 'Takım 17,5 m ileride; ofsayt ve arkaya koşu mücadelesinde +15; ofsayt tuzağı dener. Rakip yarı sahada takım derli toplu: paslar kolaylaşır.']] },
   { grup: 'TOPSUZ', k: 'press', ad: 'Pres', o: [
     ['mid', 'Orta', 'Pres tetiklenince %40 basar; pres mücadelesi normal.'],
-    ['low', 'Az', 'Pres tetiklenince %15 basar; pres mücadelesinde −15.'],
+    ['low', 'Az', 'Pres tetiklenince %15 basar; pres mücadelesinde −15; blok bozulmaz: kendi yarı sahasındaki top kapma mücadelelerinde +10.'],
     ['high', 'Yoğun', 'Pres tetiklenince %75 basar, ikinci presçi gelir, kaleciye de basılır; pres mücadelesinde +15.']] },
   { grup: 'TOPSUZ', k: 'closed', ad: 'Kapatılan alan', o: [
     ['balanced', 'Dengeli', 'Kanat ve merkez eşit korunur.'],
-    ['wings', 'Kanatlar', 'Kanattaki mücadelelerde +20, merkezdekilerde −10.'],
-    ['centre', 'Merkez', 'Merkezdeki mücadelelerde +10, kanattakilerde −20.']] },
+    ['wings', 'Kanatlar', 'Kanattaki mücadelelerde +20, merkezdekilerde −10; takım topun olduğu kanada daha çok kayar, kanada pas zorlaşır, merkeze pas kolaylaşır.'],
+    ['centre', 'Merkez', 'Merkezdeki mücadelelerde +10, kanattakilerde −20; kanat oyuncuları içeri daralır, merkeze pas zorlaşır, kanada pas kolaylaşır.']] },
   { grup: 'TOPSUZ', k: 'tackling', ad: 'Müdahale', o: [
     ['normal', 'Normal', 'Müdahale ve faul oranı normal.'],
     ['careful', 'Temkinli', 'Top kapma mücadelesinde −10; faul oranı ×0,55.'],
-    ['hard', 'Sert', 'Top kapma mücadelesinde +15; faul oranı ×2.']] },
+    ['hard', 'Sert', 'Top kapma mücadelesinde +10; faul oranı ×2.']] },
 ];
 export const VARSAYILAN = Object.fromEntries(TAKTIK.map((s) => [s.k, s.o[0][0]]));
 export const PLANLAR = [
@@ -105,8 +105,8 @@ export const PLANLAR = [
   ['tikitaka', 'Tiki-taka', { passing: 'short', tempo: 'patient', line: 'high', press: 'high', finishing: 'through', direction: 'centre', creativity: 'high' }],
   ['kontra', 'Kontra atak', { line: 'low', press: 'low', onWin: 'counter', passing: 'long', tempo: 'fast', finishing: 'through' }],
   ['kanat', 'Kanat oyunu', { direction: 'wings', finishing: 'cross' }],
-  ['pres', 'Yüksek pres', { press: 'high', line: 'high', tackling: 'hard', tempo: 'fast' }],
-  ['otobus', 'Otobüs çek', { line: 'low', press: 'low', closed: 'centre', creativity: 'low', onWin: 'counter', tempo: 'patient' }],
+  ['pres', 'Yüksek pres', { press: 'high', line: 'high', tackling: 'hard', passing: 'short' }],
+  ['otobus', 'Otobüs çek', { line: 'low', press: 'low', closed: 'centre', creativity: 'low', onWin: 'counter' }],
 ];
 /** Full tactic for a plan id (every setting filled). */
 export const planTaktik = (id) => ({ ...VARSAYILAN, ...(PLANLAR.find((x) => x[0] === id) || PLANLAR[0])[2] });
