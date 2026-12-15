@@ -5,7 +5,7 @@ import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=6';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk } from './turnuva-ortak.mjs?v=8';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=8';
 import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=3';
 import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=3';
 
@@ -30,7 +30,10 @@ function openMode(m) {
   // a tournament already under way (kept on the device): offer to go back to it instead of starting a new draft
   let devam = null;
   try { devam = m === 'turnuva' ? JSON.parse(localStorage.getItem('draftxi-turnuva') || 'null') : null; } catch { devam = null; }
-  const surer = devam && Array.isArray(devam.turlar) && devam.sampiyon == null;
+  // the same check as the tournament page: a save it would refuse (a player no longer in the pool, an old format) is
+  // dropped here, and a tournament the player is already out of is not "his" any more (it only waits on bot matches)
+  if (devam && !gecerliMi(devam)) { try { localStorage.removeItem('draftxi-turnuva'); } catch { /* ignore */ } devam = null; }
+  const surer = !!devam && devam.sampiyon == null && !elendi(devam);
   $('turnuvaDevam').hidden = !surer;
   if (surer) $('turnuvaDevamTur').textContent = ({ 8: 'ÇEYREK FİNAL', 4: 'YARI FİNAL', 2: 'FİNAL' })[devam.teams.length / 2 ** devam.tur] || '';
   $('ayarNot').textContent = m === 'bot' ? 'Bot, draft başında bir oyun tarzı seçer ve ona göre oyuncu toplar. Takımın 4-3-3 ile başlar; dizilişi draft sırasında takım panelinden değiştirebilirsin.'
