@@ -58,7 +58,7 @@ window.NEON_HL_RECORDS={
     const primary=board==='weekly'?`social/higherLower/weekly/${wk}`:'social/higherLower/allTime';
     try{(await get(query(ref(db,primary),orderByChild('best'),limitToLast(20)))).forEach(c=>{const v=c.val()||{};add(c.key,v.best,v.username,v.questionLabel)});ok=true}catch(e){lastErr=e}
     const fallback=board==='weekly'?`social/leaderboards/weekly/${wk}`:'social/leaderboards/allTime';
-    try{(await get(ref(db,fallback))).forEach(c=>{const v=c.val()||{};add(c.key,v.hlBest,v.username,v.hlQuestionLabel)});ok=true}catch(e){lastErr=lastErr||e}
+    try{(await get(query(ref(db,fallback),orderByChild('hlBest'),limitToLast(20)))).forEach(c=>{const v=c.val()||{};add(c.key,v.hlBest,v.username,v.hlQuestionLabel)});ok=true}catch(e){lastErr=lastErr||e}
     if(!ok)throw new Error(denied(lastErr)?'Liderlik tablosu için giriş yapman gerekir.':'Liderlik tablosu şu an açılamıyor.');
     return [...rows.values()].sort((a,b)=>b.best-a.best).slice(0,20);
   },
@@ -82,7 +82,7 @@ window.NEON_HL_RECORDS={
       const primary=board==='weekly'?`social/higherLower/weekly/${wk}`:'social/higherLower/allTime';
       const fallback=board==='weekly'?`social/leaderboards/weekly/${wk}`:'social/leaderboards/allTime';
       offs.push(onValue(query(ref(db,primary),orderByChild('best'),limitToLast(50)),s=>{src.primary=s.val()||{};emit()},()=>{failed.primary=true;src.primary={};emit()}));
-      offs.push(onValue(ref(db,fallback),s=>{src.fallback=s.val()||{};emit()},()=>{failed.fallback=true;src.fallback={};emit()}));
+      offs.push(onValue(query(ref(db,fallback),orderByChild('hlBest'),limitToLast(50)),s=>{src.fallback=s.val()||{};emit()},()=>{failed.fallback=true;src.fallback={};emit()}));
     }).catch(e=>cb(null,e));
     return ()=>{stopped=true;offs.forEach(off=>{try{off()}catch{}});offs=[]};
   },

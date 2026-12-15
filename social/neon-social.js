@@ -1,14 +1,14 @@
 import {socialIcon, activateDialog, deactivateDialog} from './neon-social-presentation.js';
 import {initializeApp,getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {GoogleAuthProvider,getAuth,getRedirectResult,linkWithPopup,onAuthStateChanged,signInAnonymously,signInWithCredential,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import {getDatabase,get,onDisconnect,onValue,ref,remove,runTransaction,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {getDatabase,get,limitToLast,onDisconnect,onValue,orderByChild,query,ref,remove,runTransaction,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
 const CONFIG={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonxi.firebaseapp.com',databaseURL:'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'neonxi',storageBucket:'neonxi.firebasestorage.app',messagingSenderId:'667191549799',appId:'1:667191549799:web:1e40feacbee09ed7f3d9c2'};
 // retired from every chooser: the classic Draft XI (the new Draft XI is the game); old links still open
 const RETIRED=new Set(['draft']);
 const MODES={draftxi:{label:'Draft XI',path:'draft-xi/draft.html',code:'numeric4',matchable:true,minParty:2,maxParty:8},draft:{label:'Draft XI (Klasik)',path:'index.html',code:'alpha6',matchable:true},xox:{label:'Futbol XOX',path:'side-games/football-xox/index.html',code:'numeric4',matchable:true},twin:{label:'Career Twin',path:'side-games/career-twin/index.html',code:'numeric4',matchable:true},imposter:{label:'Futbol Imposter',path:'side-games/futbol-imposter.html',code:'alpha5',matchable:true,minParty:3,maxParty:12},reverse:{label:'RE:VERSE',path:'side-games/reverse-xi/index.html',code:'alpha6',matchable:true,minParty:2,maxParty:2},en11:{label:'EN 11',path:'side-games/en11/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2},fethet:{label:'Saha Fethi',path:'side-games/fethet/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:4},auction:{label:'Açık Artırma',path:'side-games/acik-artirma/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2}};
 const base=new URL('../',import.meta.url),app=getApps().length?getApp():initializeApp(CONFIG),auth=getAuth(app),db=getDatabase(app);
-const state={user:null,profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',queueOff:null,partyOff:null,userOffs:[],friendOffs:[],presenceOff:null,presenceConnection:null,friendPresence:{},headToHead:{},weekly:{},allTime:{},launchNonce:'',tab:'play',preferredMode:'draftxi'};
+const state={user:null,profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',queueOff:null,partyOff:null,userOffs:[],friendOffs:[],presenceOff:null,presenceConnection:null,friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{},launchNonce:'',tab:'play',preferredMode:'draftxi'};
 let statusEl,shade,button;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9_]/g,'').slice(0,20);
@@ -188,25 +188,29 @@ function renderParty(){
 // Leaderboards use the shared view (social/neon-leaderboard-v1.js): podium with gold/silver/bronze frames,
 // avatars, live movement markers and a pinned "your rank" row. Loaded on demand.
 let lbLoading=null;
-function ensureLeaderboardView(){if(window.NEON_LB)return Promise.resolve();if(!lbLoading)lbLoading=new Promise(res=>{const s=document.createElement('script');s.src=new URL('./neon-leaderboard-v1.js?v=20261116-karaboga',import.meta.url).href;s.onload=res;s.onerror=res;document.head.appendChild(s)});return lbLoading}
-const LB_TABS=[['allTime','TÜM ZAMANLAR'],['weekly','HAFTALIK'],['hl','HIGHER OR LOWER']];
+function ensureLeaderboardView(){if(window.NEON_LB)return Promise.resolve();if(!lbLoading)lbLoading=new Promise(res=>{const s=document.createElement('script');s.src=new URL('./neon-leaderboard-v1.js?v=20261216-ilk50',import.meta.url).href;s.onload=res;s.onerror=res;document.head.appendChild(s)});return lbLoading}
+const LB_TOP=50,LB_TABS=[['allTime','TÜM ZAMANLAR'],['weekly','HAFTALIK'],['hl','HIGHER OR LOWER']];
 function leaderboardData(tab){
   if(tab==='hl'){
     const rows=new Map(),add=(uid,best,username)=>{best=Number(best||0);if(best>0&&!(rows.get(uid)?.score>=best))rows.set(uid,{uid,username:username||'Oyuncu',score:best})};
     Object.entries(state.hlAll||{}).forEach(([uid,x])=>add(uid,x?.best,x?.username));
-    Object.entries(state.allTime||{}).forEach(([uid,x])=>add(uid,x?.hlBest,x?.username));
+    Object.entries(state.hlBoard||{}).forEach(([uid,x])=>add(uid,x?.hlBest,x?.username));
+    const me=state.user?.uid;if(me){add(me,state.lbMine?.hl?.best,state.lbMine?.hl?.username);add(me,state.lbMine?.allTime?.hlBest,state.lbMine?.allTime?.username)}
+    rows.forEach(r=>{r.username=nameFor(r.uid,r.username)});
     return {rows:[...rows.values()],unit:'SERİ',empty:'Henüz Higher or Lower rekoru yok.'};
   }
-  const data=tab==='weekly'?state.weekly:state.allTime;
+  const data={...(tab==='weekly'?state.weekly:state.allTime)},me=state.user?.uid,mine=state.lbMine?.[tab];
+  if(me&&mine&&!data[me])data[me]=mine;
   const rows=Object.entries(data||{}).map(([uid,x])=>({uid,...x})).filter(row=>statValue(row,'games')>0)
     .sort((a,b)=>statValue(b,'wins')-statValue(a,'wins')||winRate(b)-winRate(a)||statValue(b,'games')-statValue(a,'games'))
-    .map(row=>({uid:row.uid,username:row.username||'Oyuncu',score:statValue(row,'wins'),sub:`${statValue(row,'wins')}G · ${statValue(row,'losses')}M · ${statValue(row,'draws')}B · %${winRate(row)} · ${statValue(row,'games')} maç`,podSub:`%${winRate(row)} · ${statValue(row,'games')} maç`}));
+    .map(row=>({uid:row.uid,username:nameFor(row.uid,row.username),score:statValue(row,'wins'),sub:`${statValue(row,'wins')}G · ${statValue(row,'losses')}M · ${statValue(row,'draws')}B · %${winRate(row)} · ${statValue(row,'games')} maç`,podSub:`%${winRate(row)} · ${statValue(row,'games')} maç`}));
   return {rows,unit:'G',empty:'Henüz tamamlanmış maç yok.'};
 }
 function leaderboardSummary(tab,rows){
   const me=rows.find(r=>r.uid===state.user?.uid);
   if(tab==='hl')return me?`Senin rekorun <b>${me.score}</b>`:'Rekor tablosuna girmek için Higher or Lower oyna.';
-  return `${rows.length} oyuncu${me?` · Sen <b>${[...rows].sort((a,b)=>b.score-a.score).findIndex(r=>r.uid===me.uid)+1}.</b> sıradasın`:''}`;
+  const at=[...rows].sort((a,b)=>b.score-a.score).findIndex(r=>r.uid===me?.uid);
+  return `${rows.length>=LB_TOP?`İlk ${LB_TOP} oyuncu`:`${rows.length} oyuncu`}${me?(at<LB_TOP?` · Sen <b>${at+1}.</b> sıradasın`:` · Sen ilk ${LB_TOP} dışındasın`):''}`;
 }
 function renderLeaderboard(){
   const v=shade.querySelector('[data-view="leaderboard"]');if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik listesini görmek için önce oyuncu adını oluştur.</div>';return}
@@ -216,10 +220,35 @@ function renderLeaderboard(){
   v.innerHTML=`<div class="nx-social-card nx-lb-card"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span>${rows.length?'<span class="nxlb-live">CANLI</span>':''}</div>
     <div class="nx-lb-tabs" role="tablist">${LB_TABS.map(([id,label])=>`<button type="button" role="tab" data-lb-tab="${id}" aria-selected="${id===tab}" class="${id===tab?'on':''}">${label}</button>`).join('')}</div>
     <p class="nx-social-muted nx-lb-note">${note}</p>
-    ${LB.html(rows,{id:'social-'+tab,me:state.user?.uid,unit,empty,limit:50})}
+    ${LB.html(rows,{id:'social-'+tab,me:state.user?.uid,unit,empty,limit:LB_TOP,top:LB_TOP})}
     <p class="nx-social-muted nx-lb-sum">${leaderboardSummary(tab,rows)}</p></div>`;
   v.querySelectorAll('[data-lb-tab]').forEach(b=>b.onclick=()=>{state.lbTab=b.dataset.lbTab;renderLeaderboard()});
   LB.paint(v,uid=>get(ref(db,`social/profiles/${uid}/avatar`)).then(s=>String(s.val()||'')));
+  freshNames(rows);
+}
+// Board entries keep a copy of the name from the player's last result, so a renamed player who has not
+// played since would still show the old name. The shown places read the current name from the profile once.
+const liveNames=new Map(),namesLoading=new Set();
+function nameFor(uid,stored){return liveNames.get(uid)||stored||'Oyuncu'}
+function freshNames(rows){
+  const want=[...rows].sort((a,b)=>b.score-a.score).slice(0,LB_TOP).map(r=>r.uid).filter(uid=>!liveNames.has(uid)&&!namesLoading.has(uid));
+  if(!want.length)return;want.forEach(uid=>namesLoading.add(uid));
+  Promise.all(want.map(uid=>get(ref(db,`social/profiles/${uid}/username`)).then(s=>{const n=s.val();liveNames.set(uid,typeof n==='string'&&n?n:'');return !!n&&rows.some(r=>r.uid===uid&&r.username!==n)}).catch(()=>{liveNames.set(uid,'');return false}).finally(()=>namesLoading.delete(uid))))
+    .then(changed=>{if(changed.some(Boolean)&&state.tab==='leaderboard')renderLeaderboard()});
+}
+// After a rename the copies of the name kept elsewhere (boards, friends' lists, the party) are brought
+// up to date by the player's own client, once per name; only entries that already exist are touched.
+let nameSyncSig='';
+async function syncMyName(){
+  const u=state.user,name=state.profile?.username;if(!u||!name)return;
+  const friends=Object.keys(state.friends||{}),sig=`${u.uid}|${name}|${friends.join(',')}`;if(nameSyncSig===sig)return;nameSyncSig=sig;
+  liveNames.set(u.uid,name);
+  const wk=weekKey(),paths=[`social/leaderboards/allTime/${u.uid}`,`social/leaderboards/weekly/${wk}/${u.uid}`,`social/higherLower/allTime/${u.uid}`,`social/higherLower/weekly/${wk}/${u.uid}`,...friends.map(f=>`social/friends/${f}/${u.uid}`)];
+  const writes=[];
+  await Promise.all(paths.map(path=>get(ref(db,`${path}/username`)).then(s=>{if(s.exists()&&s.val()!==name)writes.push(`${path}/username`)}).catch(()=>{})));
+  const member=state.partyId&&state.party?.members?.[u.uid];if(member&&member.username!==name)writes.push(`social/parties/${state.partyId}/members/${u.uid}/username`);
+  // One write per path: a path the rules refuse must not block the others.
+  await Promise.allSettled(writes.map(path=>set(ref(db,path),name)));
 }
 
 // Custom player names are a Google-account privilege. Guests get an automatic "MisafirNNNN" name:
@@ -353,18 +382,22 @@ async function weeklyEntry(result,identity){
   const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
   return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
 }
-function clearUserBindings(){state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{}})}
+function clearUserBindings(){state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
-  watch(`social/profiles/${user.uid}`,s=>{state.profile=s.val();state.profileReady=true;if(!state.profile){if(shade.classList.contains('open'))render('friends');message(user.isAnonymous?'Misafir moduna geçtin. Devam etmek için benzersiz oyuncu adını seç.':'Google hesabın bağlandı. Devam etmek için benzersiz oyuncu adını seç.')}else render()});
-  watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();render()});
+  watch(`social/profiles/${user.uid}`,s=>{state.profile=s.val();state.profileReady=true;syncMyName();if(!state.profile){if(shade.classList.contains('open'))render('friends');message(user.isAnonymous?'Misafir moduna geçtin. Devam etmek için benzersiz oyuncu adını seç.':'Google hesabın bağlandı. Devam etmek için benzersiz oyuncu adını seç.')}else render()});
+  watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();render()});
   watch(`social/friendRequests/${user.uid}`,s=>{state.requests=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
-  watch(`social/leaderboards/weekly/${weekKey()}`,s=>{state.weekly=s.val()||{};if(state.tab==='leaderboard')renderLeaderboard()});
-  watch('social/leaderboards/allTime',s=>{state.allTime=s.val()||{};if(state.tab==='leaderboard')renderLeaderboard()});
+  // Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the
+  // "your rank" row, so the traffic stays the same however many players there are.
+  const top=(path,child,key)=>state.userOffs.push(onValue(query(ref(db,path),orderByChild(child),limitToLast(LB_TOP)),s=>{state[key]=s.val()||{};if(state.tab==='leaderboard')renderLeaderboard()},()=>{state[key]={}}));
+  const own=(path,key)=>state.userOffs.push(onValue(ref(db,path),s=>{state.lbMine[key]=s.val();if(state.tab==='leaderboard')renderLeaderboard()},()=>{}));
+  top(`social/leaderboards/weekly/${weekKey()}`,'wins','weekly');own(`social/leaderboards/weekly/${weekKey()}/${user.uid}`,'weekly');
+  top('social/leaderboards/allTime','wins','allTime');own(`social/leaderboards/allTime/${user.uid}`,'allTime');
   // Higher or Lower records; this path may be closed by the rules (then the boards' hlBest is used), so stay quiet on errors.
-  state.userOffs.push(onValue(ref(db,'social/higherLower/allTime'),s=>{state.hlAll=s.val()||{};if(state.tab==='leaderboard')renderLeaderboard()},()=>{state.hlAll={}}));
+  top('social/higherLower/allTime','best','hlAll');top('social/leaderboards/allTime','hlBest','hlBoard');own(`social/higherLower/allTime/${user.uid}`,'hl');
   watch(`social/userParty/${user.uid}`,s=>{state.partyId=s.val()||'';state.partyOff?.();state.party=null;if(!state.partyId){render();return}state.partyOff=onValue(ref(db,`social/parties/${state.partyId}`),p=>{state.party=p.val();const l=state.party?.launch;if(l?.mode&&l?.nonce)navigateParty(l);render()})});
 }
 function bind(){onAuthStateChanged(auth,user=>{if(user)bindUser(user);else{stopPresence();clearUserBindings();state.user=null;button.textContent='GİRİŞ';button.dataset.count='0';render()}})}
