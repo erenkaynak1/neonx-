@@ -51,7 +51,9 @@
    const wait=Math.max(0,450-(performance.now()-started));
    setTimeout(()=>{el.classList.add('hide');setTimeout(()=>el.remove(),320)},wait)};
  const ready=()=>READY.some(sel=>{try{const n=document.querySelector(sel);return n&&!el.contains(n)}catch{return false}});
- const check=()=>{if(document.body&&el.parentNode!==document.body)document.body.appendChild(el);if(ready())finish()};
+ // The NEON XI home replaces its document (document.open/write) while the loader is up: the window and this
+ // script's timers survive, the old head with its <style> does not. Put both back into the new document.
+ const check=()=>{if(!style.isConnected)(document.head||document.documentElement).appendChild(style);if(document.body&&el.parentNode!==document.body)document.body.appendChild(el);if(ready())finish()};
  const observer=typeof MutationObserver==='function'?new MutationObserver(check):null;
  observer?.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});
  const poll=setInterval(check,200);
