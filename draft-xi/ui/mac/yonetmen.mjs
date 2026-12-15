@@ -10,8 +10,8 @@
 // Several engine events can share one timestamp (cross → header → miss); durations therefore come from the action
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel } from './saha.mjs?v=2';
-import { kick, giveBall, setState } from './fizik.mjs?v=7';
-import { updateTargets, discipline } from './taktik.mjs?v=10';
+import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=8';
+import { updateTargets, discipline } from './taktik.mjs?v=11';
 
 const SPEED = { short: 13.5, long: 18, cross: 19, clear: 22, shot: 26, through: 15 }; // m/s along the path
 const OUTCOME = new Set(['miss', 'goal', 'save', 'post', 'block']);
@@ -127,13 +127,11 @@ export function createDirector(S, W, hooks) {
     return p;
   }
   // how far a man gets in T seconds from how he is moving now, the way the physics moves him: a moment to react, then
-  // he accelerates and his pace builds up (≈2.5 m/s²) to his top speed (the old guess, 85 % of top speed from the
+  // he accelerates along his acceleration–speed profile (fizik.mjs runDistance) to his top speed (the old guess, 85 % of top speed from the
   // first instant, sent passes 5–12 m beyond the man they were for)
   function reachIn(b, T, dir) {
-    let v = Math.max(0, b.vx * MX * dir.x + b.vy * MY * dir.y), cap = Math.max(b.capS ?? 4, v), dist = 0;
-    const top = b.top * 0.97, A = b.acc * 1.15, dt = 0.05;
-    for (let t = 0.2; t < T; t += dt) { cap = Math.min(top, cap + 2.5 * dt); v = Math.min(cap, v + A * dt); dist += v * dt; }
-    return dist;
+    const v = Math.max(0, b.vx * MX * dir.x + b.vy * MY * dir.y);
+    return runDistance(b, T, v, 0.2);
   }
 
   // where the ball has to go after event k: to the player who touches it next, where the engine has him then (the
@@ -406,7 +404,7 @@ export function createDirector(S, W, hooks) {
           if (cb && bl && metres(cb, bl) > 2.5) { const d = metres(cb, bl), q = 1.8 / d; bp = { x: W.ball.x + (bl.x - cb.x) * q, y: W.ball.y + (bl.y - cb.y) * q }; }
           const after = nextE?.type === 'corner' ? outBehind(S.poss[k - 1] ?? 1 - e.team, W.ball.x) : landing(k);
           if (bl) setState(bl, 'slide', 0.5);
-          const hit = clamp(metres(W.ball, bp) / 18, 0.12, 0.5), defl = clamp(metres(bp, after) / 13, 0.4, 3);   // a deflection loses pace
+          const hit = clamp(metres(W.ball, bp) / 18, 0.12, 1.6), defl = clamp(metres(bp, after) / 13, 0.4, 3);   // a deflection loses pace
           kick(W.ball, bp, hit, 'ground', 0, () => kick(W.ball, after, defl, 'ground'));
           return hit + defl + 0.1;
         };
@@ -579,6 +577,16 @@ export function createDirector(S, W, hooks) {
     W.ball.x = W.ball.px = spot.x; W.ball.y = W.ball.py = spot.y;
     if (taker) { W.ball.state = 'held'; W.ball.owner = taker; }
   }
+  const outOfPlay = (p) => p.x < -0.4 || p.x > 100.4 || p.y < -0.3 || p.y > 100.3;
+  // where play restarts for a ball that went out at p and is now `key`'s side's: over a goal line a goal kick (own
+  // line) or the corner flag's side of the box edge, over a touchline the line itself
+  function restartSpot(key, p) {
+    if (p.y < 0 || p.y > 100) {
+      const own = (p.y < 0) === (key[0] === 0);
+      return own ? fromRel(key[0], clamp(rel(key[0], p).u < 50 ? 40 : 60, 30, 70), 5.2) : { x: clamp(p.x, 0.6, 99.4), y: p.y < 0 ? 0.6 : 99.4 };
+    }
+    return { x: p.x < 50 ? 0.4 : 99.6, y: clamp(p.y, 2, 98) };
+  }
   // a point just over the goal line that `att` attacks, on the side of x (never inside the goal mouth)
   function outBehind(att, x) {
     let u = clamp(x + (R() - 0.5) * 16, 4, 96);
@@ -590,6 +598,13 @@ export function createDirector(S, W, hooks) {
   function claim(key) {
     const b = body(key);
     if (!b) return;
+    // the ball is out of play (behind the goal, over the touchline): nobody runs out to fetch it — a new ball is put
+    // down where play restarts (a goal kick from the six-yard box, a throw from the line) and he takes it there
+    if (W.ball.state !== 'flight' && outOfPlay(W.ball)) {
+      const spot = restartSpot(key, W.ball);
+      resetBall(spot, true);
+      if (metres(b, spot) > CUT_FAR) setUpUnderCut(key, spot);
+    }
     if (metres(b, W.ball) < 1.4 && W.ball.state !== 'flight') { giveBall(W.ball, key); ctl.claim = null; ctl.holder = key; }
     else { ctl.claim = key; ctl.receiver = { side: key[0], i: key[1], at: { x: W.ball.x, y: W.ball.y } }; }
   }
@@ -683,6 +698,7 @@ export function createDirector(S, W, hooks) {
       if (!b) ctl.claim = null;
       else if (W.ball.state !== 'flight' && metres(b, W.ball) < 1.4) { giveBall(W.ball, ctl.claim); ctl.holder = ctl.claim; ctl.claim = null; ctl.receiver = null; }
     }
+    keepLive();
     if (tick >= 0.2) { tick = 0; retarget(); }
     drive();
     if (bt >= beatDur) {
@@ -691,6 +707,19 @@ export function createDirector(S, W, hooks) {
     }
   }
 
+  // a rolling ball that a player is about to collect (a pass into his path, a loose ball he goes for) stays in play:
+  // where it would stop beyond the line, the grass takes a little more pace off it so it stops just inside — the man it
+  // is meant for no longer chases it out behind the goal or over the touchline. A ball meant to go out (a wide shot, a
+  // ball over the line for a throw, a corner) has nobody collecting it and is left alone.
+  function keepLive() {
+    const B = W.ball;
+    if (B.state !== 'roll' || !(ctl.claim || ctl.receiver || ctl.gate?.key) || outOfPlay(B)) return;
+    const sx = B.x + B.vx / 1.6, sy = B.y + B.vy / 1.6;   // where the roll ends (fizik: v · e^(−1.6 t))
+    const lim = (c, v, lo, hi) => (v > 0 && c + v / 1.6 > hi ? Math.max(0, (hi - c) * 1.6) / v : v < 0 && c + v / 1.6 < lo ? Math.max(0, (lo - c) * 1.6) / -v : 1);
+    if (sx >= 0.8 && sx <= 99.2 && sy >= 0.6 && sy <= 99.4) return;
+    const k = Math.min(lim(B.x, B.vx, 0.8, 99.2), lim(B.y, B.vy, 0.6, 99.4));
+    B.vx *= k; B.vy *= k;
+  }
   // the players the action is waiting for, and the holder carrying the ball, move with priority over the shape
   function drive() {
     const go = (key, p, mode = 'sprint') => { const b = body(key); if (b) { b.tx = p.x; b.ty = p.y; b.mode = mode; } };

@@ -13,7 +13,7 @@
 // Player roles are not used: behaviour follows the position the player plays (the user's decision).
 import { FORMATIONS, zonePoint } from '../../engine/formations.mjs?v=2';
 import { MX, MY, clamp, lerp, toRel, fromRel, onPitch, metres, GOAL_HALF, BOX } from './saha.mjs?v=2';
-import { speedOf } from './fizik.mjs?v=7';
+import { speedOf } from './fizik.mjs?v=8';
 
 const DEF = new Set(['CB', 'LB', 'RB', 'LWB', 'RWB']), FULL = new Set(['LB', 'RB', 'LWB', 'RWB']);
 const WIDE = new Set(['LM', 'RM', 'LW', 'RW']), MID = new Set(['DM', 'CM', 'AM']);
@@ -91,14 +91,15 @@ function holdPace(b, want, t) {
   return want;
 }
 
-// pace from the distance to cover: no sprinting to stand in shape
+// pace from the distance to cover: no sprinting to stand in shape (a man out of position runs back; only one caught
+// 30 m out of it sprints) — the sprints belong to the men in the action (the ball, the press, the run in behind)
 // hysteresis: stay at the current pace unless the distance is clearly past the next threshold (no flicker at a boundary)
 function paceFor(b, p) {
   const d = Math.hypot((p.x - b.x) * MX, (p.y - b.y) * MY);
-  const want = d > 16 ? 'sprint' : d > 7 ? 'run' : d > 2.5 ? 'jog' : 'walk';
+  const want = d > 30 ? 'sprint' : d > 8 ? 'run' : d > 2.5 ? 'jog' : 'walk';
   const lv = { walk: 0, jog: 1, run: 2, sprint: 3 }, cur = b.mode in lv ? b.mode : 'jog';
   if (Math.abs(lv[want] - lv[cur]) !== 1) return want;
-  const edge = { 'walk-jog': 2.5, 'jog-run': 7, 'run-sprint': 16 }[lv[want] > lv[cur] ? `${cur}-${want}` : `${want}-${cur}`];
+  const edge = { 'walk-jog': 2.5, 'jog-run': 8, 'run-sprint': 30 }[lv[want] > lv[cur] ? `${cur}-${want}` : `${want}-${cur}`];
   return Math.abs(d - edge) < 1.5 ? cur : want;
 }
 
@@ -217,7 +218,7 @@ function individual(W, P, side, out, ballNow) {
     if (f0 && metres(best, f0) < 4.5) {
       const man = W.bodies[1 - side][f0.j], sp = man ? Math.hypot((man.vx || 0) * MX, (man.vy || 0) * MY) : 0, gap = metres(b, best);
       out[i].mark = true;
-      if (sp > 5.5 || gap > 9) out[i].mode = 'sprint'; else if (sp > 3 || gap > 4) out[i].mode = 'run';
+      if (sp > 6.5 || gap > 12) out[i].mode = 'sprint'; else if (sp > 3.5 || gap > 4) out[i].mode = 'run';
     }
   });
 }
@@ -276,18 +277,18 @@ function defend(W, P, side, out, ball) {
       const inside = (50 - toRel(side, ball).u) > 0 ? 1 : -1;
       const a1 = ahead(first.d);
       const p = { x: a1.x + (toGoal.x * 1.5 + (side === 0 ? inside : -inside) * 0.6) / MX, y: a1.y + (toGoal.y * 1.5) / MY };
-      out[first.i] = { ...p, mode: 'sprint' }; engaged.add(first.i);
+      out[first.i] = { ...p, mode: first.d > 6 || (ob && speedOf(ob) > 5) ? 'sprint' : 'run' }; engaged.add(first.i);   // closes down fast, then jockeys
       const second = cand.find((c) => !engaged.has(c.i));
       if (second && (nPress >= 2 || ob && speedOf(ob) > 4) && second.d < range + 12) {   // cover: behind the presser, on the line to goal (always when he is running at them)
         const a2 = ahead(second.d);
-        out[second.i] = { x: a2.x + (toGoal.x * 6) / MX, y: a2.y + (toGoal.y * 6) / MY, mode: ob && speedOf(ob) > 4 ? 'sprint' : 'run' }; engaged.add(second.i);
+        out[second.i] = { x: a2.x + (toGoal.x * 6) / MX, y: a2.y + (toGoal.y * 6) / MY, mode: ob && speedOf(ob) > 6 ? 'sprint' : 'run' }; engaged.add(second.i);
       }
       if (nPress >= 3 && b.v > 40) {                          // high press: a third player jumps the nearest passing option
         const opp = W.bodies[1 - side];
         const holder = P.holder && P.holder[0] !== side ? opp[P.holder[1]] : null;
         const option = opp.map((o, j) => ({ o, j, d: o && (!holder || o !== holder) ? metres(o, ball) : 1e9 })).filter((x) => W.lineup[1 - side][x.j].mevki !== 'GK').sort((x, y) => x.d - y.d)[0];
         const third = option && cand.filter((c) => !engaged.has(c.i)).sort((x, y) => metres(bodies[x.i], option.o) - metres(bodies[y.i], option.o))[0];
-        if (third && option.d < 25) { out[third.i] = { x: option.o.x + (toGoal.x * 1.2) / MX, y: option.o.y + (toGoal.y * 1.2) / MY, mode: 'sprint' }; engaged.add(third.i); }
+        if (third && option.d < 25) { out[third.i] = { x: option.o.x + (toGoal.x * 1.2) / MX, y: option.o.y + (toGoal.y * 1.2) / MY, mode: metres(bodies[third.i], option.o) > 10 ? 'sprint' : 'run' }; engaged.add(third.i); }
       }
     }
   }
