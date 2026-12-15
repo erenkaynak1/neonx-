@@ -25,7 +25,7 @@
     let s;
     try { s = JSON.parse(localStorage.getItem('neon-xi-settings-v1')); } catch {}
     const percent = (v, fallback) => Math.min(100, Math.max(0, Number.isFinite(v) ? v : fallback)) / 100;
-    return .3 * percent(s?.masterVolume,85) * percent(s?.menuMusicVolume,35);
+    return .3 * percent(s?.masterVolume,85) * percent(s?.menuMusicVolume,30);
   }
   function sync() {
     const volume = level();
