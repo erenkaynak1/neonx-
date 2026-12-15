@@ -6,7 +6,7 @@
 import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { getDatabase, ref, onValue, runTransaction, update, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
-import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=2';
+import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=3';
 
 const CONFIG = { apiKey: 'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY', authDomain: 'neonxi.firebaseapp.com', databaseURL: 'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'neonxi', storageBucket: 'neonxi.firebasestorage.app', messagingSenderId: '667191549799', appId: '1:667191549799:web:1e40feacbee09ed7f3d9c2' };
 const KEY = 'draftxi-oda';

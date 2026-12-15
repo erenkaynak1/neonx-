@@ -103,10 +103,10 @@ export const VARSAYILAN = Object.fromEntries(TAKTIK.map((s) => [s.k, s.o[0][0]])
 export const PLANLAR = [
   ['dengeli', 'Dengeli', {}],
   ['tikitaka', 'Tiki-taka', { passing: 'short', tempo: 'patient', line: 'high', press: 'high', finishing: 'through', direction: 'centre', creativity: 'high' }],
-  ['kontra', 'Kontra atak', { line: 'low', press: 'low', onWin: 'counter', passing: 'long', tempo: 'fast', finishing: 'through' }],
+  ['kontra', 'Kontra atak', { line: 'low', press: 'low', onWin: 'counter', tempo: 'fast', finishing: 'through' }],
   ['kanat', 'Kanat oyunu', { direction: 'wings', finishing: 'cross' }],
-  ['pres', 'Yüksek pres', { press: 'high', line: 'high', tackling: 'hard', passing: 'short' }],
-  ['otobus', 'Otobüs çek', { line: 'low', press: 'low', closed: 'centre', creativity: 'low', onWin: 'counter' }],
+  ['pres', 'Yüksek pres', { press: 'high', line: 'high', onWin: 'counter' }],
+  ['otobus', 'Otobüs çek', { line: 'low', closed: 'centre', creativity: 'low', onWin: 'counter' }],
 ];
 /** Full tactic for a plan id (every setting filled). */
 export const planTaktik = (id) => ({ ...VARSAYILAN, ...(PLANLAR.find((x) => x[0] === id) || PLANLAR[0])[2] });
