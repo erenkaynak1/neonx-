@@ -96,6 +96,12 @@ document.querySelector('[data-online]')?.addEventListener('click', () => {
   if (window.NEON_ARCADE_UI?.openChoice) window.NEON_ARCADE_UI.openChoice('draftxi');
   else alert('Online bağlantı yükleniyor, birazdan tekrar dene.');
 });
+// ARKADAŞLARLA TURNUVA: the party lobby (3–8 friends; the leader picks Draft XI and starts — bots fill the bracket)
+document.querySelector('[data-parti]')?.addEventListener('click', () => {
+  if (window.NEON_SOCIAL?.open) window.NEON_SOCIAL.open('party');
+  else if (window.NEON_ARCADE_UI?.openChoice) window.NEON_ARCADE_UI.openChoice('draftxi');
+  else alert('Lobi yükleniyor, birazdan tekrar dene.');
+});
 // opened from the NEON XI home: ?mod=bot (against the bot) or ?mod=iki (two players on one phone) preselects the mode
 { const want = new URLSearchParams(location.search).get('mod'); if (want === 'bot' || want === 'iki' || want === 'turnuva') openMode(want); }
 
