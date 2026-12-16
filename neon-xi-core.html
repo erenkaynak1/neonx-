@@ -7076,7 +7076,11 @@ render();
     return raw;
   }
 
+  // Team names can come from the other player (online rooms), so markup characters never reach the page.
   function getTeamName(team) {
+    return String(getTeamNameRaw(team) ?? "").replace(/[<>"'&`]/g, "").slice(0, 32) || `Takım ${team}`;
+  }
+  function getTeamNameRaw(team) {
     const fallback = `Takım ${team}`;
     try {
       const helper = window.KADRO_TEAM_NAME;
@@ -10813,10 +10817,23 @@ render();
       element.textContent = next;
       return true;
     };
+    // The guest receives these HTML blocks from the host's browser: strip anything that could run code first.
+    const cleanSnapshotHTML = (html) => {
+      const tpl = document.createElement("template");
+      tpl.innerHTML = String(html);
+      tpl.content.querySelectorAll("script,iframe,frame,object,embed,link,meta,base").forEach((n) => n.remove());
+      tpl.content.querySelectorAll("*").forEach((n) => {
+        [...n.attributes].forEach((a) => {
+          const name = a.name.toLowerCase();
+          if (name.startsWith("on") || ((name === "href" || name === "src" || name === "xlink:href" || name === "action" || name === "formaction") && /^\s*(javascript|vbscript|data:text)/i.test(a.value))) n.removeAttribute(a.name);
+        });
+      });
+      return tpl.innerHTML;
+    };
     const setHTML = (id, value) => {
       const element = document.getElementById(id);
       if (!element || value == null) return false;
-      const next = String(value);
+      const next = cleanSnapshotHTML(value);
       if (element.innerHTML === next) return false;
       element.innerHTML = next;
       return true;

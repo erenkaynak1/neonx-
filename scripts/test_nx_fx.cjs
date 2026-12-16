@@ -46,7 +46,7 @@ assert(hlHtml.indexOf('nx-fx-v1.js')>0&&hlHtml.indexOf('nx-fx-v1.js')<hlHtml.ind
 const xCss=read('side-games/football-xox/xox-sahne-v1.css'),xHtml=read('side-games/football-xox/index.html'),pfx=read('side-games/sidegame-play-fx-v1.js'),xGame=read('side-games/football-xox/game-v2.js');
 for(const a of ['xox-x-v1.webp','xox-o-v1.webp'])webp('side-games/football-xox/assets/'+a);
 assert(/\.cell\.claimed \.cellMark\{[^}]*color:transparent/.test(xCss),'XOX token replaces the letter visually');
-assert(xGame.includes('<span class="cellMark">\'+b.mark+\'</span>'),'the X/O letter stays in the DOM');
+assert(xGame.includes('<span class="cellMark">\'+(b.mark===\'O\'?\'O\':\'X\')+\'</span>'),'the X/O letter stays in the DOM (only X or O, never room data)');
 assert(pfx.includes('F.burst(')&&pfx.includes('lastClaimed'),'play-fx bursts on claims and results');
 assert(xHtml.indexOf('nx-fx-v1.js')>0&&xHtml.indexOf('nx-fx-v1.js')<xHtml.indexOf('sidegame-play-fx-v1.js'),'nx-fx loads before play-fx');
 

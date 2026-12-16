@@ -29,7 +29,13 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  if (self === top) gtag('config', 'G-GC90PB01KV');
+  // Match links carry player ids and names (nxUid, nxName, nxOpponent, davet); they are left out of analytics.
+  if (self === top) {
+    const nxPage = new URL(location.href);
+    [...nxPage.searchParams.keys()].forEach((k) => { if (/^nx|^davet$/i.test(k)) nxPage.searchParams.delete(k); });
+    nxPage.hash = '';
+    gtag('config', 'G-GC90PB01KV', { page_location: nxPage.href });
+  }
 </script>
 <!-- Google AdSense -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9122955016876770"

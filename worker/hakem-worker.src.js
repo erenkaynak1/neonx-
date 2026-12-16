@@ -106,7 +106,8 @@ function sinirda(uid) {
   const liste = (sayac.get(uid) || []).filter((t) => simdi - t < LIMIT.pencereMs);
   if (liste.length >= LIMIT.istek) { sayac.set(uid, liste); return true; }
   liste.push(simdi); sayac.set(uid, liste);
-  if (sayac.size > 5000) sayac.clear();
+  // Drop only players whose window has passed; clearing everyone would reset the limit for an abuser too.
+  if (sayac.size > 5000) for (const [k, v] of sayac) if (!v.some((t) => simdi - t < LIMIT.pencereMs)) sayac.delete(k);
   return false;
 }
 
@@ -161,7 +162,7 @@ export default {
 
     const istek = hakemIstegi(kurulan.konu, kurulan.taraflar);
     // Karakter: listeden id ile seçilir (serbest metin yok). Kurgusal bir tiptir, gerçek bir kişi değildir.
-    const stil = HAKEM_STILLERI[body.hakem] || '';
+    const stil = Object.hasOwn(HAKEM_STILLERI, String(body.hakem)) ? HAKEM_STILLERI[body.hakem] : '';
     const talimat = stil ? `${HAKEM_TALIMATI}\n\nKARAKTER\n- ${stil}\n- Kurgusal bir karaktersin; gerçek bir kişi olduğunu ya da gerçek kişilerin adına konuştuğunu asla söyleme.` : HAKEM_TALIMATI;
     // DeepSeek önce: OpenAI uyumlu uç; şema desteklemediği için şema talimata yazılır ve JSON modu istenir
     if (env.DEEPSEEK_API_KEY) {

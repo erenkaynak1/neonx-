@@ -15,7 +15,17 @@ const state={db:null,user:null,partyId:'',party:null,partyOff:null,pointerOff:nu
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const once=(key)=>{try{if(sessionStorage.getItem(key))return false;sessionStorage.setItem(key,'1')}catch{}return true};
 const rallyRef=()=>ref(state.db,`social/parties/${state.partyId}/rally`);
-const rally=()=>state.party?.rally||null;
+// Rally state is written by party members, so every value that reaches the page is normalised here first:
+// numbers become numbers, games come from the known list, uids are plain keys (no markup can ride along).
+const safeKey=k=>typeof k==='string'&&/^[\w-]{1,128}$/.test(k);
+const num=v=>{const n=Number(v);return Number.isFinite(n)?Math.trunc(n):0};
+const rally=()=>{
+  const r=state.party?.rally;if(!r||typeof r!=='object')return null;
+  const points={};Object.entries(r.points||{}).forEach(([k,v])=>{if(safeKey(k))points[k]=num(v)});
+  const games=(Array.isArray(r.games)?r.games:Object.values(r.games||{})).filter(g=>Object.hasOwn(LABELS,g));
+  const results={};Object.entries(r.results||{}).forEach(([i,res])=>{const row={};Object.entries(res||{}).forEach(([k,v])=>{if(safeKey(k))row[k]={...v,result:['wins','draws','losses'].includes(v?.result)?v.result:''}});results[i]=row});
+  return {...r,points,games,results,index:Math.max(0,num(r.index)),nextAt:num(r.nextAt),winner:safeKey(r.winner)?r.winner:'',id:String(r.id??'').replace(/[^\w-]/g,'').slice(0,64)};
+};
 const members=()=>Object.keys(state.party?.members||{});
 const isLeader=()=>state.party?.leaderUid===state.user?.uid;
 const nameOf=uid=>rally()?.names?.[uid]||state.party?.members?.[uid]?.username||'Oyuncu';
