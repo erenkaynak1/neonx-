@@ -250,6 +250,19 @@ async function syncMyName(){
   // One write per path: a path the rules refuse must not block the others.
   await Promise.allSettled(writes.map(path=>set(ref(db,path),name)));
 }
+// The other side: a friend who renamed but has not opened the game since still has the old name in this
+// player's list. Each friend's current name is read from their profile once per session and the player's own
+// copy (social/friends/{me}/{friend}) is corrected, so every view of the list (shade, drawer) shows it.
+const friendNameChecked=new Set();
+async function syncFriendNames(){
+  const u=state.user;if(!u)return;
+  const todo=Object.entries(state.friends||{}).filter(([fid])=>!friendNameChecked.has(`${u.uid}|${fid}`));
+  todo.forEach(([fid])=>friendNameChecked.add(`${u.uid}|${fid}`));
+  await Promise.allSettled(todo.map(async([fid,x])=>{
+    const n=(await get(ref(db,`social/profiles/${fid}/username`))).val();
+    if(typeof n==='string'&&n&&n!==x?.username)await set(ref(db,`social/friends/${u.uid}/${fid}/username`),n);
+  }));
+}
 
 // Custom player names are a Google-account privilege. Guests get an automatic "MisafirNNNN" name:
 // a guest account cannot be recovered once the browser data is gone, so letting guests reserve
@@ -387,7 +400,7 @@ function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
   watch(`social/profiles/${user.uid}`,s=>{state.profile=s.val();state.profileReady=true;syncMyName();if(!state.profile){if(shade.classList.contains('open'))render('friends');message(user.isAnonymous?'Misafir moduna geçtin. Devam etmek için benzersiz oyuncu adını seç.':'Google hesabın bağlandı. Devam etmek için benzersiz oyuncu adını seç.')}else render()});
-  watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();render()});
+  watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();syncFriendNames();render()});
   watch(`social/friendRequests/${user.uid}`,s=>{state.requests=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   // Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the
