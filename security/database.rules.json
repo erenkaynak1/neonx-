@@ -143,7 +143,9 @@
             ".read": "auth != null && auth.uid === $fid",
             // A player writes their own friend list; accepting a request also writes one entry under the other user's list,
             // so a write to $other/$me is allowed only for the record keyed by the writer.
-            ".write": "auth != null && (auth.uid === $uid || auth.uid === $fid)"
+            // The other player may write here only to accept a pending request from $uid, update an existing entry,
+            // or remove it; nobody can add themselves to someone's friend list uninvited.
+            ".write": "auth != null && (auth.uid === $uid || (auth.uid === $fid && (data.exists() || !newData.exists() || root.child('social/friendRequests/' + auth.uid + '/' + $uid).exists())))"
           }
         }
       },
@@ -184,11 +186,13 @@
       "parties": {
         "$pid": {
           ".read": "auth != null",
-          ".write": "auth != null && (!data.exists() || data.child('leaderUid').val() === auth.uid || data.child('members').hasChild(auth.uid) || !data.child('members').hasChild(auth.uid))",
+          // Create a new party, or change one you are in (leader or member). Outsiders can no longer overwrite or delete it.
+          ".write": "auth != null && (!data.exists() || data.child('leaderUid').val() === auth.uid || data.child('members').hasChild(auth.uid))",
           "members": {
             "$uid": {
               // A player may add or remove only their own membership; the leader manages the rest via the parent write.
-              ".write": "auth != null && auth.uid === $uid"
+              // Joining needs a pending invite to this party (or being its leader), so a stranger cannot walk in by id.
+              ".write": "auth != null && auth.uid === $uid && (data.exists() || !newData.exists() || root.child('social/partyInvites/' + auth.uid + '/' + $pid).exists() || root.child('social/parties/' + $pid + '/leaderUid').val() === auth.uid)"
             }
           }
         }

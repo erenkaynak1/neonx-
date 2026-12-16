@@ -29,7 +29,7 @@ const state={
   requestCount:0,inviteCount:0,
   patchedOpen:false,badgeObserver:null
 };
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const queuePath=mode=>LEGACY_MATCH_MODES.has(mode)?`social/matchQueues/${mode}`:`social/universalQueuesV2/${mode}`;
 
 function profile(){return window.NEON_SOCIAL?.profile||null}

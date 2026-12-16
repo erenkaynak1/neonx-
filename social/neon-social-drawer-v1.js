@@ -22,7 +22,7 @@ const state={
   offs:[],presenceOffs:[],partyOff:null,originalOpen:null,patched:false
 };
 
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot',"'":'&#39;'}[c]));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9_]/g,'').slice(0,20);
 const connections=p=>Object.keys(p?.connections||{}).length;
 const codeFor=mode=>MODES[mode]?.code==='numeric4'?String(Math.floor(1000+Math.random()*9000)):[...Array(MODES[mode]?.code==='alpha5'?5:6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
