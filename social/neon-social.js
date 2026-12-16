@@ -250,18 +250,39 @@ async function syncMyName(){
   // One write per path: a path the rules refuse must not block the others.
   await Promise.allSettled(writes.map(path=>set(ref(db,path),name)));
 }
-// The other side: a friend who renamed but has not opened the game since still has the old name in this
-// player's list. Each friend's current name is read from their profile once per session and the player's own
-// copy (social/friends/{me}/{friend}) is corrected, so every view of the list (shade, drawer) shows it.
-const friendNameChecked=new Set();
-async function syncFriendNames(){
-  const u=state.user;if(!u)return;
-  const todo=Object.entries(state.friends||{}).filter(([fid])=>!friendNameChecked.has(`${u.uid}|${fid}`));
-  todo.forEach(([fid])=>friendNameChecked.add(`${u.uid}|${fid}`));
-  await Promise.allSettled(todo.map(async([fid,x])=>{
-    const n=(await get(ref(db,`social/profiles/${fid}/username`))).val();
-    if(typeof n==='string'&&n&&n!==x?.username)await set(ref(db,`social/friends/${u.uid}/${fid}/username`),n);
-  }));
+// The profile is authoritative. Keep one live subscription per current friend;
+// both social surfaces already watch our own cached friend entries.
+const friendNameBindings=new Map();
+function clearFriendNameBindings(){
+  for(const [fid,binding] of friendNameBindings){
+    friendNameBindings.delete(fid);
+    binding.off?.();
+  }
+}
+function bindFriendNames(){
+  const uid=state.user?.uid;if(!uid)return;
+  for(const [fid,binding] of friendNameBindings){
+    if(Object.hasOwn(state.friends,fid))continue;
+    friendNameBindings.delete(fid);
+    binding.off?.();
+  }
+  for(const fid of Object.keys(state.friends)){
+    if(friendNameBindings.has(fid))continue;
+    const binding={off:null,name:null};
+    friendNameBindings.set(fid,binding);
+    const active=()=>state.user?.uid===uid&&friendNameBindings.get(fid)===binding&&Object.hasOwn(state.friends,fid);
+    binding.off=onValue(ref(db,`social/profiles/${fid}/username`),snap=>{
+      const name=snap.val();
+      if(!active())return;
+      binding.name=typeof name==='string'&&name?name:null;
+      if(!binding.name||state.friends[fid]?.username===name)return;
+      // Do not resurrect a friendship removed while an update is in flight.
+      runTransaction(ref(db,`social/friends/${uid}/${fid}`),current=>{
+        if(!active()||binding.name!==name||!current||typeof current!=='object'||current.username===name)return;
+        return {...current,username:name};
+      }).catch(()=>{});
+    },()=>{});
+  }
 }
 
 // Custom player names are a Google-account privilege. Guests get an automatic "MisafirNNNN" name:
@@ -395,12 +416,12 @@ async function weeklyEntry(result,identity){
   const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
   return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
 }
-function clearUserBindings(){state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
+function clearUserBindings(){clearFriendNameBindings();state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
   watch(`social/profiles/${user.uid}`,s=>{state.profile=s.val();state.profileReady=true;syncMyName();if(!state.profile){if(shade.classList.contains('open'))render('friends');message(user.isAnonymous?'Misafir moduna geçtin. Devam etmek için benzersiz oyuncu adını seç.':'Google hesabın bağlandı. Devam etmek için benzersiz oyuncu adını seç.')}else render()});
-  watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();syncFriendNames();render()});
+  watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();bindFriendNames();render()});
   watch(`social/friendRequests/${user.uid}`,s=>{state.requests=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   // Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the

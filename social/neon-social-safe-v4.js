@@ -88,9 +88,19 @@ function bindNotifications(user){
     const data=s.val()||{};state.requestCount=Object.keys(data).length;ensureBadgeTarget();
     for(const [fromUid,x] of Object.entries(data)){if(seen('friend',user.uid,fromUid))continue;toast('ARKADAŞLIK İSTEĞİ',`${x?.username||'Bir oyuncu'} arkadaşın olmak istiyor.`,'invites')}
   });
+  let inviteSnapshotLoaded=false;
   state.inviteOff=onValue(ref(state.db,`social/partyInvites/${user.uid}`),s=>{
+    const liveUpdate=inviteSnapshotLoaded;
+    inviteSnapshotLoaded=true;
     const data=s.val()||{};state.inviteCount=Object.keys(data).length;ensureBadgeTarget();
-    for(const [partyId,x] of Object.entries(data)){if(seen('party',user.uid,partyId))continue;toast('PARTİ DAVETİ',`${x?.fromName||'Bir oyuncu'} seni partisine çağırıyor.`,'invites')}
+    let freshInvite=false;
+    for(const [partyId,x] of Object.entries(data)){
+      if(seen('party',user.uid,partyId))continue;
+      toast('PARTİ DAVETİ',`${x?.fromName||'Bir oyuncu'} seni partisine çağırıyor.`,'invites');
+      freshInvite=true;
+    }
+    // Keep pending invites visible on entry, but don't replay a chime on login/reload.
+    if(liveUpdate&&freshInvite&&!document.hidden)window.NXFX?.playSound('invite');
   });
 }
 // Internal transport id for the match room; players never see or type it. Each game validates its own
