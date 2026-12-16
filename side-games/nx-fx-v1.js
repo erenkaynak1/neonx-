@@ -25,7 +25,7 @@
     winner: 'kazanma.mp3', pick: 'oyuncu-sec.mp3', invalid: 'gecersiz-secim.mp3',
     lock: 'kadro-kilitle.mp3', shot: 'sut.mp3', post: 'direk.mp3', foul: 'hakem-faul.mp3',
     start: 'baslama-dudugu.mp3', finish: 'mac-sonu-dudugu.mp3', goal: 'gol-spiker.mp3',
-    answer: 'dogru-cevap.mp3', bid: 'teklif-yukselt.mp3', turn: 'sira-gecisi.mp3',
+    answer: 'dogru-cevap.mp3', wrong: 'yanlis-cevap.mp3', record: 'yeni-rekor.mp3', invite: 'parti-daveti.mp3', bid: 'teklif-yukselt.mp3', turn: 'sira-gecisi.mp3',
   };
   let winnerAudio;
   const soundBuffers = new Map();

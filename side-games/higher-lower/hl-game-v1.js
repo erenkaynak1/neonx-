@@ -177,6 +177,7 @@
       cards[winner.id].insertAdjacentHTML('beforeend', `<span class="hl-stamp up">▲ ${q.low ? 'DAHA AZ' : 'KAZANAN'}</span>`);
       cards[loser.id].insertAdjacentHTML('beforeend', '<span class="hl-stamp down">▼</span>');
       cards[id].classList.add(correct ? 'right' : 'wrong');
+      window.NXFX?.playSound(correct ? 'answer' : 'wrong');
       if (correct) {
         S.streak++; const s = document.getElementById('hlStreak'); s.textContent = S.streak; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); if (S.streak % 5 === 0) window.NXFX?.burst(s, { tone: 'gold', size: 200, delay: 120 });
         burst(cards[id], true); try { navigator.vibrate?.(18); } catch {}
@@ -243,7 +244,8 @@
       <div class="hl-over-btns"><button type="button" class="hl-play" id="hlAgain">YENİ OYUN · YENİ SORU</button><button type="button" class="hl-ghost" id="hlMenu">REKORLAR</button></div>
     </div>`;
     document.body.appendChild(el);
-    if (cleared || record) window.NXFX?.winnerSound(el);
+    if (record) window.NXFX?.playSound('record');
+    else if (cleared) window.NXFX?.winnerSound(el);
     const num = el.querySelector('#hlOverNum'), t0 = performance.now(), dur = Math.min(2200, 500 + S.streak * 90);
     const step = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); num.textContent = Math.round(S.streak * e); if (t < 1) requestAnimationFrame(step); else { num.classList.add('done'); if (record) { window.NXFX?.burst(num, { tone: 'gold', size: 300 }); window.NXFX?.vibrate([30, 40, 60]); } } };
     setTimeout(() => requestAnimationFrame(step), 450);
