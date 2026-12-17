@@ -369,13 +369,26 @@ body.aa:has(.aa-game) .aa-app{width:min(100%,720px);padding-inline:clamp(8px,2.8
 .aa-game .p0{--pc:var(--aa-p0);--pc-bg:color-mix(in srgb,var(--pc) 13%,#111719)}
 .aa-game .p1{--pc:var(--aa-p1);--pc-bg:color-mix(in srgb,var(--pc) 13%,#111719)}
 .aa-game .aa-actions{border-color:var(--aa-turn);background:color-mix(in srgb,var(--aa-turn) 8%,#101619);box-shadow:0 0 15px color-mix(in srgb,var(--aa-turn) 18%,transparent);transition:background-color .25s,border-color .25s,box-shadow .25s}
-.aa-game .aa-turn{display:flex;align-items:center;gap:5px;color:#d9e1df;min-width:0}
-.aa-game #aaTurn{display:flex;align-items:center;flex:1;gap:5px;min-width:0;flex-wrap:wrap;letter-spacing:.02em}
-.aa-game .aa-turn-arrow,.aa-game .aa-turn-main strong{color:var(--aa-turn);font-weight:900;font-size:clamp(16px,4.5vw,23px)}
-.aa-game .aa-turn-main{font-size:12px;line-height:1.15;overflow-wrap:anywhere}
-.aa-game .aa-turn-detail{font-size:10px;color:#aeb9bd;letter-spacing:.04em}
-.aa-game #aaTime{color:var(--aa-turn);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.aa-game .aa-actions{grid-template-columns:minmax(0,1fr);min-width:0}
+.aa-game .aa-actions .aa-turn{min-height:45px}
+/* Bid controls always follow the next bidder, independent of the current price leader. */
+.aa-game .aa-turn{display:flex;align-items:center;position:relative;gap:6px;min-width:0;overflow:hidden;border-radius:8px;padding:4px 8px 7px;background:linear-gradient(100deg,var(--pc-bg),transparent 80%),#080f14;letter-spacing:.02em}
+.aa-game .aa-actions.p1 .aa-turn{flex-direction:row-reverse;background-image:linear-gradient(260deg,var(--pc-bg),transparent 80%)}
+.aa-game #aaTurn{display:flex;align-items:center;min-width:0;flex:1;gap:8px;height:34px;text-transform:none}
+.aa-game .p1 #aaTurn{flex-direction:row-reverse;text-align:right}
+.aa-game .aa-turn .aa-direction{flex:none;display:grid;place-items:center;background:var(--aa-turn);color:#081015;border-radius:6px;width:30px;height:30px;box-shadow:0 0 14px var(--pc-bg)}
+.aa-direction svg{width:20px;height:20px}
+.p0 .aa-direction svg{transform:rotate(180deg)}
+.aa-game #aaTurn .aa-owner{min-width:0;color:white;line-height:1.05}
+.aa-owner small,.aa-owner strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aa-owner small{font-size:clamp(9px,2.5vw,11px);font-weight:800;color:var(--aa-turn);letter-spacing:.04em}
+.aa-owner strong{font-size:clamp(17px,4.7vw,20px);margin-top:2px}
+.aa-game #aaTime{color:var(--aa-turn);white-space:nowrap;flex:none;font-size:16px;letter-spacing:0;font-variant-numeric:tabular-nums;text-transform:none}
+.aa-game #aaRemaining{position:absolute;bottom:0;left:0;width:100%;height:3px;background:var(--aa-turn);transform-origin:left;box-shadow:0 0 8px var(--aa-turn)}
+.aa-game .p1 #aaRemaining{transform-origin:right}
+.aa-game .aa-resolving #aaRemaining{visibility:hidden}
 .aa-game:has(.aa-bid.hurry) #aaTime{color:var(--aa-urgent)}
+.aa-game:has(.aa-bid.hurry) #aaRemaining{background:var(--aa-urgent)}
 .aa-game .aa-btn.raise{border-color:color-mix(in srgb,var(--aa-turn) 72%,#182024);background:color-mix(in srgb,var(--aa-turn) 10%,#111719);color:#f0f4f6}
 .aa-game .aa-btn.raise:not(:disabled){border-color:var(--aa-turn);background:color-mix(in srgb,var(--aa-turn) 19%,#111719);color:#fff;transition:background-color .25s,border-color .25s,opacity .2s,transform .12s}
 .aa-game .aa-btn.pass{background:#1a2225;color:#b2bdbf;border-color:#374144}
