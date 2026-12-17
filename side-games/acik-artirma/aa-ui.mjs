@@ -264,7 +264,7 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
       ${side(1)}
     </div>
     <div class="aa-actions" id="aaActions">
-      <div class="aa-turn"><span id="aaTurn" role="status">—</span><span id="aaTime"></span></div>
+      <div class="aa-turn"><span id="aaTurn" role="status" aria-atomic="true">—</span><span id="aaTime"></span><i id="aaRemaining" aria-hidden="true"></i></div>
       <div class="aa-btns">
         <button type="button" class="aa-btn pass" data-h="pas">PAS</button>
         ${[1, 2, 3].map((x) => `<button type="button" class="aa-btn raise" data-h="${x}">+${x}<small></small></button>`).join('')}
@@ -347,8 +347,22 @@ function siraCiz() {
   actions.className = `aa-actions p${sec.kim}`;
   const t = S.tur;
   const benim = !online() || sec.kim === NET.me;
-  const kimde = online() ? (benim ? 'SENİN SIRAN' : 'RAKİP DÜŞÜNÜYOR…') : S.oyuncular[sec.kim].ad;
-  document.getElementById('aaTurn').innerHTML = `<span class="aa-turn-arrow" aria-hidden="true">${sec.kim === 0 ? '◀' : '▶'}</span><span class="aa-turn-main">${online() ? '' : 'SIRA: '}<strong>${esc(kimde)}</strong></span>${sec.tek ? '<span class="aa-turn-detail">AL YA DA HEDİYE ET</span>' : !sec.pas ? '<span class="aa-turn-detail">AÇILIŞ</span>' : ''}`;
+  const turn = document.getElementById('aaTurn');
+  const name = S.oyuncular[sec.kim].ad;
+  const label = online() ? (benim ? 'SENİN SIRAN' : 'RAKİBİN SIRASI') : 'TEKLİF SIRASI';
+  const detail = sec.tek ? 'AL YA DA HEDİYE ET' : !sec.pas ? 'AÇILIŞ' : '';
+  if (busy) {
+    turn.textContent = 'Hamle işleniyor…';
+    document.getElementById('aaTime').textContent = '';
+  } else {
+    turn.innerHTML = `<span class="aa-direction" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="m4 5 7 7-7 7M13 5l7 7-7 7"/></svg></span>
+      <span class="aa-owner"><small>${label}${detail ? ' · ' + detail : ''}</small><strong dir="auto" title="${esc(name)}">${esc(name)}</strong></span>`;
+    if (changed && !reduced() && !window.NXFX?.still?.()) {
+      const dx = sec.kim === 0 ? -12 : 12;
+      turn.animate?.([{ transform: `translateX(${dx}px)`, opacity: .55 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    }
+  }
+  actions.classList.toggle('aa-resolving', busy);
   actions.classList.toggle('aa-waiting-opponent', online() && !benim);
   if (changed && previous !== undefined && online() && benim) {
     try { if (JSON.parse(localStorage.getItem('neon-xi-settings-v1') || '{}').haptics !== false) buzz(18); } catch { /* malformed settings: skip extra vibration */ }
@@ -373,11 +387,16 @@ function sirayiBaslat() {
   stopTimer();
   const ring = document.getElementById('aaRing');
   const time = document.getElementById('aaTime');
+  const remaining = document.getElementById('aaRemaining');
+  const still = reduced() || window.NXFX?.still?.();
   const bid = document.getElementById('aaBid');
   const tick = () => {
     const left = Math.max(0, timer.end - performance.now());
     ring.setAttribute('stroke-dashoffset', String(100 * (1 - left / (SURE * 1000))));
-    time.textContent = Math.ceil(left / 1000) + ' sn';
+    const seconds = Math.ceil(left / 1000);
+    const clock = seconds + ' sn';
+    if (time.textContent !== clock) time.textContent = clock;
+    remaining.style.transform = `scaleX(${(still ? seconds : left / 1000) / SURE})`;
     bid.classList.toggle('hurry', left < 3000);
     if (left <= 0) {
       stopTimer();
@@ -545,6 +564,7 @@ async function bitti() {
   busy = true;
   delete app.querySelector('.aa-game').dataset.sira;
   [0, 1].forEach((i) => document.getElementById('aaWho' + i).classList.remove('turn', 'aa-turn-pulse'));
+  document.getElementById('aaTurn').textContent = 'Teklifler kapandı';
   banner('AÇIK ARTIRMA BİTTİ!', 0);
   await wait(1300);
   sonuc();
