@@ -32,3 +32,6 @@ Home and Settings feedback open an in-game form (complaint, bug, suggestion, not
 
 ## Inline feedback section
 Home footer and Settings now use expandable sections with an inline category selector, textarea, character count, send button and delivery status; no separate route, dialog, browser tab or GitHub link. They share the existing authenticated reports submission and retain input on failure. Admin inbox uses the existing category filters. Root asset version bumped to invalidate old cached home scripts.
+
+## Live admin dashboard
+Admin has separate Live Players, Player Management, Feedback Inbox, and Game Control sections. The online count uses existing `social/presence/{uid}/connections/{session} === true` and counts each UID once. Live profile subscriptions only for connected UIDs update names and account type and are removed when players disconnect or the admin session ends. Connection loss shows unavailable rather than a stale count. Online means a connected game session, not proof of active gameplay or a unique human; background tabs and delayed network disconnects may appear online. No new Firebase rules or writes. Usernames without profiles remain counted and display a placeholder. Existing moderation functionality remains.
