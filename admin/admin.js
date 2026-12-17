@@ -1,0 +1,71 @@
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,inMemoryPersistence} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+import {getDatabase,ref,get,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {openAdminTools} from '../social/neon-admin-actions-v1.js';
+const app=initializeApp({
+    apiKey: "AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY",
+    authDomain: "neonxi.firebaseapp.com",
+    databaseURL: "https://neonxi-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "neonxi",
+    storageBucket: "neonxi.firebasestorage.app",
+    messagingSenderId: "667191549799",
+    appId: "1:667191549799:web:1e40feacbee09ed7f3d9c2"
+  },'neon-moderation');
+const auth=getAuth(app),db=getDatabase(app);
+const $=id=>document.getElementById(id), el=(tag,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;if(className)e.className=className;return e;};
+const labels={pending:'Bekliyor',reviewed:'İncelendi',resolved:'Çözüldü',dismissed:'Reddedildi'}, reasons={name:'Uygunsuz kullanıcı adı',abuse:'Hakaret / taciz',cheat:'Hile',other:'Diğer'};
+let reports={},reviews={},stops=[],generation=0,authorized=false;
+const fmt=v=>Number.isFinite(v)&&Math.abs(v)<=8.64e15?new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'medium',timeZone:'Europe/Istanbul'}).format(v):'Bilinmiyor';
+const entries=id=>Object.values(reviews[id]||{}).filter(x=>x&&labels[x.status]).sort((a,b)=>Number(b.at)-Number(a.at));
+const state=id=>entries(id)[0]?.status||'pending';
+const message=t=>{$('message').textContent=t;};
+function clear(){authorized=false;for(const stop of stops)stop();stops=[];reports={};reviews={};$('panel').hidden=true;$('list').replaceChildren();$('metrics').replaceChildren();}
+await setPersistence(auth,inMemoryPersistence);
+$('login').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch{message('Google girişi başarısız.');}};
+$('logout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{
+ const gen=++generation;clear();$('logout').hidden=!user;$('login').hidden=!!user;
+ if(!user){message('Yönetici girişi gerekli.');return;}
+ try{
+ const role=await get(ref(db,'adminRoles/'+user.uid));if(gen!==generation)return;
+ if(role.val()!=='admin'){message('Bu hesap yönetici olarak yetkilendirilmemiş.');return;}
+ authorized=true;$('panel').hidden=false;
+ stops.push(onValue(ref(db,'gameControl/settings'),s=>{const v=s.val()||{};$('maintenance').checked=v.maintenance===true;$('announcement').value=v.announcement||'';$('adInterval').value=v.adInterval||0;},()=>message('Oyun ayarları okunamadı.')));message('Yönetici bağlantısı etkin. Kayıtlar yükleniyor.');
+ const fail=()=>{if(gen===generation){++generation;clear();message('Veri erişimi reddedildi veya bağlantı koptu.');}};
+ stops.push(onValue(ref(db,'adminRoles/'+user.uid),s=>{if(s.val()!=='admin')fail();},fail));
+ stops.push(onValue(ref(db,'social/reports'),s=>{reports=s.val()||{};render();message('Şikâyetler güncel.');},fail));
+ stops.push(onValue(ref(db,'moderation/reviews'),s=>{reviews=s.val()||{};render();},fail));
+ }catch{if(gen===generation)message('Yetki doğrulanamadı. Firebase kuralları ve yönetici rolünü kontrol edin.');}
+});
+for(const id of ['search','status','kind'])$(id).addEventListener('input',render);
+$('managePlayer').onclick=()=>{const uid=$('playerUid').value.trim();if(authorized&&auth.currentUser&&/^[-\w]{1,128}$/.test(uid))openAdminTools(db,auth.currentUser.uid,uid,'');else message('Geçerli oyuncu UID gir.');};
+$('saveControl').onclick=async()=>{if(!authorized||!auth.currentUser)return;if(!confirm('Genel ayarlar kaydedilsin mi? Bakım modu açıkken çevrimiçi oyun yazmaları engellenir.'))return;try{const interval=Number($('adInterval').value);if(!Number.isInteger(interval)||interval<0||interval>20)throw Error('Reklam aralığı 0–20 olmalı.');await set(ref(db,'gameControl/settings'),{actor:auth.currentUser.uid,at:serverTimestamp(),maintenance:$('maintenance').checked,announcement:$('announcement').value.trim(),adInterval:interval});message('Ayarlar kaydedildi.');}catch(e){message(e.message||'Ayarlar kaydedilemedi.');}};
+const requested=new URLSearchParams(location.search).get('report');
+if(requested)$('search').value=requested;
+function render(){
+ if(!authorized)return;
+ const rows=Object.entries(reports).filter(([,v])=>v&&typeof v==='object').sort((a,b)=>Number(b[1].at)-Number(a[1].at));
+ $('metrics').replaceChildren(...[['Toplam',rows.length],...Object.entries(labels).map(([k,v])=>[v,rows.filter(([id])=>state(id)===k).length])].map(([label,n])=>{const box=el('div','','metric');box.append(el('strong',String(n)),el('span',label));return box;}));
+ const search=$('search').value.toLocaleLowerCase('tr-TR').trim(), status=$('status').value,kind=$('kind').value;
+ const visible=rows.filter(([id,r])=>(!status||state(id)===status)&&(!kind||r.kind===kind)&&(!search||[id,r.name,r.target,r.by,r.text,r.reason].join(' ').toLocaleLowerCase('tr-TR').includes(search)));
+ const list=$('list');list.replaceChildren();
+ if(!visible.length)list.append(el('p','Bu filtrede kayıt yok.'));
+ for(const [id,r] of visible.slice(0,200)){
+  const card=el('article','','card'), h=el('h2',r.name?'@'+r.name:'İçerik bildirimi');card.append(h,el('p',labels[state(id)]+' · '+(reasons[r.reason]||r.reason||r.kind||'Diğer')+' · '+fmt(r.at),'badge'),el('p',String(r.text||'Açıklama yok')));
+  const info=el('details');info.append(el('summary','Kayıt bilgileri'),el('pre','Kayıt: '+id+'\nHedef: '+(r.target||'—')+'\nBildiren: '+(r.by||'—')+'\nSayfa: '+(r.page||'—')));
+  const history=el('details');history.append(el('summary','İşlem geçmişi ('+entries(id).length+')'));
+  for(const e of entries(id))history.append(el('p',fmt(e.at)+' · '+labels[e.status]+' · '+(e.note||'Not yok')+' · '+e.actor,'muted'));
+  const note=el('textarea');note.placeholder='Yönetici notu (en fazla 500 karakter)';note.maxLength=500;note.setAttribute('aria-label','Yönetici notu');
+  const actions=el('div','','actions');
+  for(const [key,label] of Object.entries(labels)){
+   const b=el('button',label);b.onclick=async()=>{if(!authorized||!auth.currentUser)return;if(!confirm('Şikâyet durumu '+label+' olarak kaydedilsin mi?'))return;for(const btn of actions.children)btn.disabled=true;
+    try{await set(push(ref(db,'moderation/reviews/'+id)),{actor:auth.currentUser.uid,status:key,note:note.value.trim(),at:serverTimestamp()});message('İşlem kaydedildi.');}
+    catch{message('İşlem kaydedilemedi. Yetki veya bağlantıyı kontrol edin.');for(const btn of actions.children)btn.disabled=false;}
+   };actions.append(b);
+  }
+  if(r.target){const b=el('button','Oyuncu profilini getir');b.onclick=async()=>{if(!authorized||!/^[-\w]{1,128}$/.test(r.target))return;try{const snap=await get(ref(db,'social/profiles/'+r.target));if(!authorized)return;const p=snap.val();info.append(el('p',p?'Güncel kullanıcı adı: '+String(p.username||'—'):'Profil bulunamadı'));info.open=true;}catch{message('Profil okunamadı.');}};actions.append(b);}
+  if(r.target&&/^[-\w]{1,128}$/.test(r.target)&&r.target!==auth.currentUser?.uid){const b=el('button','Oyuncuyu yönet');b.onclick=()=>{if(authorized&&auth.currentUser)openAdminTools(db,auth.currentUser.uid,r.target,r.name);};actions.append(b);}
+  card.append(info,history,note,actions);list.append(card);
+ }
+ if(visible.length>200)list.append(el('p','İlk 200 kayıt gösteriliyor. Arama veya filtre ile daraltın.'));
+}

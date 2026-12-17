@@ -13,6 +13,8 @@
 //   https://<worker adresi>/kurulum?gizli=<TELEGRAM_WEBHOOK_SECRET>
 // aç: Telegram'a webhook'u ve komut listesini kaydeder.
 
+import {notify,summary} from './moderation.js';
+
 const TELEGRAM = 'https://api.telegram.org';
 
 export default {
@@ -24,7 +26,8 @@ export default {
   },
   async scheduled(controller, env) {
     if (!env.TELEGRAM_CHAT_ID) { console.log('NEON bot: TELEGRAM_CHAT_ID yok, haftalık mesaj atlanıyor'); return; }
-    await mesajGonder(env, env.TELEGRAM_CHAT_ID, await bakiyeMetni(env));
+    if (controller.cron === '17 7 * * 1') await mesajGonder(env, env.TELEGRAM_CHAT_ID, await bakiyeMetni(env));
+    else if (controller.cron === '*/5 * * * *') { try { await notify(env, async text => (await telegram(env,'sendMessage',{chat_id:env.TELEGRAM_CHAT_ID,text,disable_web_page_preview:true})).ok === true); } catch { console.log('NEON moderation: notification check failed'); } }
   },
 };
 
@@ -50,7 +53,8 @@ async function telegramWebhook(request, env) {
     return new Response('ok');
   }
   if (komut === '/bakiye' || bakiyeSorusu) await mesajGonder(env, chatId, await bakiyeMetni(env));
-  else if (komut === '/start' || komut === '/yardim') await mesajGonder(env, chatId, 'Komutlar:\n/bakiye — DeepSeek kalan bakiye\nHer pazartesi 10:17\'de bakiyeyi kendiliğinden yazarım.');
+  else if (['/sikayetler','/hatalar','/istatistik'].includes(komut)) { if(msg.chat.type !== 'private') return new Response('ok'); try { await mesajGonder(env,chatId,await summary(env,komut)); } catch { await mesajGonder(env,chatId,'Moderasyon verileri okunamadı.'); } }
+  else if (komut === '/start' || komut === '/yardim') await mesajGonder(env, chatId, 'Komutlar:\n/bakiye — DeepSeek kalan bakiye\n/sikayetler — Bekleyen bildirimler\n/hatalar — Teknik hatalar\n/istatistik — Moderasyon özeti\nHer pazartesi 10:17\'de bakiyeyi kendiliğinden yazarım.');
   return new Response('ok');
 }
 
@@ -61,7 +65,7 @@ async function kurulum(url, env) {
   const webhook = await telegram(env, 'setWebhook', {
     url: `${url.origin}/telegram`, secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['message'], drop_pending_updates: true,
   });
-  const komutlar = await telegram(env, 'setMyCommands', { commands: [{ command: 'bakiye', description: 'DeepSeek kalan bakiye' }] });
+  const komutlar = await telegram(env, 'setMyCommands', { commands: [{ command: 'bakiye', description: 'DeepSeek kalan bakiye' }, {command:'sikayetler',description:'Bekleyen bildirimler'}, {command:'hatalar',description:'Teknik hatalar'}, {command:'istatistik',description:'Moderasyon özeti'}] });
   return json({ webhook: webhook.ok, komutlar: komutlar.ok, sahipTanimli: !!env.TELEGRAM_CHAT_ID, detay: webhook.description || '' });
 }
 
