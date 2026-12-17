@@ -59,7 +59,7 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
   function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   function generateChallenge(){const pool=allConditions();for(let attempt=0;attempt<500;attempt++){const rows=shuffle(pool).slice(0,3);if(new Set(rows.map(x=>x.type+':'+x.value)).size<3)continue;const possible=shuffle(pool).filter(c=>rows.every(r=>validPair(r,c)));const cols=[];for(const c of possible){if(cols.some(x=>x.type===c.type&&x.value===c.value))continue;cols.push(c);if(cols.length===3)break}if(cols.length===3)return{rows,cols}}throw new Error('Geçerli XOX tahtası üretilemedi')}
   const reportedResults=new Set();
-  function newGame(){return{challenge:generateChallenge(),turn:'X',board:Array(9).fill(null),used:[],over:false,winner:null,notice:'Boş bir hücreye dokun ve futbolcu ara.',matchRound:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,revision:1}}
+  function newGame(){answerAdMessage='';return{challenge:generateChallenge(),turn:'X',board:Array(9).fill(null),used:[],over:false,winner:null,notice:'Boş bir hücreye dokun ve futbolcu ara.',matchRound:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,revision:1}}
   function reportOnlineResult(g){const q=new URLSearchParams(location.search),baseMatch=q.get('nxMatch');if(S.mode!=='online'||!g?.over||!baseMatch)return;const matchId=`${baseMatch}:${g.matchRound||'board1'}`;if(reportedResults.has(matchId))return;reportedResults.add(matchId);const ownMark=S.role==='host'?'X':'O',result=!g.winner?'draws':g.winner===ownMark?'wins':'losses';document.dispatchEvent(new CustomEvent('neon-match-result',{detail:{matchId,opponentUid:q.get('nxOpponent')||'',mode:'xox',result}}))}
   function startLocal(){cleanup();S.mode='local';S.role='local';S.screen='game';S.game=newGame();S.error='';render()}
 
@@ -98,7 +98,8 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
   function processAttempt(cell,id,mark){const g=S.game;if(!g||g.over||g.turn!==mark||g.board[cell]||g.used.includes(id))return;const p=BY_ID.get(id);if(!p)return;const r=Math.floor(cell/3),c=cell%3,ok=matches(p,g.challenge.rows[r])&&matches(p,g.challenge.cols[c]);if(ok){g.board[cell]={mark,player:p.name,playerId:p.id};g.used.push(p.id);g.notice='✓ '+p.name+' doğru cevap.';window.NXFX?.playSound('answer');const w=winnerLine(g.board);if(w){g.over=true;g.winner=mark}else if(g.board.every(Boolean)){g.over=true;g.winner=null}else g.turn=mark==='X'?'O':'X'}else{g.notice='✕ '+p.name+' bu iki koşulu birlikte sağlamıyor. Sıra rakibe geçti.';g.turn=mark==='X'?'O':'X';window.NXFX?.playSound('invalid')}g.revision++;broadcast();render()}
   function winnerLine(board){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return lines.find(l=>board[l[0]]&&board[l[0]].mark===board[l[1]]?.mark&&board[l[0]].mark===board[l[2]]?.mark)||null}
 
-  let revealedAnswerRound = null;
+  let revealedAnswerRound = null, unlockedAnswerRound = null, pendingAnswerRound = null, answerAdMessage = '';
+  function answerRound(g){return g.matchRound || JSON.stringify(g.challenge);}
   function remainingAnswers(g, cell) {
     if (!g?.over || g.board[cell]) return [];
     const used = new Set((g.used || []).map(Number));
@@ -114,19 +115,37 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
       container.appendChild(E('div', 'hint', 'Tüm kutular dolu; gösterilecek boş kutu yok.'));
       return;
     }
-    const round = g.matchRound || JSON.stringify(g.challenge);
+    const round = answerRound(g);
+    const rewarded = globalThis.NX_REWARDED_ADS?.enabled === true;
+    const unlocked = () => !rewarded || unlockedAnswerRound === round;
     const panel = E('section', 'answerReview');
     panel.id = 'xoxAnswers';
-    panel.hidden = revealedAnswerRound !== round;
-    const toggle = B(panel.hidden ? 'Cevapları Gör' : 'Cevapları Gizle', false, () => {
+    panel.hidden = !unlocked() || revealedAnswerRound !== round;
+    const label = () => !panel.hidden ? 'Cevapları Gizle' : unlocked() ? 'Cevapları Gör' : 'Reklam İzle · Cevapları Gör';
+    const toggle = B(label(), false, async () => {
+      if (!unlocked()) {
+        if (pendingAnswerRound !== null) return;
+        pendingAnswerRound = round; answerAdMessage = 'Reklam hazırlanıyor…'; toggle.disabled = true;
+        if (status) status.textContent = answerAdMessage;
+        let result = 'unavailable';
+        try { result = await globalThis.NX_REWARDED_ADS.request('xox_answer_review','Boş kutuların cevaplarını açmak için ödüllü reklam izlemek ister misin?'); } catch {}
+        pendingAnswerRound = null;
+        if (!S.game?.over || answerRound(S.game) !== round) { answerAdMessage = ''; return; }
+        if (result === 'viewed') { unlockedAnswerRound = round; revealedAnswerRound = round; answerAdMessage = ''; }
+        else answerAdMessage = result === 'dismissed' ? 'Reklam tamamlanmadı. Cevaplar açılmadı.' : result === 'cancelled' ? 'Reklam iptal edildi.' : 'Şu anda reklam yok. Biraz sonra tekrar deneyebilirsin.';
+        render(); return;
+      }
       panel.hidden = !panel.hidden;
       revealedAnswerRound = panel.hidden ? null : round;
-      toggle.textContent = panel.hidden ? 'Cevapları Gör' : 'Cevapları Gizle';
+      toggle.textContent = label();
       toggle.setAttribute('aria-expanded', String(!panel.hidden));
       if (!panel.hidden && !panel.childElementCount) fill();
     });
+    toggle.disabled = rewarded && !unlocked() && pendingAnswerRound !== null;
     toggle.setAttribute('aria-controls', panel.id);
     toggle.setAttribute('aria-expanded', String(!panel.hidden));
+    const status = rewarded ? E('p','hint') : null;
+    if(status){status.setAttribute('role','status');status.textContent=pendingAnswerRound===round?'Reklam hazırlanıyor…':answerAdMessage;}
     function fill() {
       panel.appendChild(E('p', 'hint', 'Boş kutular için kullanılmamış futbolcular. Her kutunun seçenekleri ayrı gösterilir; aynı futbolcu yalnızca bir kez oynanabilir.'));
       empty.forEach(cell => {
@@ -146,6 +165,7 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
     }
     if (!panel.hidden) fill();
     container.append(toggle, panel);
+    if(status)container.appendChild(status);
   }
 
   function renderGame(){if(S.game)document.documentElement.dataset.nxMusic='game';const turnGame=S.game;window.NXFX?.turnSound('xox',turnGame?.over?null:turnGame?.turn,S.mode==='online'?turnGame?.turn===(S.role==='host'?'X':'O'):turnGame?.turn==='X');brand(S.mode==='online'?'ONLINE MAÇ':'TEK TELEFON · SIRAYLA OYNA');const g=S.game;if(!g){app.appendChild(E('div','card center','<div class="spinner"></div>'));return}const score=E('div','scorebar');const hostName=S.role==='host'?S.name:(room?.state?.hostName||'Oyuncu 1');const guestName=S.role==='guest'?S.name:(S.guestName||room?.state?.guestName||'Oyuncu 2');const left=S.mode==='online'?hostName:'Oyuncu 1';const right=S.mode==='online'?guestName:'Oyuncu 2';score.innerHTML='<div class="playerBox"><div class="mark x">X</div><div>'+esc(left)+'</div></div><div class="turn" aria-label="'+esc(markName(g.turn))+' sırası"><span class="turnLine"></span></div><div class="playerBox right"><div class="mark o">O</div><div>'+esc(right)+'</div></div>';app.appendChild(score);const wrap=E('section','boardWrap'),grid=E('div','grid');grid.appendChild(E('div','corner','<span class="turnGlyph turnX">X</span><span class="turnGlyph turnO">O</span>'));g.challenge.cols.forEach(c=>grid.appendChild(E('div','head','<div><small>'+condLabel(c)+'</small>'+esc(c.value)+'</div>')));for(let r=0;r<3;r++){const rc=g.challenge.rows[r];grid.appendChild(E('div','head','<div><small>'+condLabel(rc)+'</small>'+esc(rc.value)+'</div>'));for(let c=0;c<3;c++){const i=r*3+c,b=g.board[i],cell=E('button',b?'cell claimed '+(b.mark==='O'?'o':'x'):'cell');cell.type='button';cell.disabled=!!b||g.over||!canAct();cell.innerHTML=b?'<span class="cellMark">'+(b.mark==='O'?'O':'X')+'</span><span class="cellName">'+esc(b.player)+'</span>':'<span class="emptyHint">＋</span>';cell.onclick=()=>openCell(i);grid.appendChild(cell)}}wrap.appendChild(grid);app.appendChild(wrap);window.NX_XOX_BOARD?.(grid,g,g.over&&g.winner?winnerLine(g.board):null);if(!g.over){const actions=E('div','actionBar');const pass=B('TURU PAS GEÇ',false,requestPass),resign=B('PES ET',false,requestResign);pass.classList.add('actionBtn','passAction');resign.classList.add('actionBtn','resignAction');pass.disabled=!canAct();resign.disabled=!canResign();actions.append(pass,resign);app.appendChild(actions)}app.appendChild(E('div','status '+(g.notice.startsWith('✓')?'good':g.notice.startsWith('✕')?'bad':''),esc(g.notice)));if(S.mode==='online'&&!canAct()&&!g.over)app.appendChild(E('div','waitBox','Rakibin sırası…'));if(S.error)app.appendChild(E('div','error',esc(S.error)));if(g.over){const c=E('div','card center');c.innerHTML='<div class="label">MAÇ BİTTİ</div><div class="winTitle">'+(g.winner?(g.winner==='X'?'OYUNCU 1':'OYUNCU 2')+' KAZANDI':'BERABERE')+'</div>';appendAnswerReview(c,g);if(S.mode==='local'||S.role==='host')c.appendChild(newBoardButton(true,()=>S.mode==='local'?(S.game=newGame(),render()):resetOnline()));else c.appendChild(E('div','hint','Oda sahibinin yeni tahta başlatması bekleniyor.'));app.appendChild(c);if(g.winner)window.NXFX?.winnerSound('xox|'+g.matchRound)}else if(S.mode==='local')app.appendChild(newBoardButton(false,()=>{S.game=newGame();render()}));else if(S.role==='host')app.appendChild(newBoardButton(false,()=>{S.game=newGame();broadcast();render()}))}

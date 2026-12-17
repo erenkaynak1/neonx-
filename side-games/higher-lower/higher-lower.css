@@ -125,3 +125,5 @@ button{font:inherit;color:inherit}
 .hl-board-title{color:#fff;font:italic 900 20px/1 var(--hl-d);letter-spacing:.06em}
 .hl-board-note{margin:-2px 2px 8px;color:var(--hl-mute);font-size:12px}.hl-board-note b{color:var(--hl-lime)}
 .hl-board .nxlb-row strong{color:var(--hl-lime)}
+
+.hl-over .hl-reward{background:var(--hl-lime);color:#101505}.hl-reward-note,.hl-reward-status{font:13px/1.4 system-ui;color:var(--hl-mute);margin:0}.hl-reward-status:empty{display:none}.hl-over button:disabled{opacity:.55;cursor:wait}.hl-over{overflow-y:auto}.hl-over-box{margin:auto 0}
