@@ -190,11 +190,9 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
             <div class="aa-bid-in"><small>TEKLİF</small><div class="aa-bid-num" id="aaBidNum">–</div><div class="aa-bid-who" id="aaBidWho">AÇILIŞ</div></div>
           </div>
           <div class="aa-gavel-stage" id="aaGavelStage" aria-hidden="true">
-            <svg class="aa-gavel-art" viewBox="0 0 260 174" focusable="false">
-              <image href="./assets/gavel-base-v3.svg" width="260" height="174"/>
-              <ellipse class="aa-impact-ring" cx="79" cy="145" rx="51" ry="8" fill="none" stroke="#d0ef8c" stroke-width="1.4"/>
-              <g class="aa-gavel-arm"><image class="aa-gavel-photo" href="./assets/tokmak-v1.webp" x="34" y="-8" width="184" height="184"/></g>
-            </svg>
+            <img class="aa-gavel-base" src="./assets/auction-reference-base.webp" alt="" draggable="false">
+            <span class="aa-impact-ring"></span>
+            <img class="aa-gavel-hammer" src="./assets/auction-reference-hammer.webp" alt="" draggable="false">
           </div>
         </div>
         <div class="aa-hist" id="aaHist"></div>
