@@ -152,7 +152,7 @@
     S.screen = 'game'; document.body.classList.add('hl-oyunda'); window.NXFX?.preload();
     app.innerHTML = `<header class="hl-top"><button type="button" class="hl-back" id="hlQuit" aria-label="Oyundan çık">‹</button><div class="hl-streak"><small>SERİ</small><b id="hlStreak">${S.streak}</b></div><div class="hl-best"><small>REKOR</small><b>${store.get('best', 0)}</b></div></header>
       <section class="hl-question"><b>${esc(S.q.q)}</b>${S.q.sub ? `<small>${esc(S.q.sub)}</small>` : ''}</section>
-      <section class="hl-duel">${card(S.stay, 'stay' + (both ? ' enter' : ''), S.revealStay)}<div class="hl-vs">VS</div>${card(S.chal, 'chal' + (enter ? ' enter' : ''), false)}</section>
+      <section class="hl-duel">${card(S.stay, 'stay' + (both ? ' enter' : ''), S.revealStay)}<div class="hl-vs" aria-label="veya">OR</div>${card(S.chal, 'chal' + (enter ? ' enter' : ''), false)}</section>
       <p class="hl-tip">Doğru olduğunu düşündüğün futbolcuya dokun.</p>`;
     document.getElementById('hlQuit').onclick = () => { if (!S.busy) renderMenu(); };
     app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(Number(b.dataset.pick)));
