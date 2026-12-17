@@ -7,3 +7,7 @@ Only the auction board interior changes: reference-style player columns, text-on
 
 ## Preview layer integration
 The accepted browser preview is the source for the board proportions and both separate transparent WebP layers. These are copied byte-for-byte from the preview's embedded assets; no replacement gavel illustration. Header and bid bar markup unchanged, no shared navigation changes. Existing rules, online transport and paid-sale sound hook retained. Preview standalone rendering was checked previously; integrated live rendering has not been checked. This revision is prepared for review rather than auto-merged.
+
+
+## Turn and text readability
+Canonical player 0 turquoise / player 1 orange, shared across host and guest. Turn bar, active badge, arrows, buttons and countdown use current turn; last bid number and name use bidder color. Urgency red; lime retained for brand. Text fits with bounded binary search using untransformed client/scroll dimensions, font-ready and ResizeObserver refresh, whole-word wrapping first. No rule, networking, judge, menu or gavel changes. Verification is tracked in the dedicated auction visual workflow.
