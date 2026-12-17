@@ -56,7 +56,7 @@ for (let m = 0; m < N; m++) {
     bodies: S.lineup.map((list, s) => list.map((pl, i) => {
       const p = byId(pl.id), bp = basePositions(r.teams[s].formation, list)[i].def;
       const q = S.F[0].p[s][i] || fromRel(s, bp.u, Math.min(bp.v * 0.85, 47));
-      return makeBody({ x: q.x, y: q.y, pac: p?.attrs?.pac ?? 70, age: p?.age ?? 26, gk: pl.mevki === 'GK' });
+      return makeBody({ x: q.x, y: q.y, pac: p?.attrs?.pac ?? 70, age: p?.age ?? 26, gk: pl.mevki === 'GK', posn: p?.attrs?.posn ?? 65, dri: p?.attrs?.dri ?? 65, seed: s * 11 + i + 1 });   // as the page makes them
     })),
     ball: makeBall(),
   };

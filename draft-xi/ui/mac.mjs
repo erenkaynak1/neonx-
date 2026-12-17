@@ -10,12 +10,12 @@ import { PLANLAR, planTaktik, hangiPlan, guc } from './ortak.mjs?v=6';
 import { connectRoom, reportResult } from './online.mjs?v=1';
 import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=3';
 import { maçAnalizi } from './analiz.mjs?v=1';
-import { buildState, createStats, highlights } from './mac/durum.mjs?v=3';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=8';
-import { basePositions } from './mac/taktik.mjs?v=11';
+import { buildState, createStats, highlights } from './mac/durum.mjs?v=4';
+import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=9';
+import { basePositions } from './mac/taktik.mjs?v=12';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=13';
-import { createRenderer } from './mac/cizim.mjs?v=8';
+import { createDirector } from './mac/yonetmen.mjs?v=14';
+import { createRenderer } from './mac/cizim.mjs?v=9';
 import { macOzeti } from './turnuva-ortak.mjs?v=8';
 
 const $ = (id) => document.getElementById(id);
@@ -138,7 +138,7 @@ function start(given) {
     bodies: S.lineup.map((list, s) => list.map((pl, i) => {
       const p = byId(pl.id), bp = basePositions(r.teams[s].formation, list)[i].def;
       const q = S.F[0].p[s][i] || fromRel(s, bp.u, Math.min(bp.v * 0.85, 47));   // kick-off shape until the engine places them
-      return makeBody({ x: q.x, y: q.y, pac: p?.attrs?.pac ?? 70, age: p?.age ?? 26, gk: pl.mevki === 'GK' });
+      return makeBody({ x: q.x, y: q.y, pac: p?.attrs?.pac ?? 70, age: p?.age ?? 26, gk: pl.mevki === 'GK', posn: p?.attrs?.posn ?? 65, dri: p?.attrs?.dri ?? 65, seed: s * 11 + i + 1 });
     })),
     ball: makeBall(),
   };
@@ -331,7 +331,7 @@ function onCue(c) {
   else if (c.kind === 'offside') toast('OFSAYT', 'yel');
   else if (c.kind === 'oline') M.render.cue({ kind: 'oline', y: c.y, life: 2.2 });
   else if (c.kind === 'block') toast('BLOK!');
-  else if (c.kind === 'net') M.render.cue({ kind: 'net', y: M.W.ball.y, life: 1.4 });
+  else if (c.kind === 'net') M.render.cue({ kind: 'net', x: M.W.ball.x, y: M.W.ball.y, life: 1.4 });
   else if (c.kind === 'whistle' && !c.card) toast('FAUL');
 }
 function toast(text, tone = '') {
@@ -432,7 +432,7 @@ function finish() {
   const line = (x) => { const s = P[x.id] || {}; const bits = [s.goals ? `${s.goals} gol` : '', s.assists ? `${s.assists} asist` : '', s.shots ? `${s.shots} şut` : '', s.passes ? `pas %${Math.round(((s.passesOk || 0) / s.passes) * 100)}` : '', s.wins ? `${s.wins} top kazanma` : '', s.saves ? `${s.saves} kurtarış` : ''].filter(Boolean).join(' · '); return bits; };
   // players: the man of the match on top, then both teams side by side, one compact row each (best first); the
   // numbers behind a rating open on a tap (22 two-line rows one under the other ran the page a screen long)
-  const mevkiOf = (side, id) => M.S.lineup[side].find((pl) => pl.id === id)?.mevki || '';
+  const mevkiOf = (side, id) => { const pl = M.S.lineup[side].find((x) => x.id === id); return pl?.mevki0 || pl?.mevki || ''; };   // his own position (not the one a red card moved him to)
   const sinif = (r) => { const v = Math.round(r * 10) / 10; return v >= 8 ? "p1" : v >= 7 ? "p2" : v >= 6 ? "p3" : "p4"; };   // the colour of the number shown
   const motm = all.find((x) => x.id === r.motm.id);
   const satir = (x) => { const d = line(x); return `<li><details${d ? '' : ' class="bos"'}><summary><i class="mv">${esc(mevkiOf(x.side, x.id))}</i><span class="ad">${x.id === r.motm.id ? '★ ' : ''}${esc(M.short(x.id))}</span><b class="${sinif(x.rating)}">${x.rating.toFixed(1)}</b></summary>${d ? `<small>${esc(d)}</small>` : ''}</details></li>`; };
