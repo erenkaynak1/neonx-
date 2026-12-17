@@ -107,6 +107,7 @@
     const win = app.querySelector('.winTitle');
     const key = win ? win.textContent.trim() + '|' + app.querySelectorAll('.grid .cell.claimed').length : '';
     if (win && key !== lastFinal) {
+      document.querySelectorAll('.px-fx').forEach(layer => layer.remove());
       lastFinal = key;
       const title = win.textContent.trim();
       const winner = win.parentElement.dataset.winner;
