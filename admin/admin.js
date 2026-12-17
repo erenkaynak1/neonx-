@@ -1,7 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,inMemoryPersistence} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,ref,get,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
-import {openSuspensionDialog} from '../social/neon-admin-actions-v1.js';
+import {openAdminTools} from '../social/neon-admin-actions-v1.js';
 const app=initializeApp({
     apiKey: "AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY",
     authDomain: "neonxi.firebaseapp.com",
@@ -29,7 +29,8 @@ onAuthStateChanged(auth,async user=>{
  try{
  const role=await get(ref(db,'adminRoles/'+user.uid));if(gen!==generation)return;
  if(role.val()!=='admin'){message('Bu hesap yönetici olarak yetkilendirilmemiş.');return;}
- authorized=true;$('panel').hidden=false;message('Yönetici bağlantısı etkin. Kayıtlar yükleniyor.');
+ authorized=true;$('panel').hidden=false;
+ stops.push(onValue(ref(db,'gameControl/settings'),s=>{const v=s.val()||{};$('maintenance').checked=v.maintenance===true;$('announcement').value=v.announcement||'';$('adInterval').value=v.adInterval||0;},()=>message('Oyun ayarları okunamadı.')));message('Yönetici bağlantısı etkin. Kayıtlar yükleniyor.');
  const fail=()=>{if(gen===generation){++generation;clear();message('Veri erişimi reddedildi veya bağlantı koptu.');}};
  stops.push(onValue(ref(db,'adminRoles/'+user.uid),s=>{if(s.val()!=='admin')fail();},fail));
  stops.push(onValue(ref(db,'social/reports'),s=>{reports=s.val()||{};render();message('Şikâyetler güncel.');},fail));
@@ -37,7 +38,8 @@ onAuthStateChanged(auth,async user=>{
  }catch{if(gen===generation)message('Yetki doğrulanamadı. Firebase kuralları ve yönetici rolünü kontrol edin.');}
 });
 for(const id of ['search','status','kind'])$(id).addEventListener('input',render);
-$('managePlayer').onclick=()=>{const uid=$('playerUid').value.trim();if(authorized&&auth.currentUser&&/^[-\w]{1,128}$/.test(uid))openSuspensionDialog(db,auth.currentUser.uid,uid,'');else message('Geçerli oyuncu UID gir.');};
+$('managePlayer').onclick=()=>{const uid=$('playerUid').value.trim();if(authorized&&auth.currentUser&&/^[-\w]{1,128}$/.test(uid))openAdminTools(db,auth.currentUser.uid,uid,'');else message('Geçerli oyuncu UID gir.');};
+$('saveControl').onclick=async()=>{if(!authorized||!auth.currentUser)return;if(!confirm('Genel ayarlar kaydedilsin mi? Bakım modu açıkken çevrimiçi oyun yazmaları engellenir.'))return;try{const interval=Number($('adInterval').value);if(!Number.isInteger(interval)||interval<0||interval>20)throw Error('Reklam aralığı 0–20 olmalı.');await set(ref(db,'gameControl/settings'),{actor:auth.currentUser.uid,at:serverTimestamp(),maintenance:$('maintenance').checked,announcement:$('announcement').value.trim(),adInterval:interval});message('Ayarlar kaydedildi.');}catch(e){message(e.message||'Ayarlar kaydedilemedi.');}};
 const requested=new URLSearchParams(location.search).get('report');
 if(requested)$('search').value=requested;
 function render(){
@@ -62,7 +64,7 @@ function render(){
    };actions.append(b);
   }
   if(r.target){const b=el('button','Oyuncu profilini getir');b.onclick=async()=>{if(!authorized||!/^[-\w]{1,128}$/.test(r.target))return;try{const snap=await get(ref(db,'social/profiles/'+r.target));if(!authorized)return;const p=snap.val();info.append(el('p',p?'Güncel kullanıcı adı: '+String(p.username||'—'):'Profil bulunamadı'));info.open=true;}catch{message('Profil okunamadı.');}};actions.append(b);}
-  if(r.target&&/^[-\w]{1,128}$/.test(r.target)&&r.target!==auth.currentUser?.uid){const b=el('button','Ban / ban kaldır');b.onclick=()=>{if(authorized&&auth.currentUser)openSuspensionDialog(db,auth.currentUser.uid,r.target,r.name);};actions.append(b);}
+  if(r.target&&/^[-\w]{1,128}$/.test(r.target)&&r.target!==auth.currentUser?.uid){const b=el('button','Oyuncuyu yönet');b.onclick=()=>{if(authorized&&auth.currentUser)openAdminTools(db,auth.currentUser.uid,r.target,r.name);};actions.append(b);}
   card.append(info,history,note,actions);list.append(card);
  }
  if(visible.length>200)list.append(el('p','İlk 200 kayıt gösteriliyor. Arama veya filtre ile daraltın.'));

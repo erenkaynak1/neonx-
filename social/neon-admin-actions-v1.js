@@ -24,3 +24,42 @@ export function openSuspensionDialog(db,actor,uid,name){
  get(ref(db,'moderation/suspensions/'+uid)).then(s=>{const v=s.val();status.textContent=isSuspended(v)?'Şu anda banlı: '+DURATIONS[v.durationMs]:'Aktif ban yok';ok.disabled=false;}).catch(()=>{status.textContent='Yetki veya bağlantı hatası; işlem kapalı.';});
  ok.onclick=async()=>{if(!confirm(DURATIONS[select.value]+' işlemi uygulansın mı?'))return;ok.disabled=true;try{await changeSuspension(db,actor,uid,Number(select.value),note.value);msg.textContent='İşlem kaydedildi.';setTimeout(()=>d.close(),900);}catch(e){msg.textContent=e.message||'İşlem başarısız.';ok.disabled=false;}};
 }
+
+function isoWeek(){const d=new Date(),t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));t.setUTCDate(t.getUTCDate()-(t.getUTCDay()||7)+1);return t.toISOString().slice(0,10);}
+export async function adminAction(db,actor,uid,action,reason,week=isoWeek()){
+ if(!actor||actor===uid||!/^[-\w]{1,128}$/.test(uid)||!['warn','rename','rename_cancel','hl_reset'].includes(action))throw Error('Geçersiz işlem.');
+ reason=String(reason||'').trim();if(!reason||reason.length>300)throw Error('Gerekçe zorunlu (1–300 karakter).');
+ if((await get(ref(db,'adminRoles/'+actor))).val()!=='admin')throw Error('Yönetici yetkisi yok.');
+ const profile=(await get(ref(db,'social/profiles/'+uid))).val();if(!profile?.username)throw Error('Oyuncu profili bulunamadı.');
+ const stamp=serverTimestamp(),event=push(ref(db,'moderation/adminHistory/'+uid)).key,fields={actor,at:stamp,reason};
+ const changes={['moderation/adminHistory/'+uid+'/'+event]:{...fields,action,detail:action==='hl_reset'?week:String(profile.username).slice(0,24)}};
+ if(action==='warn')changes['moderation/warnings/'+uid+'/'+event]=fields;
+ if(action==='rename'||action==='rename_cancel'){
+  if(action==='rename'&&profile.accountType==='guest')throw Error('Misafir hesabında önce Google hesabı gerekli.');
+  changes['moderation/renameRequests/'+uid]={...fields,oldName:profile.username,active:action==='rename'};
+  if(action==='rename')changes['social/profiles/'+uid+'/usernameChangeUsed']=false;
+ }
+ if(action==='hl_reset'){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(week))throw Error('Geçersiz hafta.');
+  changes['social/higherLower/allTime/'+uid]=null;
+  changes['social/higherLower/weekly/'+week+'/'+uid]=null;
+  changes['social/profiles/'+uid+'/higherLowerBest']=null;
+  for(const path of ['social/leaderboards/allTime/','social/leaderboards/weekly/'+week+'/']){
+   for(const k of ['hlBest','hlAt','hlQuestionLabel'])changes[path+uid+'/'+k]=null;
+  }
+ }
+ await update(ref(db),changes);
+}
+export function openAdminTools(db,actor,uid,name){
+ const existing=document.getElementById('nx-admin-tools');if(existing)existing.remove();
+ const d=document.createElement('dialog');d.id='nx-admin-tools';d.style.cssText='width:min(420px,90vw);background:#10191e;color:#e8efe9;border:1px solid #BAFF18;border-radius:14px;padding:20px;font:15px system-ui';
+ const h=document.createElement('h3');h.textContent='Oyuncu yönetimi · '+(name?'@'+name:uid);
+ const select=document.createElement('select');select.style.cssText='display:block;width:100%;padding:10px;margin:12px 0';const labels={ban:'Ban / ban kaldır',warn:'Uyarı gönder',rename:'İsim değişikliğini zorunlu kıl',rename_cancel:'İsim zorunluluğunu kaldır',hl_reset:'Higher or Lower rekorunu sıfırla'};
+ for(const [v,t] of Object.entries(labels)){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);}
+ const note=document.createElement('textarea');note.placeholder='İşlem gerekçesi';note.maxLength=300;note.style.cssText='width:100%;min-height:70px;box-sizing:border-box;margin:10px 0';
+ const week=document.createElement('input');week.type='date';week.value=isoWeek();week.hidden=true;week.setAttribute('aria-label','Sıfırlanacak haftanın pazartesi tarihi');
+ select.onchange=()=>{week.hidden=select.value!=='hl_reset';note.hidden=select.value==='ban';};select.onchange();
+ const msg=document.createElement('p');msg.setAttribute('role','status');const cancel=document.createElement('button');cancel.textContent='Vazgeç';cancel.onclick=()=>d.close();const ok=document.createElement('button');ok.textContent='Devam';ok.style.cssText='margin-left:8px;padding:8px;background:#BAFF18;color:#111;border:0;border-radius:6px';
+ d.append(h,select,note,week,msg,cancel,ok);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();
+ ok.onclick=async()=>{if(select.value==='ban'){d.close();openSuspensionDialog(db,actor,uid,name);return;}if(!confirm(labels[select.value]+' işlemi uygulansın mı?'))return;ok.disabled=true;try{await adminAction(db,actor,uid,select.value,note.value,week.value);msg.textContent='İşlem kaydedildi.';setTimeout(()=>d.close(),900);}catch(e){msg.textContent=e.message||'İşlem başarısız.';ok.disabled=false;}};
+}

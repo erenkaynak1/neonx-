@@ -12,8 +12,8 @@ import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebas
 import {getAuth,onAuthStateChanged,deleteUser,reauthenticateWithPopup,GoogleAuthProvider} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,onValue,push,ref,remove,serverTimestamp,set,update,onDisconnect} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
-import {openSuspensionDialog,isSuspended} from './neon-admin-actions-v1.js';
-const S = { admin:false, offRole:null, offSuspension:null, suspension:null, serverOffset:0, app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
+import {openAdminTools,isSuspended} from './neon-admin-actions-v1.js';
+const S = { warnings:{}, renameRequest:null, control:null, offExtra:[], profileName:'', admin:false, offRole:null, offSuspension:null, suspension:null, serverOffset:0, app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = new URL('../', import.meta.url);
 const weekKey = (date) => { const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())), day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() - day + 1); return d.toISOString().slice(0, 10); };
@@ -23,14 +23,19 @@ function boot() {
   S.app = getApp(); S.auth = getAuth(S.app); S.db = getDatabase(S.app);
   onAuthStateChanged(S.auth, (user) => {
     S.offBlocks?.(); S.offBlocks = null; S.blocked = {}; S.user = user || null;
+    for(const off of S.offExtra)off();S.offExtra=[];S.warnings={};S.renameRequest=null;S.profileName='';
     S.offRole?.();S.offSuspension?.();S.offRole=null;S.offSuspension=null;S.admin=false;S.suspension=null;schedule();
     if (!user) return;
     S.offRole=onValue(ref(S.db,'adminRoles/'+user.uid),s=>{S.admin=s.val()==='admin';schedule();},()=>{S.admin=false;schedule();});
     S.offSuspension=onValue(ref(S.db,'moderation/suspensions/'+user.uid),s=>{S.suspension=s.val();schedule();},()=>{});
+    S.offExtra.push(onValue(ref(S.db,'moderation/warnings/'+user.uid),s=>{S.warnings=s.val()||{};schedule();},()=>{}));
+    S.offExtra.push(onValue(ref(S.db,'moderation/renameRequests/'+user.uid),s=>{S.renameRequest=s.val();schedule();},()=>{}));
+    S.offExtra.push(onValue(ref(S.db,'social/profiles/'+user.uid+'/username'),s=>{S.profileName=s.val()||'';schedule();},()=>{}));
     S.offBlocks = onValue(ref(S.db, `social/blocks/${user.uid}`), (snap) => { S.blocked = snap.val() || {}; schedule(); }, () => {});
     // the public profile must not carry the Google e-mail or display name
     get(ref(S.db, `social/profiles/${user.uid}`)).then((s) => { const p = s.val(); if (p && (p.googleEmail != null || p.displayName != null)) update(ref(S.db, `social/profiles/${user.uid}`), { googleEmail: null, displayName: null }).catch(() => {}); }).catch(() => {});
   });
+  onValue(ref(S.db,'gameControl/settings'),s=>{S.control=s.val();schedule();},()=>{});
   onValue(ref(S.db,'.info/serverTimeOffset'),s=>{S.serverOffset=Number(s.val())||0;schedule();},()=>{});
   setInterval(schedule,30000);
   new MutationObserver(() => schedule()).observe(document.body, { childList: true, subtree: true });
@@ -84,6 +89,15 @@ function sweep() {
   });
   document.querySelectorAll('[data-safe-admin-panel]').forEach(a=>{if(!S.admin)a.remove();});
   if(S.admin)document.querySelectorAll('.nx-safe-card').forEach(c=>{if(!c.querySelector('[data-safe-admin-panel]')){const a=document.createElement('a');a.dataset.safeAdminPanel='1';a.className='nx-safe-link';a.href=new URL('admin/',base).href;a.textContent='YÖNETİCİ PANELİ';c.prepend(a);}});
+  const latest=Object.entries(S.warnings).sort((a,b)=>Number(b[1]?.at)-Number(a[1]?.at))[0];
+  const warningKey=latest&&S.user?'nx-warning-'+S.user.uid+'-'+latest[0]:'';
+  let dismissed=false;try{dismissed=!!warningKey&&localStorage.getItem(warningKey)==='1';}catch{}
+  const renameDue=S.renameRequest?.active===true&&S.profileName===S.renameRequest.oldName;
+  const texts=[S.control?.maintenance?'Çevrimiçi oyunlar bakımda.':'',S.control?.announcement||'',renameDue?'Oyuncu adını değiştirmen gerekiyor. Profilinden yeni isim seç: '+S.renameRequest.reason:'',latest&&!dismissed?'Yönetici uyarısı: '+String(latest[1]?.reason||''):''].filter(Boolean);
+  let banner=document.getElementById('nx-admin-notice');
+  if(texts.length){if(!banner){banner=document.createElement('aside');banner.id='nx-admin-notice';banner.style.cssText='position:fixed;bottom:100px;left:10px;right:10px;z-index:2147482998;background:#19272d;color:white;border:1px solid #BAFF18;padding:10px;border-radius:8px;font:14px system-ui';banner.setAttribute('role','status');document.body.append(banner);}
+    const signature=JSON.stringify([texts,warningKey]);if(banner.dataset.signature!==signature){banner.dataset.signature=signature;banner.replaceChildren();for(const text of texts){const line=document.createElement('p');line.textContent=text;banner.append(line);}if(latest&&!dismissed){const b=document.createElement('button');b.textContent='Uyarıyı okudum';b.onclick=()=>{try{localStorage.setItem(warningKey,'1');}catch{}schedule();};banner.append(b);}}
+  }else banner?.remove();
   const suspended=isSuspended(S.suspension,Date.now()+S.serverOffset);let notice=document.getElementById('nx-suspension-notice');
   if(suspended&&!notice){notice=document.createElement('div');notice.id='nx-suspension-notice';notice.setAttribute('role','alert');notice.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147482999;padding:10px;background:#40222b;color:white;text-align:center;font:600 14px system-ui';document.body.append(notice);}
   if(suspended){const t='Çevrimiçi erişim askıya alındı: '+String(S.suspension.reason||'Kurallar ihlali');if(notice.textContent!==t)notice.textContent=t;}else notice?.remove();
@@ -110,7 +124,7 @@ async function onClick(e) {
   const lb = e.target.closest?.('[data-lb-player]');
   if (lb) S.lastCard = { uid: lb.dataset.lbPlayer, name: lb.dataset.lbName || '' };
   const adm=e.target.closest?.('[data-safe-admin]');
-  if(adm){e.preventDefault();e.stopPropagation();if(S.admin&&S.user)openSuspensionDialog(S.db,S.user.uid,adm.dataset.safeAdmin,adm.dataset.safeName);return;}
+  if(adm){e.preventDefault();e.stopPropagation();if(S.admin&&S.user)openAdminTools(S.db,S.user.uid,adm.dataset.safeAdmin,adm.dataset.safeName);return;}
   const rep = e.target.closest?.('[data-safe-report]'), blk = e.target.closest?.('[data-safe-block]'), del = e.target.closest?.('[data-safe-delete]');
   if (!rep && !blk && !del) return;
   e.preventDefault(); e.stopPropagation();
