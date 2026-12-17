@@ -28,7 +28,8 @@ const pages = ['index.html', 'draft-xi/draft.html', 'draft-xi/mac.html', 'side-g
 for (const p of pages) { const s = read(p); if (s.includes('social/neon-social.js')) assert.ok(s.includes('social/neon-safety-v1.js'), 'safety module loaded on ' + p); }
 
 const rules = JSON.parse(read('security/database.rules.json').split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n')).rules.social;
-assert.ok(rules.reports && !rules.reports['.read'] && !rules.reports.$rid['.read'], 'reports: write-only');
+assert.equal(rules.reports['.read'], "auth != null && (root.child('adminRoles/' + auth.uid).val() === 'admin' || root.child('adminRoles/' + auth.uid).val() === 'bot')", 'reports: admin/bot read only');
+assert.ok(!rules.reports.$rid['.read'] && rules.reports.$rid['.write'].includes('!data.exists()'), 'reports: players may create only');
 assert.ok(rules.blocks?.$uid?.['.write']?.includes('auth.uid === $uid'), 'blocks: owner only');
 
 const social = read('social/neon-social.js');
