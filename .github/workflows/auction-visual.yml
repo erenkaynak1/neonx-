@@ -1,0 +1,69 @@
+name: Auction UI visual verification
+on:
+  pull_request:
+    paths:
+      - 'side-games/acik-artirma/**'
+      - 'scripts/auction_visual_lab.mjs'
+      - '.github/workflows/auction-visual.yml'
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node scripts/test_auction_gavel_stage.mjs
+      - if: always()
+        run: node scripts/test_acik_artirma_konular.mjs
+      - if: always()
+        run: node scripts/test_auction_online.cjs
+      - if: always()
+        run: python3 scripts/test_runtime_hygiene.py
+  visuals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: git worktree add --detach "$RUNNER_TEMP/auction-before" "${{ github.event.pull_request.base.sha }}"
+      - run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - run: node scripts/auction_visual_lab.mjs "$RUNNER_TEMP/auction-before"
+      - name: Upload before/after evidence
+        if: always()
+        id: screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: auction-before-after
+          path: artifacts/auction-visual/
+          if-no-files-found: warn
+      - if: always()
+        run: |
+          if [ -f artifacts/auction-visual/summary.md ]; then cat artifacts/auction-visual/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Add evidence to PR description
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_URL: ${{ steps.screenshots.outputs.artifact-url }}
+        with:
+          script: |
+            const fs=require('fs');
+            const f='artifacts/auction-visual/summary.md';
+            const summary=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'Visual lab did not produce measurements. See logs.';
+            const pr=await github.rest.pulls.get({owner:context.repo.owner,repo:context.repo.repo,pull_number:context.issue.number});
+            const marker='<!-- auction-visual-evidence -->';
+            const old=(pr.data.body||'').split(marker)[0].trim();
+            const link=process.env.ARTIFACT_URL?'[Before/after screenshots and JSON measurements]('+process.env.ARTIFACT_URL+')':'Screenshot artifact unavailable.';
+            await github.rest.pulls.update({owner:context.repo.owner,repo:context.repo.repo,pull_number:context.issue.number,body:old+'\n\n'+marker+'\n'+link+'\n\n'+summary+'\n<!-- /auction-visual-evidence -->'});
