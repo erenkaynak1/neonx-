@@ -43,7 +43,7 @@ game.board.fill({playerId:SAMPLE_ID,mark:'X'});const full=element('div');context
  let c=draw();assert.equal(c.children[0].textContent,'Reklam İzle · Cevapları Gör');assert(c.children[1].hidden);assert.equal(c.children[1].children.length,0);
  await c.children[0].onclick();c=draw();assert(c.children[1].hidden);
  result='unavailable';await c.children[0].onclick();c=draw();assert(c.children[1].hidden);
- result='viewed';await c.children[0].onclick();c=draw();assert(!c.children[1].hidden);assert.equal(c.children[1].children.length,9);
+ result='viewed';await c.children[0].onclick();c=draw();assert(!c.children[1].hidden);assert.equal(c.children[1].children.length,10);
  await c.children[0].onclick();assert(c.children[1].hidden);await c.children[0].onclick();assert(!c.children[1].hidden);assert.equal(calls,3);
  game.matchRound='reward-2';c=draw();assert(c.children[1].hidden);assert.equal(c.children[1].children.length,0);
  console.log('PASS: eligibility, ordinary review, reward completion only, dismissal, no-fill, reopen, new round');
