@@ -34,4 +34,17 @@ assert.equal(button.textContent,'Cevapları Gör');assert(panel.hidden);button.o
 button.onclick();const refreshed=element('div');context.container=refreshed;vm.runInContext('appendAnswerReview(container,g)',context);assert(!refreshed.children[1].hidden);
 game.matchRound='test-2';const next=element('div');context.container=next;vm.runInContext('appendAnswerReview(container,g)',context);assert(next.children[1].hidden);
 game.board.fill({playerId:SAMPLE_ID,mark:'X'});const full=element('div');context.container=full;vm.runInContext('appendAnswerReview(container,g)',context);assert.equal(full.children.length,1);assert.equal(full.children[0].cls,'hint');
-console.log('PASS: eligibility, used/claimed exclusions, pre-match gate, reveal/hide, online re-render, new round reset, full board');
+// The reward gate is tested independently from a real ad provider.
+(async()=>{
+ game.board=Array(9).fill(null);game.matchRound='reward-1';
+ context.S={game};context.render=()=>{};let result='dismissed',calls=0;
+ context.NX_XOX_REWARD={enabled:true,request:async()=>{calls++;return result}};
+ const draw=()=>{const c=element('div');context.container=c;vm.runInContext('appendAnswerReview(container,g)',context);return c};
+ let c=draw();assert.equal(c.children[0].textContent,'Reklam İzle · Cevapları Gör');assert(c.children[1].hidden);assert.equal(c.children[1].children.length,0);
+ await c.children[0].onclick();c=draw();assert(c.children[1].hidden);
+ result='unavailable';await c.children[0].onclick();c=draw();assert(c.children[1].hidden);
+ result='viewed';await c.children[0].onclick();c=draw();assert(!c.children[1].hidden);assert.equal(c.children[1].children.length,9);
+ await c.children[0].onclick();assert(c.children[1].hidden);await c.children[0].onclick();assert(!c.children[1].hidden);assert.equal(calls,3);
+ game.matchRound='reward-2';c=draw();assert(c.children[1].hidden);assert.equal(c.children[1].children.length,0);
+ console.log('PASS: eligibility, ordinary review, reward completion only, dismissal, no-fill, reopen, new round');
+})().catch(e=>{console.error(e);process.exitCode=1});
