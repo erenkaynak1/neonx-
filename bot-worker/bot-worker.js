@@ -53,7 +53,7 @@ async function telegramWebhook(request, env) {
     return new Response('ok');
   }
   if (komut === '/bakiye' || bakiyeSorusu) await mesajGonder(env, chatId, await bakiyeMetni(env));
-  else if (['/sikayetler','/hatalar','/istatistik'].includes(komut)) { try { await mesajGonder(env,chatId,await summary(env,komut)); } catch { await mesajGonder(env,chatId,'Moderasyon verileri okunamadı.'); } }
+  else if (['/sikayetler','/hatalar','/istatistik'].includes(komut)) { if(msg.chat.type !== 'private') return new Response('ok'); try { await mesajGonder(env,chatId,await summary(env,komut)); } catch { await mesajGonder(env,chatId,'Moderasyon verileri okunamadı.'); } }
   else if (komut === '/start' || komut === '/yardim') await mesajGonder(env, chatId, 'Komutlar:\n/bakiye — DeepSeek kalan bakiye\n/sikayetler — Bekleyen bildirimler\n/hatalar — Teknik hatalar\n/istatistik — Moderasyon özeti\nHer pazartesi 10:17\'de bakiyeyi kendiliğinden yazarım.');
   return new Response('ok');
 }

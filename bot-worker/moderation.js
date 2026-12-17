@@ -12,9 +12,9 @@ async function db(id,path,params={},method='GET',body){
  if(!r.ok)throw Error('Moderation database request failed: '+r.status);return r.json();
 }
 const link=id=>'https://neonfootball.com/admin/?report='+encodeURIComponent(id);
-export const format=(id,r)=>{const date=Number.isFinite(r.at)?new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(r.at):'Bilinmiyor';return 'NEON XI | Yeni bildirim\nTür: '+String(r.kind||'diğer').slice(0,16)+'\nSebep: '+(reasons[r.reason]||'Diğer')+'\nTarih: '+date+'\nAyrıntılar (yönetici girişi): '+link(id);};
+export const format=(id,r)=>{const date=Number.isFinite(r.at)&&Math.abs(r.at)<=8.64e15?new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(r.at):'Bilinmiyor';return 'NEON XI | Yeni bildirim\nTür: '+String(r.kind||'diğer').slice(0,16)+'\nSebep: '+(reasons[r.reason]||'Diğer')+'\nTarih: '+date+'\nAyrıntılar (yönetici girişi): '+link(id);};
 export async function notify(env,send){
- if(!enabled(env)||!env.TELEGRAM_CHAT_ID)return;
+ if(!enabled(env)||!/^\d+$/.test(String(env.TELEGRAM_CHAT_ID||'')))return;
  const id=await token(env), cursor=await db(id,'moderationBot/cursor');
  const params={orderBy:'$key',limitToFirst:11};if(typeof cursor==='string'&&cursor)params.startAt=cursor;
  const reports=await db(id,'social/reports',params)||{};

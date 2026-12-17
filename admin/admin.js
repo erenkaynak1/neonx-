@@ -14,7 +14,7 @@ const auth=getAuth(app),db=getDatabase(app);
 const $=id=>document.getElementById(id), el=(tag,text='',className='')=>{const e=document.createElement(tag);e.textContent=text;if(className)e.className=className;return e;};
 const labels={pending:'Bekliyor',reviewed:'İncelendi',resolved:'Çözüldü',dismissed:'Reddedildi'}, reasons={name:'Uygunsuz kullanıcı adı',abuse:'Hakaret / taciz',cheat:'Hile',other:'Diğer'};
 let reports={},reviews={},stops=[],generation=0,authorized=false;
-const fmt=v=>Number.isFinite(v)?new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'medium',timeZone:'Europe/Istanbul'}).format(v):'Bilinmiyor';
+const fmt=v=>Number.isFinite(v)&&Math.abs(v)<=8.64e15?new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'medium',timeZone:'Europe/Istanbul'}).format(v):'Bilinmiyor';
 const entries=id=>Object.values(reviews[id]||{}).filter(x=>x&&labels[x.status]).sort((a,b)=>Number(b.at)-Number(a.at));
 const state=id=>entries(id)[0]?.status||'pending';
 const message=t=>{$('message').textContent=t;};
