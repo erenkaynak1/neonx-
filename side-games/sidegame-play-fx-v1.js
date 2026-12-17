@@ -14,7 +14,7 @@
   let lastNotice = null, lastRoundKey = '', lastFinal = '', lastCell = -1, lastScreen = '', lastClaimed = 0;
 
   function fx(kind, title, sub, color) {
-    if (reduce.matches) return;
+    if (reduce.matches || (app.querySelector('.grid.xox-still'))) return;
     document.querySelectorAll('.px-fx').forEach(n => n.remove());
     const layer = document.createElement('div');
     layer.className = 'px-fx ' + kind;
@@ -33,7 +33,7 @@
     layer.innerHTML = html;
     document.body.appendChild(layer);
     if (F) {
-      const tag = layer.querySelector('.px-fx-tag') || layer, toneOf = c => /0, ?234|00eaff/i.test(c || '') ? 'cyan' : 'lime';
+      const tag = layer.querySelector('.px-fx-tag') || layer, toneOf = c => /0, ?234|00eaff|3dcfff/i.test(c || '') ? 'cyan' : 'lime';
       if (kind === 'bad') F.burst(tag, { tone: 'red', size: 220 });
       else if (kind === 'win') { F.burst(tag, { tone: 'gold', size: 380 }); F.burst(tag, { tone: toneOf(color), size: 260, delay: 260 }); F.burst(tag, { tone: 'gold', size: 300, delay: 620 }); }
       else F.burst(tag, { tone: toneOf(color), size: 260 });
@@ -87,12 +87,13 @@
     const notice = status ? status.textContent.trim() : '';
     if (lastNotice !== null && notice && notice !== lastNotice) {
       status.classList.add('px-flash');
-      if (notice.startsWith('✓')) {
-        fx('good', 'DOĞRU!', notice.replace(/^✓\s*/, '').replace(/\s*doğru cevap\.?$/i, ''), turn === 'X' ? tone('cyan') : tone('lime'));
+      if (notice.startsWith('✓') && !app.querySelector('.winTitle')) {
+        fx('good', 'DOĞRU!', notice.replace(/^✓\s*/, '').replace(/\s*doğru cevap\.?$/i, ''), app.querySelector('.cell.claim-enter.o') ? tone('cyan') : tone('lime'));
       } else if (notice.startsWith('✕')) {
         fx('bad', 'YANLIŞ', 'Sıra rakibe geçti');
         const cells = app.querySelectorAll('.grid .cell');
-        const cell = cells[lastCell];
+        const miss = app.querySelector('.grid')?.dataset.miss;
+        const cell = cells[miss === undefined ? lastCell : Number(miss)];
         if (cell && !cell.classList.contains('claimed')) {
           cell.classList.add('px-wrong');
           setTimeout(() => cell.classList.remove('px-wrong'), 900);
@@ -108,8 +109,12 @@
     if (win && key !== lastFinal) {
       lastFinal = key;
       const title = win.textContent.trim();
-      const draw = /BERABERE/i.test(title);
-      setTimeout(() => fx(draw ? 'good' : 'win', draw ? 'BERABERE' : 'KAZANDI!', draw ? 'Tahta doldu' : title.replace(/\s*KAZANDI$/i, ''), draw ? tone('lime') : (/OYUNCU 2/.test(title) ? tone('cyan') : tone('lime'))), 650);
+      const winner = win.parentElement.dataset.winner;
+      const draw = winner === undefined ? /BERABERE/i.test(title) : !winner;
+      setTimeout(() => {
+        if (!win.isConnected) return;
+        fx(draw ? 'good' : 'win', draw ? 'BERABERE' : 'KAZANDI!', draw ? 'Tahta doldu' : title.replace(/\s*KAZANDI$/i, ''), winner === 'O' ? tone('cyan') : tone('lime'));
+      }, 1080);
     }
     if (!win) lastFinal = '';
   }

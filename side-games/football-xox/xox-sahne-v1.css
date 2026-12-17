@@ -1,31 +1,82 @@
-/* Futbol XOX — in-game art (2026-12-01). AI-rendered: a night pitch behind the game, and the X / O marks as lit
-   neon tokens (lime X, cyan O). The X and O stay live text in the DOM (screen readers, state, the claim animation
-   from xox-board-motion.js); the token is drawn as the element's background and the letter itself is made
-   transparent. Effects: ../nx-fx-v1.js through ../sidegame-play-fx-v1.js. */
-html.nx-xox body:not(.sg-skin){background:
-  linear-gradient(180deg,rgba(4,6,10,.35),rgba(4,6,10,.62) 38%,rgba(4,6,10,.7) 70%,#04060a 96%),
-  url("./assets/xox-saha-v1.webp") center top/cover no-repeat fixed,#04060a}
-@media (min-width:700px){html.nx-xox body:not(.sg-skin){background-size:auto,min(760px,100%) auto,auto}}
+/* Futbol XOX — the stadium is scenery only. All controls remain live DOM. */
+html.nx-xox{--a:var(--neon-primary,#baff18);--b:var(--neon-led,#3dcfff);--px-cyan:#3dcfff;--tone:var(--a)}
+html.nx-xox body[data-ct-screen="game"]{
+  background:#030403 url("./assets/xox-night-lime.jpg") center top/min(100%,720px) 100svh no-repeat fixed;
+}
+html.nx-xox body[data-ct-screen="game"] #app{
+  width:min(100%,570px,calc(64svh + 56px));padding: max(6px,env(safe-area-inset-top)) clamp(8px,2.7vw,16px) 12px;
+  --body:"Barlow","Segoe UI",Arial,sans-serif;--gap:clamp(6px,1.7svh,17px);
+}
+#app .topbar:has(.matchBrand){position:relative;margin-bottom:var(--gap);min-height:44px;border-bottom:1px solid #ffffff30;padding-bottom:5px}
+.matchBrand{display:flex;flex:1;align-items:center;justify-content:space-between;gap:6px}
+.matchBrand img{width:clamp(105px,31vw,162px);height:auto;position:absolute;left:50%;transform:translateX(-50%)}
+.matchBrand h1{margin:0 0 0 auto;font:600 clamp(12px,3.4vw,16px) var(--body);color:#e6e9e5}
+#app .topbar:has(.matchBrand) .back{border:none;background:none;width:44px;height:44px;padding:0 8px}
+#app .topbar:has(.matchBrand) .back::before{font:32px/1 var(--body);color:white}
+#app .topbar:has(.matchBrand) .backCopy{display:none}
+#app .scorebar{position:relative;padding:6px 4px 12px;gap:0;background:linear-gradient(110deg,#1b1e1f,#101113);border:1px solid #606568;border-radius:8px;box-shadow:0 5px 18px #0009;margin:0;grid-template-columns:minmax(0,1fr) 21% minmax(0,1fr)}
+#app .scorebar::after{content:"";position:absolute;bottom:6px;left:3%;right:3%;height:2px;background:linear-gradient(90deg,var(--tone) 48%,#515455 48%);transition:transform .26s ease}
+body[data-xox-turn="O"] #app .scorebar::after{transform:scaleX(-1)}
+#app:has(.winTitle) .scorebar::after{background:#515455}
+#app .playerBox{background:none;border:0;box-shadow:none;min-height:clamp(44px,6.2svh,63px);padding:4px 6px;gap:7px;font:600 clamp(14px,4.5vw,21px)/1.15 var(--body);letter-spacing:0;opacity:.78}
+#app .playerBox.px-active,#app:has(.winTitle) .playerBox{opacity:1}
+#app .turn{font:600 clamp(18px,5.8vw,28px)/1.2 var(--body);font-variant-numeric:tabular-nums;border-inline:1px solid #fff3}
+#app .turn::before,#app .turnLine,.turnGlyph,#app .head .conditionGlyph,#app .head .countryFlag{display:none}
+.turnStatus{display:flex;align-items:center;gap:9px;min-height:28px;margin:var(--gap) 6px;font:700 13px/1.2 var(--body);text-transform:uppercase;letter-spacing:.12em;text-shadow:0 1px 4px black}
+.turnStatus::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone);box-shadow:0 0 9px var(--tone)}
+#app .boardWrap{padding:6px;background:none;border:none;box-shadow:none;border-radius:0;container-type:inline-size}
+#app .boardWrap::before{inset:0;--tone:#e4e9ed;opacity:.6;filter:none}
+#app .grid{grid-template-columns:20% repeat(3,minmax(0,1fr));grid-template-rows:clamp(48px,14cqw,70px) repeat(3,clamp(68px,min(25.5cqw,11.6svh),135px));gap:clamp(3px,1cqw,6px)}
+#app .corner,#app .head{border:0;border-bottom:1px solid #ffffff40;border-radius:0;background:#04060466;box-shadow:none;padding:2px;--kc:#b2b9bb}
+#app .corner{background:linear-gradient(32deg,transparent 49%,#ffffff59 50%,transparent 51%)}
+#app .head:nth-child(4n+1){border-right:1px solid #ffffff40}
+#app .head .headText{font:600 clamp(11px,3.58cqw,17px)/1.05 var(--body);-webkit-line-clamp:3}
+#app .head small{font:600 9px/1 var(--body);letter-spacing:.08em}
+#app .cell{border-radius:8px;background:linear-gradient(120deg,#141716ee,#090b0bef);border:1px solid #ffffff38;box-shadow:none;padding:3px;gap:4px}
+#app .cell:not(:disabled):hover{border-color:var(--tone)}
+#app .emptyHint{font:300 23px/1 var(--body);text-shadow:none;color:#d3d7d488}
+#app .cell.claimed{border-color:color-mix(in srgb,var(--mc) 62%,transparent);background:linear-gradient(130deg,color-mix(in srgb,var(--mc) 15%,#090b0b),#080b0b)}
+#app .cellName{font:500 clamp(11px,3.3cqw,15px)/1.05 var(--body)}
+/* The underlying letter stays accessible. Thin CSS strokes use each player's token. */
+#app .mark,.cell.claimed .cellMark{color:transparent;position:relative;display:block;background:none;box-shadow:none;border:0;text-shadow:none;width:clamp(19px,5vw,27px);height:auto;aspect-ratio:1;font-size:0}
+#app .cell.claimed .cellMark{width:clamp(26px,min(12.8cqw,5.7svh),62px);animation:none;--pc:var(--mc)}
+.mark.x::before,.mark.x::after,.cell.x .cellMark::before,.cell.x .cellMark::after{content:"";position:absolute;inset:46% -16%;background:var(--pc);rotate:45deg}
+.mark.x::after,.cell.x .cellMark::after{rotate:-45deg}
+.mark.o::before,.cell.o .cellMark::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--pc);mask:radial-gradient(closest-side,transparent 82%,black 85%);-webkit-mask:radial-gradient(closest-side,transparent 82%,black 85%)}
+#app .actionBar{margin-top:clamp(8px,3svh,32px);grid-template-columns:1.1fr 1fr}
+#app .actionBar .btn{border-radius:5px;font:650 clamp(16px,4.4vw,20px) var(--body);letter-spacing:.02em;min-height:clamp(44px,6svh,58px)}
+#app .passAction{color:#080b06;background:var(--tone);border:0;clip-path:polygon(0 0,92% 0,100% 28%,100% 100%,0 100%)}
+#app .resignAction{color:#eee;background:#111514e6;border-color:#ffffff55}
+#app .resignAction:hover{border-color:var(--red)}
+#app>.status{min-height:32px;padding:5px 7px;margin-top:5px;font-size:13px;border:0;background:#070908bb}
+#app>.newBoardBtn{margin-top:3px}
+#app [data-winner="O"] .winTitle{color:var(--b);text-shadow:none}
+#app .cell.winning-cell{animation:none}
+#app .win-stroke line{stroke-width:3.5;filter:drop-shadow(0 0 4px var(--a))}
+#app .win-stroke.o line{filter:drop-shadow(0 0 4px var(--b))}
+#app .win-enter line{animation-delay:.42s}
+#app .cell.px-wrong{border-color:var(--red);background:#351118;animation:xShake .38s ease-out}
+#app .px-wrong .emptyHint{color:var(--red)}
+@media(prefers-reduced-motion:no-preference){
+  #app .grid:not(.xox-still) .claim-enter .cellMark::before,
+  #app .grid:not(.xox-still) .claim-enter.x .cellMark::after{animation:inkX .23s ease-out both}
+  #app .grid:not(.xox-still) .claim-enter.x .cellMark::after{animation-delay:.13s}
+  #app .grid:not(.xox-still) .claim-enter.o .cellMark::before{animation:inkO .4s ease-out both}
+  .grid:not(.xox-still) .claim-enter::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,#ffffff38,transparent 72%);animation:claimSweep .55s ease-out both}
+  #app .grid:not(.xox-still) .win-light{animation:winWave .62s ease-out calc(.38s + var(--step)*.2s) both}
+}
+@keyframes inkX{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes inkO{from{opacity:0;transform:scale(.35)}70%{transform:scale(1.09)}to{opacity:1;transform:none}}
+@keyframes claimSweep{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
+@keyframes winWave{45%{box-shadow:inset 0 0 20px var(--mc);border-color:white}}
+#app .xox-still .win-stroke line{animation:none;stroke-dashoffset:0}
+#app .xox-still .px-wrong{animation:none}
+@media(prefers-reduced-motion:reduce){#app .win-stroke line{animation:none!important;stroke-dashoffset:0!important}#app .cell.px-wrong{animation:none}}
+@media(max-height:710px){#app{--gap:5px!important}#app .actionBar{margin-top:6px}#app .turnStatus{min-height:21px}#app .grid{grid-template-rows:46px repeat(3,clamp(66px,11svh,80px))}#app .head .headText{font-size:11px}#app .head small{font-size:8px}#app .head>div{gap:1px}}
 
-/* claimed cells: the token in place of the letter */
-.cell.claimed .cellMark{display:block;width:1.15em;height:1.15em;color:transparent;text-shadow:none;overflow:hidden;
-  background:url("./assets/xox-x-v1.webp") center/contain no-repeat;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--mc) 55%,transparent))}
-.cell.claimed.o .cellMark{background-image:url("./assets/xox-o-v1.webp")}
-.cell.claimed{background:radial-gradient(ellipse 80% 70% at 50% 35%,color-mix(in srgb,var(--mc) 18%,transparent),transparent 72%),linear-gradient(180deg,rgba(10,15,20,.88),rgba(4,7,9,.92))}
-.cell.claimed .cellName{text-shadow:0 1px 6px rgba(0,0,0,.9)}
-
-/* score bar badges: the same tokens; the side whose turn it is glows instead of filling solid */
-.playerBox .mark{color:transparent!important;text-shadow:none!important;background:url("./assets/xox-x-v1.webp") center/72% no-repeat,rgba(10,14,18,.8)}
-.playerBox.right .mark{background:url("./assets/xox-o-v1.webp") center/72% no-repeat,rgba(10,14,18,.8)}
-body[data-xox-turn="X"] .playerBox:not(.right) .mark{background:url("./assets/xox-x-v1.webp") center/80% no-repeat,color-mix(in srgb,var(--a) 20%,rgba(10,14,18,.9))!important;box-shadow:0 0 18px color-mix(in srgb,var(--a) 55%,transparent),inset 0 0 0 1px var(--a)!important}
-body[data-xox-turn="O"] .playerBox.right .mark{background:url("./assets/xox-o-v1.webp") center/80% no-repeat,color-mix(in srgb,var(--b) 20%,rgba(10,14,18,.9))!important;box-shadow:0 0 18px color-mix(in srgb,var(--b) 55%,transparent),inset 0 0 0 1px var(--b)!important}
-
-/* the board panel lets the pitch show through a little */
-.boardWrap{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-
-/* board corner (whose turn): the token too, a little larger, slowly breathing */
-.turnGlyph{width:1.3em;height:1.3em;color:transparent!important;text-shadow:none!important;overflow:hidden;background:url("./assets/xox-x-v1.webp") center/contain no-repeat}
-.turnO{background-image:url("./assets/xox-o-v1.webp")}
-body[data-xox-turn="X"] .turnX,body[data-xox-turn="O"] .turnO{animation:xoxNefes 2.2s ease-in-out infinite}
-@keyframes xoxNefes{50%{filter:brightness(1.3) drop-shadow(0 0 10px currentColor)}}
-@media (prefers-reduced-motion:reduce){.turnGlyph{animation:none!important}}
+/* Short feedback stays above the board, leaving the chosen tile visible. */
+body[data-ct-screen="game"] .px-fx-tag{align-self:start;top:max(8px,env(safe-area-inset-top));padding:8px 18px;border-radius:8px;background:#0b0e0f;box-shadow:0 6px 18px #0009}
+body[data-ct-screen="game"] .px-fx-tag b{font:700 18px/1 var(--body);text-shadow:none}
+#app .winTitle{font:700 clamp(22px,6vw,32px)/1.12 var(--body);text-shadow:none;overflow-wrap:anywhere}
+#app .scorebar:has(.turn:empty) .turn{visibility:visible}
+#app .scorebar .turn:empty::after{content:"FT";font-size:15px;color:#bfc5c9}
