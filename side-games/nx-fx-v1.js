@@ -57,6 +57,19 @@
   document.addEventListener('keydown', unlockSounds);
 
   function loadSound(name) {
+    if (name === 'gavel' && winnerAudio) {
+      if (!soundBuffers.has(name)) {
+        // Original short wooden impact: decaying resonances plus a deterministic, filtered transient.
+        const sr = winnerAudio.sampleRate, count = Math.ceil(sr * .23), buffer = winnerAudio.createBuffer(1, count, sr), data = buffer.getChannelData(0);
+        let seed = 314159, filtered = 0;
+        for (let i = 0; i < count; i++) { const t = i / sr; seed = (Math.imul(1664525, seed) + 1013904223) >>> 0; const noise = seed / 2147483648 - 1; filtered = .74 * filtered + .26 * noise;
+          const attack = Math.min(1, t * 1400), body = .51 * Math.sin(2 * Math.PI * 182 * t) * Math.exp(-29 * t) + .27 * Math.sin(2 * Math.PI * 436 * t) * Math.exp(-51 * t) + .1 * Math.sin(2 * Math.PI * 962 * t) * Math.exp(-85 * t);
+          data[i] = attack * (body + .64 * filtered * Math.exp(-95 * t)) * .82;
+        }
+        soundBuffers.set(name, buffer);
+      }
+      return Promise.resolve();
+    }
     if (!audioFiles[name] || !winnerAudio) return;
     if (!soundLoads.has(name)) {
       const url = new URL('audio/' + audioFiles[name], base);

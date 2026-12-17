@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const ui=readFileSync('side-games/acik-artirma/aa-ui.mjs','utf8'),css=readFileSync('side-games/acik-artirma/acik-artirma.css','utf8');
+assert.ok(ui.includes('if (!free) await tokmak();'));
+assert.ok(ui.includes('class="aa-gavel-arm"'));
+assert.ok(ui.includes('gavel-base-v2.svg'));
+assert.ok(css.includes('transform-origin:210px 110px'));
+assert.ok(css.includes('62%{transform:rotate(-23deg)'));
+const src=ui.slice(ui.indexOf('async function tokmak()'),ui.indexOf('async function ucur('));
+let events=[],reducedMotion=false;
+const stage={isConnected:true,offsetWidth:0,classList:{add:x=>events.push('add:'+x),remove:x=>events.push('remove:'+x)}};
+const fn=new Function('document','window','localStorage','buzz','wait','reduced',src+'\nreturn tokmak')({getElementById:()=>stage},{NXFX:{playSound:x=>events.push('sound:'+x),still:()=>false}},{getItem:()=>null},()=>events.push('buzz'),async ms=>events.push('wait:'+ms),()=>reducedMotion);
+await fn();assert.deepEqual(events,['remove:strike','add:strike','wait:335','sound:gavel','buzz','wait:205','remove:strike']);
+events=[];reducedMotion=true;await fn();assert.deepEqual(events,['sound:gavel','buzz']);
+console.log('PASS: persistent gavel, contact timing, reduced motion, paid sale hook');

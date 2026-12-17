@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="174" viewBox="0 0 260 174">
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2=".2" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#685747"/><stop offset=".22" stop-color="#312a23"/><stop offset=".48" stop-color="#181815"/><stop offset=".8" stop-color="#46382b"/><stop offset="1" stop-color="#101110"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#775b26"/><stop offset=".18" stop-color="#c99d4c"/><stop offset=".38" stop-color="#f4d995"/><stop offset=".58" stop-color="#997333"/><stop offset=".8" stop-color="#d6b568"/><stop offset="1" stop-color="#514320"/></linearGradient>
+<linearGradient id="shaft" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#8b7351"/><stop offset=".22" stop-color="#493c2d"/><stop offset=".52" stop-color="#171714"/><stop offset=".83" stop-color="#322b22"/><stop offset="1" stop-color="#141414"/></linearGradient>
+</defs>
+<!-- Pivot (210,110); the flat lower striking face is at (69,89). -->
+<g transform="rotate(20 80 59)">
+<path d="M85 51H222Q233 51 233 59T222 67H85Z" fill="url(#shaft)" stroke="#131611" stroke-width="1.6"/>
+<path d="M94 53H220" fill="none" stroke="#ad9061" stroke-width="1" opacity=".45"/>
+<rect x="171" y="50" width="58" height="18" rx="9" fill="url(#wood)" stroke="#171914"/>
+<path d="M181 53H216M184 65H216" stroke="#b09a68" stroke-width=".8" opacity=".3"/>
+</g>
+<rect x="44" y="34" width="50" height="49" rx="8" fill="url(#wood)" stroke="#0b0e0b" stroke-width="2"/>
+<rect x="45" y="42" width="48" height="31" rx="3" fill="url(#gold)"/>
+<path d="M49 44H89M49 70H89" fill="none" stroke="#ffe0a3" stroke-opacity=".65" stroke-width=".85"/>
+<rect x="39" y="28" width="60" height="12" rx="6" fill="url(#wood)" stroke="#10140f"/>
+<path d="M45 30H92" stroke="#c5ad7d" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+<rect x="39" y="77" width="60" height="12" rx="6" fill="url(#wood)" stroke="#10140f"/>
+<path d="M44 79H93" stroke="#c2a372" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+<path d="M45 88H93" stroke="#0c100c" stroke-width="2" stroke-linecap="round"/>
+</svg>

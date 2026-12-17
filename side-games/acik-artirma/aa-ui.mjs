@@ -177,7 +177,7 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
   <div class="aa-game">
     <div class="aa-hud">
       <button type="button" class="aa-back" id="aaQuit" aria-label="Oyundan çık">‹</button>
-      <div class="aa-topic"><b>${esc(k.baslik)}</b><small class="${k.yon === 'kotu' ? 'ters' : ''}">${k.yon === 'kotu' ? '↓ EN KÖTÜYÜ TOPLA' : '↑ EN İYİYİ TOPLA'}</small></div>
+      <div class="aa-topic"><img class="aa-match-logo" src="../../assets/ui/logo-neon-xi.svg" alt="NEON XI"><b>${esc(k.baslik)}</b><small class="${k.yon === 'kotu' ? 'ters' : ''}">${k.yon === 'kotu' ? '↓ EN KÖTÜYÜ TOPLA' : '↑ EN İYİYİ TOPLA'}</small></div>
       <div class="aa-count" aria-live="polite"><span id="aaCount">1<small>/${MADDE}</small></span></div>
     </div>
     <div class="aa-board">
@@ -187,6 +187,13 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
         <div class="aa-bid" id="aaBid">
           <svg viewBox="0 0 132 132" aria-hidden="true"><circle class="bg" cx="66" cy="66" r="58"/><circle class="fg" id="aaRing" cx="66" cy="66" r="58" stroke-dasharray="364.4" stroke-dashoffset="0"/></svg>
           <div class="aa-bid-in"><small>TEKLİF</small><div class="aa-bid-num" id="aaBidNum">–</div><div class="aa-bid-who" id="aaBidWho">AÇILIŞ</div></div>
+        </div>
+        <div class="aa-gavel-stage" id="aaGavelStage" aria-hidden="true">
+          <svg class="aa-gavel-art" viewBox="0 0 260 174" focusable="false">
+            <image href="./assets/gavel-base-v2.svg" width="260" height="174"/>
+            <ellipse class="aa-impact-ring" cx="75" cy="145" rx="42" ry="9" fill="none" stroke="#d0ef8c" stroke-width="1.8"/>
+            <g class="aa-gavel-arm"><image href="./assets/gavel-hammer-v2.svg" width="260" height="174"/></g>
+          </svg>
         </div>
         <div class="aa-hist" id="aaHist"></div>
       </section>
@@ -216,6 +223,7 @@ function kartiCiz(o) {
   card.classList.add('enter');
   document.getElementById('aaCount').innerHTML = `${i + 1}<small>/${MADDE}</small>`;
   document.getElementById('aaHist').innerHTML = '';
+  document.getElementById('aaBidNum').dataset.acceptedBid = '0';
   teklifCiz(false, true);
 }
 
@@ -374,7 +382,7 @@ async function satildi(o) {
   const stamp = document.createElement('div');
   stamp.className = `aa-stamp ${free ? 'free' : 'p' + o.kim}`;
   stamp.innerHTML = free ? 'BEDAVA!' : `SATILDI · ${np(o.fiyat)}`;
-  if (!free) await tokmak(card);
+  if (!free) await tokmak();
   card.append(stamp);
   window.NXFX?.burst(stamp, { tone: 'gold', size: free ? 200 : 260 });
   card.classList.add('sold');
@@ -389,17 +397,21 @@ async function satildi(o) {
   if (!free) { money.classList.remove('bump'); void money.offsetWidth; money.classList.add('bump'); }
 }
 
-// The gavel (AI-rendered, assets/tokmak-v1.webp) swings down onto the card before the SOLD stamp.
-async function tokmak(card) {
-  if (reduced() || window.NXFX?.still()) return;
-  const g = document.createElement('img');
-  g.className = 'aa-tokmak'; g.src = './assets/tokmak-v1.webp'; g.alt = ''; g.setAttribute('aria-hidden', 'true');
-  const r = card.getBoundingClientRect(), w = Math.min(132, Math.max(96, innerWidth * 0.3));
-  Object.assign(g.style, { left: `${r.right - w * 0.42}px`, top: `${r.top - w * 0.42}px`, width: `${w}px` });
-  document.body.append(g);
-  await wait(300);
-  buzz(20);
-  setTimeout(() => g.remove(), 450);
+// Swing the persistent gavel about its handle. The head touches the independent block at 62%.
+async function tokmak() {
+  const stage = document.getElementById('aaGavelStage');
+  if (!stage) return;
+  const impact = () => {
+    window.NXFX?.playSound('gavel');
+    try { if (JSON.parse(localStorage.getItem('neon-xi-settings-v1') || '{}').haptics !== false) buzz(20); } catch { buzz(20); }
+  };
+  if (reduced() || window.NXFX?.still()) { impact(); return; }
+  stage.classList.remove('strike'); void stage.offsetWidth; stage.classList.add('strike');
+  await wait(335);
+  if (!stage.isConnected) return;
+  impact();
+  await wait(205);
+  stage.classList.remove('strike');
 }
 
 async function ucur(card, o) {
