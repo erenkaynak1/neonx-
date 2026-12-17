@@ -1,0 +1,15 @@
+# NEON XI Moderation Center (phase 1)
+ 
+This branch adds a restricted, browser-based review queue and Telegram notifications. It does NOT modify the existing game bundle or impose account sanctions. Existing report producers remain compatible. Generic content reports are not automatically classified as technical bugs.
+ 
+## Deployment checklist (owner only)
+1. Compare production RTDB Rules with security/database.rules.json. Back up live rules and merge the new role/review/cursor/report-read rules, do not overwrite unrelated live changes. Validate with emulator (ordinary user can submit but not read; admin can read and append decisions but not rewrite history; bot can read and advance cursor but cannot edit decisions; unassigned accounts denied). Deploy only after passing.
+2. Firebase Authentication > Users: identify the owner's Google sign-in UID. In RTDB Data create adminRoles/<owner UID> with STRING value admin. Never use an ID taken from a report as proof of ownership. No client can grant this role. Revoke by removing the entry. Admin page checks the role and RTDB rules also enforce it.
+3. Publish admin/ via GitHub Pages and test Google popup sign-in on neonfootball.com. Verify authorized domains. Use separate browser/private window to test non-admin denial. The URL is not secret; data access is controlled by rules.
+4. For Telegram, use a dedicated Firebase email/password account, NOT your personal Google account. If Email/Password is not enabled, review whether enabling that provider is acceptable before doing so. Create a long unique password, add adminRoles/<bot UID> = bot via Console. Existing Telegram chat must be a private owner-controlled chat. Cloudflare Worker neonxi-bot secrets: MOD_BOT_EMAIL, MOD_BOT_PASSWORD, MOD_FIREBASE_API_KEY (Firebase web API key from project configuration). Do not paste credentials into chat or GitHub. Deploy bot-worker after verifying its existing secrets and build settings. The /bakiye schedule is unchanged; new cron runs every 5 min. Commands /sikayetler, /hatalar, /istatistik work manually; existing webhook command menu is updated only by the existing protected setup endpoint, if needed.
+5. Submit a controlled test report from a non-admin test account. Verify one delivery, readable Istanbul time, review event, unauthorized access rejection. The bot starts from the oldest report if no cursor exists, sends at most 10 per run, and advances after successful Telegram delivery. Existing reports may be notified; a crash between send and cursor persistence can produce a duplicate (at-least-once). Telegram messages contain only category, time and secure detail link, not user IDs or raw comments. Stats cover the last 100 reports.
+ 
+## Next phases (not implemented)
+- Dedicated bug report UI and crash/diagnostic integration, with data minimization and user consent.
+- Server-enforced moderation actions (warning, username reset, timed/permanent suspension, revocation), profile/leaderboard consistency and appeal/audit controls. A report review status is NOT a sanction.
+- Production telemetry, user management, and later AdMob integration. No change to the currently tested Android AAB.

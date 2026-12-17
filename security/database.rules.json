@@ -9,6 +9,33 @@
     ".read": false,
     ".write": false,
 
+    // Roles are assigned only by a project owner in the Firebase console. Never grant client writes.
+    "adminRoles": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+    "moderation": {
+      "reviews": {
+        ".read": "auth != null && (root.child('adminRoles/' + auth.uid).val() === 'admin' || root.child('adminRoles/' + auth.uid).val() === 'bot')",
+        "$rid": {
+          "$event": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && !data.exists() && newData.exists() && root.child('social/reports/' + $rid).exists()",
+            ".validate": "newData.hasChildren(['actor','status','note','at']) && newData.child('actor').val() === auth.uid",
+            "actor": { ".validate": "newData.isString() && newData.val() === auth.uid" },
+            "status": { ".validate": "newData.val() === 'pending' || newData.val() === 'reviewed' || newData.val() === 'resolved' || newData.val() === 'dismissed'" },
+            "note": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "at": { ".validate": "newData.isNumber() && newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+    "moderationBot": {
+      "cursor": {
+        ".read": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'bot'",
+        ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'bot' && newData.isString() && newData.val().length <= 128"
+      }
+    },
+
     "social": {
       "profiles": {
         ".read": true,
@@ -207,6 +234,7 @@
       },
 
       "reports": {
+        ".read": "auth != null && (root.child('adminRoles/' + auth.uid).val() === 'admin' || root.child('adminRoles/' + auth.uid).val() === 'bot')",
         // Reports of players and AI content: any signed-in player may file one under his own uid; nobody can read,
         // change or delete them from the app (they are read in the Firebase console).
         "$rid": {
