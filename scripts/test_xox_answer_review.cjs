@@ -38,7 +38,7 @@ game.board.fill({playerId:SAMPLE_ID,mark:'X'});const full=element('div');context
 (async()=>{
  game.board=Array(9).fill(null);game.matchRound='reward-1';
  context.S={game};context.render=()=>{};let result='dismissed',calls=0;
- context.NX_XOX_REWARD={enabled:true,request:async()=>{calls++;return result}};
+ context.NX_REWARDED_ADS={enabled:true,request:async()=>{calls++;return result}};
  const draw=()=>{const c=element('div');context.container=c;vm.runInContext('appendAnswerReview(container,g)',context);return c};
  let c=draw();assert.equal(c.children[0].textContent,'Reklam İzle · Cevapları Gör');assert(c.children[1].hidden);assert.equal(c.children[1].children.length,0);
  await c.children[0].onclick();c=draw();assert(c.children[1].hidden);

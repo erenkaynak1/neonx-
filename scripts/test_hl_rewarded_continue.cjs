@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('side-games/higher-lower/hl-game-v1.js','utf8');
+const over=src.slice(src.indexOf('  function gameOver('),src.indexOf('  async function init('));
+let result='dismissed',requests=0,submits=[],stats={best:2,games:0},renders=0,overlay;
+const p1={id:4},p2={id:5};
+const S={screen:'game',busy:true,streak:7,q:{id:'caps',q:'Test'},used:new Set([1,2]),runCounted:false};
+const node=()=>({disabled:false,textContent:'',classList:{add(){}},isConnected:true});
+const document={createElement(){const nodes={};const e={...node(),querySelector(k){if(k==='#hlReward'&&!this.innerHTML.includes('id="hlReward"'))return null;return nodes[k]??=node()},remove(){this.isConnected=false}};return e},body:{appendChild(e){overlay=e}}};
+const window={NX_REWARDED_ADS:{enabled:true,request:async(placement)=>{assert.equal(placement,'hl_continue');requests++;return result;}},NEON_HL_RECORDS:{submit:async v=>submits.push(v)}};
+const ctx=vm.createContext({S,window,document,store:{get:(k,d)=>stats[k]??d,set:(k,v)=>stats[k]=v},esc:s=>s,freshPair:commit=>{assert.equal(commit,false);return {stay:p1,chal:p2}},performance:{now:()=>0},setTimeout:()=>0,requestAnimationFrame:()=>{},renderGame:()=>{renders++;S.screen='game'},start:()=>{},renderMenu:()=>{}});
+vm.runInContext(over+'\nthis.gameOver=gameOver;',ctx);
+(async()=>{ctx.gameOver();assert.equal(stats.games,1);assert.equal(stats.best,7);assert.equal(S.used.size,2);assert.ok(overlay.querySelector('#hlReward'));
+await overlay.querySelector('#hlReward').onclick();assert.equal(S.screen,'over');assert.equal(S.streak,7);assert.equal(S.used.size,2);
+result='unavailable';await overlay.querySelector('#hlReward').onclick();assert.equal(renders,0);
+result='viewed';await overlay.querySelector('#hlReward').onclick();assert.equal(S.screen,'game');assert.equal(S.streak,7);assert.equal(S.q.id,'caps');assert.equal(S.used.size,4);
+S.streak=8;ctx.gameOver();assert.equal(stats.games,1);assert.equal(stats.best,8);await overlay.querySelector('#hlReward').onclick();assert.equal(renders,2);assert.equal(requests,4);
+ctx.gameOver(true);assert.equal(overlay.querySelector('#hlReward'),null);assert.equal(stats.games,1);
+S.screen='game';window.NX_REWARDED_ADS.enabled=false;ctx.gameOver();assert.equal(overlay.querySelector('#hlReward'),null);console.log('PASS: rewarded HL continuation, repeat, cancellation/no-fill, unchanged streak, score accounting, no ad for cleared pool or disabled provider');})().catch(e=>{console.error(e);process.exitCode=1});

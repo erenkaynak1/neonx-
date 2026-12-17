@@ -116,7 +116,7 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
       return;
     }
     const round = answerRound(g);
-    const rewarded = globalThis.NX_XOX_REWARD?.enabled === true;
+    const rewarded = globalThis.NX_REWARDED_ADS?.enabled === true;
     const unlocked = () => !rewarded || unlockedAnswerRound === round;
     const panel = E('section', 'answerReview');
     panel.id = 'xoxAnswers';
@@ -128,7 +128,7 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
         pendingAnswerRound = round; answerAdMessage = 'Reklam hazırlanıyor…'; toggle.disabled = true;
         if (status) status.textContent = answerAdMessage;
         let result = 'unavailable';
-        try { result = await globalThis.NX_XOX_REWARD.request(); } catch {}
+        try { result = await globalThis.NX_REWARDED_ADS.request('xox_answer_review','Boş kutuların cevaplarını açmak için ödüllü reklam izlemek ister misin?'); } catch {}
         pendingAnswerRound = null;
         if (!S.game?.over || answerRound(S.game) !== round) { answerAdMessage = ''; return; }
         if (result === 'viewed') { unlockedAnswerRound = round; revealedAnswerRound = round; answerAdMessage = ''; }

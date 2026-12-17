@@ -14,20 +14,21 @@
   tag.onerror=()=>{ready=false;};document.head.appendChild(tag);
   window.adConfig({preloadAdBreaks:'on',sound:'off',onReady:()=>{ready=true;}});
  }
- function request(){
+ function request(placement,prompt){
+  if(!['xox_answer_review','hl_continue'].includes(placement)||typeof prompt!=='string')return Promise.resolve('unavailable');
   if(!enabled||!ready||typeof window.adBreak!=='function'||busy)return Promise.resolve('unavailable');
   busy=true;
   return new Promise(resolve=>{
    let finished=false,shown=false,viewed=false,dismissed=false;
    let timer=setTimeout(()=>finish('unavailable'),12000);
    function finish(value){if(finished)return;finished=true;clearTimeout(timer);busy=false;resolve(value);}
-   try{window.adBreak({type:'reward',name:'xox_answer_review',
-    beforeReward:showAd=>{if(finished)return;if(!confirm('Boş kutuların cevaplarını açmak için ödüllü reklam izlemek ister misin?')){finish('cancelled');return;}shown=true;clearTimeout(timer);timer=setTimeout(()=>finish('unavailable'),180000);try{showAd();}catch{finish('unavailable');}},
+   try{window.adBreak({type:'reward',name:placement,
+    beforeReward:showAd=>{if(finished)return;if(!confirm(prompt)){finish('cancelled');return;}shown=true;clearTimeout(timer);timer=setTimeout(()=>finish('unavailable'),180000);try{showAd();}catch{finish('unavailable');}},
     adViewed:()=>{if(!finished&&shown&&!dismissed)viewed=true;},
     adDismissed:()=>{dismissed=true;},
     adBreakDone:()=>finish(viewed&&!dismissed?'viewed':dismissed?'dismissed':'unavailable')
    });}catch{finish('unavailable');}
   });
  }
- window.NX_XOX_REWARD=Object.freeze({enabled,request});
+ window.NX_REWARDED_ADS=Object.freeze({enabled,request});
 })();

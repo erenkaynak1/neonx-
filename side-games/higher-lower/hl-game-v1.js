@@ -103,7 +103,7 @@
     app.innerHTML = `<header class="hl-top"><a class="hl-back" href="../index.html" aria-label="Yan oyunlar">‹</a><div class="hl-brand"><small>NEON XI · YAN OYUN</small><h1 class="sr">Higher or Lower</h1></div></header>
       <section class="hl-hero">
         <img class="hl-logo" src="./assets/hl-logo-v1.webp" width="760" height="420" alt="Higher or Lower" decoding="async">
-        <p>İki futbolcu, tek soru. Doğru olanı seç, seriyi büyüt. İlk hatada oyun biter; her yeni oyunda soru değişir.</p>
+        <p>İki futbolcu, tek soru. Doğru olanı seç, seriyi büyüt. İlk hatada seri durur; her yeni oyunda soru değişir.${window.NX_REWARDED_ADS?.enabled ? ' İstersen ödüllü reklamla serini sürdürebilirsin.' : ''}</p>
         <button type="button" class="hl-play" id="hlPlay">OYNA</button>
         <div class="hl-mybest"><span>KİŞİSEL REKOR</span><b>${best}</b></div>
       </section>
@@ -136,7 +136,7 @@
   }
   function start() {
     S.boardOff?.(); S.boardOff = null;
-    S.q = chooseQuestion(); S.pool = poolFor(S.q).sort((a, b) => b.r - a.r); S.streak = 0; S.stayRuns = 0; S.used = new Set(); S.busy = false;
+    S.q = chooseQuestion(); S.pool = poolFor(S.q).sort((a, b) => b.r - a.r); S.streak = 0; S.runCounted = false; S.stayRuns = 0; S.used = new Set(); S.busy = false;
     const pair = freshPair();
     if (!pair) { renderMenu(); return; }
     S.stay = pair.stay; S.chal = pair.chal;
@@ -198,13 +198,13 @@
   }
   const MAX_STAYS = 2;
   // Fresh pair: a new stayer (value hidden again) and a challenger for it.
-  function freshPair() {
+  function freshPair(commit = true) {
     const depth = Math.min(S.pool.length, 320 + S.streak * 110);
     for (let tries = 0; tries < 40; tries++) {
       const stay = S.pool[Math.floor(Math.random() * depth)];
       if (!stay || S.used.has(stay.id)) continue;
       const chal = pickChallenger(S.q, stay);
-      if (chal) { S.used.add(stay.id); S.used.add(chal.id); return { stay, chal }; }
+      if (chal) { if (commit) { S.used.add(stay.id); S.used.add(chal.id); } return { stay, chal }; }
     }
     return null;
   }
@@ -228,12 +228,16 @@
     setTimeout(() => renderGame(true, true), 300);
   }
   function gameOver(cleared) {
+    if (S.screen === 'over') return;
     S.screen = 'over'; S.busy = false;
     // One record for the whole game, whatever the question was.
     const prev = store.get('best', 0), record = S.streak > prev;
     if (record) store.set('best', S.streak);
-    store.set('games', store.get('games', 0) + 1);
+    if (!S.runCounted) { store.set('games', store.get('games', 0) + 1); S.runCounted = true; }
     window.NEON_HL_RECORDS?.submit({ streak: S.streak, question: S.q.id, questionLabel: S.q.q }).catch(() => {});
+    const reward = window.NX_REWARDED_ADS;
+    const revivePair = !cleared && reward?.enabled === true ? freshPair(false) : null;
+    const finalStreak = S.streak;
     const el = document.createElement('div'); el.className = 'hl-over' + (record ? ' record' : '');
     el.innerHTML = `<div class="hl-over-box">
       <small>${cleared ? 'HAVUZ TÜKENDİ!' : 'SERİ BİTTİ'}</small>
@@ -241,16 +245,33 @@
       <div class="hl-over-num" id="hlOverNum">0</div>
       <div class="hl-over-label">DOĞRU CEVAP</div>
       ${record ? '<div class="hl-over-rec">★ YENİ KİŞİSEL REKOR ★</div>' : `<div class="hl-over-prev">Rekorun: ${Math.max(prev, S.streak)}</div>`}
-      <div class="hl-over-btns"><button type="button" class="hl-play" id="hlAgain">YENİ OYUN · YENİ SORU</button><button type="button" class="hl-ghost" id="hlMenu">REKORLAR</button></div>
+      <div class="hl-over-btns">${revivePair ? '<button type="button" class="hl-play hl-reward" id="hlReward">REKLAM İZLE · DEVAM ET</button><p class="hl-reward-note">Serin korunur, yeni iki futbolcu gelir.</p><p class="hl-reward-status" role="status" aria-live="polite"></p>' : ''}<button type="button" class="hl-play" id="hlAgain">YENİ OYUN · YENİ SORU</button><button type="button" class="hl-ghost" id="hlMenu">REKORLAR</button></div>
     </div>`;
     document.body.appendChild(el);
     if (record) window.NXFX?.playSound('record');
     else if (cleared) window.NXFX?.winnerSound(el);
     const num = el.querySelector('#hlOverNum'), t0 = performance.now(), dur = Math.min(2200, 500 + S.streak * 90);
-    const step = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); num.textContent = Math.round(S.streak * e); if (t < 1) requestAnimationFrame(step); else { num.classList.add('done'); if (record) { window.NXFX?.burst(num, { tone: 'gold', size: 300 }); window.NXFX?.vibrate([30, 40, 60]); } } };
+    const step = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); num.textContent = Math.round(finalStreak * e); if (t < 1) requestAnimationFrame(step); else { num.classList.add('done'); if (record) { window.NXFX?.burst(num, { tone: 'gold', size: 300 }); window.NXFX?.vibrate([30, 40, 60]); } } };
     setTimeout(() => requestAnimationFrame(step), 450);
-    el.querySelector('#hlAgain').onclick = () => { el.remove(); start(); };
-    el.querySelector('#hlMenu').onclick = () => { el.remove(); renderMenu(); };
+    const again = el.querySelector('#hlAgain'), menu = el.querySelector('#hlMenu'), revive = el.querySelector('#hlReward');
+    let requesting = false;
+    again.onclick = () => { if (requesting) return; el.remove(); start(); };
+    menu.onclick = () => { if (requesting) return; el.remove(); renderMenu(); };
+    if (revive) revive.onclick = async () => {
+      if (requesting || S.screen !== 'over' || !el.isConnected) return;
+      requesting = true; revive.disabled = again.disabled = menu.disabled = true;
+      const status = el.querySelector('.hl-reward-status'); status.textContent = 'Reklam hazırlanıyor…';
+      let result = 'unavailable';
+      try { result = await reward.request('hl_continue','Aynı seriyle devam etmek için ödüllü reklam izlemek ister misin?'); } catch {}
+      if (!el.isConnected || S.screen !== 'over') return;
+      if (result === 'viewed') {
+        S.stay = revivePair.stay; S.chal = revivePair.chal;
+        S.used.add(S.stay.id); S.used.add(S.chal.id); S.stayRuns = 0; S.revealStay = false; S.busy = false;
+        el.remove(); renderGame(true, true); return;
+      }
+      status.textContent = result === 'dismissed' ? 'Reklam tamamlanmadı. Seri devam etmedi.' : result === 'cancelled' ? 'Reklam iptal edildi.' : 'Şu anda reklam yok. Tekrar deneyebilirsin.';
+      requesting = false; revive.disabled = again.disabled = menu.disabled = false;
+    };
   }
 
   async function init() {
