@@ -184,16 +184,18 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
       ${side(0)}
       <section class="aa-stage" aria-live="polite">
         <article class="aa-card" id="aaCard"></article>
-        <div class="aa-bid" id="aaBid">
-          <svg viewBox="0 0 132 132" aria-hidden="true"><circle class="bg" cx="66" cy="66" r="58"/><circle class="fg" id="aaRing" cx="66" cy="66" r="58" stroke-dasharray="364.4" stroke-dashoffset="0"/></svg>
-          <div class="aa-bid-in"><small>TEKLİF</small><div class="aa-bid-num" id="aaBidNum">–</div><div class="aa-bid-who" id="aaBidWho">AÇILIŞ</div></div>
-        </div>
-        <div class="aa-gavel-stage" id="aaGavelStage" aria-hidden="true">
-          <svg class="aa-gavel-art" viewBox="0 0 260 174" focusable="false">
-            <image href="./assets/gavel-base-v2.svg" width="260" height="174"/>
-            <ellipse class="aa-impact-ring" cx="75" cy="145" rx="42" ry="9" fill="none" stroke="#d0ef8c" stroke-width="1.8"/>
-            <g class="aa-gavel-arm"><image href="./assets/gavel-hammer-v2.svg" width="260" height="174"/></g>
-          </svg>
+        <div class="aa-auction-display">
+          <div class="aa-bid" id="aaBid">
+            <svg viewBox="0 0 132 132" aria-hidden="true"><path class="bg" d="M25 107 A58 58 0 1 1 107 107"/><path class="fg" id="aaRing" d="M25 107 A58 58 0 1 1 107 107" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
+            <div class="aa-bid-in"><small>TEKLİF</small><div class="aa-bid-num" id="aaBidNum">–</div><div class="aa-bid-who" id="aaBidWho">AÇILIŞ</div></div>
+          </div>
+          <div class="aa-gavel-stage" id="aaGavelStage" aria-hidden="true">
+            <svg class="aa-gavel-art" viewBox="0 0 260 174" focusable="false">
+              <image href="./assets/gavel-base-v3.svg" width="260" height="174"/>
+              <ellipse class="aa-impact-ring" cx="79" cy="145" rx="51" ry="8" fill="none" stroke="#d0ef8c" stroke-width="1.4"/>
+              <g class="aa-gavel-arm"><image class="aa-gavel-photo" href="./assets/tokmak-v1.webp" x="34" y="-8" width="184" height="184"/></g>
+            </svg>
+          </div>
         </div>
         <div class="aa-hist" id="aaHist"></div>
       </section>
@@ -218,7 +220,7 @@ function kartiCiz(o) {
   const m = o.madde;
   const card = document.getElementById('aaCard');
   card.className = 'aa-card';
-  card.innerHTML = `<small>MADDE ${i + 1} / ${MADDE}</small><h2>${esc(m.ad)}</h2><p>${esc(m.kunye)}</p>`;
+  card.innerHTML = `<small>MADDE ${i + 1} / ${MADDE}</small><div class="aa-lot-copy"><span class="aa-laurel left"><svg viewBox="0 0 32 56" aria-hidden="true"><path d="M26 51C7 45 4 28 12 6" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><path d="M12 14Q4 10 8 1Q16 6 12 14M9 24Q0 20 2 12Q12 15 9 24M10 34Q1 33 0 24Q10 24 10 34M14 43Q4 44 2 36Q12 35 14 43M22 49Q13 54 8 47Q17 44 22 49M13 17Q14 8 22 7Q23 15 13 17M11 28Q12 19 20 18Q22 26 11 28M14 38Q16 28 23 29Q25 36 14 38M21 47Q21 38 28 36Q31 43 21 47"/></g></svg></span><h2>${esc(m.ad)}</h2><p>${esc(m.kunye)}</p><span class="aa-laurel right"><svg viewBox="0 0 32 56" aria-hidden="true"><path d="M26 51C7 45 4 28 12 6" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><path d="M12 14Q4 10 8 1Q16 6 12 14M9 24Q0 20 2 12Q12 15 9 24M10 34Q1 33 0 24Q10 24 10 34M14 43Q4 44 2 36Q12 35 14 43M22 49Q13 54 8 47Q17 44 22 49M13 17Q14 8 22 7Q23 15 13 17M11 28Q12 19 20 18Q22 26 11 28M14 38Q16 28 23 29Q25 36 14 38M21 47Q21 38 28 36Q31 43 21 47"/></g></svg></span></div>`;
   void card.offsetWidth;
   card.classList.add('enter');
   document.getElementById('aaCount').innerHTML = `${i + 1}<small>/${MADDE}</small>`;
@@ -291,7 +293,7 @@ function sirayiBaslat() {
   const bid = document.getElementById('aaBid');
   const tick = () => {
     const left = Math.max(0, timer.end - performance.now());
-    ring.setAttribute('stroke-dashoffset', String(364.4 * (1 - left / (SURE * 1000))));
+    ring.setAttribute('stroke-dashoffset', String(100 * (1 - left / (SURE * 1000))));
     time.textContent = Math.ceil(left / 1000) + ' sn';
     bid.classList.toggle('hurry', left < 3000);
     if (left <= 0) {
