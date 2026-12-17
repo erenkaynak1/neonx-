@@ -160,10 +160,74 @@ function konuTanitimi() {
 
 const adi = (i) => (online() && i === NET.me ? `${S.oyuncular[i].ad} (SEN)` : S.oyuncular[i].ad);
 
+// Visual-only text fitting. Layout metrics ignore the card's entrance transform.
+function sigdir(el, { min, max, satir, yukseklik = Infinity }) {
+  if (!el || !el.clientWidth) return;
+  el.classList.remove('aa-break-word', 'aa-fit-clipped');
+  const fits = px => {
+    el.style.fontSize = px + 'px';
+    const line = parseFloat(getComputedStyle(el).lineHeight) || px * 1.1;
+    return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= Math.min(yukseklik, Math.ceil(line * satir)) + 1;
+  };
+  if (!fits(min)) {
+    // A token can break only if it is wider than the box at the minimum size.
+    if (el.scrollWidth > el.clientWidth + 1) el.classList.add('aa-break-word');
+    if (!fits(min)) { el.style.setProperty('--aa-fit-lines', String(Math.max(1, Math.min(satir, Math.floor(yukseklik / (min * 1.1)))))); el.classList.add('aa-fit-clipped'); return; }
+  }
+  let low = min, high = Math.max(min, max);
+  if (fits(high)) low = high;
+  else while (high - low >= .5) { const mid = (low + high) / 2; if (fits(mid)) low = mid; else high = mid; }
+  el.style.fontSize = Math.floor(low * 2) / 2 + 'px';
+}
+let fitObserver, fitFrame = 0;
+function icYukseklik(el) {
+  const c = getComputedStyle(el);
+  return el.clientHeight - parseFloat(c.paddingTop || 0) - parseFloat(c.paddingBottom || 0);
+}
+function slotSigdir(slot) {
+  const name = slot.querySelector('b'), price = slot.querySelector('em');
+  if (!name || !price) return;
+  const room = Math.max(0, icYukseklik(slot) - price.offsetHeight - 2);
+  sigdir(name, { min: 10, max: 15, satir: room >= 34 ? 3 : 2, yukseklik: room });
+}
+function isimleriSigdir(board) {
+  if (!board?.isConnected) return;
+  const card = board.querySelector('.aa-card'), name = card?.querySelector('h2');
+  if (name) {
+    const max = Math.min(44, Math.max(26, board.clientWidth * .088));
+    sigdir(name, { min: 16, max, satir: 2 });
+    card.style.setProperty('--aa-name-size', name.style.fontSize);
+    card.style.setProperty('--aa-name-height', name.offsetHeight + 'px');
+  }
+  board.querySelectorAll('.aa-slot.full').forEach(slotSigdir);
+  board.querySelectorAll('.aa-who').forEach(who => {
+    const name = who.querySelector('.aa-player-name'), money = who.querySelector('.aa-money'), badges = who.querySelector('.aa-player-badges');
+    const room = Math.max(0, icYukseklik(who) - money.offsetHeight - badges.offsetHeight - 4);
+    sigdir(name, { min: 10, max: 20, satir: 2, yukseklik: room });
+  });
+}
+function izleIsimler() {
+  fitObserver?.disconnect(); cancelAnimationFrame(fitFrame);
+  const board = app.querySelector('.aa-board');
+  if (!board) return;
+  const schedule = () => {
+    if (!board.isConnected) return;
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => isimleriSigdir(board));
+  };
+  if (typeof ResizeObserver === 'function') {
+    const observer = fitObserver = new ResizeObserver(() => { if (!board.isConnected) observer.disconnect(); else schedule(); });
+    observer.observe(board);
+    board.querySelectorAll('.aa-side, .aa-slot, .aa-who').forEach(el => observer.observe(el));
+  }
+  document.fonts?.ready.then(schedule);
+  isimleriSigdir(board);
+}
+
 function slotHTML(p, k) {
   return Array.from({ length: SECIM }, (_, i) => {
     const m = p.secimler[i];
-    return m ? `<div class="aa-slot full" data-s="${k}-${i}"><b>${esc(m.ad)}</b><em>${m.fiyat ? np(m.fiyat) : 'BEDAVA'}</em></div>`
+    return m ? `<div class="aa-slot full" data-s="${k}-${i}"><b title="${esc(m.ad)}">${esc(m.ad)}</b><em>${m.fiyat ? np(m.fiyat) : 'BEDAVA'}</em></div>`
       : `<div class="aa-slot" data-s="${k}-${i}">${i + 1}</div>`;
   }).join('');
 }
@@ -171,7 +235,7 @@ function slotHTML(p, k) {
 function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
   const k = S.konu;
   const side = (i) => `<aside class="aa-side p${i}" aria-label="${esc(S.oyuncular[i].ad)} kadrosu">
-      <div class="aa-who" id="aaWho${i}"><span>${esc(online() && i === NET.me ? 'SEN' : S.oyuncular[i].ad)}</span><div class="aa-money" id="aaMoney${i}">${np(S.oyuncular[i].para)}</div></div>
+      <div class="aa-who" id="aaWho${i}"><div class="aa-player-badges"><span class="aa-turn-badge" aria-hidden="true">SIRADA</span>${online() && i === NET.me ? '<span class="aa-self-badge">SEN</span>' : ''}</div><span class="aa-player-name" title="${esc(S.oyuncular[i].ad)}">${esc(S.oyuncular[i].ad)}</span><div class="aa-money" id="aaMoney${i}">${np(S.oyuncular[i].para)}</div></div>
       ${slotHTML(S.oyuncular[i], i)}</aside>`;
   app.innerHTML = `
   <div class="aa-game">
@@ -187,7 +251,7 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
         <div class="aa-auction-display">
           <div class="aa-bid" id="aaBid">
             <svg viewBox="0 0 132 132" aria-hidden="true"><path class="bg" d="M25 107 A58 58 0 1 1 107 107"/><path class="fg" id="aaRing" d="M25 107 A58 58 0 1 1 107 107" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
-            <div class="aa-bid-in"><small>TEKLİF</small><div class="aa-bid-num" id="aaBidNum">–</div><div class="aa-bid-who" id="aaBidWho">AÇILIŞ</div></div>
+            <div class="aa-bid-in"><small id="aaBidLabel">TEKLİF</small><div class="aa-bid-num" id="aaBidNum">–</div><div class="aa-bid-who" id="aaBidWho">AÇILIŞ</div></div>
           </div>
           <div class="aa-gavel-stage" id="aaGavelStage" aria-hidden="true">
             <img class="aa-gavel-base" src="./assets/auction-reference-base.webp" alt="" draggable="false">
@@ -200,7 +264,7 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
       ${side(1)}
     </div>
     <div class="aa-actions" id="aaActions">
-      <div class="aa-turn"><span id="aaTurn">—</span><span id="aaTime"></span></div>
+      <div class="aa-turn"><span id="aaTurn" role="status">—</span><span id="aaTime"></span></div>
       <div class="aa-btns">
         <button type="button" class="aa-btn pass" data-h="pas">PAS</button>
         ${[1, 2, 3].map((x) => `<button type="button" class="aa-btn raise" data-h="${x}">+${x}<small></small></button>`).join('')}
@@ -211,6 +275,7 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
     if (S.bitti || confirm(online() ? 'Maçtan çıkılsın mı? Rakibin maçı kazanır.' : 'Oyundan çıkılsın mı? Bu açık artırma kaybolur.')) { leaveOnline(); menu(); }
   });
   app.querySelectorAll('.aa-btn').forEach((b) => b.addEventListener('click', () => oyna(b.dataset.h)));
+  izleIsimler();
 }
 
 function kartiCiz(o) {
@@ -219,32 +284,39 @@ function kartiCiz(o) {
   const card = document.getElementById('aaCard');
   card.className = 'aa-card';
   card.innerHTML = `<small>MADDE ${i + 1} / ${MADDE}</small><div class="aa-lot-copy"><span class="aa-laurel left"><svg viewBox="0 0 32 56" aria-hidden="true"><path d="M26 51C7 45 4 28 12 6" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><path d="M12 14Q4 10 8 1Q16 6 12 14M9 24Q0 20 2 12Q12 15 9 24M10 34Q1 33 0 24Q10 24 10 34M14 43Q4 44 2 36Q12 35 14 43M22 49Q13 54 8 47Q17 44 22 49M13 17Q14 8 22 7Q23 15 13 17M11 28Q12 19 20 18Q22 26 11 28M14 38Q16 28 23 29Q25 36 14 38M21 47Q21 38 28 36Q31 43 21 47"/></g></svg></span><h2>${esc(m.ad)}</h2><p>${esc(m.kunye)}</p><span class="aa-laurel right"><svg viewBox="0 0 32 56" aria-hidden="true"><path d="M26 51C7 45 4 28 12 6" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><path d="M12 14Q4 10 8 1Q16 6 12 14M9 24Q0 20 2 12Q12 15 9 24M10 34Q1 33 0 24Q10 24 10 34M14 43Q4 44 2 36Q12 35 14 43M22 49Q13 54 8 47Q17 44 22 49M13 17Q14 8 22 7Q23 15 13 17M11 28Q12 19 20 18Q22 26 11 28M14 38Q16 28 23 29Q25 36 14 38M21 47Q21 38 28 36Q31 43 21 47"/></g></svg></span></div>`;
+  isimleriSigdir(app.querySelector('.aa-board'));
   void card.offsetWidth;
   card.classList.add('enter');
   document.getElementById('aaCount').innerHTML = `${i + 1}<small>/${MADDE}</small>`;
   document.getElementById('aaHist').innerHTML = '';
   document.getElementById('aaBidNum').dataset.acceptedBid = '0';
-  teklifCiz(false, true);
+  teklifCiz(false, true, o.acan);
 }
 
-function teklifCiz(bump, bos) {
+function teklifCiz(bump, bos, acan) {
   const t = bos ? null : S.tur;
   const num = document.getElementById('aaBidNum');
   const who = document.getElementById('aaBidWho');
   const bid = document.getElementById('aaBid');
+  const owner = t?.sira ?? acan ?? S.tur?.sira;
+  const label = document.getElementById('aaBidLabel');
   if (!t || t.lider === null) {
-    num.textContent = '–'; num.style.removeProperty('--lc');
-    who.textContent = t && t.mod === 'tek' ? '1 NP\'YE AL YA DA PAS' : 'AÇILIŞ'; who.style.removeProperty('--lc');
+    label.textContent = 'TEKLİF';
+    const c = owner === 0 || owner === 1 ? `var(--aa-p${owner})` : 'var(--aa-mute)';
+    num.textContent = '–'; num.style.setProperty('--lc', c);
+    who.textContent = t && t.mod === 'tek' ? '1 NP\'YE AL YA DA PAS' : 'AÇILIŞ'; who.style.setProperty('--lc', c);
   } else {
+    label.textContent = 'SON TEKLİF';
     const c = `var(--aa-p${t.lider})`;
     num.textContent = t.teklif; num.style.setProperty('--lc', c);
     who.textContent = S.oyuncular[t.lider].ad; who.style.setProperty('--lc', c);
     if (bump) { num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump'); }
   }
-  bid.className = `aa-bid${S.tur ? ' p' + S.tur.sira : ''}`;
+  bid.className = `aa-bid${owner === 0 || owner === 1 ? ' p' + owner : ''}`;
 }
 
 function teklifGoster(kim, teklif) {
+  document.getElementById('aaBidLabel').textContent = 'SON TEKLİF';
   const num = document.getElementById('aaBidNum');
   const who = document.getElementById('aaBidWho');
   const c = `var(--aa-p${kim})`;
@@ -261,13 +333,26 @@ function siraCiz() {
   const sec = secenekler(S);
   window.NXFX?.turnSound('auction', sec?.kim, sec?.kim === (online() && NET.role === 'guest' ? 1 : 0));
   const actions = document.getElementById('aaActions');
-  [0, 1].forEach((i) => document.getElementById('aaWho' + i).classList.toggle('turn', !!sec && sec.kim === i));
+  const root = app.querySelector('.aa-game');
+  const previous = root.dataset.sira;
+  const changed = !!sec && previous !== String(sec.kim);
+  if (sec) root.dataset.sira = String(sec.kim); else delete root.dataset.sira;
+  [0, 1].forEach((i) => {
+    const who = document.getElementById('aaWho' + i), active = !!sec && sec.kim === i;
+    who.classList.toggle('turn', active);
+    who.setAttribute('aria-current', active ? 'true' : 'false');
+    if (changed) { who.classList.remove('aa-turn-pulse'); if (active && !reduced()) { void who.offsetWidth; who.classList.add('aa-turn-pulse'); } }
+  });
   if (!sec) return;
   actions.className = `aa-actions p${sec.kim}`;
   const t = S.tur;
   const benim = !online() || sec.kim === NET.me;
-  const kimde = online() ? (benim ? 'SEN' : S.oyuncular[sec.kim].ad) : S.oyuncular[sec.kim].ad;
-  document.getElementById('aaTurn').textContent = `SIRA: ${kimde}${sec.tek ? ' · AL YA DA HEDİYE ET' : !sec.pas ? ' · AÇILIŞ' : ''}`;
+  const kimde = online() ? (benim ? 'SENİN SIRAN' : 'RAKİP DÜŞÜNÜYOR…') : S.oyuncular[sec.kim].ad;
+  document.getElementById('aaTurn').innerHTML = `<span class="aa-turn-arrow" aria-hidden="true">${sec.kim === 0 ? '◀' : '▶'}</span><span class="aa-turn-main">${online() ? '' : 'SIRA: '}<strong>${esc(kimde)}</strong></span>${sec.tek ? '<span class="aa-turn-detail">AL YA DA HEDİYE ET</span>' : !sec.pas ? '<span class="aa-turn-detail">AÇILIŞ</span>' : ''}`;
+  actions.classList.toggle('aa-waiting-opponent', online() && !benim);
+  if (changed && previous !== undefined && online() && benim) {
+    try { if (JSON.parse(localStorage.getItem('neon-xi-settings-v1') || '{}').haptics !== false) buzz(18); } catch { /* malformed settings: skip extra vibration */ }
+  }
   actions.querySelectorAll('.aa-btn.raise').forEach((b) => {
     const x = Number(b.dataset.h);
     const ok = !busy && benim && sec.artirimlar.includes(x);
@@ -419,7 +504,8 @@ async function ucur(card, o) {
   const slot = app.querySelector(`[data-s="${o.kim}-${idx}"]`);
   const fill = () => {
     slot.className = 'aa-slot full land';
-    slot.innerHTML = `<b>${esc(o.madde.ad)}</b><em>${o.fiyat ? np(o.fiyat) : 'BEDAVA'}</em>`;
+    slot.innerHTML = `<b title="${esc(o.madde.ad)}">${esc(o.madde.ad)}</b><em>${o.fiyat ? np(o.fiyat) : 'BEDAVA'}</em>`;
+    slotSigdir(slot);
   };
   if (!slot) return;
   if (reduced() || !card.animate) { fill(); return; }
@@ -457,7 +543,8 @@ function banner(text, kim) {
 async function bitti() {
   stopTimer();
   busy = true;
-  [0, 1].forEach((i) => document.getElementById('aaWho' + i).classList.remove('turn'));
+  delete app.querySelector('.aa-game').dataset.sira;
+  [0, 1].forEach((i) => document.getElementById('aaWho' + i).classList.remove('turn', 'aa-turn-pulse'));
   banner('AÇIK ARTIRMA BİTTİ!', 0);
   await wait(1300);
   sonuc();
