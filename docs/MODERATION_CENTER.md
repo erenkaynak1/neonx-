@@ -26,3 +26,6 @@ Rules reconciled against the uploaded published Phase 1 baseline. Unrelated prof
 
 ### Direct rename
 Admin-only direct rename supports guest and Google accounts, writes the profile name/key and reservations atomically, rejects names already owned by another account, preserves account type and logs old/new names. Player search results also expose YÖNET. Historical cached names in leaderboards, friends, parties and old results are not rewritten by this operation; those may require separate synchronization. Test collision, ordinary user denial, protected accounts and guest display before deployment.
+
+## In-game feedback and player lookup
+Home and Settings feedback open an in-game form (complaint, bug, suggestion, note), sent to existing `social/reports` with authenticated sender UID and server timestamp; no GitHub redirect, no new database paths or rules required. Admin panel category filter and sender names are displayed via profile lookup. Player name/prefix search uses existing normalized username keys (minimum three characters, max 30 matches) with UID fallback; action always uses the resolved UID. Existing review and sanctions workflows remain unchanged. No message replies or attachment uploads implemented.

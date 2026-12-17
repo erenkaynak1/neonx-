@@ -138,6 +138,18 @@ async function onClick(e) {
 }
 
 const REASONS = [['name', 'Uygunsuz kullanıcı adı'], ['abuse', 'Hakaret / taciz'], ['cheat', 'Hile'], ['other', 'Diğer']];
+function openFeedback(){
+ if(!S.user){toast('Bildirim göndermek için önce oyuna giriş yap. Misafir hesabı da kullanılabilir.');return;}
+ modal(`<h3>Şikâyet ve öneri</h3><p>Mesajın doğrudan NEON XI yönetimine ulaşır. Kişisel bilgi veya şifre paylaşma.</p>
+ <label>Bildirim türü <select class="nx-safe-input" data-feedback-kind><option value="complaint">Şikâyet</option><option value="bug">Teknik sorun</option><option value="suggestion">Öneri</option><option value="note">Diğer / not</option></select></label>
+ <label>Mesajın <textarea class="nx-safe-note" data-feedback-text maxlength="600" required placeholder="Sorunu veya önerini anlat…"></textarea></label>
+ <div class="nx-safe-actions"><button type="button" data-x>VAZGEÇ</button><button type="button" class="primary" data-ok>GÖNDER</button></div>`,async box=>{
+ const kind=box.querySelector('[data-feedback-kind]').value,text=box.querySelector('[data-feedback-text]').value.trim();
+ if(!['complaint','bug','suggestion','note'].includes(kind)||!text||text.length>600)throw Error('Lütfen 1–600 karakter arasında bir mesaj yaz.');
+ await report({kind,reason:'feedback',text});
+ return 'Mesajın yönetim ekibine ulaştı. Teşekkürler!';
+ });
+}
 function reportDialog(uid, name) {
   modal(`<h3>@${esc(name || 'oyuncu')} bildir</h3><p>Neden bildiriyorsun?</p>
     <div class="nx-safe-reasons">${REASONS.map(([k, t], i) => `<label><input type="radio" name="nxr" value="${k}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</div>
@@ -245,5 +257,5 @@ function style() {
   document.head.appendChild(s);
 }
 
-window.NEON_SAFETY = Object.freeze({ report, get blocked() { return { ...S.blocked }; } });
+window.NEON_SAFETY = Object.freeze({ report, openFeedback, get blocked() { return { ...S.blocked }; } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
