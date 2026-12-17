@@ -1,6 +1,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,setPersistence,inMemoryPersistence} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,ref,get,onValue,push,set,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {openSuspensionDialog} from '../social/neon-admin-actions-v1.js';
 const app=initializeApp({
     apiKey: "AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY",
     authDomain: "neonxi.firebaseapp.com",
@@ -36,6 +37,7 @@ onAuthStateChanged(auth,async user=>{
  }catch{if(gen===generation)message('Yetki doğrulanamadı. Firebase kuralları ve yönetici rolünü kontrol edin.');}
 });
 for(const id of ['search','status','kind'])$(id).addEventListener('input',render);
+$('managePlayer').onclick=()=>{const uid=$('playerUid').value.trim();if(authorized&&auth.currentUser&&/^[-\w]{1,128}$/.test(uid))openSuspensionDialog(db,auth.currentUser.uid,uid,'');else message('Geçerli oyuncu UID gir.');};
 const requested=new URLSearchParams(location.search).get('report');
 if(requested)$('search').value=requested;
 function render(){
@@ -60,6 +62,7 @@ function render(){
    };actions.append(b);
   }
   if(r.target){const b=el('button','Oyuncu profilini getir');b.onclick=async()=>{if(!authorized||!/^[-\w]{1,128}$/.test(r.target))return;try{const snap=await get(ref(db,'social/profiles/'+r.target));if(!authorized)return;const p=snap.val();info.append(el('p',p?'Güncel kullanıcı adı: '+String(p.username||'—'):'Profil bulunamadı'));info.open=true;}catch{message('Profil okunamadı.');}};actions.append(b);}
+  if(r.target&&/^[-\w]{1,128}$/.test(r.target)&&r.target!==auth.currentUser?.uid){const b=el('button','Ban / ban kaldır');b.onclick=()=>{if(authorized&&auth.currentUser)openSuspensionDialog(db,auth.currentUser.uid,r.target,r.name);};actions.append(b);}
   card.append(info,history,note,actions);list.append(card);
  }
  if(visible.length>200)list.append(el('p','İlk 200 kayıt gösteriliyor. Arama veya filtre ile daraltın.'));

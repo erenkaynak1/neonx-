@@ -12,7 +12,8 @@ import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebas
 import {getAuth,onAuthStateChanged,deleteUser,reauthenticateWithPopup,GoogleAuthProvider} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,onValue,push,ref,remove,serverTimestamp,set,update,onDisconnect} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
-const S = { app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
+import {openSuspensionDialog,isSuspended} from './neon-admin-actions-v1.js';
+const S = { admin:false, offRole:null, offSuspension:null, suspension:null, serverOffset:0, app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = new URL('../', import.meta.url);
 const weekKey = (date) => { const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())), day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() - day + 1); return d.toISOString().slice(0, 10); };
@@ -22,11 +23,16 @@ function boot() {
   S.app = getApp(); S.auth = getAuth(S.app); S.db = getDatabase(S.app);
   onAuthStateChanged(S.auth, (user) => {
     S.offBlocks?.(); S.offBlocks = null; S.blocked = {}; S.user = user || null;
+    S.offRole?.();S.offSuspension?.();S.offRole=null;S.offSuspension=null;S.admin=false;S.suspension=null;schedule();
     if (!user) return;
+    S.offRole=onValue(ref(S.db,'adminRoles/'+user.uid),s=>{S.admin=s.val()==='admin';schedule();},()=>{S.admin=false;schedule();});
+    S.offSuspension=onValue(ref(S.db,'moderation/suspensions/'+user.uid),s=>{S.suspension=s.val();schedule();},()=>{});
     S.offBlocks = onValue(ref(S.db, `social/blocks/${user.uid}`), (snap) => { S.blocked = snap.val() || {}; schedule(); }, () => {});
     // the public profile must not carry the Google e-mail or display name
     get(ref(S.db, `social/profiles/${user.uid}`)).then((s) => { const p = s.val(); if (p && (p.googleEmail != null || p.displayName != null)) update(ref(S.db, `social/profiles/${user.uid}`), { googleEmail: null, displayName: null }).catch(() => {}); }).catch(() => {});
   });
+  onValue(ref(S.db,'.info/serverTimeOffset'),s=>{S.serverOffset=Number(s.val())||0;schedule();},()=>{});
+  setInterval(schedule,30000);
   new MutationObserver(() => schedule()).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('click', onClick, true);
   style();
@@ -71,6 +77,16 @@ function sweep() {
     const body = card.querySelector('.nx-pc-body') || card;
     body.insertAdjacentHTML('beforeend', `<div class="nx-safe-row">${actionButtons(S.lastCard.uid, S.lastCard.name, 'nx-safe-btn')}</div>`);
   }
+  document.querySelectorAll('[data-safe-admin]').forEach(b=>{if(!S.admin)b.remove();});
+  document.querySelectorAll('[data-safe-report]').forEach(b=>{
+    if(!S.admin||!S.user||b.dataset.safeReport===S.user.uid||b.nextElementSibling?.hasAttribute('data-safe-admin'))return;
+    const a=document.createElement('button');a.type='button';a.className=b.className;a.dataset.safeAdmin=b.dataset.safeReport;a.dataset.safeName=b.dataset.safeName||'';a.textContent='YÖNET';b.after(a);
+  });
+  document.querySelectorAll('[data-safe-admin-panel]').forEach(a=>{if(!S.admin)a.remove();});
+  if(S.admin)document.querySelectorAll('.nx-safe-card').forEach(c=>{if(!c.querySelector('[data-safe-admin-panel]')){const a=document.createElement('a');a.dataset.safeAdminPanel='1';a.className='nx-safe-link';a.href=new URL('admin/',base).href;a.textContent='YÖNETİCİ PANELİ';c.prepend(a);}});
+  const suspended=isSuspended(S.suspension,Date.now()+S.serverOffset);let notice=document.getElementById('nx-suspension-notice');
+  if(suspended&&!notice){notice=document.createElement('div');notice.id='nx-suspension-notice';notice.setAttribute('role','alert');notice.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147482999;padding:10px;background:#40222b;color:white;text-align:center;font:600 14px system-ui';document.body.append(notice);}
+  if(suspended){const t='Çevrimiçi erişim askıya alındı: '+String(S.suspension.reason||'Kurallar ihlali');if(notice.textContent!==t)notice.textContent=t;}else notice?.remove();
 }
 function actionButtons(uid, name, cls) {
   const b = !!S.blocked[uid];
@@ -93,6 +109,8 @@ function blockedList() {
 async function onClick(e) {
   const lb = e.target.closest?.('[data-lb-player]');
   if (lb) S.lastCard = { uid: lb.dataset.lbPlayer, name: lb.dataset.lbName || '' };
+  const adm=e.target.closest?.('[data-safe-admin]');
+  if(adm){e.preventDefault();e.stopPropagation();if(S.admin&&S.user)openSuspensionDialog(S.db,S.user.uid,adm.dataset.safeAdmin,adm.dataset.safeName);return;}
   const rep = e.target.closest?.('[data-safe-report]'), blk = e.target.closest?.('[data-safe-block]'), del = e.target.closest?.('[data-safe-delete]');
   if (!rep && !blk && !del) return;
   e.preventDefault(); e.stopPropagation();
