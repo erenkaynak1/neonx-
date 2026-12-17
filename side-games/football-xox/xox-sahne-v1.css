@@ -133,15 +133,21 @@ html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){
  #app .turnStatus{margin-block:3px}
 }
 @media(min-width:900px){html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){--foot:calc(var(--nxu-nav-h) + 32px)}}
-@media(min-aspect-ratio:6/5) and (min-width:550px){
- html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){width:min(100%,1280px);display:grid;grid-template-columns:minmax(240px,36%) 1fr;grid-template-rows:auto auto auto auto auto auto;column-gap:2vw;align-content:center;align-items:center}
- #app:has(.boardWrap)>.boardWrap{grid-area:1/2/7/3;height:calc(100dvh - var(--foot) - 14px - env(safe-area-inset-top))}
- #app:has(.matchResult) .matchResult{grid-row:3/7;align-self:stretch;align-content:center;gap:12px}
- #app:has(.matchResult) .matchResult .winTitle{margin:0 0 10px}
- #app .matchBrand img{width:35%;left:40%}
- #app .matchBrand h1{font-size:12px}
- #app .playerBox{font-size:15px;gap:4px}
- #app .actionBar .btn{padding:4px;font-size:15px}
+/* Keep wide windows in the same vertical reading order as portrait. */
+@media(min-width:550px) and (orientation:landscape){
+ html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){
+   width:min(100%,clamp(390px,63dvh,720px));
+   padding-inline: max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
+   min-height:calc(550px + env(safe-area-inset-top));
+   --gap:clamp(4px,.7dvh,9px)
+ }
+ #app .scorebar .playerBox{font-size:clamp(15px,2.15dvh,21px);min-height:clamp(38px,5.6dvh,58px)}
+ #app .topbar .matchBrand img{width:clamp(112px,16dvh,166px)}
+ #app .boardWrap .headText{font-size:clamp(11px,1.78dvh,18px)}
+ #app .boardWrap .cellName{font-size:clamp(11px,1.75dvh,17px)}
+ #app .actionBar .btn{font-size:clamp(15px,2dvh,19px);min-height:clamp(44px,5.5dvh,56px)}
+ #app .turnStatus{min-height:22px}
+ #app .matchResult .winTitle{font-size:clamp(18px,2.5dvh,26px)}
 }
 body:has(.grid.reviewing) .px-fx{display:none}
 #app:has(.matchResult) .boardWrap{margin-top:var(--gap)}
