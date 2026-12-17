@@ -29,3 +29,6 @@ Admin-only direct rename supports guest and Google accounts, writes the profile 
 
 ## In-game feedback and player lookup
 Home and Settings feedback open an in-game form (complaint, bug, suggestion, note), sent to existing `social/reports` with authenticated sender UID and server timestamp; no GitHub redirect, no new database paths or rules required. Admin panel category filter and sender names are displayed via profile lookup. Player name/prefix search uses existing normalized username keys (minimum three characters, max 30 matches) with UID fallback; action always uses the resolved UID. Existing review and sanctions workflows remain unchanged. No message replies or attachment uploads implemented.
+
+## Inline feedback section
+Home footer and Settings now use expandable sections with an inline category selector, textarea, character count, send button and delivery status; no separate route, dialog, browser tab or GitHub link. They share the existing authenticated reports submission and retain input on failure. Admin inbox uses the existing category filters. Root asset version bumped to invalidate old cached home scripts.

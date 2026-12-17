@@ -50,6 +50,7 @@ let queued = false;
 function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; sweep(); }); }
 const setHTML = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
 function sweep() {
+  document.querySelectorAll('[data-feedback-mount]').forEach(mountFeedback);
   // account card under every sign-out button (profile sheet, social panel)
   document.querySelectorAll('[data-act="logout"]').forEach((btn) => {
     if (btn.nextElementSibling?.classList.contains('nx-safe-card')) return;
@@ -138,17 +139,31 @@ async function onClick(e) {
 }
 
 const REASONS = [['name', 'Uygunsuz kullanıcı adı'], ['abuse', 'Hakaret / taciz'], ['cheat', 'Hile'], ['other', 'Diğer']];
-function openFeedback(){
- if(!S.user){toast('Bildirim göndermek için önce oyuna giriş yap. Misafir hesabı da kullanılabilir.');return;}
- modal(`<h3>Şikâyet ve öneri</h3><p>Mesajın doğrudan NEON XI yönetimine ulaşır. Kişisel bilgi veya şifre paylaşma.</p>
- <label>Bildirim türü <select class="nx-safe-input" data-feedback-kind><option value="complaint">Şikâyet</option><option value="bug">Teknik sorun</option><option value="suggestion">Öneri</option><option value="note">Diğer / not</option></select></label>
- <label>Mesajın <textarea class="nx-safe-note" data-feedback-text maxlength="600" required placeholder="Sorunu veya önerini anlat…"></textarea></label>
- <div class="nx-safe-actions"><button type="button" data-x>VAZGEÇ</button><button type="button" class="primary" data-ok>GÖNDER</button></div>`,async box=>{
- const kind=box.querySelector('[data-feedback-kind]').value,text=box.querySelector('[data-feedback-text]').value.trim();
- if(!['complaint','bug','suggestion','note'].includes(kind)||!text||text.length>600)throw Error('Lütfen 1–600 karakter arasında bir mesaj yaz.');
+const FEEDBACK_KINDS=Object.freeze({complaint:'Şikâyet',bug:'Teknik sorun',suggestion:'Öneri',note:'Not / diğer'});
+async function submitFeedback(kind,rawText){
+ const text=String(rawText||'').trim();
+ if(!S.user)throw Error('Mesaj göndermek için önce oyuna giriş yap. Misafir hesabı da kullanılabilir.');
+ if(!Object.hasOwn(FEEDBACK_KINDS,kind)||!text||text.length>600)throw Error('Lütfen 1–600 karakter arasında bir mesaj yaz.');
  await report({kind,reason:'feedback',text});
- return 'Mesajın yönetim ekibine ulaştı. Teşekkürler!';
+}
+function mountFeedback(host){
+ if(host.querySelector('form[data-nx-feedback-form]'))return;
+ const form=document.createElement('form');form.dataset.nxFeedbackForm='1';
+ form.innerHTML=`<p class="nx-feedback-intro">Mesajın doğrudan NEON XI yönetimine ulaşır. Kişisel bilgi veya şifre paylaşma.</p>
+ <label>Bildirim türü<select class="nx-safe-input" data-feedback-kind>${Object.entries(FEEDBACK_KINDS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>
+ <label>Mesajın<textarea class="nx-safe-note" data-feedback-text maxlength="600" required placeholder="Şikâyetini veya önerini buraya yaz…"></textarea></label>
+ <div class="nx-feedback-bottom"><small data-feedback-count>0 / 600</small><button type="submit" class="nx-feedback-send">GÖNDER</button></div><p class="nx-feedback-status" role="status" aria-live="polite"></p>`;
+ const input=form.querySelector('[data-feedback-text]'),kind=form.querySelector('[data-feedback-kind]'),status=form.querySelector('.nx-feedback-status'),button=form.querySelector('button[type="submit"]'),count=form.querySelector('[data-feedback-count]');
+ input.addEventListener('input',()=>{count.textContent=input.value.length+' / 600';});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(button.disabled)return;button.disabled=true;status.classList.remove('err');status.textContent='Gönderiliyor…';
+ try{await submitFeedback(kind.value,input.value);input.value='';count.textContent='0 / 600';status.textContent='Mesajın yönetim ekibine ulaştı. Teşekkürler!';}
+ catch(err){status.classList.add('err');status.textContent=err?.message||'Mesaj gönderilemedi. Tekrar dene.';}finally{button.disabled=false;}
  });
+ host.replaceChildren(form);
+}
+function openFeedback(){
+ const section=document.querySelector('[data-nx-feedback]');if(!section){toast('Şikâyet ve öneri sekmesini ana menüden aç.');return;}
+ section.open=true;mountFeedback(section.querySelector('[data-feedback-mount]'));section.scrollIntoView({block:'nearest'});
 }
 function reportDialog(uid, name) {
   modal(`<h3>@${esc(name || 'oyuncu')} bildir</h3><p>Neden bildiriyorsun?</p>
