@@ -3,6 +3,7 @@
 // holds the ball after every event, possession chains, live team and player statistics (counted only from engine
 // events, so the screen can never show something that did not happen) and the highlight reel the director plays.
 import { fromEngine } from './saha.mjs?v=2';
+import { FORMATIONS } from '../../engine/formations.mjs?v=2';
 
 // who has the ball once the event is over (null: the ball is in flight or dead)
 const HOLDER_AFTER = { possession: 'p', pass: 'to', through: 'to', carry: 'p', dribble: 'p', tackle: 'p', intercept: 'p', press_win: 'p',
@@ -14,9 +15,17 @@ export function buildState(r) {
     t: f.t / 10, b: fromEngine(f.b[0], f.b[1]),
     p: f.p.map((team) => team.map((q) => (q ? fromEngine(q[0], q[1]) : null))),
   }));
-  const lineup = r.teams.map((tm) => tm.lineup.map((pl) => ({ ...pl })));
+  // the engine hands over its lineup as it is at the final whistle: after a red card the most attacking man has taken
+  // the sent-off player's place (mevki) — the screen used that from the first minute (a striker drawn as a right-back
+  // all match). The lineup starts from the formation's own positions; the changes are replayed when they happen
+  // (`changes`, applied by the director). `pos` is the formation slot a man's shape comes from (his shirt keeps `slot`).
+  const lineup = r.teams.map((tm) => {
+    const tpl = Object.fromEntries((FORMATIONS[tm.formation] || []).map((s) => [s[0], s[2]]));
+    return tm.lineup.map((pl) => ({ ...pl, mevki: tpl[pl.slot] || pl.mevki, mevki0: tpl[pl.slot] || pl.mevki, pos: pl.slot }));
+  });
   const where = {};
   lineup.forEach((list, side) => list.forEach((pl, i) => { where[pl.id] = { side, i }; }));
+  const changes = lineupChanges(r, E, lineup, where);
   // holder and side in possession after each event
   const holder = new Array(E.length).fill(null), poss = new Array(E.length).fill(null);
   let h = null, ps = 0;
@@ -31,7 +40,40 @@ export function buildState(r) {
   const chain = new Array(E.length).fill(0);
   let c = 0;
   E.forEach((e, k) => { if (k && (poss[k] !== poss[k - 1] || (e.type === 'possession' && ['kickoff', 'freekick', 'goalkick', 'corner'].includes(e.how)))) c++; chain[k] = c; });
-  return { r, E, F, lineup, where, holder, poss, chain, names: r.teams.map((t) => t.name), tactic: r.teams.map((t) => ({ ...(t.tactic || {}) })) };
+  return { r, E, F, lineup, where, holder, poss, chain, changes, names: r.teams.map((t) => t.name), tactic: r.teams.map((t) => ({ ...(t.tactic || {}) })) };
+}
+
+// position changes during the match, in event order: a 'reshape' (the most attacking man drops into a sent-off
+// player's place: his mevki and formation slot) and a keeper sent off (an outfield player goes in goal; the engine
+// logs no reshape for that, only his mevki at the end)
+function lineupChanges(r, E, lineup, where) {
+  const cur = lineup.map((list) => list.map((pl) => ({ mevki: pl.mevki, pos: pl.pos })));
+  const endMevki = r.teams.map((tm) => tm.lineup.map((pl) => pl.mevki));
+  const out = [], off = new Set();
+  E.forEach((e, k) => {
+    if (e.type === 'foul' && e.card === 'red' && where[e.p]) {
+      const { side, i } = where[e.p];
+      off.add(e.p);
+      if (cur[side][i].mevki === 'GK') {
+        const j = endMevki[side].findIndex((m, n) => m === 'GK' && n !== i && cur[side][n].mevki !== 'GK' && !off.has(lineup[side][n].id));
+        if (j >= 0) { cur[side][j] = { mevki: 'GK', pos: cur[side][i].pos }; out.push({ k, side, i: j, ...cur[side][j] }); }
+      }
+    } else if (e.type === 'reshape' && where[e.p]) {
+      const { side, i } = where[e.p];
+      const gone = lineup[side].findIndex((pl, n) => n !== i && cur[side][n].pos === e.into);
+      cur[side][i] = { mevki: gone >= 0 ? cur[side][gone].mevki : cur[side][i].mevki, pos: e.into || cur[side][i].pos };
+      out.push({ k, side, i, ...cur[side][i] });
+    }
+  });
+  return out;
+}
+/** Put the lineup (mevki and formation slot) in the state it is in after event k (changes up to k, in order). */
+export function applyChanges(S, lineup, k) {
+  for (const c of S.changes || []) {
+    if (c.k > k) break;
+    const pl = lineup[c.side][c.i];
+    pl.mevki = c.mevki; pl.pos = c.pos;
+  }
 }
 
 /** Live statistics: call add(k) once for every event, in order. */

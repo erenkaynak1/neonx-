@@ -2,6 +2,10 @@
 // Canvas renderer, independent of the simulation: it reads body and ball state and interpolates between the last
 // two physics steps (alpha), so motion stays smooth at any frame rate. The pitch is drawn once into an offscreen
 // canvas and reused; each frame draws 22 players and the ball only. Coordinates come in 0–100 pitch units.
+// The glowing player discs are drawn once into small sprites and stamped each frame (2026-12): a canvas glow
+// (shadowBlur) on 22 discs every frame was the most expensive thing on a phone. Each man shows which way he faces
+// (a chevron), his stride and lean grow with his speed and a sprinter leaves a short streak — so a run in behind or a
+// recovery sprint reads at a glance.
 import { MX, MY, GOAL_HALF, BOX } from './saha.mjs?v=2';
 
 const COL = ['#baff18', '#2fe0ff'], KEEPER = ['#ffd34d', '#ff8ad8'], DARK = '#070b0a';
@@ -14,6 +18,7 @@ export function createRenderer(canvas, W, info) {
   // corners, shots and goals. It eases in and out (never jumps) and only changes the view, never a position.
   const cam = { x: 50, y: 50, z: 1 };
   let camT = 0;
+  let sprites = [];
   function resize() {
     const r = canvas.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -25,6 +30,23 @@ export function createRenderer(canvas, W, info) {
     if (w > cw - m * 2) { w = cw - m * 2; h = w / aspect; }
     box = { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
     pitch = drawPitch();
+    sprites = [];
+  }
+  // a player disc (dark, or the keeper's colour) with his team's neon ring and glow, drawn at twice the screen
+  // resolution so it stays sharp under the camera's zoom; one sprite per team and per keeper
+  function sprite(s, keeper, r) {
+    const key = s * 2 + (keeper ? 1 : 0), k = dpr * 2;
+    const hit = sprites[key];
+    if (hit && hit.r === r && hit.k === k) return hit;
+    const col = COL[s], lw = Math.max(1.8, r * 0.28), half = r + lw / 2 + 4 + 12 / dpr;
+    const c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(half * 2 * k);
+    const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
+    g.shadowColor = col; g.shadowBlur = (8 * k) / dpr;   // the same glow as before, in sprite pixels
+    g.fillStyle = keeper ? KEEPER[s] : DARK; g.strokeStyle = col; g.lineWidth = lw;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    return (sprites[key] = { c, r, k, half: c.width / k / 2 });
   }
   // home attacks upwards in the first half; the teams change ends at half time (the view turns round)
   const sx = (x) => box.x + ((info.flip ? 100 - x : x) / 100) * box.w;
@@ -137,10 +159,12 @@ export function createRenderer(canvas, W, info) {
       } else if (c.kind === 'net') {
         // the goal at that end, drawn outwards from its line (the view turns round at half time)
         const line = sy(c.y > 50 ? 100 : 0), out = line < box.y + box.h / 2 ? -1 : 1;
-        const gx = sx(50 - GOAL_HALF), gw = (2 * GOAL_HALF / 100) * box.w, depth = 2 * u;
+        const gx = Math.min(sx(50 - GOAL_HALF), sx(50 + GOAL_HALF)), gw = (2 * GOAL_HALF / 100) * box.w, depth = 2 * u;   // (either way round)
+        const hx = sx(c.x ?? 50);   // the net bellies out where the ball hit it
         ctx.strokeStyle = `rgba(255,255,255,${0.85 * k})`; ctx.lineWidth = 1.6;
         for (let i = 0; i <= 8; i++) {
-          const wob = Math.sin(age * 22 + i * 1.3) * 2.4 * k * k, bulge = out * depth * (1 + 0.35 * k * Math.sin((Math.PI * i) / 8));
+          const xi = gx + (gw * i) / 8, near = Math.exp(-(((xi - hx) / (gw * 0.28)) ** 2));
+          const wob = Math.sin(age * 22 + i * 1.3) * 2.4 * k * k * (0.4 + near), bulge = out * depth * (1 + k * (0.15 * Math.sin((Math.PI * i) / 8) + 0.6 * near));
           ctx.beginPath(); ctx.moveTo(gx + (gw * i) / 8, line); ctx.lineTo(gx + (gw * i) / 8 + wob, line + bulge); ctx.stroke();
         }
       } else if (c.kind === 'oline') {
@@ -162,14 +186,24 @@ export function createRenderer(canvas, W, info) {
     list.sort((p, q) => p.y - q.y);
     const r = Math.max(5.5, u * 1.05);
     const own = ball.owner;
+    const fl = info.flip ? -1 : 1;
     for (const { b, s, i, x, y } of list) {
       const sp = Math.hypot(b.vx * MX, b.vy * MY);
       const st = b.state;
       let scale = 1, lift = 0;
       if (st === 'jump') { const k = Math.sin(Math.PI * Math.min(1, (0.55 - b.stateT) / 0.55)); scale = 1 + 0.28 * k; lift = r * 0.9 * k; }
+      // his run on screen (pixels per second, direction only matters)
+      const svx = b.vx * fl * box.w, svy = -b.vy * fl * box.h, sl = Math.hypot(svx, svy) || 1;
       // shadow
       ctx.fillStyle = 'rgba(0,0,0,.35)';
       ctx.beginPath(); ctx.ellipse(x + lift * 0.4, y + r * 0.55 + lift * 0.2, r * 0.95, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      // a sprinter (≥ 5.5 m/s) leaves a short streak in his team's colour behind him
+      if (sp > 5.5 && !st) {
+        const L = r * Math.min(2.4, (sp - 5) * 0.6);
+        ctx.strokeStyle = COL[s]; ctx.globalAlpha = 0.14 + Math.min(0.14, (sp - 5.5) * 0.05); ctx.lineWidth = r * 1.1; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (svx / sl) * L, y - (svy / sl) * L); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      }
       // the man on the ball: a thin ring in his team's colour on the grass, so he stands out in a crowd
       if (own && own[0] === s && own[1] === i) {
         const pulse = 0.5 + 0.5 * Math.sin(now / 260);
@@ -178,14 +212,15 @@ export function createRenderer(canvas, W, info) {
       }
       // running feet: two small marks alternating with the stride
       if (sp > 0.6 && !st.startsWith('dive') && st !== 'slide') {
-        const F = fa(b.face), ph = Math.sin(b.stride * 3.2), fx = -Math.sin(F), fy = -Math.cos(F);
-        const ax = Math.cos(F) * ph * r * 0.55, ay = -Math.sin(F) * ph * r * 0.55;
+        // the stride grows with his speed: short steps walking, long ones sprinting
+        const F = fa(b.face), ph = Math.sin(b.stride * 3.2), fx = -Math.sin(F), fy = -Math.cos(F), amp = r * (0.28 + 0.34 * Math.min(1, sp / 7.5));
+        const ax = Math.cos(F) * ph * amp, ay = -Math.sin(F) * ph * amp;
         ctx.fillStyle = 'rgba(0,0,0,.55)';
         ctx.beginPath(); ctx.arc(x + fx * r * 0.35 + ax, y + fy * r * 0.35 + ay, r * 0.22, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(x - fx * r * 0.35 - ax, y - fy * r * 0.35 - ay, r * 0.22, 0, Math.PI * 2); ctx.fill();
       }
       const keeper = W.lineup[s][i].mevki === 'GK';
-      const col = COL[s], fill = keeper ? KEEPER[s] : DARK;
+      const col = COL[s], spr = sprite(s, keeper, r);
       ctx.save();
       ctx.translate(x, y - lift);
       if (st === 'slide' || st.startsWith('dive') || st === 'lunge') {
@@ -195,17 +230,23 @@ export function createRenderer(canvas, W, info) {
         ctx.scale(st === 'lunge' ? 1.25 : 1.7, st === 'lunge' ? 0.9 : 0.72);
       } else if (st === 'beaten') ctx.scale(0.9, 0.9);
       else if (st === 'duel') { ctx.rotate(Math.sin(now / 55 + i) * 0.16); ctx.scale(1.08, 1.08); }   // battling for the ball: leaning in, jostling
+      else if (sp > 5) {   // leaning into a sprint: the body stretches a little along his run
+        const a = Math.atan2(svy, svx), k = Math.min(0.09, (sp - 5) * 0.03);
+        ctx.rotate(a); ctx.scale(1 + k, 1 - k * 0.6); ctx.rotate(-a);
+      }
       ctx.scale(scale, scale);
-      ctx.shadowColor = col; ctx.shadowBlur = 8;
-      ctx.fillStyle = fill; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.8, r * 0.28);
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.drawImage(spr.c, -spr.half, -spr.half, spr.half * 2, spr.half * 2);
       ctx.restore();
-      // facing notch
+      // which way he faces: a small chevron just outside the ring
       if (!st.startsWith('dive') && st !== 'slide') {
+        const A = -fa(b.face), cx = Math.cos(A), cy = Math.sin(A), yy = y - lift, w2 = r * 0.4;
         ctx.fillStyle = col;
-        const nx = x + Math.cos(-fa(b.face)) * r * 1.05, ny = y - lift + Math.sin(-fa(b.face)) * r * 1.05;
-        ctx.beginPath(); ctx.arc(nx, ny, r * 0.22, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + cx * r * 1.62, yy + cy * r * 1.62);
+        ctx.lineTo(x + cx * r * 1.12 - cy * w2, yy + cy * r * 1.12 + cx * w2);
+        ctx.lineTo(x + cx * r * 1.24, yy + cy * r * 1.24);
+        ctx.lineTo(x + cx * r * 1.12 + cy * w2, yy + cy * r * 1.12 - cx * w2);
+        ctx.closePath(); ctx.fill();
       }
       ctx.fillStyle = keeper ? DARK : col;
       ctx.font = `800 ${Math.round(r * 0.95)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
