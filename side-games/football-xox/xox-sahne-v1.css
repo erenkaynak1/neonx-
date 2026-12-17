@@ -1,10 +1,10 @@
 /* Futbol XOX — the stadium is scenery only. All controls remain live DOM. */
 html.nx-xox{--a:var(--neon-primary,#baff18);--b:var(--neon-led,#3dcfff);--px-cyan:#3dcfff;--tone:var(--a)}
 html.nx-xox body[data-ct-screen="game"]{
-  background:#030403 url("./assets/xox-night-lime.jpg") center top/min(100%,720px) 100svh no-repeat fixed;
+  background:#030403 url("./assets/xox-night-lime.jpg") center top/100% 100dvh no-repeat fixed;
 }
 html.nx-xox body[data-ct-screen="game"] #app{
-  width:min(100%,570px,calc(64svh + 56px));padding: max(6px,env(safe-area-inset-top)) clamp(8px,2.7vw,16px) 12px;
+  width:min(100%,810px);padding:max(4px,env(safe-area-inset-top)) max(7px,2vw,env(safe-area-inset-right)) 6px max(7px,2vw,env(safe-area-inset-left));
   --body:"Barlow","Segoe UI",Arial,sans-serif;--gap:clamp(6px,1.7svh,17px);
 }
 #app .topbar:has(.matchBrand){position:relative;margin-bottom:var(--gap);min-height:44px;border-bottom:1px solid #ffffff30;padding-bottom:5px}
@@ -43,7 +43,7 @@ body[data-xox-turn="O"] #app .scorebar::after{transform:scaleX(-1)}
 .mark.x::before,.mark.x::after,.cell.x .cellMark::before,.cell.x .cellMark::after{content:"";position:absolute;inset:46% -16%;background:var(--pc);rotate:45deg}
 .mark.x::after,.cell.x .cellMark::after{rotate:-45deg}
 .mark.o::before,.cell.o .cellMark::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--pc);mask:radial-gradient(closest-side,transparent 82%,black 85%);-webkit-mask:radial-gradient(closest-side,transparent 82%,black 85%)}
-#app .actionBar{margin-top:clamp(8px,3svh,32px);grid-template-columns:1.1fr 1fr}
+#app .actionBar{margin-top:var(--gap);grid-template-columns:1.1fr 1fr}
 #app .actionBar .btn{border-radius:5px;font:650 clamp(16px,4.4vw,20px) var(--body);letter-spacing:.02em;min-height:clamp(44px,6svh,58px)}
 #app .passAction{color:#080b06;background:var(--tone);border:0;clip-path:polygon(0 0,92% 0,100% 28%,100% 100%,0 100%)}
 #app .resignAction{color:#eee;background:#111514e6;border-color:#ffffff55}
@@ -80,3 +80,72 @@ body[data-ct-screen="game"] .px-fx-tag b{font:700 18px/1 var(--body);text-shadow
 #app .winTitle{font:700 clamp(22px,6vw,32px)/1.12 var(--body);text-shadow:none;overflow-wrap:anywhere}
 #app .scorebar:has(.turn:empty) .turn{visibility:visible}
 #app .scorebar .turn:empty::after{content:"FT";font-size:15px;color:#bfc5c9}
+
+/* Reserve the shared navigation and give the board the remaining viewport. */
+html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){
+  display:flex;flex-direction:column;--foot:calc(var(--nxu-nav-h,64px) + env(safe-area-inset-bottom) + 1px);
+  height:calc(100dvh - var(--foot));--gap:clamp(4px,1.1dvh,12px)
+}
+#app:has(.boardWrap)>*{flex-shrink:0}
+#app:has(.boardWrap)>.boardWrap{flex:1 0 0;min-height:250px;padding:4px}
+#app .boardWrap .grid{height:100%;grid-template-rows:clamp(46px,7.6dvh,88px) repeat(3,minmax(0,1fr))}
+#app .grid .corner{display:flex;justify-content:space-around;align-items:center;background:#101512b0;font:700 clamp(13px,4cqw,21px) var(--body)}
+.corner span:first-child{color:var(--a)}
+.corner span:last-child{color:var(--b)}
+.corner span:first-child::before{content:"× "}
+.corner span:last-child::before{content:"○ "}
+#app .boardWrap .cell.claimed .cellMark{width:min(14cqw,6dvh)}
+#app .boardWrap .headText{font-size:clamp(11px,3.75cqw,19px)}
+#app .boardWrap .cellName{font-size:clamp(11px,3.5cqw,17px)}
+#app:has(.matchResult)>.status{display:none}
+#app .matchResult{display:grid;grid-template-columns:1.15fr 1fr;gap:6px;align-items:center;margin-top:var(--gap)}
+#app .matchResult .winTitle{grid-column:1/-1;text-align:center;font-size:clamp(17px,4.6vw,25px);margin:3px 0}
+#app .matchResult .btn{margin:0;min-height:46px;padding:4px;border-radius:7px;letter-spacing:.01em;font:700 clamp(14px,3.8vw,18px)/1.15 var(--body)}
+#app .matchResult .reviewToggle{background:var(--a);color:#090d02}
+#app .matchResult .newBoardBtn{background:#121618;border:1px solid #ffffff50;color:white;box-shadow:none}
+#app .matchResult .hint{font-size:12px;line-height:1.12;margin:0}
+#app .reviewing :is(.win-stroke,.cellMark,.cellName,.emptyHint){visibility:hidden}
+#app .boardWrap .grid.reviewing .cell{cursor:pointer;animation:none;background:#111619}
+#app .boardWrap .grid.reviewing .cell:hover{border-color:var(--mc,var(--a))}
+.answerCount{position:absolute;inset:0;display:grid;place-items:center;color:var(--mc,var(--a));font:700 clamp(22px,7.8cqw,43px)/1 var(--body);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+  .reviewing:not(.xox-still) .answerCount{animation:xoxCount 1.55s ease-in-out infinite}
+}
+@keyframes xoxCount{0%,100%{opacity:1;text-shadow:0 0 14px currentColor}50%{opacity:.57;text-shadow:none}}
+.xoxList{background:#101416;color:#f5f7f7;width:min(94vw,490px);max-height:84dvh;padding:0;border:1px solid #59625a;border-radius:16px;overscroll-behavior:contain}
+.xoxList::backdrop{background:#020404d9;backdrop-filter:blur(5px)}
+.xoxList header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#161c1d;border-bottom:1px solid #fff2;padding:16px}
+.xoxList h2{margin:4px 0 0;font:700 20px/1.15 var(--body);overflow-wrap:anywhere}
+.xoxList small{color:var(--a);font-weight:700;letter-spacing:.05em}
+.xoxList .btn{width:auto;min-height:44px;margin:0;letter-spacing:.02em}
+.xoxPlayers{list-style:none;margin:0;padding:0 16px}
+.xoxPlayers li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 0;border-bottom:1px solid #fff1;font:500 16px/1.25 var(--body)}
+.xoxPlayers small{white-space:nowrap}
+.xoxList p{padding:16px}
+@media(max-height:710px){
+ #app .boardWrap .headText{font-size:11px}
+ #app .boardWrap .cell.claimed .cellMark{width:clamp(22px,4.8dvh,34px)}
+ #app .scorebar{padding:1px 4px 9px}
+ #app .scorebar .playerBox{min-height:38px}
+ #app .topbar:has(.matchBrand){padding-bottom:0}
+ #app>.status{min-height:22px;padding:2px;font-size:12px}
+ #app .matchResult .btn{min-height:44px}
+ #app .turnStatus{margin-block:3px}
+}
+@media(min-width:900px){html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){--foot:calc(var(--nxu-nav-h) + 32px)}}
+@media(min-aspect-ratio:6/5) and (min-width:550px){
+ html.nx-xox body[data-ct-screen="game"] #app:has(.boardWrap){width:min(100%,1280px);display:grid;grid-template-columns:minmax(240px,36%) 1fr;grid-template-rows:auto auto auto auto auto auto;column-gap:2vw;align-content:center;align-items:center}
+ #app:has(.boardWrap)>.boardWrap{grid-area:1/2/7/3;height:calc(100dvh - var(--foot) - 14px - env(safe-area-inset-top))}
+ #app:has(.matchResult) .matchResult{grid-row:3/7;align-self:stretch;align-content:center;gap:12px}
+ #app:has(.matchResult) .matchResult .winTitle{margin:0 0 10px}
+ #app .matchBrand img{width:35%;left:40%}
+ #app .matchBrand h1{font-size:12px}
+ #app .playerBox{font-size:15px;gap:4px}
+ #app .actionBar .btn{padding:4px;font-size:15px}
+}
+body:has(.grid.reviewing) .px-fx{display:none}
+#app:has(.matchResult) .boardWrap{margin-top:var(--gap)}
+@media(max-height:600px) and (orientation:portrait){
+ #app>.newBoardBtn{min-height:38px;margin-bottom:0}
+ #app:has(.boardWrap)>.boardWrap{min-height:228px}
+}
