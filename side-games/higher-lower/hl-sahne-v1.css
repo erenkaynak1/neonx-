@@ -1,39 +1,84 @@
-/* Higher or Lower — in-game stage (2026-12-01). AI-rendered art: a night stadium with a lime and a cyan spotlight
-   behind the game, a holographic player on each card (top lime, bottom cyan, the cards' own colours) and a plasma
-   clash between the two cards behind VS. Effects come from ../nx-fx-v1.js. Game screen only (body.hl-oyunda). */
-body.hl.hl-oyunda::before{background:
-  linear-gradient(180deg,rgba(5,7,10,.25),rgba(5,7,10,.5) 40%,rgba(5,7,10,.55) 70%,rgba(5,7,10,.9)),
-  url("./assets/hl-sahne-v1.webp") center top/cover no-repeat,#05070a}
-@media (min-width:700px){body.hl.hl-oyunda::before{background-size:auto,min(720px,100%) auto,auto}}
-
-.hl-oyunda .hl-question{background:linear-gradient(90deg,transparent,rgba(186,255,24,.14),transparent),rgba(6,10,14,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-/* taller cards: the duel fills the screen instead of leaving half of it empty */
-.hl-oyunda .hl-card{min-height:clamp(168px,26svh,232px);background:linear-gradient(115deg,rgba(186,255,24,.14),rgba(10,15,20,.82) 46%),rgba(8,12,16,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.hl-oyunda .hl-card.chal{background:linear-gradient(115deg,rgba(0,234,255,.14),rgba(10,15,20,.82) 46%),rgba(8,12,16,.78)}
-.hl-oyunda .hl-card > :not(.hl-holo,.hl-stamp){position:relative;z-index:1}
-.hl-oyunda .hl-stamp{z-index:2}
-.hl-oyunda :is(.hl-name,.hl-meta,.hl-club){text-shadow:0 1px 8px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
-.hl-holo{position:absolute;right:-8px;bottom:-6px;z-index:0;height:112%;width:auto;opacity:.5;pointer-events:none;user-select:none;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 40%);mask:linear-gradient(90deg,transparent,#000 40%);transition:opacity .35s,filter .35s}
-.hl-card.win .hl-holo{opacity:.85;filter:brightness(1.25)}
-.hl-card.lose .hl-holo{opacity:.2}
-.hl-oyunda .hl-value{font-size:30px;padding:7px 16px;background:rgba(5,8,12,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
-.hl-oyunda .hl-value.hidden{animation:hlSoru 1.8s ease-in-out infinite}
-@keyframes hlSoru{50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 0 16px rgba(186,255,24,.25)}}
-.hl-oyunda .hl-card.win .hl-value{background:rgba(186,255,24,.18);box-shadow:0 0 22px rgba(186,255,24,.35)}
-
-.hl-oyunda .hl-vs{background:rgba(5,7,10,.82);border-color:rgba(255,255,255,.35);text-shadow:0 0 10px rgba(255,255,255,.5)}
-
-/* the "+1" / "✕" text keeps rising; the sparks are now the shared raster burst */
-.hl-burst i{display:none}
-@media (prefers-reduced-motion:reduce){.hl-oyunda .hl-value.hidden{animation:none!important}}
-
-/* the player is the point of the card: name big and centred, the details under it, the value below */
-.hl-oyunda .hl-card{grid-template-columns:1fr;grid-template-areas:"mono" "name" "meta" "club" "value";justify-items:center;align-content:center;text-align:center;row-gap:4px;padding:14px 16px}
-.hl-oyunda .hl-mono{width:42px;height:42px;font-size:16px;margin-bottom:2px}
-.hl-oyunda .hl-name{font:900 clamp(28px,8.6vw,38px)/1 var(--hl-d);letter-spacing:.005em;max-width:100%;overflow-wrap:anywhere}
-.hl-oyunda .hl-meta{font-size:14px}
-.hl-oyunda .hl-club{font-size:13px}
-.hl-oyunda .hl-value{justify-self:center;margin-top:8px}
-.hl-oyunda .hl-holo{opacity:.38}
-.hl-oyunda .hl-card.stay{padding-bottom:28px}.hl-oyunda .hl-card.chal{padding-top:30px}
+/* Higher or Lower — match only. Keep the menu, overlays and shared nav independent. */
+body.hl.hl-oyunda::before{
+  background:linear-gradient(180deg,#080b0ce0,#070a0dec 52%,#07090bf5),url("./assets/hl-sahne-v1.webp") center top/cover no-repeat,#080a0b;
+  filter:saturate(.55)
+}
+body.hl.hl-oyunda::after{display:none}
+.hl-oyunda .hl-app{
+  --hl-blue:var(--neon-led,#3dcfff);
+  --edge:clamp(16px,4.7vw,30px);
+  --foot:calc(var(--nxu-nav-h,64px) + env(safe-area-inset-bottom) + 1px);
+  width:min(100%,590px);padding:calc(9px + env(safe-area-inset-top)) 15px 12px;
+  min-height:min(920px,calc(100dvh - var(--foot)));
+  grid-template-rows:auto auto 1fr auto;gap:clamp(10px,2dvh,22px);
+}
+.hl-oyunda .hl-top{grid-template-columns:1fr auto auto;gap:18px;border-bottom:1px solid #ffffff1f;padding-bottom:10px}
+.hl-oyunda .hl-back{width:44px;height:44px;border:1px solid #303537;background:#141719;line-height:1;padding-bottom:4px}
+.hl-oyunda :is(.hl-streak,.hl-best){display:flex;align-items:center;gap:9px;border:none;border-radius:0;padding:0;background:none;box-shadow:none}
+.hl-oyunda .hl-best{border-left:1px solid #33393b;padding-left:18px}
+.hl-oyunda .hl-top small{font:600 11px/1 var(--hl-b);letter-spacing:.13em;color:#adb5ba}
+.hl-oyunda .hl-top b{font:700 25px/1 var(--hl-d);font-variant-numeric:tabular-nums;text-shadow:none}
+.hl-oyunda .hl-question{background:none;border:none;padding:4px 3px 7px;gap:7px;text-align:left}
+.hl-oyunda .hl-question b{font:600 clamp(22px,5.8vw,30px)/1.13 var(--hl-b);text-transform:none;letter-spacing:-.025em;text-wrap:balance}
+.hl-oyunda .hl-question small,.hl-oyunda .hl-tip{font:500 13px/1.35 var(--hl-b);color:#a2abb0}
+.hl-oyunda .hl-duel{grid-template-rows:repeat(2,1fr);gap:16px}
+.hl-oyunda .hl-card{
+  --team:var(--hl-lime);
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"mono" "name" "meta" "club" "value";
+  align-content:center;justify-items:start;gap:3px;padding:20px var(--edge);
+  background:#191d20;box-shadow:none;border:1px solid #34393c;border-radius:17px;
+  color:#f4f6f5;isolation:isolate;min-height:0;min-width:0;
+  transition:transform .15s,border-color .2s,background-color .2s
+}
+.hl-oyunda .hl-card.chal{--team:var(--hl-blue);background:#171c20}
+.hl-oyunda .hl-holo{
+  position:absolute;right:-3%;bottom:-3%;height:103%;max-width:51%;object-fit:contain;object-position:bottom right;
+  filter:saturate(.48);opacity:.33;pointer-events:none;z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#000 74%)
+}
+.hl-oyunda .hl-mono,.hl-oyunda .chal .hl-mono{
+  width:auto;height:auto;clip-path:none;background:none;border-left:3px solid var(--team);
+  padding:1px 0 1px 9px;font:600 13px/1.1 var(--hl-b);color:var(--team);letter-spacing:.15em;
+  margin-bottom:clamp(6px,1.3dvh,14px)
+}
+.hl-oyunda .hl-name{font:700 clamp(26px,7.6vw,39px)/1.04 var(--hl-d);letter-spacing:-.01em;max-width:83%;text-wrap:balance;overflow-wrap:anywhere}
+.hl-oyunda :is(.hl-meta,.hl-club){max-width:81%;overflow-wrap:anywhere;font:500 clamp(13px,3.4vw,15px)/1.2 var(--hl-b);color:#bfc7cc}
+.hl-oyunda .hl-meta{margin-top:4px}
+.hl-oyunda .hl-club{color:#9fa9af}
+.hl-oyunda .hl-value{
+  color:#edf1f2;border-radius:7px;background:#101315;border:1px solid #353c40;min-width:44px;
+  text-align:center;margin-top:clamp(7px,1.6dvh,16px);padding:6px 13px;font:600 19px/1.1 var(--hl-b);
+  letter-spacing:0;font-variant-numeric:tabular-nums
+}
+.hl-oyunda .hl-value.hidden{color:#c1c8cd}
+.hl-oyunda .hl-vs{border:4px solid #090c0e;background:#252a2d;width:42px;height:42px;margin:-21px 0 0 -21px;color:#d1d6d7;box-shadow:none;font:700 14px/1 var(--hl-d);letter-spacing:.04em;pointer-events:none}
+.hl-oyunda .hl-card:not(:disabled):hover{box-shadow:none;border-color:color-mix(in srgb,var(--team) 52%,#303638)}
+.hl-oyunda .hl-card:not(:disabled):active{transform:scale(.985);background:#242a2d}
+.hl-oyunda .hl-card:focus-visible{outline:2px solid var(--team);outline-offset:2px}
+.hl-oyunda .hl-card.win .hl-value{background:#26331c;color:var(--hl-lime);border-color:#44582c;text-shadow:none}
+.hl-oyunda .hl-card.lose{filter:brightness(.8)}
+.hl-oyunda .hl-card.right,.hl-oyunda .hl-card.wrong{border-color:var(--hl-green);box-shadow:inset 0 0 0 1px var(--hl-green)}
+.hl-oyunda .hl-card.wrong{border-color:var(--hl-red);box-shadow:inset 0 0 0 1px var(--hl-red);filter:none}
+.hl-oyunda .hl-stamp{font:700 12px/1 var(--hl-d);letter-spacing:.08em;padding:6px 9px}
+.hl-oyunda .hl-stamp.up{background:#26331c;color:var(--hl-lime)}
+.hl-oyunda .hl-burst i{display:none}
+@media(min-width:900px){.hl-oyunda .hl-app{--foot:calc(var(--nxu-nav-h,64px) + 32px)}}
+@media(max-height:740px){
+ .hl-oyunda .hl-app{gap:9px;padding-block:calc(5px + env(safe-area-inset-top)) 8px}
+ .hl-oyunda .hl-top{padding-bottom:5px}
+ .hl-oyunda .hl-question{gap:4px;padding-block:0 3px}
+ .hl-oyunda .hl-question b{font-size:21px}
+ .hl-oyunda .hl-name{font-size:26px}
+ .hl-oyunda .hl-card{padding-block:14px;gap:2px}
+ .hl-oyunda .hl-mono,.hl-oyunda .chal .hl-mono{margin-bottom:4px}
+ .hl-oyunda .hl-value{margin-top:5px;padding-block:4px}
+ .hl-oyunda .hl-tip{font-size:12px}
+}
+@media(max-height:620px){
+ .hl-oyunda .hl-card{padding-block:12px}
+ .hl-oyunda .hl-name{font-size:23px;max-width:95%}
+ .hl-oyunda .hl-question b{font-size:19px}
+ .hl-oyunda .hl-question small{font-size:12px}
+ .hl-oyunda .hl-meta{margin-top:1px}
+ .hl-oyunda .hl-mono,.hl-oyunda .chal .hl-mono{margin-bottom:1px;font-size:11px}
+}
