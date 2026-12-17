@@ -87,6 +87,10 @@ function sweep() {
     if(!S.admin||!S.user||b.dataset.safeReport===S.user.uid||b.nextElementSibling?.hasAttribute('data-safe-admin'))return;
     const a=document.createElement('button');a.type='button';a.className=b.className;a.dataset.safeAdmin=b.dataset.safeReport;a.dataset.safeName=b.dataset.safeName||'';a.textContent='YÖNET';b.after(a);
   });
+  if(S.admin&&S.user)document.querySelectorAll('#nxFindResult [data-add]').forEach(b=>{
+    const uid=b.dataset.add;if(!uid||uid===S.user.uid||b.nextElementSibling?.hasAttribute('data-safe-admin'))return;
+    const a=document.createElement('button');a.type='button';a.className=b.className;a.dataset.safeAdmin=uid;a.dataset.safeName=b.parentElement?.querySelector('b')?.textContent?.replace(/^@/,'')||'';a.textContent='YÖNET';b.after(a);
+  });
   document.querySelectorAll('[data-safe-admin-panel]').forEach(a=>{if(!S.admin)a.remove();});
   if(S.admin)document.querySelectorAll('.nx-safe-card').forEach(c=>{if(!c.querySelector('[data-safe-admin-panel]')){const a=document.createElement('a');a.dataset.safeAdminPanel='1';a.className='nx-safe-link';a.href=new URL('admin/',base).href;a.textContent='YÖNETİCİ PANELİ';c.prepend(a);}});
   const latest=Object.entries(S.warnings).sort((a,b)=>Number(b[1]?.at)-Number(a[1]?.at))[0];

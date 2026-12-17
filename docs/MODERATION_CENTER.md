@@ -23,3 +23,6 @@ Admin-only YÖNET button on player cards and friend menus; admin page supports U
 
 ## Production baseline reconciliation
 Rules reconciled against the uploaded published Phase 1 baseline. Unrelated profile, friends, party behavior and Reverse XI index preserved. The pre-existing permissive party rule remains a separate security issue. A disposable demo-project emulator workflow tests authorization without touching live Firebase. Do not publish before validation.
+
+### Direct rename
+Admin-only direct rename supports guest and Google accounts, writes the profile name/key and reservations atomically, rejects names already owned by another account, preserves account type and logs old/new names. Player search results also expose YÖNET. Historical cached names in leaderboards, friends, parties and old results are not rewritten by this operation; those may require separate synchronization. Test collision, ordinary user denial, protected accounts and guest display before deployment.

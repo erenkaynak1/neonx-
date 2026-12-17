@@ -6,7 +6,7 @@ const env=await initializeTestEnvironment({projectId:'demo-neonxi-moderation',da
 const db=uid=>env.authenticatedContext(uid).database(), owner=db('owner'),player=db('player'),other=db('other'),bot=db('bot');
 try{
  await env.clearDatabase();
- await env.withSecurityRulesDisabled(async c=>set(ref(c.database()),{adminRoles:{owner:'admin',bot:'bot'},social:{profiles:{player:{username:'Player',accountType:'google',usernameChangeUsed:true},other:{username:'Other'}},higherLower:{allTime:{player:{username:'Player',best:7}}},leaderboards:{allTime:{player:{username:'Player',hlBest:7,wins:3}}}}}));
+ await env.withSecurityRulesDisabled(async c=>set(ref(c.database()),{adminRoles:{owner:'admin',bot:'bot'},social:{profiles:{player:{username:'Player',key:'player',accountType:'google',usernameChangeUsed:true},other:{username:'Other',key:'other',accountType:'guest'}},usernames:{player:'player',other:'other'},higherLower:{allTime:{player:{username:'Player',best:7}}},leaderboards:{allTime:{player:{username:'Player',hlBest:7,wins:3}}}}}));
  await assertSucceeds(set(ref(player,'social/reports/r1'),{by:'player',kind:'player',at:1,text:'test'}));
  await assertFails(get(ref(player,'social/reports')));
  await assertSucceeds(get(ref(owner,'social/reports')));
@@ -45,5 +45,14 @@ try{
  await assertSucceeds(set(ref(owner,'rooms/r6'),{test:true}));
  await assertSucceeds(set(ref(owner,'gameControl/settings'),{...settings,maintenance:false,at:serverTimestamp()}));
  await assertSucceeds(set(ref(player,'rooms/r7'),{test:true}));
+ const rename={'social/profiles/other/username':'Misafir4821','social/profiles/other/key':'misafir4821','social/usernames/misafir4821':'other','social/usernames/other':null,'moderation/adminHistory/other/rename1':{actor:'owner',at:serverTimestamp(),reason:'test',action:'direct_rename',detail:'Other → Misafir4821'}};
+ await assertFails(update(ref(player),rename));
+ await assertFails(update(ref(bot),rename));
+ await assertFails(update(ref(owner),{'social/profiles/other/username':'Player','social/profiles/other/key':'player','social/usernames/player':'other','social/usernames/other':null}));
+ await assertSucceeds(update(ref(owner),rename));
+ assert.equal((await get(ref(player,'social/usernames/misafir4821'))).val(),'other');
+ assert.equal((await get(ref(player,'social/usernames/other'))).val(),null);
+ assert.equal((await get(ref(player,'social/profiles/other/username'))).val(),'Misafir4821');
+ assert.equal((await get(ref(player,'social/profiles/other/accountType'))).val(),'guest');
  console.log('Moderation emulator authorization tests passed');
 }finally{await env.cleanup();}

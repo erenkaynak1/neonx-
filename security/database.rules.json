@@ -140,7 +140,7 @@
               ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().length > 0"
             },
             "action": {
-              ".validate": "newData.val() === 'warn' || newData.val() === 'rename' || newData.val() === 'rename_cancel' || newData.val() === 'hl_reset'"
+              ".validate": "newData.val() === 'warn' || newData.val() === 'rename' || newData.val() === 'rename_cancel' || newData.val() === 'hl_reset' || newData.val() === 'direct_rename'"
             },
             "detail": {
               ".validate": "newData.isString() && newData.val().length <= 120"
@@ -165,7 +165,8 @@
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['username'])",
           "username": {
-            ".validate": "newData.isString() && newData.val().length <= 24"
+            ".validate": "newData.isString() && newData.val().length <= 24",
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && root.child('social/profiles/' + $uid).exists() && newData.isString() && newData.val().matches(/^[A-Za-zÇĞİÖŞÜçğıöşü0-9_]{3,20}$/) && newData.parent().child('key').isString() && newData.parent().parent().parent().child('usernames/' + newData.parent().child('key').val()).val() === $uid"
           },
           "higherLowerBest": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000",
@@ -176,14 +177,17 @@
           },
           "usernameChangeUsed": {
             ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && newData.val() === false"
+          },
+          "key": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && root.child('social/profiles/' + $uid).exists() && newData.isString() && newData.val().matches(/^[a-z0-9_]{3,20}$/) && newData.parent().parent().parent().child('usernames/' + newData.val()).val() === $uid && newData.parent().child('username').isString() && newData.parent().child('username').val().matches(/^[A-Za-zÇĞİÖŞÜçğıöşü0-9_]{3,20}$/)"
           }
         }
       },
       "usernames": {
         ".read": true,
         "$key": {
-          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid))",
-          ".validate": "!newData.exists() || newData.val() === auth.uid"
+          ".write": "(auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid))) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && newData.isString() && $key.matches(/^[a-z0-9_]{3,20}$/) && (!data.exists() || data.val() === newData.val()) && newData.val() !== auth.uid && !root.child('adminRoles/' + newData.val()).exists() && root.child('social/profiles/' + newData.val()).exists() && newData.parent().parent().child('profiles/' + newData.val() + '/key').val() === $key) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && data.isString() && !newData.exists() && data.val() !== auth.uid && !root.child('adminRoles/' + data.val()).exists() && root.child('social/profiles/' + data.val() + '/key').val() === $key && newData.parent().parent().child('profiles/' + data.val() + '/key').val() !== $key)",
+          ".validate": "(!newData.exists() || newData.val() === auth.uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && newData.isString() && $key.matches(/^[a-z0-9_]{3,20}$/) && (!data.exists() || data.val() === newData.val()) && newData.val() !== auth.uid && !root.child('adminRoles/' + newData.val()).exists() && root.child('social/profiles/' + newData.val()).exists() && newData.parent().parent().child('profiles/' + newData.val() + '/key').val() === $key)"
         }
       },
       "presence": {
