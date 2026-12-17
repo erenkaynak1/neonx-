@@ -224,3 +224,57 @@ body.sg-auction .sgm-hero h1 span{display:block}
 .aa-card.sold{animation:aaVuruldu .3s ease-out}
 @keyframes aaVuruldu{30%{transform:translateY(4px) scale(.985)}}
 @media (prefers-reduced-motion:reduce){.aa-tokmak{display:none}.aa-card.sold{animation:none}}
+
+/* Approved auction table: quiet charcoal, text-only lots, warm timber and one lime focal point.
+   The shared bottom navigation and the rest of the side-game screens are not restyled. */
+body.aa:has(.aa-game)::before{background:radial-gradient(ellipse at 50% 65%,#1a2618 0%,#101715 24%,#090e10 56%,#080c0e 90%)}
+body.aa:has(.aa-game)::after{background:none}
+body.aa:has(.aa-game) .aa-app{width:min(100%,720px);padding-inline:clamp(8px,2.8vw,18px)}
+.aa-game{gap:clamp(7px,1.5vh,14px);min-height:450px;--aa-p0:#a4cf69;--aa-p1:#dcb678;--aa-ink:#f1f4f2}
+.aa-game .p0{--pc:var(--aa-p0);--pc-bg:#192419}.aa-game .p1{--pc:var(--aa-p1);--pc-bg:#241e16}
+.aa-game .aa-hud{grid-template-columns:42px minmax(0,1fr) 42px;gap:8px;align-items:center;padding:0 0 4px}
+.aa-match-logo{display:block;width:clamp(86px,22vw,126px);height:auto;max-height:25px;margin:0 auto 8px;object-fit:contain}
+.aa-game .aa-topic b{font-size:clamp(13px,3.7vw,20px);line-height:1.12;letter-spacing:.015em}
+.aa-game .aa-topic small{display:block;margin-top:5px;letter-spacing:.16em;font-size:10px}
+.aa-game .aa-back,.aa-game .aa-count{border-radius:11px;background:#10171a;border-color:#263033}
+.aa-game .aa-board{grid-template-columns:minmax(63px,.88fr) minmax(0,2.65fr) minmax(63px,.88fr);gap:clamp(5px,1.8vw,12px);min-height:0}
+.aa-game .aa-side{padding:5px;gap:6px;border:1px solid #273134;border-radius:13px;background:linear-gradient(180deg,#11191a,#0d1214);grid-template-rows:auto repeat(5,minmax(32px,1fr))}
+.aa-game .aa-who{padding:9px 3px;border-radius:9px;background:var(--pc-bg);border:1px solid color-mix(in srgb,var(--pc) 35%,#232927)}
+.aa-game .aa-who.turn{border-color:var(--pc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 15%,transparent)}
+.aa-game .aa-who span{font-size:clamp(9px,2.5vw,14px);letter-spacing:0;color:var(--pc)}
+.aa-game .aa-money{font-size:clamp(20px,5vw,29px)}
+.aa-game .aa-slot{border:1px solid #293234;background:#0d1416;border-radius:9px;min-height:32px;color:#89949a;padding:4px;line-height:1.15}
+.aa-game .aa-slot.full{background:linear-gradient(145deg,var(--pc-bg),#111719);border-color:color-mix(in srgb,var(--pc) 42%,#273134);color:#f1f4f2}
+.aa-game .aa-slot.full b{font-size:clamp(10px,2.6vw,14px);overflow-wrap:anywhere}
+.aa-game .aa-stage{align-content:center;grid-template-rows:auto auto auto minmax(18px,auto);gap:clamp(3px,1vh,9px);min-height:0;position:relative}
+.aa-game .aa-card{padding:clamp(10px,2vh,20px) 7px;gap:7px;min-height:clamp(92px,16vh,132px);align-content:center;border:1px solid #36413e;background:linear-gradient(135deg,#1c251e,#121a1c 43%,#111719);box-shadow:0 8px 22px #0003;border-radius:14px}
+.aa-game .aa-card small{border:1px solid #607b35;border-radius:20px;background:#1d2a16;color:#d4f1a1;padding:5px 8px;font-size:clamp(8px,2vw,11px);letter-spacing:.13em;white-space:nowrap}
+.aa-game .aa-card h2{font-size:clamp(17px,4.3vw,30px);line-height:1.04;color:#f1f4f2;text-wrap:balance}
+.aa-game .aa-card p{font-size:clamp(10px,2.65vw,14px);color:#aeb9bd;line-height:1.3;display:block;overflow-wrap:anywhere}
+.aa-game .aa-bid{width:min(100%,clamp(90px,19vh,172px));height:auto;aspect-ratio:1;margin:0 auto}
+.aa-game .aa-bid .bg{stroke:#293234}.aa-game .aa-bid .fg{stroke:#a9e443;filter:none}
+.aa-game .aa-bid.hurry .fg{stroke:#f0a96b;filter:none}.aa-game .aa-bid.hurry{animation:none}
+.aa-game .aa-bid circle{stroke-width:6.5}
+.aa-game .aa-bid-num{font-size:clamp(34px,8vw,56px);text-shadow:none}
+.aa-game .aa-bid-who{font-size:clamp(9px,2.2vw,12px);max-width:86%;letter-spacing:.08em}
+.aa-game .aa-bid-in small{color:#aeb9bd}
+.aa-gavel-stage{width:min(100%,clamp(110px,28vh,220px));margin:-10px auto -1px;position:relative;isolation:isolate;pointer-events:none}
+.aa-gavel-stage::before{content:"";position:absolute;inset:20% -7% -6%;background:radial-gradient(ellipse at 47% 73%,#7a9c3030,transparent 62%);z-index:-1}
+.aa-gavel-art{display:block;width:100%;height:auto;overflow:visible}
+.aa-gavel-arm{transform-box:view-box;transform-origin:210px 110px;transform:rotate(-5deg);filter:drop-shadow(0 3px 3px #0008)}
+.aa-impact-ring{opacity:0;transform-box:fill-box;transform-origin:center}
+.aa-gavel-stage.strike .aa-gavel-arm{animation:aaGavelStrikeV2 540ms linear both}
+.aa-gavel-stage.strike .aa-impact-ring{animation:aaGavelContactV2 540ms linear both}
+@keyframes aaGavelStrikeV2{0%{transform:rotate(-5deg);animation-timing-function:cubic-bezier(.2,.75,.4,1)}36%{transform:rotate(13deg);animation-timing-function:cubic-bezier(.56,.03,.82,.58)}62%{transform:rotate(-23deg);animation-timing-function:ease-out}79%{transform:rotate(-13deg)}89%{transform:rotate(-18deg)}100%{transform:rotate(-5deg)}}
+@keyframes aaGavelContactV2{0%,61%{opacity:0;transform:scale(.85)}62%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.28)}}
+.aa-game .aa-hist{min-height:18px;max-height:34px;overflow:hidden;gap:3px}
+.aa-game .aa-chip{font-size:10px;padding:3px 5px}
+.aa-game .aa-actions{padding:10px;gap:8px;border:1px solid #36413e;background:#111719;border-radius:14px;box-shadow:none}
+.aa-game .aa-turn{color:#d9e1df}
+.aa-game .aa-btn{min-height:clamp(44px,7.5vh,64px);border-radius:11px;font-size:clamp(18px,5vw,26px);box-shadow:none}
+.aa-game .aa-btn.raise:not(:disabled){border-color:#688a35;background:linear-gradient(180deg,#27391c,#182617);color:#f2f7e9}
+.aa-game .aa-btn.pass{background:#1a2225;color:#b2bdbf;border-color:#374144}
+.aa-game .aa-btn:disabled{opacity:.38}
+@media(min-width:600px){.aa-game .aa-board{grid-template-columns:1fr 2.9fr 1fr}.aa-game .aa-side{padding:8px;gap:8px}.aa-game .aa-card{padding-inline:14px}}
+@media(max-height:700px){.aa-game{gap:6px}.aa-game .aa-stage{gap:3px}.aa-game .aa-card{padding:8px 5px;min-height:80px;gap:4px}.aa-game .aa-bid{width:min(100%,96px)}.aa-gavel-stage{width:min(100%,114px);margin-top:-9px}.aa-game .aa-hist{max-height:19px}.aa-game .aa-side{gap:4px;padding:4px}.aa-match-logo{max-height:18px;margin-bottom:4px}}
+@media(prefers-reduced-motion:reduce){.aa-gavel-stage.strike .aa-gavel-arm,.aa-gavel-stage.strike .aa-impact-ring{animation:none}}
