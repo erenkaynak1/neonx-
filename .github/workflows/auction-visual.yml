@@ -27,7 +27,7 @@ jobs:
       - if: always()
         run: python3 scripts/test_runtime_hygiene.py
   visuals:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
