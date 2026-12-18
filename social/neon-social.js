@@ -28,7 +28,12 @@ const googleProvider=new GoogleAuthProvider();googleProvider.setCustomParameters
 // fails with "missing initial state". getRedirectResult only initialises the helper here.
 getRedirectResult(auth).catch(()=>null);
 const IN_APP_BROWSER=/FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|TikTok|musical_ly|Snapchat|GSA\/|; wv\)/i.test(navigator.userAgent||'');
-const authHelp=code=>code==='auth/popup-blocked'
+// The Android app (Capacitor WebView): Google does not allow its sign-in page inside app WebViews, so the web popup
+// cannot work there until the app gets a native Google sign-in. Say so plainly instead of "open it in Chrome".
+const IN_NATIVE_APP=!!(window.Capacitor?.isNativePlatform?.())||location.protocol==='capacitor:'||(location.hostname==='localhost'&&!location.port);
+const authHelp=code=>IN_NATIVE_APP&&code&&code!=='auth/popup-closed-by-user'&&code!=='auth/cancelled-popup-request'
+  ?'Uygulamada Google ile giriş henüz çalışmıyor. Şimdilik misafir olarak oynayabilirsin; Google hesabınla neonfootball.com üzerinden girebilirsin.'
+  :code==='auth/popup-blocked'
   ?(IN_APP_BROWSER?'Bu uygulama içi tarayıcı Google penceresini engelliyor. Sayfayı Safari veya Chrome\'da açıp tekrar dene.'
     :'Tarayıcı Google penceresini engelledi. Tarayıcının "izin ver" uyarısını kullanma; "Google ile devam et" butonuna bir kez daha dokun.')
   :code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'?'Google giriş penceresi kapatıldı.'

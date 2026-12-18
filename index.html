@@ -37,9 +37,19 @@
     gtag('config', 'G-GC90PB01KV', { page_location: nxPage.href });
   }
 </script>
-<!-- Google AdSense -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9122955016876770"
-     crossorigin="anonymous"></script>
+<!-- Google AdSense: the web site only. The Android app (Capacitor WebView) carries the same files but must not load
+     AdSense (AdSense is not allowed inside app WebViews; the app uses AdMob). The meta tag keeps the site verified. -->
+<meta name="google-adsense-account" content="ca-pub-9122955016876770">
+<script>
+(function(){
+  var app=/; wv\)/.test(navigator.userAgent)||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||location.protocol==='capacitor:'||(location.hostname==='localhost'&&!location.port);
+  window.NEON_IN_APP=app;
+  if(app)return;
+  var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';
+  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9122955016876770';
+  document.head.appendChild(s);
+})();
+</script>
 <style>
 html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background:#050708;color:#baff18;font-family:system-ui,sans-serif}
 </style>
@@ -82,7 +92,7 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
   const loader=document.createElement('script');
   loader.src='./side-games/sidegame-loader-v1.js?v=20261216-stil';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
   document.body.append(loader);
-  const VERSION='20261217-inline-feedback';
+  const VERSION='20261218-aab';
   // installable app (Google Play): manifest, icons and the service worker (offline page only, see sw.js)
   const APP_TAGS='<style>html{overscroll-behavior-y:contain}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050708"><link rel="icon" type="image/png" href="./assets/app/favicon-48.png"><link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png">'+
     '<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});<\/script>';
@@ -131,7 +141,7 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
       '<script src="./side-games/tournament-back-safe-v2.js?v='+VERSION+'"><\/script>'+ 
       '<script type="module" src="./social/party-draft-tournament-router-v1.js?v='+VERSION+'"><\/script>'+ 
       '<script type="module" src="./social/party-match-broker-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/neon-social.js?v=20261216-live-names"><\/script>'+ 
+      '<script type="module" src="./social/neon-social.js?v=20261218-uygulama"><\/script>'+ 
       '<script type="module" src="./social/neon-safety-v1.js?v='+VERSION+'"><\/script>'+
       '<script type="module" src="./social/neon-social-identity-sync-v1.js?v='+VERSION+'"><\/script>'+ 
       '<script type="module" src="./social/neon-party-membership-integrity-v2.js?v='+VERSION+'"><\/script>'+ 
