@@ -1,0 +1,8 @@
+{
+  "appId": "com.neonxi.app",
+  "appName": "NEON XI",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false },
+  "backgroundColor": "#050708"
+}
