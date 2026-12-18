@@ -135,7 +135,10 @@ input,select{border-radius:8px!important}`;
         </section>
         <footer class="nxh-foot">
           <a class="nxh-link" href="./side-games/how-to-play.html" data-help="how">${icon("help")}Nasıl oynanır</a>
-          <a class="nxh-link" href="https://github.com/erenkaynak1/neonx-/issues/new" target="_blank" rel="noopener noreferrer" data-help="feedback">${icon("message")}Şikayet ve öneri</a>
+          <details class="nx-feedback-section" data-nx-feedback>
+            <summary class="nxh-link" data-help="feedback">${icon("message")}Şikayet ve öneri <span class="nx-feedback-arrow" aria-hidden="true">⌄</span></summary>
+            <div class="nx-feedback-body" data-feedback-mount></div>
+          </details>
         </footer>
       </div>
     </div>
@@ -150,6 +153,7 @@ input,select{border-radius:8px!important}`;
     const excluded=[single,bot,online,tournament,settings];
     const how=findAction(home,["nasil oynanir","how to play"],excluded);
     const feedback=findAction(home,["sikayet","oneri","feedback"],[...excluded,how]);
+    const openFeedback=()=>{const section=stage.querySelector("[data-nx-feedback]");if(section){section.open=true;section.scrollIntoView({block:"nearest",behavior:"smooth"});}};
     const legacy=document.createElement("div");legacy.className="nx-approved-legacy";legacy.setAttribute("aria-hidden","true");legacy.inert=true;
     while(home.firstChild)legacy.append(home.firstChild);
 
@@ -223,13 +227,13 @@ input,select{border-radius:8px!important}`;
     const settingsBody=document.querySelector("#nxSettingsOverlay .nxSettingsBody");
     if(settingsBody&&!document.getElementById("nx-home-help")){
       const help=document.createElement("section");help.id="nx-home-help";help.className="nxSettingsSection";
-      for(const [label,target] of [["Nasıl Oynanır",how],["Şikayet ve Öneri",feedback]]){if(!target)continue;const button=document.createElement("button");button.type="button";button.className="nxSettingsButton";button.textContent=label;button.style.cssText="min-height:44px;margin:12px";button.addEventListener("click",()=>{window.NEON_XI_SETTINGS?.close();clickTarget(target,status,label)});help.append(button)}
+      for(const [label,target] of [["Nasıl Oynanır",how]]){if(!target)continue;const button=document.createElement("button");button.type="button";button.className="nxSettingsButton";button.textContent=label;button.style.cssText="min-height:44px;margin:12px";button.addEventListener("click",()=>{window.NEON_XI_SETTINGS?.close();clickTarget(target,status,label)});help.append(button)}
       if(!how){const guide=document.createElement("details");guide.style.cssText="padding:16px;color:#a8b2bd;font:14px/1.6 Arial";guide.innerHTML="<summary style=\"min-height:44px;cursor:pointer;color:white\">Nasıl Oynanır</summary><p>Draft XI’da oyuncu havuzundan kadronu seç. Dizilişini ve oyuncu görevlerini belirle; kimya uyumunu kontrol et. Taktiklerini hazırladıktan sonra maçı başlat.</p><p>Bota Karşı ile yapay zekâyla, Online ile gerçek rakiplerle oyna. Turnuva Modu 4 veya 8 takımla oynanır. Yan oyunları ana menüdeki kartlardan açabilirsin.</p>";help.append(guide)}
-      if(!feedback){const link=document.createElement("a");link.className="nxSettingsButton";link.href="https://github.com/erenkaynak1/neonx-/issues/new";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Şikayet ve Öneri · GitHub’da aç";link.style.cssText="display:inline-flex;align-items:center;min-height:44px;margin:12px;color:white";help.append(link)}
+      const feedbackSection=document.createElement("details");feedbackSection.className="nx-feedback-section";feedbackSection.dataset.nxFeedback="";feedbackSection.innerHTML='<summary class="nxSettingsButton">Şikayet ve Öneri <span class="nx-feedback-arrow" aria-hidden="true">⌄</span></summary><div class="nx-feedback-body" data-feedback-mount></div>';help.append(feedbackSection);
       settingsBody.append(help);
     }
     if(how)stage.querySelector('[data-help="how"]').addEventListener("click",e=>{e.preventDefault();clickTarget(how,status,"Nasıl Oynanır")});
-    if(feedback)stage.querySelector('[data-help="feedback"]').addEventListener("click",e=>{e.preventDefault();clickTarget(feedback,status,"Şikayet ve Öneri")});
+    if(feedback)feedback.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();openFeedback()},true);
 
     /* Live state: identity, pending notifications, active party. Read-only. */
     const profile=stage.querySelector(".nxh-profile"),avatar=profile.querySelector(".nxh-avatar"),nameEl=profile.querySelector(".nxh-profile-name"),subEl=profile.querySelector(".nxh-profile-sub");

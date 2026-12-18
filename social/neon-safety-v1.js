@@ -12,7 +12,8 @@ import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebas
 import {getAuth,onAuthStateChanged,deleteUser,reauthenticateWithPopup,GoogleAuthProvider} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,onValue,push,ref,remove,serverTimestamp,set,update,onDisconnect} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
-const S = { app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
+import {openAdminTools,isSuspended} from './neon-admin-actions-v1.js';
+const S = { warnings:{}, renameRequest:null, control:null, offExtra:[], profileName:'', admin:false, offRole:null, offSuspension:null, suspension:null, serverOffset:0, app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = new URL('../', import.meta.url);
 const weekKey = (date) => { const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())), day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() - day + 1); return d.toISOString().slice(0, 10); };
@@ -22,11 +23,21 @@ function boot() {
   S.app = getApp(); S.auth = getAuth(S.app); S.db = getDatabase(S.app);
   onAuthStateChanged(S.auth, (user) => {
     S.offBlocks?.(); S.offBlocks = null; S.blocked = {}; S.user = user || null;
+    for(const off of S.offExtra)off();S.offExtra=[];S.warnings={};S.renameRequest=null;S.profileName='';
+    S.offRole?.();S.offSuspension?.();S.offRole=null;S.offSuspension=null;S.admin=false;S.suspension=null;schedule();
     if (!user) return;
+    S.offRole=onValue(ref(S.db,'adminRoles/'+user.uid),s=>{S.admin=s.val()==='admin';schedule();},()=>{S.admin=false;schedule();});
+    S.offSuspension=onValue(ref(S.db,'moderation/suspensions/'+user.uid),s=>{S.suspension=s.val();schedule();},()=>{});
+    S.offExtra.push(onValue(ref(S.db,'moderation/warnings/'+user.uid),s=>{S.warnings=s.val()||{};schedule();},()=>{}));
+    S.offExtra.push(onValue(ref(S.db,'moderation/renameRequests/'+user.uid),s=>{S.renameRequest=s.val();schedule();},()=>{}));
+    S.offExtra.push(onValue(ref(S.db,'social/profiles/'+user.uid+'/username'),s=>{S.profileName=s.val()||'';schedule();},()=>{}));
     S.offBlocks = onValue(ref(S.db, `social/blocks/${user.uid}`), (snap) => { S.blocked = snap.val() || {}; schedule(); }, () => {});
     // the public profile must not carry the Google e-mail or display name
     get(ref(S.db, `social/profiles/${user.uid}`)).then((s) => { const p = s.val(); if (p && (p.googleEmail != null || p.displayName != null)) update(ref(S.db, `social/profiles/${user.uid}`), { googleEmail: null, displayName: null }).catch(() => {}); }).catch(() => {});
   });
+  onValue(ref(S.db,'gameControl/settings'),s=>{S.control=s.val();schedule();},()=>{});
+  onValue(ref(S.db,'.info/serverTimeOffset'),s=>{S.serverOffset=Number(s.val())||0;schedule();},()=>{});
+  setInterval(schedule,30000);
   new MutationObserver(() => schedule()).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('click', onClick, true);
   style();
@@ -39,6 +50,7 @@ let queued = false;
 function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; sweep(); }); }
 const setHTML = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
 function sweep() {
+  document.querySelectorAll('[data-feedback-mount]').forEach(mountFeedback);
   // account card under every sign-out button (profile sheet, social panel)
   document.querySelectorAll('[data-act="logout"]').forEach((btn) => {
     if (btn.nextElementSibling?.classList.contains('nx-safe-card')) return;
@@ -71,6 +83,29 @@ function sweep() {
     const body = card.querySelector('.nx-pc-body') || card;
     body.insertAdjacentHTML('beforeend', `<div class="nx-safe-row">${actionButtons(S.lastCard.uid, S.lastCard.name, 'nx-safe-btn')}</div>`);
   }
+  document.querySelectorAll('[data-safe-admin]').forEach(b=>{if(!S.admin)b.remove();});
+  document.querySelectorAll('[data-safe-report]').forEach(b=>{
+    if(!S.admin||!S.user||b.dataset.safeReport===S.user.uid||b.nextElementSibling?.hasAttribute('data-safe-admin'))return;
+    const a=document.createElement('button');a.type='button';a.className=b.className;a.dataset.safeAdmin=b.dataset.safeReport;a.dataset.safeName=b.dataset.safeName||'';a.textContent='YÖNET';b.after(a);
+  });
+  if(S.admin&&S.user)document.querySelectorAll('#nxFindResult [data-add]').forEach(b=>{
+    const uid=b.dataset.add;if(!uid||uid===S.user.uid||b.nextElementSibling?.hasAttribute('data-safe-admin'))return;
+    const a=document.createElement('button');a.type='button';a.className=b.className;a.dataset.safeAdmin=uid;a.dataset.safeName=b.parentElement?.querySelector('b')?.textContent?.replace(/^@/,'')||'';a.textContent='YÖNET';b.after(a);
+  });
+  document.querySelectorAll('[data-safe-admin-panel]').forEach(a=>{if(!S.admin)a.remove();});
+  if(S.admin)document.querySelectorAll('.nx-safe-card').forEach(c=>{if(!c.querySelector('[data-safe-admin-panel]')){const a=document.createElement('a');a.dataset.safeAdminPanel='1';a.className='nx-safe-link';a.href=new URL('admin/',base).href;a.textContent='YÖNETİCİ PANELİ';c.prepend(a);}});
+  const latest=Object.entries(S.warnings).sort((a,b)=>Number(b[1]?.at)-Number(a[1]?.at))[0];
+  const warningKey=latest&&S.user?'nx-warning-'+S.user.uid+'-'+latest[0]:'';
+  let dismissed=false;try{dismissed=!!warningKey&&localStorage.getItem(warningKey)==='1';}catch{}
+  const renameDue=S.renameRequest?.active===true&&S.profileName===S.renameRequest.oldName;
+  const texts=[S.control?.maintenance?'Çevrimiçi oyunlar bakımda.':'',S.control?.announcement||'',renameDue?'Oyuncu adını değiştirmen gerekiyor. Profilinden yeni isim seç: '+S.renameRequest.reason:'',latest&&!dismissed?'Yönetici uyarısı: '+String(latest[1]?.reason||''):''].filter(Boolean);
+  let banner=document.getElementById('nx-admin-notice');
+  if(texts.length){if(!banner){banner=document.createElement('aside');banner.id='nx-admin-notice';banner.style.cssText='position:fixed;bottom:100px;left:10px;right:10px;z-index:2147482998;background:#19272d;color:white;border:1px solid #BAFF18;padding:10px;border-radius:8px;font:14px system-ui';banner.setAttribute('role','status');document.body.append(banner);}
+    const signature=JSON.stringify([texts,warningKey]);if(banner.dataset.signature!==signature){banner.dataset.signature=signature;banner.replaceChildren();for(const text of texts){const line=document.createElement('p');line.textContent=text;banner.append(line);}if(latest&&!dismissed){const b=document.createElement('button');b.textContent='Uyarıyı okudum';b.onclick=()=>{try{localStorage.setItem(warningKey,'1');}catch{}schedule();};banner.append(b);}}
+  }else banner?.remove();
+  const suspended=isSuspended(S.suspension,Date.now()+S.serverOffset);let notice=document.getElementById('nx-suspension-notice');
+  if(suspended&&!notice){notice=document.createElement('div');notice.id='nx-suspension-notice';notice.setAttribute('role','alert');notice.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147482999;padding:10px;background:#40222b;color:white;text-align:center;font:600 14px system-ui';document.body.append(notice);}
+  if(suspended){const t='Çevrimiçi erişim askıya alındı: '+String(S.suspension.reason||'Kurallar ihlali');if(notice.textContent!==t)notice.textContent=t;}else notice?.remove();
 }
 function actionButtons(uid, name, cls) {
   const b = !!S.blocked[uid];
@@ -93,6 +128,8 @@ function blockedList() {
 async function onClick(e) {
   const lb = e.target.closest?.('[data-lb-player]');
   if (lb) S.lastCard = { uid: lb.dataset.lbPlayer, name: lb.dataset.lbName || '' };
+  const adm=e.target.closest?.('[data-safe-admin]');
+  if(adm){e.preventDefault();e.stopPropagation();if(S.admin&&S.user)openAdminTools(S.db,S.user.uid,adm.dataset.safeAdmin,adm.dataset.safeName);return;}
   const rep = e.target.closest?.('[data-safe-report]'), blk = e.target.closest?.('[data-safe-block]'), del = e.target.closest?.('[data-safe-delete]');
   if (!rep && !blk && !del) return;
   e.preventDefault(); e.stopPropagation();
@@ -102,6 +139,32 @@ async function onClick(e) {
 }
 
 const REASONS = [['name', 'Uygunsuz kullanıcı adı'], ['abuse', 'Hakaret / taciz'], ['cheat', 'Hile'], ['other', 'Diğer']];
+const FEEDBACK_KINDS=Object.freeze({complaint:'Şikâyet',bug:'Teknik sorun',suggestion:'Öneri',note:'Not / diğer'});
+async function submitFeedback(kind,rawText){
+ const text=String(rawText||'').trim();
+ if(!S.user)throw Error('Mesaj göndermek için önce oyuna giriş yap. Misafir hesabı da kullanılabilir.');
+ if(!Object.hasOwn(FEEDBACK_KINDS,kind)||!text||text.length>600)throw Error('Lütfen 1–600 karakter arasında bir mesaj yaz.');
+ await report({kind,reason:'feedback',text});
+}
+function mountFeedback(host){
+ if(host.querySelector('form[data-nx-feedback-form]'))return;
+ const form=document.createElement('form');form.dataset.nxFeedbackForm='1';
+ form.innerHTML=`<p class="nx-feedback-intro">Mesajın doğrudan NEON XI yönetimine ulaşır. Kişisel bilgi veya şifre paylaşma.</p>
+ <label>Bildirim türü<select class="nx-safe-input" data-feedback-kind>${Object.entries(FEEDBACK_KINDS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>
+ <label>Mesajın<textarea class="nx-safe-note" data-feedback-text maxlength="600" required placeholder="Şikâyetini veya önerini buraya yaz…"></textarea></label>
+ <div class="nx-feedback-bottom"><small data-feedback-count>0 / 600</small><button type="submit" class="nx-feedback-send">GÖNDER</button></div><p class="nx-feedback-status" role="status" aria-live="polite"></p>`;
+ const input=form.querySelector('[data-feedback-text]'),kind=form.querySelector('[data-feedback-kind]'),status=form.querySelector('.nx-feedback-status'),button=form.querySelector('button[type="submit"]'),count=form.querySelector('[data-feedback-count]');
+ input.addEventListener('input',()=>{count.textContent=input.value.length+' / 600';});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(button.disabled)return;button.disabled=true;status.classList.remove('err');status.textContent='Gönderiliyor…';
+ try{await submitFeedback(kind.value,input.value);input.value='';count.textContent='0 / 600';status.textContent='Mesajın yönetim ekibine ulaştı. Teşekkürler!';}
+ catch(err){status.classList.add('err');status.textContent=err?.message||'Mesaj gönderilemedi. Tekrar dene.';}finally{button.disabled=false;}
+ });
+ host.replaceChildren(form);
+}
+function openFeedback(){
+ const section=document.querySelector('[data-nx-feedback]');if(!section){toast('Şikâyet ve öneri sekmesini ana menüden aç.');return;}
+ section.open=true;mountFeedback(section.querySelector('[data-feedback-mount]'));section.scrollIntoView({block:'nearest'});
+}
 function reportDialog(uid, name) {
   modal(`<h3>@${esc(name || 'oyuncu')} bildir</h3><p>Neden bildiriyorsun?</p>
     <div class="nx-safe-reasons">${REASONS.map(([k, t], i) => `<label><input type="radio" name="nxr" value="${k}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</div>
@@ -209,5 +272,5 @@ function style() {
   document.head.appendChild(s);
 }
 
-window.NEON_SAFETY = Object.freeze({ report, get blocked() { return { ...S.blocked }; } });
+window.NEON_SAFETY = Object.freeze({ report, openFeedback, get blocked() { return { ...S.blocked }; } });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

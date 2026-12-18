@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {onlineAccounts,playerRows} from '../admin/presence.mjs';
+const data={a:{connections:{tab1:true,tab2:true}},b:{connections:{phone:true}},c:{lastSeen:123},d:{connections:{x:false}},e:{connections:{x:'true'}},'bad/uid':{connections:{x:true}},f:{connections:{x:true}}};
+assert.deepEqual(onlineAccounts(data),['a','b','f']);assert.deepEqual(onlineAccounts(null),[]);
+const p=new Map([['a',{username:'Çınar',accountType:'google'}],['b',{username:'Misafir42',accountType:'guest'}]]);
+assert.equal(playerRows(onlineAccounts(data),p).length,3);
+assert.deepEqual(playerRows(['a','b','f'],p,'cinar').map(v=>v.uid),['a']);
+assert.deepEqual(playerRows(['a','b','f'],p,'','guest').map(v=>v.uid),['b']);
+assert.deepEqual(playerRows(['a','b','f'],p,'','unknown').map(v=>v.uid),['f']);
+delete data.a.connections.tab1;assert.ok(onlineAccounts(data).includes('a'));delete data.a.connections.tab2;assert.ok(!onlineAccounts(data).includes('a'));
+console.log('Admin presence tests passed: account dedupe, disconnect, unknown profile, Turkish name search, account type filters.');

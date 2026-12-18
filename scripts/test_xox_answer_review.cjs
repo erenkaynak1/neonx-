@@ -4,7 +4,10 @@ const vm = require('node:vm');
 const source = fs.readFileSync('side-games/football-xox/game-v2.js', 'utf8');
 function element(tag, cls, html) {
   return {tag, cls, html, children: [], hidden: false, attrs: {},
-    append(...nodes) { this.children.push(...nodes); },
+    classList: {add() {}, toggle() {}},
+    removeAttribute(key) { delete this.attrs[key]; },
+    querySelector() { return this.children.find(x => x.cls === 'answerCount'); },
+    append(...nodes) { nodes.forEach(node => { node.remove = () => { this.children = this.children.filter(child => child !== node); }; this.children.push(node); }); },
     appendChild(node) { this.children.push(node); return node; },
     setAttribute(key, value) { this.attrs[key] = value; },
     get childElementCount() { return this.children.length; }};
@@ -24,14 +27,32 @@ game.used = [SAMPLE_ID];
 assert(!vm.runInContext('remainingAnswers(g,0).some(p=>p.id===SAMPLE_ID)', context));
 game.used=[]; game.board[1]={playerId:SAMPLE_ID,mark:'X'};
 assert(!vm.runInContext('remainingAnswers(g,0).some(p=>p.id===SAMPLE_ID)', context));
-assert.equal(vm.runInContext('remainingAnswers(g,1).length', context),0);
+assert(vm.runInContext('remainingAnswers(g,1).some(p=>p.id===SAMPLE_ID)', context));
+function draw() {
+  const cells=Array.from({length:9},()=>element('button'));
+  context.grid={querySelectorAll:()=>cells,classList:{toggle(){}}};
+  context.container=element('div');
+  vm.runInContext('appendAnswerReview(container,g,grid)',context);
+  return {cells,button:context.container.children[0]};
+}
 game.over=false;
-const hidden=element('div');context.container=hidden;vm.runInContext('appendAnswerReview(container,g)',context);assert.equal(hidden.children.length,0);
+assert.equal(draw().button,undefined);
 game.over=true;
-const review=element('div');context.container=review;vm.runInContext('appendAnswerReview(container,g)',context);
-const [button,panel]=review.children;
-assert.equal(button.textContent,'Cevapları Gör');assert(panel.hidden);button.onclick();assert(!panel.hidden);assert.equal(panel.children.length,9);assert.equal(button.attrs['aria-expanded'],'true');button.onclick();assert(panel.hidden);
-button.onclick();const refreshed=element('div');context.container=refreshed;vm.runInContext('appendAnswerReview(container,g)',context);assert(!refreshed.children[1].hidden);
-game.matchRound='test-2';const next=element('div');context.container=next;vm.runInContext('appendAnswerReview(container,g)',context);assert(next.children[1].hidden);
-game.board.fill({playerId:SAMPLE_ID,mark:'X'});const full=element('div');context.container=full;vm.runInContext('appendAnswerReview(container,g)',context);assert.equal(full.children.length,1);assert.equal(full.children[0].cls,'hint');
-console.log('PASS: eligibility, used/claimed exclusions, pre-match gate, reveal/hide, online re-render, new round reset, full board');
+const {cells,button}=draw();
+assert.equal(button.textContent,'Cevapları Gör');
+assert(cells.every(c=>c.disabled));
+button.onclick();
+assert.equal(button.attrs['aria-pressed'],'true');
+assert(cells.every(c=>!c.disabled && c.children.length===1 && c.attrs['aria-haspopup']==='dialog'));
+assert.equal(Number(cells[1].children[0].html), Number(cells[0].children[0].html)+1);
+button.onclick();
+assert(cells.every(c=>c.disabled && !c.children.length && !c.onclick));
+button.onclick();
+assert(draw().cells.every(c=>!c.disabled));
+game.matchRound='test-2';
+assert(draw().cells.every(c=>c.disabled));
+game.board.fill({playerId:SAMPLE_ID,mark:'X'});
+const full=draw();
+full.button.onclick();
+assert(full.cells.every(c=>!c.disabled && c.children.length===1));
+console.log('PASS: used players, own answer, game-over gate, counts, hide, refresh, new round and full board');

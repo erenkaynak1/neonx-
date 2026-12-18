@@ -9,18 +9,24 @@ export const DT = 1 / 50;                       // 50 physics steps per match se
 // paces in m/s as measured on footballers (GPS): walking < 2, jogging 2–4, running 4–5.5, high-speed 5.5–7, sprint ≥ 7;
 // 'sprint' = the player's own top speed. Over a match players walk or jog most of the time and sprint 1–3 % of it —
 // the old paces (jog 4, run 6) and a sprint for every 16 m made the pitch look like everybody was always flying
-const MODE_SPEED = { walk: 1.6, jog: 3.4, run: 5.2 };
+// (2026-12: walk 1.6 → 1.5, jog 3.4 → 3.0, run 5.2 → 4.8 — a team in its shape jogs; "run" is a purposeful run, not a
+// near-sprint, and the watched match no longer looks like everybody is always running)
+const MODE_SPEED = { walk: 1.5, jog: 3.0, run: 4.8 };
 // how hard a man pushes off at each pace (share of his maximal acceleration): nobody accelerates flat out to jog
 const MODE_ACC = { walk: 0.35, jog: 0.55, run: 0.8, sprint: 1 };
 const BRAKE = 6.0, TURN = 5.0;   // m/s²: hardest braking, hardest sideways (cornering) acceleration
 
-/** A player body. pac / age come from the player data; gk changes nothing but the drawing. */
-export function makeBody({ x, y, pac = 70, age = 26, gk = false }) {
+/**
+ * A player body. pac / age come from the player data; gk changes nothing but the drawing. posn (positioning) sets how
+ * quickly he reads a change of play (reaction 0.13–0.32 s), dri how close he keeps the ball when he runs with it.
+ */
+export function makeBody({ x, y, pac = 70, age = 26, gk = false, posn = 65, dri = 65, seed = 0 }) {
   const top = 6.1 + (3.4 * clamp(pac, 1, 99)) / 99;           // 6.1–9.5 m/s (same range as the engine)
+  const react = clamp(0.32 - (0.17 * clamp(posn, 1, 99)) / 99 + ((seed * 0.618) % 1) * 0.05, 0.12, 0.34);
   // acceleration–speed profile (in-situ A-S profile, Morin et al.): the push-off falls linearly with speed,
   // a(v) = A0 · (1 − v / S0); A0 ≈ 5.8–7.6 m/s² from Hız, S0 a little above the top speed he reaches in a match
   return { x, y, vx: 0, vy: 0, px: x, py: y, tx: x, ty: y, face: 0, mode: 'jog', top, acc: 5.8 + (1.8 * pac) / 99, s0: top * 1.08,
-    age, gk, stride: 0, state: '', stateT: 0, lookX: 50, lookY: 50 };
+    age, gk, stride: 0, state: '', stateT: 0, lookX: 50, lookY: 50, react, dri, clock: 0 };
 }
 /** The forward push-off a man has at speed v (m/s²). */
 export const pushAt = (b, v, mode = 'sprint') => Math.max(0.25, b.acc * (MODE_ACC[mode] || 1) * (1 - v / (b.s0 || b.top * 1.08)));
@@ -39,12 +45,30 @@ export function runDistance(b, T, v0 = 0, react = 0.2, mode = 'sprint') {
 /** One step for a body. minute: match minute (fatigue); boost: short burst allowed (e.g. reaching a pass). */
 export function stepBody(b, dt, minute) {
   b.px = b.x; b.py = b.y;
+  b.clock = (b.clock || 0) + dt;
   const tired = 1 - 0.10 * (minute / 90) * (b.age >= 31 ? 1.35 : 1);
-  // the target the body steers to glides after the tactical target (≈0.3 s), so a target that jumps every retarget
+  // reaction: a new intention — a target in a clearly different direction, or one that jumped — is taken up only after
+  // the man's reaction time (0.13–0.32 s, from his positioning); a target drifting along is followed at once. So a
+  // turnover or a switch of play does not set eleven men off in the same frame. The men in the action (b.urgent: the
+  // ball, the press, a pass to receive) react at once — their timing is the director's.
+  if (b.qx == null || b.urgent || !b.react) { b.qx = b.tx; b.qy = b.ty; b.qT = null; }
+  else {
+    const jump = Math.hypot((b.tx - b.qx) * MX, (b.ty - b.qy) * MY);
+    if (jump < 0.05) b.qT = null;
+    else {
+      const ox = (b.qx - b.x) * MX, oy = (b.qy - b.y) * MY, nx = (b.tx - b.x) * MX, ny = (b.ty - b.y) * MY;
+      const lo = Math.hypot(ox, oy), ln = Math.hypot(nx, ny);
+      const cos = lo > 1 && ln > 1 ? (ox * nx + oy * ny) / (lo * ln) : 1;
+      if (!((cos < 0.6 && ln > 2) || jump > 5)) { b.qx = b.tx; b.qy = b.ty; b.qT = null; }
+      else if (b.qT == null) b.qT = b.clock + b.react;
+      else if (b.clock >= b.qT) { b.qx = b.tx; b.qy = b.ty; b.qT = null; }
+    }
+  }
+  // the target the body steers to glides after the tactical target (≈0.25 s), so a target that jumps every retarget
   // tick does not make the player brake and surge again (stop-go); a far jump (a teleport under the cut) is taken at once
-  if (b.sx == null || Math.hypot((b.tx - b.sx) * MX, (b.ty - b.sy) * MY) > 25) { b.sx = b.tx; b.sy = b.ty; }
-  const kT = 1 - Math.exp(-dt / 0.3);
-  b.sx += (b.tx - b.sx) * kT; b.sy += (b.ty - b.sy) * kT;
+  if (b.sx == null || Math.hypot((b.qx - b.sx) * MX, (b.qy - b.sy) * MY) > 25) { b.sx = b.qx; b.sy = b.qy; }
+  const kT = 1 - Math.exp(-dt / (b.urgent ? 0.15 : 0.25));
+  b.sx += (b.qx - b.sx) * kT; b.sy += (b.qy - b.sy) * kT;
   const ex = (b.sx - b.x) * MX, ey = (b.sy - b.y) * MY, d = Math.hypot(ex, ey);
   // the speed ceiling follows the chosen pace smoothly: a change of pace is a few strides, not a jump
   const capT = (b.mode === 'sprint' ? b.top : Math.min(b.top, MODE_SPEED[b.mode] || 4)) * tired;
@@ -54,6 +78,16 @@ export function stepBody(b, dt, minute) {
   // arrive: the speed he can still brake from over the distance left (v² = 2·a·d, a gentle 3.5 m/s²), so he slows
   // down in good time and stops on the spot instead of overshooting it
   let vd = d < 0.12 ? 0 : Math.min(cap, Math.sqrt(2 * 3.5 * Math.max(0, d - 0.1)), d / 0.35);
+  // which way he faces: running (fast, or towards where he is looking) he faces his run; otherwise he keeps his eyes on
+  // the ball and shuffles sideways (≤ 5 m/s) or backpedals (≤ 3.6 m/s) — a defender dropping off while watching the
+  // ball. Needing more pace than that he turns and runs, and until his body has turned the pace stays down.
+  const lx = (b.lookX - b.x) * MX, ly = (b.lookY - b.y) * MY, ll = Math.hypot(lx, ly);
+  const toLook = d > 0.3 && ll > 0.5 ? (ex * lx + ey * ly) / (d * ll) : 1;
+  b.runFace = vd > 4.4 || toLook > 0.5 || !!b.state;
+  if (d > 0.3 && vd > 0.5) {
+    const cf = (ex * Math.cos(b.face) + ey * Math.sin(b.face)) / d;   // run direction against the way his body faces
+    vd = Math.min(vd, cf > 0.5 ? 99 : cf > -0.3 ? 5.0 : 3.6);
+  }
   const dx = d > 1e-6 ? (ex / d) * vd : 0, dy = d > 1e-6 ? (ey / d) * vd : 0;
   let cx = b.vx * MX, cy = b.vy * MY;
   // the change of velocity he wants, split along his run (speeding up / braking) and across it (turning): each has
@@ -76,8 +110,8 @@ export function stepBody(b, dt, minute) {
   b.x += b.vx * dt; b.y += b.vy * dt;
   const sp = Math.hypot(cx, cy);
   // the body turns at a finite rate (quicker when slow): no snapping round when the run changes direction
-  if (sp > 0.7) b.face = turn(b.face, Math.atan2(cy, cx), (sp > 5 ? 7 : 11) * dt);
-  else b.face = turn(b.face, Math.atan2((b.lookY - b.y) * MY, (b.lookX - b.x) * MX), 6 * dt);
+  if (sp > 0.7 && b.runFace) b.face = turn(b.face, Math.atan2(cy, cx), (sp > 5 ? 7 : 11) * dt);
+  else b.face = turn(b.face, Math.atan2((b.lookY - b.y) * MY, (b.lookX - b.x) * MX), (sp > 0.7 ? 8 : 6) * dt);
   b.stride += sp * dt * 1.8;
   if (b.stateT > 0) { b.stateT -= dt; if (b.stateT <= 0) b.state = ''; }
   return sp;
@@ -127,18 +161,14 @@ export function makeBall() {
 export function kick(ball, to, dur, kind = 'ground', h = 0, onEnd = null, z1 = 0) {
   globalThis.__kickLog?.push({ x: ball.x, y: ball.y, z: ball.z, kind, state: ball.state }); // test aid (touch audit)
   ball.flight = { fx: ball.x, fy: ball.y, fz: ball.z || 0, z1, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.15, dur), kind, h, onEnd };
-  ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.hop = null;
+  ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.hop = null; ball.dv = null; ball.pin = false;
 }
 export function stepBall(ball, dt, bodies) {
   if (ball.fresh > 0) ball.fresh = Math.max(0, ball.fresh - dt);
   ball.px = ball.x; ball.py = ball.y; ball.pz = ball.z;
   if (ball.state === 'held' && ball.owner) {
     const o = bodies(ball.owner);
-    if (o) {
-      // dribbling: the faster he runs, the further he pushes the ball ahead between touches (it is not glued on)
-      const sp = Math.hypot(o.vx * MX, o.vy * MY), reach = 0.55 + Math.min(sp, 9) * 0.075 * (0.5 + 0.5 * Math.sin(o.stride * 1.6));
-      ball.x = o.x + (Math.cos(o.face) * reach) / MX; ball.y = o.y + (Math.sin(o.face) * reach) / MY; ball.z = 0;
-    }
+    if (o) dribble(ball, o, dt);
   } else if (ball.state === 'flight' && ball.flight) {
     const f = ball.flight;
     f.t += dt;
@@ -179,4 +209,47 @@ export function stepBall(ball, dt, bodies) {
     if (Math.hypot(ball.vx * MX, ball.vy * MY) < 0.2 && !ball.hop) ball.state = 'dead';
   } else if (ball.hop || ball.z) { ball.hop = null; ball.z = 0; }
 }
-export const giveBall = (ball, id) => { ball.owner = id; ball.state = 'held'; ball.flight = null; ball.trail = []; ball.hop = null; };
+/**
+ * A player takes the ball. First touch: a ball arriving with pace keeps a little of it (cushion share) and dies at his
+ * feet over a few tenths of a second; it is not stopped dead.
+ */
+export const giveBall = (ball, id, cushion = 0.28) => {
+  const moving = ball.state === 'roll';
+  ball.dv = moving ? { x: (ball.vx || 0) * MX * cushion, y: (ball.vy || 0) * MY * cushion } : { x: 0, y: 0 };
+  ball.owner = id; ball.state = 'held'; ball.flight = null; ball.trail = []; ball.hop = null; ball.vx = ball.vy = 0; ball.tt = 0; ball.pin = false;
+};
+// the ball with a player (state 'held'), in metres. Standing or walking with it, it is under control at the foot he
+// plays it with. Running with it, he plays it ahead with a touch — the ball rolls into his stride, he catches it up and
+// touches it again (a bigger touch the faster he goes, a closer one for a good dribbler); a ball drifting off his line
+// is touched back onto it. A ball put down for a set piece (pin) stays on its spot until he moves off with it.
+function dribble(ball, o, dt) {
+  const sp = Math.hypot(o.vx * MX, o.vy * MY);
+  if (ball.pin && sp < 1.5) { ball.z = 0; return; }
+  ball.pin = false;
+  let bx = ball.x * MX, by = ball.y * MY;
+  const ox = o.x * MX, oy = o.y * MY;
+  const fx = ox + Math.cos(o.face) * 0.5, fy = oy + Math.sin(o.face) * 0.5;
+  const dv = ball.dv || (ball.dv = { x: 0, y: 0 });
+  ball.tt = (ball.tt || 0) + dt;
+  bx += dv.x * dt; by += dv.y * dt;
+  if (sp < 1.3 || o.state === 'duel') {
+    const k = Math.exp(-7 * dt); dv.x *= k; dv.y *= k;
+    const e = 1 - Math.exp(-dt / 0.14); bx += (fx - bx) * e; by += (fy - by) * e;
+  } else {
+    const k = Math.exp(-1.6 * dt); dv.x *= k; dv.y *= k;
+    const ux = (o.vx * MX) / sp, uy = (o.vy * MY) / sp;
+    const rx = bx - ox, ry = by - oy, along = rx * ux + ry * uy, lat = -rx * uy + ry * ux;
+    if (ball.tt > 0.2 && (along < 0.55 || Math.abs(lat) > 0.9)) {
+      let hx = ((o.sx ?? o.tx) - o.x) * MX, hy = ((o.sy ?? o.ty) - o.y) * MY;
+      const hl = Math.hypot(hx, hy);
+      if (hl > 1.5) { hx /= hl; hy /= hl; } else { hx = ux; hy = uy; }
+      const ahead = 1.0 + 0.45 * sp;
+      const ax = ox + hx * ahead - bx, ay = oy + hy * ahead - by, al = Math.hypot(ax, ay) || 1;
+      const v0 = sp * (1.85 + 0.35 * (1 - clamp(o.dri ?? 65, 1, 99) / 100));
+      dv.x = (ax / al) * v0; dv.y = (ay / al) * v0; ball.tt = 0;
+    }
+    // never far from him (a sudden stop, a sharp turn): beyond 3 m the ball is brought back to his feet
+    if (Math.hypot(bx - ox, by - oy) > 3) { const e = 1 - Math.exp(-dt / 0.2); bx += (fx - bx) * e; by += (fy - by) * e; }
+  }
+  ball.x = bx / MX; ball.y = by / MY; ball.z = 0;
+}

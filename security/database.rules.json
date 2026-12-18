@@ -1,248 +1,501 @@
 {
-  // NEON XI — Firebase Realtime Database security rules. Paste into Firebase console → Realtime Database → Rules,
-  // or deploy with the Firebase CLI. Default-deny: every path is closed unless a rule opens it. Each player may
-  // write only under their own uid; scores and stats carry type and range caps so a tampered client cannot write
-  // absurd values. RTDB rules cannot recompute a game result, so wins/streaks are capped and ownership-locked, not
-  // re-derived — that needs a Cloud Function (see security/ABUSE-ASSESSMENT.md). Shapes match
-  // social/neon-social.js and side-games/higher-lower/hl-records-v1.js.
   "rules": {
     ".read": false,
     ".write": false,
-
+    "adminRoles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "moderation": {
+      "suspensions": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('adminRoles/' + auth.uid).val() === 'admin')",
+          ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['actor','at','durationMs','reason'])",
+          "actor": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "durationMs": {
+            ".validate": "newData.val() === -1 || newData.val() === 0 || newData.val() === 86400000 || newData.val() === 604800000 || newData.val() === 2592000000"
+          },
+          "reason": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "suspensionHistory": {
+        "$uid": {
+          ".read": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin'",
+          "$event": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && newData.exists() && !data.exists()",
+            ".validate": "newData.hasChildren(['actor','at','durationMs','reason'])",
+            "actor": {
+              ".validate": "newData.isString() && newData.val() === auth.uid"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "durationMs": {
+              ".validate": "newData.val() === -1 || newData.val() === 0 || newData.val() === 86400000 || newData.val() === 604800000 || newData.val() === 2592000000"
+            },
+            "reason": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "reviews": {
+        ".read": "auth != null && (root.child('adminRoles/' + auth.uid).val() === 'admin' || root.child('adminRoles/' + auth.uid).val() === 'bot')",
+        "$rid": {
+          "$event": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && !data.exists() && newData.exists() && root.child('social/reports/' + $rid).exists()",
+            ".validate": "newData.hasChildren(['actor','status','note','at']) && newData.child('actor').val() === auth.uid",
+            "actor": {
+              ".validate": "newData.isString() && newData.val() === auth.uid"
+            },
+            "status": {
+              ".validate": "newData.val() === 'pending' || newData.val() === 'reviewed' || newData.val() === 'resolved' || newData.val() === 'dismissed'"
+            },
+            "note": {
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "warnings": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('adminRoles/' + auth.uid).val() === 'admin')",
+          "$event": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['actor','at','reason'])",
+            "actor": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "reason": {
+              ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().length > 0"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "renameRequests": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('adminRoles/' + auth.uid).val() === 'admin')",
+          ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['actor','at','reason','oldName','active'])",
+          "actor": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "reason": {
+            ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().length > 0"
+          },
+          "oldName": {
+            ".validate": "newData.isString() && newData.val().length <= 24 && newData.val().length > 0"
+          },
+          "active": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "adminHistory": {
+        "$uid": {
+          ".read": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin'",
+          "$event": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['actor','at','reason','action','detail'])",
+            "actor": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "reason": {
+              ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().length > 0"
+            },
+            "action": {
+              ".validate": "newData.val() === 'warn' || newData.val() === 'rename' || newData.val() === 'rename_cancel' || newData.val() === 'hl_reset' || newData.val() === 'direct_rename'"
+            },
+            "detail": {
+              ".validate": "newData.isString() && newData.val().length <= 120"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "moderationBot": {
+      "cursor": {
+        ".read": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'bot'",
+        ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'bot' && newData.isString() && newData.val().length <= 128"
+      }
+    },
     "social": {
       "profiles": {
         ".read": true,
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && (!data.exists() || (newData.child('username').val() === data.child('username').val() && (!data.child('usernameChangeUsed').val() || newData.child('usernameChangeUsed').val() === true)) || (newData.child('username').val() !== data.child('username').val() && data.child('usernameChangeUsed').val() !== true && newData.child('usernameChangeUsed').val() === true))",
+          ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['username'])",
-          "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "usernameChangeUsed": { ".validate": "newData.isBoolean()" },
-          "higherLowerBest": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
-          "$other": { ".validate": true }
+          "username": {
+            ".validate": "newData.isString() && newData.val().length <= 24",
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && root.child('social/profiles/' + $uid).exists() && newData.isString() && newData.val().matches(/^[A-Za-zÇĞİÖŞÜçğıöşü0-9_]{3,20}$/) && newData.parent().child('key').isString() && newData.parent().parent().parent().child('usernames/' + newData.parent().child('key').val()).val() === $uid"
+          },
+          "higherLowerBest": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000",
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+          },
+          "$other": {
+            ".validate": true
+          },
+          "usernameChangeUsed": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && newData.val() === false"
+          },
+          "key": {
+            ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && root.child('social/profiles/' + $uid).exists() && newData.isString() && newData.val().matches(/^[a-z0-9_]{3,20}$/) && newData.parent().parent().parent().child('usernames/' + newData.val()).val() === $uid && newData.parent().child('username').isString() && newData.parent().child('username').val().matches(/^[A-Za-zÇĞİÖŞÜçğıöşü0-9_]{3,20}$/)"
+          }
         }
       },
-
       "usernames": {
         ".read": true,
         "$key": {
-          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid))",
-          ".validate": "!newData.exists() || newData.val() === auth.uid"
+          ".write": "(auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid))) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && newData.isString() && $key.matches(/^[a-z0-9_]{3,20}$/) && (!data.exists() || data.val() === newData.val()) && newData.val() !== auth.uid && !root.child('adminRoles/' + newData.val()).exists() && root.child('social/profiles/' + newData.val()).exists() && newData.parent().parent().child('profiles/' + newData.val() + '/key').val() === $key) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && data.isString() && !newData.exists() && data.val() !== auth.uid && !root.child('adminRoles/' + data.val()).exists() && root.child('social/profiles/' + data.val() + '/key').val() === $key && newData.parent().parent().child('profiles/' + data.val() + '/key').val() !== $key)",
+          ".validate": "(!newData.exists() || newData.val() === auth.uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && newData.isString() && $key.matches(/^[a-z0-9_]{3,20}$/) && (!data.exists() || data.val() === newData.val()) && newData.val() !== auth.uid && !root.child('adminRoles/' + newData.val()).exists() && root.child('social/profiles/' + newData.val()).exists() && newData.parent().parent().child('profiles/' + newData.val() + '/key').val() === $key)"
         }
       },
-
       "presence": {
         ".read": true,
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid"
+          ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid"
         }
       },
-
       "leaderboards": {
         "allTime": {
           ".read": true,
-          ".indexOn": ["wins", "hlBest"],
-          "$uid": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.hasChild('username')",
-            "wins":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-            "losses": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-            "draws":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-            "games":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000" },
-            "hlBest": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && (!data.exists() || newData.val() >= data.val())" },
-            "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
-            "$other": { ".validate": true }
+          "$uid": {
+            ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid",
+            ".validate": "newData.hasChild('username')",
+            "wins": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "losses": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "draws": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "games": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000"
+            },
+            "hlBest": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && (!data.exists() || newData.val() >= data.val())",
+              ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+            },
+            "username": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "$other": {
+              ".validate": true
+            },
+            "hlAt": {
+              ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+            },
+            "hlQuestionLabel": {
+              ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+            }
           }
         },
         "weekly": {
           "$week": {
             ".read": true,
-            ".indexOn": ["wins", "hlBest"],
-            "$uid": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.hasChild('username')",
-              "wins":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-              "losses": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-              "draws":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
-              "games":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000" },
-              "hlBest": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
-              "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
-              "$other": { ".validate": true }
+            "$uid": {
+              ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid",
+              ".validate": "newData.hasChild('username')",
+              "wins": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "losses": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "draws": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+              },
+              "games": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000"
+              },
+              "hlBest": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000",
+                ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+              },
+              "username": {
+                ".validate": "newData.isString() && newData.val().length <= 24"
+              },
+              "$other": {
+                ".validate": true
+              },
+              "hlAt": {
+                ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+              },
+              "hlQuestionLabel": {
+                ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()"
+              }
             }
           }
         }
       },
-
       "higherLower": {
         "allTime": {
           ".read": true,
-          ".indexOn": ["best"],
+          ".indexOn": [
+            "best"
+          ],
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
+            ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists())",
             ".validate": "newData.hasChildren(['best','username'])",
-            "best":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && (!data.exists() || newData.val() >= data.val())" },
-            "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
-            "question": { ".validate": "newData.isString() && newData.val().length <= 8" },
-            "questionLabel": { ".validate": "newData.isString() && newData.val().length <= 80" },
-            "at": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": false }
+            "best": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && (!data.exists() || newData.val() >= data.val())"
+            },
+            "username": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "question": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "questionLabel": {
+              ".validate": "newData.isString() && newData.val().length <= 80"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "weekly": {
           "$week": {
             ".read": true,
-            ".indexOn": ["best"],
+            ".indexOn": [
+              "best"
+            ],
             "$uid": {
-              ".write": "auth != null && auth.uid === $uid",
+              ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists())",
               ".validate": "newData.hasChildren(['best','username'])",
-              "best":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
-              "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
-              "question": { ".validate": "newData.isString() && newData.val().length <= 8" },
-              "questionLabel": { ".validate": "newData.isString() && newData.val().length <= 80" },
-              "at": { ".validate": "newData.isNumber()" },
-              "$other": { ".validate": false }
+              "best": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+              },
+              "username": {
+                ".validate": "newData.isString() && newData.val().length <= 24"
+              },
+              "question": {
+                ".validate": "newData.isString() && newData.val().length <= 8"
+              },
+              "questionLabel": {
+                ".validate": "newData.isString() && newData.val().length <= 80"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           }
         }
       },
-
       "stats": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid",
-          "wins":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000" },
-          "losses": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000" },
-          "draws":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000" },
-          "games":  { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 900000" },
-          "$other": { ".validate": true }
+          ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid",
+          "wins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000"
+          },
+          "losses": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000"
+          },
+          "draws": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300000"
+          },
+          "games": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 900000"
+          },
+          "$other": {
+            ".validate": true
+          }
         }
       },
-
       "weeklyStats": {
         "$week": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
-            ".write": "auth != null && auth.uid === $uid"
+            ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid"
           }
         }
       },
-
       "resultReceipts": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid"
+          ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid"
         }
       },
-
       "headToHead": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid"
+          ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid"
         }
       },
-
       "friends": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           "$fid": {
             ".read": "auth != null && auth.uid === $fid",
-            // A player writes their own friend list; accepting a request also writes one entry under the other user's list,
-            // so a write to $other/$me is allowed only for the record keyed by the writer.
-            // The other player may write here only to accept a pending request from $uid, update an existing entry,
-            // or remove it; nobody can add themselves to someone's friend list uninvited.
-            ".write": "auth != null && (auth.uid === $uid || (auth.uid === $fid && (data.exists() || !newData.exists() || root.child('social/friendRequests/' + auth.uid + '/' + $uid).exists())))"
+            ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && (auth.uid === $uid || auth.uid === $fid)"
           }
         }
       },
-
       "friendRequests": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           "$from": {
             ".read": "auth != null && auth.uid === $from",
-            ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)",
+            ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && (auth.uid === $from || auth.uid === $uid)",
             ".validate": "!newData.exists() || (auth.uid === $from && newData.hasChild('username'))"
           }
         }
       },
-
       "userParty": {
-        // Which party a player is in (only the party id). Anyone signed in may read it (an invite checks that a friend
-        // is not in another lobby); only the player sets it. Others may only clear it: the party's leader (a kick), or
-        // anyone once the player is no longer a member of that party (a stale pointer left by a closed tab).
         "$uid": {
-          ".read": "auth != null",
-          ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && data.exists() && (root.child('social/parties/' + data.val() + '/leaderUid').val() === auth.uid || !root.child('social/parties/' + data.val() + '/members/' + $uid).exists())))"
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+          ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now))) && (auth.uid === $uid || (!newData.exists() && data.exists() && (root.child('social/parties/' + data.val() + '/leaderUid').val() === auth.uid || !root.child('social/parties/' + data.val() + '/members/' + $uid).exists())))"
         }
       },
-
       "partyInvites": {
         "$uid": {
-          ".read": "auth != null && auth.uid === $uid",
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now))) && auth.uid === $uid",
           "$pid": {
-            // One invite can be read by whoever knows the party id (the inviter checks for a pending invite); it is
-            // written by the invited player or its sender, and withdrawn by its sender or a member of that party.
-            ".read": "auth != null",
-            ".write": "auth != null && (auth.uid === $uid || (newData.exists() && newData.child('fromUid').val() === auth.uid) || (!newData.exists() && (data.child('fromUid').val() === auth.uid || root.child('social/parties/' + $pid + '/members/' + auth.uid).exists())))"
+            ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+            ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now))) && (auth.uid === $uid || (newData.exists() && newData.child('fromUid').val() === auth.uid) || (!newData.exists() && (data.child('fromUid').val() === auth.uid || root.child('social/parties/' + $pid + '/members/' + auth.uid).exists())))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
           }
         }
       },
-
       "parties": {
         "$pid": {
-          ".read": "auth != null",
-          // Create a new party, or change one you are in (leader or member). Outsiders can no longer overwrite or delete it.
-          ".write": "auth != null && (!data.exists() || data.child('leaderUid').val() === auth.uid || data.child('members').hasChild(auth.uid))",
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+          ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now))) && (!data.exists() || data.child('leaderUid').val() === auth.uid || data.child('members').hasChild(auth.uid) || !data.child('members').hasChild(auth.uid))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')",
           "members": {
             "$uid": {
-              // A player may add or remove only their own membership; the leader manages the rest via the parent write.
-              // Joining needs a pending invite to this party (or being its leader), so a stranger cannot walk in by id.
-              ".write": "auth != null && auth.uid === $uid && (data.exists() || !newData.exists() || root.child('social/partyInvites/' + auth.uid + '/' + $pid).exists() || root.child('social/parties/' + $pid + '/leaderUid').val() === auth.uid)"
+              ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now))) && auth.uid === $uid) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
             }
           }
         }
       },
-
       "blocks": {
-        // A player's own block list (social/neon-safety-v1.js): only he reads and writes it.
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null && auth.uid === $uid"
         }
       },
-
       "reports": {
-        // Reports of players and AI content: any signed-in player may file one under his own uid; nobody can read,
-        // change or delete them from the app (they are read in the Firebase console).
         "$rid": {
           ".write": "auth != null && !data.exists() && newData.child('by').val() === auth.uid",
           ".validate": "newData.hasChildren(['by','kind','at']) && newData.child('kind').isString() && newData.child('kind').val().length <= 16 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 600))"
+        },
+        ".read": "auth != null && (root.child('adminRoles/' + auth.uid).val() === 'admin' || root.child('adminRoles/' + auth.uid).val() === 'bot')"
+      },
+      "partyPending": {
+        "$pid": {
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+          ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
         }
       },
-
-      "partyPending": {
-        // Party launch broker (social/party-match-broker-v1.js): the leader writes the pending launch, members
-        // acknowledge.
-        "$pid": { ".read": "auth != null", ".write": "auth != null" }
-      },
       "partyRoomLeases": {
-        "$mode": { "$code": { ".read": "auth != null", ".write": "auth != null" } }
+        "$mode": {
+          "$code": {
+            ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+            ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
+          }
+        }
       },
-
       "matchQueues": {
-        // 1v1 matchmaking. The pairing transaction runs on the whole queue of a mode, so the write is at mode level.
-        "$mode": { ".read": "auth != null", ".write": "auth != null" }
+        "$mode": {
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+          ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
+        }
       },
       "universalQueuesV2": {
-        // Random game and 3+ player queues (same pairing transaction).
-        "$mode": { ".read": "auth != null", ".write": "auth != null" }
+        "$mode": {
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+          ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
+        }
       }
     },
-
     "rooms": {
-      // Game rooms by code (Draft, XOX-, CT-, E11-, IMP-, FX-, AA-). Any signed-in player (anonymous auth included) may
-      // create, join and message a room. Rooms hold no scores: results are written by each player under social/ with
-      // the caps above.
-      "$room": { ".read": "auth != null", ".write": "auth != null" }
+      "$room": {
+        ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+        ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
+      }
     },
     "reverseXI": {
       "rooms": {
-        "$room": { ".read": "auth != null", ".write": "auth != null" }
+        ".indexOn": [
+          "createdAt"
+        ],
+        "$room": {
+          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
+          ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')"
+        }
+      }
+    },
+    "gameControl": {
+      ".read": true,
+      "settings": {
+        ".write": "auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && newData.exists()",
+        ".validate": "newData.hasChildren(['actor','at','maintenance','announcement','adInterval'])",
+        "actor": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "maintenance": {
+          ".validate": "newData.isBoolean()"
+        },
+        "announcement": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "adInterval": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }

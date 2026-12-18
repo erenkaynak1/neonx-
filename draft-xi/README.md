@@ -39,6 +39,33 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Maç ekranı: takım bir bütün, akıcı hareket (2026-12-17)
+
+Sorun (kullanıcı, Codex önerisiyle): takımlar bir bütün olarak hareket etmiyor, savunma dağınık, gerçek futbolda görülmeyen hareketler var (FM 2D gibi akıcı değil). Sadece görsel katman değişti; **motor (`engine/`), sonuçlar ve olasılıklar, oyuncu güçleri, kimya, taktiklerin motora etkisi, draft, online eşleme, saha ve tribün, renkler aynı** (`git diff draft-xi/engine` boş).
+
+- **Takım şekli (`ui/mac/taktik.mjs` baştan):** savunmada tek bir hat yüksekliği — hat birlikte çıkar (≤ 3,2 m/sn) ve düşer (≤ 5,5 m/sn); orta saha ve forvet hattı ona sabit mesafede; blok topa kayar, top kanattayken daralır (uzak bek içeri kapanır, stoperler bağlı). Pres rolleri: 1. oyuncu topa kale tarafından basıp jokey yapar, 2. arkasında kademe, 3. en tehlikeli pas yolunu kapatır, diğerleri yerini korur. Ceza sahası yakınında savunmacı bölgesindeki adamı kale tarafından alır; kaleci topla kale arasındaki açıda. Diziliş pres ayarından doğar (4-3-3: yüksek preste 4-1-2-3, orta blokta 4-1-4-1, derinde 4-5-1).
+- **Hücum:** faza göre şekil — kurulumda stoperler açılır, bekler genişler; orta alanda top tarafında üçgen; son üçte birde beş koridor ve arkada 2-3 kişilik denge. Zamanlanmış koşular: bindirme, içeriden koşu (underlap), son savunmacının omzunda koşu, forvetin gelip top istemesi, pas ver-koş. Orta gelirken ceza sahası kademeli dolar (ön direk, arka direk, penaltı noktası, geri pas, ceza yayı). Kontrada kanatlar ve forvet depar atar. Koşu "zarı" oyuncu + an karmasıdır: aynı maç hep aynı görünür.
+- **Geçişler:** topu kaybeden birkaç saniye karşı pres yapar, topun önünde kalan geri depar atar; topu kazanan kontra planında (ya da yukarıda kazandıysa) hızla çıkar. Motor top kapmayı kazanan için yazar ama ekranda ikili mücadele daha oynanmamıştır: top kazanana gerçekten geçene kadar takımlar eski rollerini korur.
+- **Hedefler sıçramaz:** şekildeki yer en çok 6,5 m/sn ile kayar (faz değişimi, kanat değiştirme, top kaybı). Tempo mesafeye göre: şekilde yürüme / jog / koşu; depar yalnızca preste, koşularda, topun önünde yakalanan oyuncunun geri dönüşünde ve kontrada. Topa uzak oyuncu daha sakin. Motorun top dışı konumları artık karıştırılmıyor (%15 karışım oyuncuları hattan çekiyordu).
+- **Fizik (`ui/mac/fizik.mjs`):** tepki süresi 0,13–0,32 sn (Pozisyon Alma'dan) — yeni bir niyet hemen alınmaz, on bir kişi aynı karede kalkmaz; topu izleyerek yan adım (≤ 5 m/sn) ve geri geri koşu (≤ 3,6 m/sn), daha hızlısı için önce döner; tempo değişimi birkaç adımda. Top sürüşte ayağa yapışık değil: her dokunuşta öne itilir, oyuncu yetişip yeniden dokunur (hızlandıkça uzun, iyi dripling kısa dokunuş); ilk dokunuşta gelen topun hızının bir kısmı kalır. Pas ya da şuttan önce oyuncu vücudunu hedefe çevirir (en çok 0,4 sn).
+- **Kırmızı kart:** kadro mevkileri maç sonuna göre değil olay anına göre (ilk düdükte herkes doğru mevkide, değişiklik kart anında). Eski savunma hesabı oyundan atılan oyuncuda hata verip ekranı donduruyordu (6 maçta 13 kez) — giderildi.
+- **Çizim (`ui/mac/cizim.mjs`):** parlayan oyuncu diski bir kez sprite'a çizilip her karede damgalanıyor (her karede 22 kez `shadowBlur` telefonda en pahalı işti); yön göstergesi (küçük ok); hıza göre adım uzunluğu ve eğilme; depardaki oyuncunun arkasında kısa, takım renginde iz (koşular göze çarpar); golde ağ topun girdiği yerden esner. Saha, tribün ve renkler aynı.
+
+Ölçüm (`scripts/draft_xi_gorsel_olcum.mjs 6`: 6 maç, uzun özet, açık oyun; hız ve bekleme `draft_xi_fizik_olcum.mjs`):
+
+| | önce | sonra |
+|---|---|---|
+| savunan blok eni | 42,7 m | 31,5 m |
+| arka hatta yan yana iki oyuncu arası (ortanca / p90) | 18,0 / 26,7 m | 11,2 / 19,3 m |
+| savunan blok boyu (ortanca / p90) | 33,4 / 48,7 m | 31,5 / 49,8 m |
+| savunma hattı – orta saha | 14,6 m | 14,0 m |
+| hücum eni | 54,8 m | 48,8 m |
+| hız (<2 / 2–4 / 4–5,5 / 5,5–7 / ≥7 m/sn) | 29,3 / 32,8 / 30,4 / 4,5 / 2,9 % | 28,7 / 36,1 / 28,3 / 3,7 / 3,1 % |
+| ekranı donduran hata (6 maç) | 13 | 0 |
+| zaman aşımına düşen bekleme (4 maç) | 9 | 6 |
+
+"Topun 15 m çevresindeki takım arkadaşı" ortancası 2 → 1: eski kod her an en yakın iki oyuncuyu topa koşturuyordu (Codex önerisinde sorun olarak geçen); destek artık mevkiden geliyor. Orta alanda ortanca 2; son üçte birde 1, çünkü orta gelirken oyuncular ceza sahasına girer.
+
 ## İzleme turu: top hep oyuncuda, kanattan orta, gerçek duran toplar (2026-11-30, motor 0.5.2)
 
 Maçlar izlenip ölçülerek (`act_audit`, geniş anomali taraması, kare kare izleme) bulunan sorunlar:

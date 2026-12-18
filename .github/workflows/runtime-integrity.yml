@@ -14,6 +14,9 @@ on:
       - 'side-games/**'
       - 'assets/ui/**'
       - 'scripts/**'
+      - 'admin/**'
+      - 'bot-worker/**'
+      - 'security/**'
       - 'draft-xi/**'
       - '.github/workflows/runtime-integrity.yml'
 
@@ -58,6 +61,8 @@ jobs:
         run: node scripts/test_draft_xi_engine.mjs
       - name: Draft XI match screen state (stats = engine, goals in the reel)
         run: node scripts/test_draft_xi_mac.mjs && node scripts/test_draft_xi_online.cjs && node scripts/test_draft_xi_turnuva.mjs && node scripts/test_draft_xi_oda.mjs && node scripts/test_online_regressions.cjs && node scripts/test_play_readiness.cjs
+      - name: Moderation bot mock delivery and admin syntax
+        run: node scripts/test_moderation_bot.mjs && node --check admin/admin.js && node --check bot-worker/bot-worker.js
       - name: Draft XI v2 player pool (built file up to date, engine-ready, random squads)
         run: node scripts/build_draft_xi_pool.mjs --check && node scripts/test_draft_xi_pool.mjs 120
       - name: Draft XI Excel player pool (havuz-fm.mjs matches the Excel, engine-ready)

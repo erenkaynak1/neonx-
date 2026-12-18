@@ -12,9 +12,14 @@
       if (signature && signature !== previous[i]) cell.classList.add('claim-enter');
       previous[i] = signature;
     });
+    if (window.NXFX?.still?.()) grid.classList.add('xox-still');
     const winKey = winning ? `${game.winner}:${winning.join(',')}` : '';
     if (!winKey) { lastWin = ''; return; }
-    winning.forEach(i => cells[i].classList.add('winning-cell'));
+    winning.forEach((i,n) => {
+      cells[i].classList.add('winning-cell');
+      if(lastWin !== winKey) cells[i].classList.add('win-light');
+      cells[i].style.setProperty('--step', n);
+    });
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', `win-stroke ${game.winner.toLowerCase()}${lastWin !== winKey ? ' win-enter' : ''}`);
