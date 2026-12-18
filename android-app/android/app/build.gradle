@@ -4,7 +4,7 @@ android {
     namespace = "com.neonxi.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.neonxi.app"
+        applicationId "io.github.erenkaynak1.twa"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Set by the build (GitHub Actions: android-aab.yml); Play needs a higher versionCode on every upload.

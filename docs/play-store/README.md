@@ -87,7 +87,7 @@ NEON XI bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla res
 5. Play Console: "Reklam içerir: Evet"; Veri güvenliği formuna *Cihaz veya diğer kimlikler → Reklam kimliği* (amaç: Reklam veya pazarlama, AdMob ile paylaşılır); tam açıklamadaki "Reklam yok." cümlesi çıkarılır.
 
 ## Yeni sürüm (AAB) kontrol listesi
-- `versionCode` bir öncekinden büyük; paket `com.neonxi.app`; aynı yükleme anahtarıyla imzalı.
+- `versionCode` bir öncekinden büyük; paket `io.github.erenkaynak1.twa` (Play'de kayıtlı, değişmez); aynı yükleme anahtarıyla imzalı.
 - `targetSdk` Play'in o anki asgari şartında (Play Console uyarısına bak).
 - Web dosyaları depodaki `main`in son hali; `python3 scripts/verify-android-web-parity.py <aab>` ile kontrol.
 - Uygulamada Google ile giriş: web açılır penceresi WebView'da çalışmaz (Google engeller); yerel Google girişi eklenene kadar uygulama misafir hesabıyla çalışır ve giriş denenirse bunu açıkça söyler.

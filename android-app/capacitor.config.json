@@ -1,5 +1,5 @@
 {
-  "appId": "com.neonxi.app",
+  "appId": "io.github.erenkaynak1.twa",
   "appName": "NEON XI",
   "webDir": "www",
   "server": { "androidScheme": "https" },

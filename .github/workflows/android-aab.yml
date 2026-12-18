@@ -12,9 +12,9 @@ on:
         description: Sürüm kodu (boş = 1000 + çalıştırma numarası; Play'deki son koddan büyük olmalı)
         required: false
       versionName:
-        description: Sürüm adı (ör. 1.1)
+        description: Sürüm adı (ör. 1.2.0)
         required: false
-        default: "1.1"
+        default: "1.2.0"
   push:
     paths: ['android-app/**', '.github/workflows/android-aab.yml']
 permissions:
@@ -59,7 +59,7 @@ jobs:
           IN_NAME: ${{ inputs.versionName }}
         run: |
           VC="${IN_CODE:-$((1000 + GITHUB_RUN_NUMBER))}"
-          VN="${IN_NAME:-1.1}"
+          VN="${IN_NAME:-1.2.0}"
           echo "VC=$VC" >> "$GITHUB_ENV"
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease -PneonVersionCode="$VC" -PneonVersionName="$VN"

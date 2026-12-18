@@ -1,6 +1,6 @@
 # NEON XI · Android uygulaması
 
-Google Play'deki uygulama (`com.neonxi.app`). Capacitor ile yapılır: web oyununun dosyaları (`main` dalının hali)
+Google Play'deki uygulama (`io.github.erenkaynak1.twa`; eski PWABuilder uygulamasının paket adı, değiştirilemez). Capacitor ile yapılır: web oyununun dosyaları (`main` dalının hali)
 uygulamanın içine kopyalanır. Web'de bir şey değiştiğinde uygulamaya yansıması için yeni bir AAB gerekir.
 
 ## Yeni sürüm (AAB) üretmek
@@ -27,7 +27,7 @@ Secret'lar şifreli saklanır; GitHub yalnızca derleme sırasında kullanır, k
 Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derlemenin çalıştığını gösterir).
 
 ## Neler var
-- `capacitor.config.json`: paket `com.neonxi.app`, sayfalar `https://localhost` kökeninden açılır.
+- `capacitor.config.json`: paket `io.github.erenkaynak1.twa` (Java kodu `com.neonxi.app` altında), sayfalar `https://localhost` kökeninden açılır.
 - `stage-web.mjs`: depodaki web dosyalarını `www/`'ye kopyalar; sunucu kodu, betikler, belgeler, test sayfaları ve
   oyunda kullanılmayan büyük kaynak veri (`transfermarkt-players.json`) girmez.
 - `android/`: Android projesi (hedef API 36). Simge ve açılış ekranı `assets/app/icon-*.png`'den üretildi.
