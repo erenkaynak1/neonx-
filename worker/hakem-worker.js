@@ -38,7 +38,8 @@ const hakemIstegi = function hakemIstegi(konu, taraflar, rnd = Math.random) {
 };
 
 const FIREBASE_PROJECT = 'neonxi';
-const ORIGINS = ['https://neonfootball.com', 'https://www.neonfootball.com', 'https://erenkaynak1.github.io'];
+// The Android app (Capacitor) serves the same pages from https://localhost (capacitor://localhost on older setups).
+const ORIGINS = ['https://neonfootball.com', 'https://www.neonfootball.com', 'https://erenkaynak1.github.io', 'https://localhost', 'capacitor://localhost'];
 const LIMIT = { pencereMs: 10 * 60 * 1000, istek: 8 };
 const BUTCE = 20, SECIM = 5;
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';

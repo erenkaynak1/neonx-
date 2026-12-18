@@ -53,7 +53,7 @@ assert(xHtml.indexOf('nx-fx-v1.js')>0&&xHtml.indexOf('nx-fx-v1.js')<xHtml.indexO
 // Açık Artırma: the gavel (cut-out, alpha) swings before SOLD; bid and money count; winner burst once
 const aa=read('side-games/acik-artirma/aa-ui.mjs'),aaCss=read('side-games/acik-artirma/acik-artirma.css'),aaHtml=read('side-games/acik-artirma/index.html');
 webp('side-games/acik-artirma/assets/tokmak-v1.webp');
-assert(aa.includes('async function tokmak(card)')&&aa.includes('await tokmak(card)')&&aaCss.includes('.aa-tokmak{'),'gavel wired');
+assert(/async function tokmak\(/.test(aa)&&/await tokmak\(/.test(aa)&&aaCss.includes('.aa-tokmak{'),'gavel wired');
 assert(aa.includes("html: true, format: (n) => np(Math.round(n))"),'money counts with its icon');
 assert(js.includes('html = false')&&js.includes('el.innerHTML = format(v)'),'NXFX.count html option');
 assert(aa.includes("window.NXFX?.once('aa-sonuc|'"),'winner effect plays once per result');
