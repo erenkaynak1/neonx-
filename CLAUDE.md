@@ -13,3 +13,7 @@ Her yan oyunun (mevcut ya da yeni eklenecek) oyuna tıklanınca açılan ilk ekr
 - Oyunun kendi ekranları (maç, sonuç) kendi stilini kullanabilir; `sg-skin` sınıfı yalnızca menü açıkken gövdeye eklenirse oyun ekranlarının yazı tipi ve zemini etkilenmez (Açık Artırma böyle yapıyor).
 - Ortak yükleme ekranı: sayfanın başında `../sidegame-loader-v1.js` (`.sgm .sgm-mode` hazır seçicisi zaten listede).
 - Ana menü kartı: `assets/ui/thumb-<oyun>.webp`, 704×396; `side-games/neon-home-v2.js` (GAMES) ve `side-games/index.html` listesine eklenir, `scripts/test_home_v2.cjs` oyun sayısı güncellenir.
+
+## Veri çekme (web-scraping skill'i)
+
+`.claude/skills/web-scraping` (MIT, github.com/yfe404/web-scraper, 40ef9f8) veri toplarken kullanılabilir. Ama sitelerin bot korumaları aşılmaz: "stealth browser", "anti-blocking", proxy değiştirme bölümleri FBref, SofaScore, Maçkolik, FMInside gibi korumalı sitelerde kullanılmaz; site engellerse bırakılır. Önce açık kaynaklar (Wikidata, Wikipedia, Transfermarkt veri seti), sitenin kullanım koşulları ve robots.txt kontrol edilir.
