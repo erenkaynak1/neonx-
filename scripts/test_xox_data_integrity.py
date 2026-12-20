@@ -101,6 +101,42 @@ class XoxDataIntegrityTest(unittest.TestCase):
         self.assertEqual(clubs, {"Paris Saint-Germain", "Juventus", "Manchester City"})
         self.assertEqual(leagues, {"Ligue 1"})
 
+    def test_wikidata_official_club_names_count_only_for_played_senior_spells(self) -> None:
+        # Wikidata writes "Real Madrid Club de Fútbol", "AFC Ajax", "Manchester United F.C."; these used to be dropped.
+        clubs, leagues = xox_builder.historical_links({"xox_career_stints": [
+            {"club": "Real Madrid Club de Fútbol", "apps": 155, "start": "2001-01-01", "end": "2006-01-01"},
+            {"club": "AFC Ajax", "apps": 40, "start": "1981-01-01", "end": "1983-01-01"},
+            {"club": "Manchester United F.C.", "apps": 0, "start": "1993-07-01", "end": "1994-07-01"},
+            {"club": "Galatasaray A2", "apps": 12, "start": "2010-01-01", "end": "2011-01-01"},
+            {"club": "AFC Ajax Vrouwen", "apps": 20, "start": "2015-01-01", "end": "2017-01-01"},
+            {"club": "Newcastle United Jets", "apps": 30, "start": "2008-01-01", "end": "2010-01-01"},
+        ]})
+        self.assertEqual(clubs, {"Real Madrid", "Ajax"})
+        self.assertEqual(leagues, {"LaLiga"})
+        # The same names are not trusted from a bare Wikidata club list without appearances.
+        self.assertNotIn("Real Madrid Club de Fútbol", xox_builder.CLUB_ALIASES["Real Madrid"])
+        self.assertIsNone(xox_builder.CLUB_INDEX.get(xox_builder.norm("AFC Ajax")))
+
+        by_id = {str(row["id"]): row for row in self.players}
+        extras = self.supplement["players"]
+        expected = {
+            "3111": {"Juventus", "Real Madrid"},                       # Zinedine Zidane
+            "3139": {"Manchester United", "Real Madrid", "AC Milan"},  # David Beckham
+            "8021": {"Ajax", "Barcelona", "Feyenoord"},                # Johan Cruyff
+            "7518": {"Fenerbahçe", "Inter", "Real Madrid"},            # Roberto Carlos
+            "4673": {"Ajax", "Real Madrid", "Inter", "Galatasaray"},   # Wesley Sneijder
+            "27992": {"Tottenham Hotspur", "Real Madrid"},             # Luka Modrić
+        }
+        for player_id, required in expected.items():
+            merged = set(by_id[player_id].get("clubs") or []) | set(extras.get(player_id, []))
+            self.assertTrue(required <= merged, f"{player_id}: missing {sorted(required - merged)}")
+        self.assertIn("LaLiga", by_id["3111"]["leagues"])
+        self.assertIn("Süper Lig", by_id["7518"]["leagues"])
+        # Signed but never played a first-team match: Robbie Savage (Man United), Louis van Gaal (Ajax).
+        for player_id, club in (("3797", "Manchester United"), ("150899", "Ajax")):
+            row = by_id.get(player_id) or {}
+            self.assertNotIn(club, set(row.get("clubs") or []) | set(extras.get(player_id, [])))
+
     def test_volkan_babacan_has_five_verified_professional_clubs(self) -> None:
         source_player = next(row for row in self.players if row["id"] == 52261)
         correction = self.corrections["players"][str(source_player["id"])]

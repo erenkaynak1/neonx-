@@ -1,14 +1,14 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-20T20:15:40.658390+00:00",
-  "player_count": 61078,
+  "generated_at": "2026-12-20T20:22:56.703462+00:00",
+  "player_count": 61302,
   "status_counts": {
     "active": 23410,
-    "recent": 14256,
-    "legend": 23350,
+    "recent": 14260,
+    "legend": 23570,
     "unknown": 62
   },
-  "historical_player_count": 37606,
+  "historical_player_count": 37830,
   "minimum_required": 30000,
   "audience_minimum_required": 40000,
   "audience_market": "Türkiye",

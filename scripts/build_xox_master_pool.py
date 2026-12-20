@@ -111,6 +111,25 @@ CLUB_ALIASES = {
     "Sporting CP": ["Sporting CP", "Sporting Lisbon"],
 }
 
+# Wikidata's own names for curated senior teams, as they appear in `xox_career_stints`.
+# Without them a spell such as Zidane at "Real Madrid Club de Fútbol" was dropped.
+# They are matched only on a spell with appearances: Wikidata club lists also hold
+# signings who never played (Robbie Savage at Manchester United, Louis van Gaal at Ajax).
+# Reserve, youth, women's and namesake teams ("Galatasaray A2", "AFC Ajax Vrouwen",
+# "Newcastle United Jets", "Liverpool F.C. (Montevideo)") are deliberately absent.
+WIKIDATA_CLUB_LABELS = {
+    "Fenerbahçe": ["Fenerbahçe Istanbul"],
+    "Beşiktaş": ["Beşiktaş Jimnastik Kulübü"],
+    "Real Madrid": ["Real Madrid Club de Fútbol"],
+    "Manchester United": ["Manchester United F.C."],
+    "Manchester City": ["Manchester City F.C."],
+    "Tottenham Hotspur": ["Tottenham Hotspur F.C."],
+    "Newcastle United": ["Newcastle United F.C."],
+    "Roma": ["Associazione Sportiva Roma"],
+    "Olympique Marseille": ["Olympique de Marseille"],
+    "Ajax": ["AFC Ajax"],
+}
+
 # Stable Transfermarkt club identities prevent display-name changes from
 # silently removing a valid XOX condition.
 CLUB_ID_MAP = {
@@ -165,6 +184,7 @@ def alias_index(source: dict[str, list[str]]) -> dict[str, str]:
 
 
 CLUB_INDEX = alias_index(CLUB_ALIASES)
+STINT_CLUB_INDEX = {**CLUB_INDEX, **alias_index(WIKIDATA_CLUB_LABELS)}
 LEAGUE_INDEX = alias_index(LEAGUE_ALIASES)
 COUNTRY_INDEX = {norm(key): value for key, value in COUNTRY_MAP.items()}
 
@@ -207,7 +227,7 @@ def historical_links(player: dict[str, Any]) -> tuple[set[str], set[str]]:
         apps = spell.get("apps")
         if isinstance(apps, bool) or not isinstance(apps, (int, float)) or not 0 < apps <= 1200:
             continue
-        club = CLUB_INDEX.get(norm(spell.get("club")))
+        club = STINT_CLUB_INDEX.get(norm(spell.get("club")))
         if not club:
             continue
         clubs.add(club)
