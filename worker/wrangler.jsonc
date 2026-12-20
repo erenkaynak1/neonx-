@@ -8,6 +8,8 @@
   // Paneldeki düz metin değişkenleri (ör. GEMINI_MODEL) her deploy'da korunsun.
   "keep_vars": true,
   "workers_dev": true,
+  // Yan dallarda Cloudflare "npx wrangler preview" çalıştırır; bu blok yoksa kurulum düşer. Boş kalabilir.
+  "previews": {},
   // Panelde açılan Workers Logs: dosyada da açık olmalı, yoksa her kurulum kapatır.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } }
 }
