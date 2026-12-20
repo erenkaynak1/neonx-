@@ -112,7 +112,7 @@ class XoxDataIntegrityTest(unittest.TestCase):
             {"club": "Newcastle United Jets", "apps": 30, "start": "2008-01-01", "end": "2010-01-01"},
         ]})
         self.assertEqual(clubs, {"Real Madrid", "Ajax"})
-        self.assertEqual(leagues, {"LaLiga"})
+        self.assertEqual(leagues, {"LaLiga", "Eredivisie"})  # Ajax 1981-83 from the league season table
         # The same names are not trusted from a bare Wikidata club list without appearances.
         self.assertNotIn("Real Madrid Club de Fútbol", xox_builder.CLUB_ALIASES["Real Madrid"])
         self.assertIsNone(xox_builder.CLUB_INDEX.get(xox_builder.norm("AFC Ajax")))
@@ -136,6 +136,54 @@ class XoxDataIntegrityTest(unittest.TestCase):
         for player_id, club in (("3797", "Manchester United"), ("150899", "Ajax")):
             row = by_id.get(player_id) or {}
             self.assertNotIn(club, set(row.get("clubs") or []) | set(extras.get(player_id, [])))
+
+    def test_season_table_league_rule(self) -> None:
+        seasons = {"Serie A": [
+            ("2004-08-01", "2005-05-31", frozenset({"QJ", "QM"})),
+            ("2005-08-01", "2006-05-31", frozenset({"QJ", "QM"})),
+            ("2006-08-01", "2007-05-31", frozenset({"QM"})),  # QJ in Serie B
+            ("2007-08-01", "2008-05-31", frozenset({"QJ", "QM"})),
+        ]}
+        labels = {xox_builder.norm("Juve"): "QJ", xox_builder.norm("Milan"): "QM"}
+
+        def leagues(club, apps, start, end):
+            return xox_builder.season_leagues({"club": club, "apps": apps, "start": start, "end": end}, labels, seasons)
+
+        self.assertEqual(leagues("Juve", 60, "2004-07-01", "2006-06-30"), {"Serie A"})
+        self.assertEqual(leagues("Juve", 30, "2006-07-01", "2007-06-30"), set())       # only the Serie B season
+        self.assertEqual(leagues("Juve", 40, "2005-07-01", "2007-06-30"), set())       # could all be Serie B
+        self.assertEqual(leagues("Juve", 120, "2004-07-01", "2008-06-30"), {"Serie A"})  # more than one B season holds
+        self.assertEqual(leagues("Juve", 30, "2007-01-01", "2008-01-01"), {"Serie A"})  # year-only: 2007-08 is certain
+        self.assertEqual(leagues("Milan", 5, "2005-01-01", "2005-01-01"), {"Serie A"})  # within one year-only date
+        self.assertEqual(leagues("Inter", 50, "2004-07-01", "2006-06-30"), set())      # club not in the table
+        self.assertEqual(leagues("Juve", 50, "2004", "2006"), set())                   # no usable dates
+
+    def test_league_season_table_and_legends(self) -> None:
+        table = json.loads((MASTER / "league-seasons.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(table["leagues"]), set(self.rules["leagues"]))
+        for league, items in table["leagues"].items():
+            self.assertGreaterEqual(len(items), 25, league)
+            for season in items:
+                self.assertTrue(6 <= len(season["clubs"]) <= 30, (league, season["season"]))
+                self.assertLess(season["start"], season["end"])
+                self.assertTrue(set(season["clubs"]) <= set(table["clubs"]))
+        first = {league: min(s["start"] for s in items) for league, items in table["leagues"].items()}
+        self.assertGreaterEqual(first["Premier League"], "1992-08-01")  # never the old First Division
+        self.assertGreaterEqual(first["Eredivisie"], "1956-08-01")
+
+        by_id = {str(row["id"]): row for row in self.players}
+        expected = {
+            "3139": {"Premier League", "LaLiga", "Serie A", "Ligue 1", "MLS"},  # David Beckham
+            "3111": {"Ligue 1", "Serie A", "LaLiga"},                           # Zinedine Zidane
+            "8021": {"Eredivisie", "LaLiga"},                                   # Johan Cruyff
+        }
+        for player_id, required in expected.items():
+            self.assertTrue(required <= set(by_id[player_id]["leagues"]), (player_id, by_id[player_id]["leagues"]))
+        names = {row["name"]: row for row in self.players}
+        self.assertIn("Serie A", names["Alessandro Del Piero"]["leagues"])  # despite Juventus' Serie B year
+        self.assertIn("Süper Lig", names["Metin Oktay"]["leagues"])
+        self.assertIn("Primeira Liga", names["Eusébio"]["leagues"])
+        self.assertNotIn("Premier League", names["Rafa Mir"]["leagues"])  # cup games only; Transfermarkt era
 
     def test_volkan_babacan_has_five_verified_professional_clubs(self) -> None:
         source_player = next(row for row in self.players if row["id"] == 52261)

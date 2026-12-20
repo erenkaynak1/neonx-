@@ -219,14 +219,110 @@ HISTORICAL_TOP_FLIGHT = {
     "Borussia Dortmund": ("Bundesliga", 1993, 2026),
 }
 
+LEAGUE_SEASONS = MASTER_DIR / "league-seasons.json"
+
+
+def load_league_seasons(path: Path = LEAGUE_SEASONS) -> tuple[dict[str, str], dict[str, list[tuple[str, str, frozenset]]]]:
+    """Which clubs played each season of the XOX leagues (build_league_seasons.py, Wikidata + Wikipedia).
+
+    Club names are Wikidata English labels, as in `xox_career_stints`; a name two clubs share is left out.
+    """
+    if not path.exists():
+        return {}, {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    by_label: dict[str, set[str]] = {}
+    for qid, label in data.get("clubs", {}).items():
+        by_label.setdefault(norm(label), set()).add(qid)
+    label_qid = {key: next(iter(qids)) for key, qids in by_label.items() if len(qids) == 1}
+    seasons = {league: [(s["start"], s["end"], frozenset(s["clubs"])) for s in items]
+               for league, items in data.get("leagues", {}).items()}
+    return label_qid, seasons
+
+
+LEAGUE_CLUB_QID, LEAGUE_SEASON_CLUBS = load_league_seasons()
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
+MAX_LEAGUE_GAMES = 46  # the most league matches a club plays in a season (English Championship)
+
+
+def season_leagues(spell: dict[str, Any], label_qid: dict[str, str] | None = None,
+                   seasons: dict[str, list[tuple[str, str, frozenset]]] | None = None) -> set[str]:
+    """Leagues a spell with appearances was played in, from which clubs each league season had.
+
+    A league counts when the club was in it for at least one season of the spell and either
+    * for every season the spell certainly covers, or
+    * the spell has more appearances than the seasons outside the league could hold
+      (Del Piero's 500-plus Juventus matches cannot all be from their one Serie B season).
+    Wikidata stores a year-only date as 1 January: such a spell certainly covers only the time from the
+    end of its first year to the start of its last (Zidane at Bordeaux "1992-1996" says nothing about
+    their 1991-92 season in Division 2), and may cover the whole of both years. A spell within one
+    such year is read as that whole year. An open spell runs to the latest season known.
+    """
+    label_qid = LEAGUE_CLUB_QID if label_qid is None else label_qid
+    seasons = LEAGUE_SEASON_CLUBS if seasons is None else seasons
+    qid = label_qid.get(norm(spell.get("club")))
+    start, end = str(spell.get("start") or "")[:10], str(spell.get("end") or "")[:10]
+    apps = spell.get("apps")
+    if not qid or not DATE.match(start) or (end and not DATE.match(end)) or not isinstance(apps, (int, float)):
+        return set()
+    end = end or "9999-12-31"
+    outer = (start, end[:4] + "-12-31" if end.endswith("-01-01") else end)
+    inner = (start[:4] + "-12-31" if start.endswith("-01-01") else start, end)
+    if inner[1] < inner[0]:
+        inner = outer
+    if outer[1] < outer[0]:
+        return set()
+
+    def split(items, window):
+        hits = [qid in clubs for s, e, clubs in items if s <= window[1] and e >= window[0]]
+        return sum(hits), len(hits) - sum(hits)
+
+    leagues = set()
+    for league, items in seasons.items():
+        inside, outside = split(items, inner)
+        if inside and not outside:
+            leagues.add(league)
+            continue
+        inside, outside = split(items, outer)
+        if inside and apps > MAX_LEAGUE_GAMES * outside:
+            leagues.add(league)
+    return leagues
+
+
+# Transfermarkt match data (dcaribou) covers these leagues from 2012-13 to its last appearance date. A
+# spell wholly inside that window takes its leagues from those matches, not from the season table: a
+# Wikidata appearance count can include cup matches (Glen Kamara's one game for Arsenal).
+TRANSFERMARKT_LEAGUES = {"Premier League", "LaLiga", "Serie A", "Bundesliga", "Ligue 1", "Eredivisie",
+                         "Primeira Liga", "Süper Lig"}
+TRANSFERMARKT_FIRST = "2012-07-01"
+
+
+def transfermarkt_last() -> str:
+    try:
+        meta = json.loads((MASTER_DIR / "transfermarkt-meta.json").read_text(encoding="utf-8"))
+        return str(meta.get("dataset_last_appearance") or "")[:10] or "2026-06-28"
+    except (OSError, ValueError):
+        return "2026-06-28"
+
+
+TRANSFERMARKT_LAST = transfermarkt_last()
+
+
 def historical_links(player: dict[str, Any]) -> tuple[set[str], set[str]]:
     clubs, leagues = set(), set()
+    has_matches = bool(player.get("club_ids"))
     for spell in player.get("xox_career_stints") or []:
         if not isinstance(spell, dict):
             continue
         apps = spell.get("apps")
         if isinstance(apps, bool) or not isinstance(apps, (int, float)) or not 0 < apps <= 1200:
             continue
+        inferred = season_leagues(spell)
+        start, end = str(spell.get("start") or "")[:10], str(spell.get("end") or "")[:10]
+        if has_matches and start >= TRANSFERMARKT_FIRST and end and end <= TRANSFERMARKT_LAST:
+            inferred -= TRANSFERMARKT_LEAGUES
+        leagues |= inferred
         club = STINT_CLUB_INDEX.get(norm(spell.get("club")))
         if not club:
             continue
