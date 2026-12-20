@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Apply post-dataset club moves to the master player pool.
+
+The Transfermarkt dataset (dcaribou) stops at its last snapshot, so summer-window
+moves after it are missing from `current_club`. Moves are taken from Wikidata (open
+P54 spell that started after the dataset cutoff, joined by the Wikidata ID already on
+the master record) and kept only when the player's English Wikipedia infobox names
+the same current club. The confirmed list lives in
+side-games/data/master/current-club-updates.json; this script only applies it.
+
+Changes per player: current_club, current_league, clubs / club_ids (new club
+appended), current_club_source, current_club_since, current_club_loan.
+club_count and career_clubs are untouched: they already come from Wikidata history.
+
+Afterwards rebuild the derived pools:
+  python3 scripts/build_xox_master_pool.py
+  python3 scripts/build_higher_lower_pool.py
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
+UPDATES = ROOT / "side-games" / "data" / "master" / "current-club-updates.json"
+
+
+def main() -> None:
+    master = json.loads(MASTER.read_text(encoding="utf-8"))
+    doc = json.loads(UPDATES.read_text(encoding="utf-8"))
+    by_id = {int(p["id"]): p for p in master}
+    applied = missing = 0
+    for u in doc["updates"]:
+        p = by_id.get(int(u["id"]))
+        if p is None:
+            missing += 1
+            continue
+        p["current_club"] = u["to"]
+        p["current_league"] = u.get("league")
+        clubs = list(p.get("clubs") or [])
+        if u["to"] not in clubs:
+            clubs.append(u["to"])
+        p["clubs"] = clubs
+        if u.get("to_tm") is not None:
+            ids = set(int(x) for x in (p.get("club_ids") or []))
+            ids.add(int(u["to_tm"]))
+            p["club_ids"] = sorted(ids)
+        p["current_club_source"] = "wikidata+wikipedia"
+        p["current_club_since"] = u["start"]
+        p["current_club_loan"] = bool(u.get("loan"))
+        applied += 1
+    MASTER.write_text(json.dumps(master, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"applied {applied}, missing {missing}")
+
+
+if __name__ == "__main__":
+    main()
