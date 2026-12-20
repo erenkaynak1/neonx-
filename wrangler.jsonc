@@ -7,6 +7,8 @@
   "compatibility_date": "2025-09-01",
   "keep_vars": true,
   "workers_dev": true,
+  // Yan dallarda Cloudflare "npx wrangler preview" çalıştırır; bu blok yoksa kurulum düşer. Boş kalabilir.
+  "previews": {},
   // Panelde açılan Workers Logs: dosyada da açık olmalı, yoksa her kurulum kapatır.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } }
 }
