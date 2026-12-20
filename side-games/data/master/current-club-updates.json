@@ -1,6 +1,6 @@
 {
  "generated_at": "2026-12-20",
- "source": "Wikidata P54 (open spell, start >= 2026-06-29), joined by master wikidata_id; kept only when the English Wikipedia infobox current_club names the same club",
+ "source": "Wikidata P54 (open spell, start >= 2026-06-29, plus 14 summer moves dated 2026-05/06 added 2026-12-20), joined by master wikidata_id; kept only when the English Wikipedia infobox current_club names the same club",
  "dataset_cutoff": "2026-06-28",
  "updates": [
   {
@@ -256,6 +256,18 @@
    "wikipedia_current_club": "Sliema Wanderers"
   },
   {
+   "id": 66106,
+   "name": "Sergio Canales",
+   "from": "CF Monterrey",
+   "to": "Racing de Santander",
+   "to_tm": 630,
+   "league": null,
+   "start": "2026-06-22",
+   "loan": false,
+   "wikidata": "Q19422",
+   "wikipedia_current_club": "Racing Santander"
+  },
+  {
    "id": 67063,
    "name": "Danny Welbeck",
    "from": "Brighton & Hove Albion",
@@ -350,6 +362,18 @@
    "loan": true,
    "wikidata": "Q326159",
    "wikipedia_current_club": "Werder Bremen(on loan from West Ham United)"
+  },
+  {
+   "id": 75615,
+   "name": "Douglas Costa",
+   "from": "Sydney FC",
+   "to": "Al-Ittifaq",
+   "to_tm": null,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q391680",
+   "wikipedia_current_club": "Al-Ittifaq"
   },
   {
    "id": 80293,
@@ -1672,6 +1696,18 @@
    "wikipedia_current_club": "Red Star Belgrade"
   },
   {
+   "id": 241641,
+   "name": "Bernardo Silva",
+   "from": "Manchester City",
+   "to": "Real Madrid",
+   "to_tm": 418,
+   "league": "laliga",
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q15521306",
+   "wikipedia_current_club": "Real Madrid"
+  },
+  {
    "id": 242632,
    "name": "Glen Kamara",
    "from": "Stade Rennais FC",
@@ -1826,6 +1862,18 @@
    "loan": false,
    "wikidata": "Q4830013",
    "wikipedia_current_club": "Melbourne City"
+  },
+  {
+   "id": 256267,
+   "name": "Vedat Muriqi",
+   "from": "RCD Mallorca",
+   "to": "Fenerbahce",
+   "to_tm": 36,
+   "league": "super-lig",
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q15620192",
+   "wikipedia_current_club": "Fenerbahçe"
   },
   {
    "id": 256977,
@@ -2020,6 +2068,18 @@
    "wikipedia_current_club": "A.E. Kifisia"
   },
   {
+   "id": 280658,
+   "name": "Vladislav Klimovich",
+   "from": null,
+   "to": "Kaspiy Aktau",
+   "to_tm": 34239,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q17398306",
+   "wikipedia_current_club": "Caspiy"
+  },
+  {
    "id": 282371,
    "name": "Ivi López",
    "from": "Raków Częstochowa",
@@ -2090,6 +2150,18 @@
    "loan": false,
    "wikidata": "Q19938984",
    "wikipedia_current_club": "Inter Milan"
+  },
+  {
+   "id": 284857,
+   "name": "Marc Cucurella",
+   "from": "Chelsea FC",
+   "to": "Real Madrid",
+   "to_tm": 418,
+   "league": "laliga",
+   "start": "2026-06-15",
+   "loan": false,
+   "wikidata": "Q22082505",
+   "wikipedia_current_club": "Real Madrid"
   },
   {
    "id": 285323,
@@ -3064,6 +3136,30 @@
    "wikipedia_current_club": "Bayer Leverkusen"
   },
   {
+   "id": 395800,
+   "name": "Darius Olaru",
+   "from": "FCSB",
+   "to": "Union Saint-Gilloise",
+   "to_tm": 3948,
+   "league": "jupiler-pro-league",
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q28673482",
+   "wikipedia_current_club": "Union Saint-Gilloise"
+  },
+  {
+   "id": 397144,
+   "name": "Pavel Sedko",
+   "from": null,
+   "to": "Kaspiy Aktau",
+   "to_tm": 34239,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q21008388",
+   "wikipedia_current_club": "Caspiy"
+  },
+  {
    "id": 398184,
    "name": "Ferran Torres",
    "from": "FC Barcelona",
@@ -3340,6 +3436,18 @@
    "wikipedia_current_club": "Arsenal Tula"
   },
   {
+   "id": 445517,
+   "name": "Heri Tavares",
+   "from": null,
+   "to": "Universitatea Craiova",
+   "to_tm": 40812,
+   "league": "superliga",
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q26251754",
+   "wikipedia_current_club": "Universitatea Craiova"
+  },
+  {
    "id": 447221,
    "name": "Hamza Mendyl",
    "from": "Aris Thessalonikis",
@@ -3602,6 +3710,18 @@
    "loan": false,
    "wikidata": "Q56703599",
    "wikipedia_current_club": "Nottingham Forest"
+  },
+  {
+   "id": 494954,
+   "name": "Kirill Kaplenko",
+   "from": "FC Khimki (-2025)",
+   "to": "FC BATE Borisov",
+   "to_tm": 713,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q33154718",
+   "wikipedia_current_club": "BATE Borisov"
   },
   {
    "id": 496094,
@@ -4058,6 +4178,30 @@
    "loan": false,
    "wikidata": "Q108655270",
    "wikipedia_current_club": "Orenburg"
+  },
+  {
+   "id": 582058,
+   "name": "Kirill Glushchenkov",
+   "from": "FK Nizhny Novgorod",
+   "to": "Dinamo Brest",
+   "to_tm": 6131,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q98022044",
+   "wikipedia_current_club": "Dynamo Brest"
+  },
+  {
+   "id": 582131,
+   "name": "Denilho Cleonise",
+   "from": "RKC Waalwijk",
+   "to": "FC Maxline Viciebsk",
+   "to_tm": 36596,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q75406282",
+   "wikipedia_current_club": "ML Vitebsk"
   },
   {
    "id": 583404,
@@ -4828,6 +4972,18 @@
    "wikipedia_current_club": "Galatasaray(on loan from RB Leipzig)"
   },
   {
+   "id": 790660,
+   "name": "Ilya Chernyak",
+   "from": "RFK Akhmat Grozny",
+   "to": "Ulytau",
+   "to_tm": 107095,
+   "league": null,
+   "start": "2026-06-01",
+   "loan": false,
+   "wikidata": "Q111632737",
+   "wikipedia_current_club": "Ulytau"
+  },
+  {
    "id": 796895,
    "name": "Baptiste Roux",
    "from": "FK TSC Backa Topola",
@@ -4850,6 +5006,18 @@
    "loan": true,
    "wikidata": "Q101541823",
    "wikipedia_current_club": "Levadiakos(on loan from FCSB)"
+  },
+  {
+   "id": 806284,
+   "name": "Rayvien Rosario",
+   "from": "Sparta Rotterdam",
+   "to": "Zimbru Chisinau",
+   "to_tm": 2714,
+   "league": null,
+   "start": "2026-05-01",
+   "loan": false,
+   "wikidata": "Q125276717",
+   "wikipedia_current_club": "Zimbru Chișinău"
   },
   {
    "id": 807386,

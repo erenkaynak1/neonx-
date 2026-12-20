@@ -214,6 +214,15 @@ class XoxDataIntegrityTest(unittest.TestCase):
         self.assertTrue(correction["source_url"].startswith("https://www.tottenhamhotspur.com/"))
         self.assertEqual(correction["verified_at"], "2026-10-30")
 
+    def test_summer_2026_moves_dated_before_the_dataset_cutoff(self) -> None:
+        # Wikidata dates some summer moves to June 2026, before the Transfermarkt cutoff (2026-06-28); they were missed
+        # until current-club-updates.json took open spells from May/June too (each confirmed by the Wikipedia infobox).
+        by_id = {row["id"]: row for row in self.players}
+        expected = {241641: "Real Madrid", 284857: "Real Madrid", 256267: "Fenerbahce"}  # Bernardo Silva, Cucurella, Muriqi
+        for player_id, club in expected.items():
+            self.assertEqual(by_id[player_id]["currentClub"], club, player_id)
+        self.assertIn("Real Madrid", by_id[241641]["clubs"])
+
     def test_country_flags_stay_removed_from_conditions_and_rows(self) -> None:
         # The flag images were removed from the picker conditions and player rows on purpose (commit 5475731,
         # 2026-12-02): the integrity layer only merges data and loads no flag CDN.
