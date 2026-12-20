@@ -19,12 +19,13 @@ try {
   report.diagnostics = await page.evaluate(() => window.NX_XOX_DATA_INTEGRITY || null);
   if (!report.diagnostics) throw new Error('NX_XOX_DATA_INTEGRITY diagnostics missing');
   // The supplement only counts links the base pool still lacks, so this falls as the pool improves
-  // (372 players in Dec 2026, 357 once Wikidata club names matched). Same floor as test_xox_data_integrity.py.
-  if (Number(report.diagnostics.enrichedPlayers || 0) < 300) {
-    throw new Error(`Expected at least 300 enriched XOX players, got ${report.diagnostics.enrichedPlayers}`);
+  // (372 players in Dec 2026, 357 once Wikidata club names matched, 27 once transfers without a senior
+  // match were dropped by xox-club-rejections.json). Same floor as test_xox_data_integrity.py.
+  if (Number(report.diagnostics.enrichedPlayers || 0) < 20) {
+    throw new Error(`Expected at least 20 enriched XOX players, got ${report.diagnostics.enrichedPlayers}`);
   }
-  if (Number(report.diagnostics.addedClubLinks || 0) < 300) {
-    throw new Error(`Expected at least 300 restored club links, got ${report.diagnostics.addedClubLinks}`);
+  if (Number(report.diagnostics.addedClubLinks || 0) < 20) {
+    throw new Error(`Expected at least 20 restored club links, got ${report.diagnostics.addedClubLinks}`);
   }
 
   await page.getByRole('button', { name: 'TEK TELEFON' }).click();

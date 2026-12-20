@@ -400,6 +400,17 @@ def balanced_runtime_pool(
     return selected
 
 
+REJECTIONS = MASTER_DIR / "xox-club-rejections.json"
+
+
+def load_rejections(path: Path = REJECTIONS) -> dict[int, set[str]]:
+    """player id → clubs he never played a senior match for (build_xox_club_evidence.py)."""
+    if not path.exists():
+        return {}
+    players = json.loads(path.read_text(encoding="utf-8")).get("players", {})
+    return {int(pid): set(entry.get("clubs", {})) for pid, entry in players.items()}
+
+
 def build(args: argparse.Namespace) -> dict[str, Any]:
     master = json.loads(args.master.read_text(encoding="utf-8"))
     master_meta = json.loads(args.master_meta.read_text(encoding="utf-8"))
@@ -408,19 +419,24 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
     allowed_clubs = {club for clubs in rules["clubs"].values() for club in clubs}
     allowed_leagues = set(rules["leagues"])
 
+    rejections = load_rejections()
     records = []
     for player in master:
         national_source = player.get("national_team") or player.get("nationality")
         nationality = COUNTRY_INDEX.get(norm(national_source))
         clubs = set(mapped_values(player.get("clubs") or [], CLUB_INDEX, allowed_clubs))
-        clubs.update(
+        matched = {
             CLUB_ID_MAP[club_id]
             for value in (player.get("club_ids") or [])
             if (club_id := int(value)) in CLUB_ID_MAP and CLUB_ID_MAP[club_id] in allowed_clubs
-        )
+        }
         league_sources = [*(player.get("leagues") or []), player.get("current_league")]
         historical_clubs, historical_leagues = historical_links(player)
-        clubs.update(historical_clubs & allowed_clubs)
+        # `clubs` of a player without match data is the Wikidata club path, which also lists signings
+        # who never played; a rejected one goes unless a match or the current club backs it.
+        backed = matched | historical_clubs | {CLUB_INDEX.get(norm(player.get("current_club")))}
+        clubs -= rejections.get(int(player["id"]), set()) - backed
+        clubs |= matched | (historical_clubs & allowed_clubs)
         leagues = sorted(set(mapped_values(league_sources, LEAGUE_INDEX, allowed_leagues)) | (historical_leagues & allowed_leagues))
         if nationality not in allowed_nationalities and not clubs and not leagues:
             continue
@@ -486,7 +502,7 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         "master_provider": master_meta.get("provider"),
         "master_provider_revision": master_meta.get("provider_revision"),
         "identity": "Transfermarkt player_id",
-        "club_rule": "At least one dcaribou senior-club appearance, plus current-club membership.",
+        "club_rule": "At least one dcaribou senior-club appearance or a Wikidata spell with league appearances, plus current-club membership; a club-path link that xox-club-rejections.json shows had no senior match is dropped.",
         "league_rule": "dcaribou appearance history, plus current domestic-league membership.",
         "nationality_rule": "Senior national-team country when available, otherwise citizenship.",
         "ranking_rule": "Base recognition plus a Turkish national-team and Big Four familiarity boost.",

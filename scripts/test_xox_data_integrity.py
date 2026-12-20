@@ -7,6 +7,7 @@ import json
 import unittest
 from pathlib import Path
 
+import build_xox_club_evidence as evidence
 import build_xox_transfer_supplement as supplement_builder
 import build_xox_master_pool as xox_builder
 import subprocess
@@ -26,6 +27,7 @@ class XoxDataIntegrityTest(unittest.TestCase):
         cls.players = json.loads((MASTER / "xox-players.json").read_text(encoding="utf-8"))
         cls.supplement = json.loads((MASTER / "xox-club-supplement.json").read_text(encoding="utf-8"))
         cls.corrections = json.loads((MASTER / "xox-player-corrections.json").read_text(encoding="utf-8"))
+        cls.rejections = json.loads((MASTER / "xox-club-rejections.json").read_text(encoding="utf-8"))
 
     def test_integrity_layer_runs_before_xox_game(self) -> None:
         integrity = self.index.index("./xox-data-integrity-v1.js")
@@ -58,10 +60,12 @@ class XoxDataIntegrityTest(unittest.TestCase):
             if missing:
                 enriched += 1
                 added += len(missing)
-        # The master pool refresh (Transfermarkt + Wikidata) already carries most of these links (2,430 of 2,802 players
-        # in Dec 2026); the supplement must still add real links for a few hundred, and after the merge every one is in.
-        self.assertGreaterEqual(enriched, 300)
-        self.assertGreaterEqual(added, 300)
+        # The master pool refresh (Transfermarkt + Wikidata) already carries most of these links. Of the ~380 links only the
+        # transfer list knew (Dec 2026), ~310 were moves without a senior match (youth, reserve and loan-return moves:
+        # Zaniolo at Inter, Maignan at PSG) and xox-club-rejections.json drops them; ~27 real ones remain (Vidal at Leverkusen).
+        self.assertGreaterEqual(enriched, 20)
+        self.assertGreaterEqual(added, 20)
+        self.assertGreaterEqual(int(data.get("rejected_links_dropped") or 0), 250)
         merged_missing = sum(1 for pid, clubs in data["players"].items() if pid in by_id and set(clubs) - (set(by_id[pid].get("clubs") or []) | set(clubs)))
         self.assertEqual(merged_missing, 0)
 
@@ -221,6 +225,65 @@ class XoxDataIntegrityTest(unittest.TestCase):
         self.assertEqual(supplement_builder.canonical_club(None, "Manchester United"), "Manchester United")
         self.assertEqual(supplement_builder.canonical_club(None, "FC Barcelona"), "Barcelona")
         self.assertIsNone(supplement_builder.canonical_club(None, "Some Other Club"))
+        # A Transfermarkt ID is decisive: these are Liverpool of Montevideo and a namesake amateur Inter.
+        self.assertIsNone(supplement_builder.canonical_club(10663, "Liverpool FC"))
+        self.assertIsNone(supplement_builder.canonical_club(34546, "Inter"))
+
+    def test_club_evidence_rules(self) -> None:
+        def decide(rows, club="Real Madrid", transfers=(), tm=True, source="enwiki"):
+            player = {"club_ids": [1] if tm else []}
+            return evidence.verdict(club, player, {source: rows}, list(transfers))[0]
+
+        row = lambda team, apps, label="": {"team": team, "label": label or team, "apps": apps}
+        other = [row("Sevilla FC", 120), row("Manchester City F.C.", 32)]
+        self.assertEqual(decide([row("Real Madrid CF", 3)]), "keep")
+        self.assertEqual(decide([row("Real Madrid CF", 0)]), "reject")
+        # The infobox links the first team but the row is its reserve side.
+        self.assertEqual(decide([row("Paris Saint-Germain FC", 42, "Paris Saint-Germain II")], "Paris Saint-Germain"), "reject")
+        self.assertEqual(decide([row("Real Madrid Castilla", 74)] + other), "reject")
+        self.assertEqual(decide([row("Real Madrid CF", None)] + other), "keep")  # a new spell without a figure yet
+        self.assertEqual(decide(other), "reject")  # a full infobox career without the club
+        self.assertEqual(decide([]), "keep")  # no evidence either way
+        # Romania's youth team or Sporting Gijón's B side are not Roma or Sporting CP.
+        self.assertEqual(evidence.classify_row("Romania national under-21 football team", "Romania U21"), (None, ""))
+        self.assertEqual(evidence.classify_row("Sporting de Gijón B", "Sporting Gijón B"), (None, ""))
+        self.assertEqual(evidence.classify_row("Inter Milan", "Inter"), ("Inter", "senior"))
+        self.assertEqual(evidence.classify_row("Galatasaray S.K. (football)", "Galatasaray"), ("Galatasaray", "senior"))
+        # Transfer dates: a match-free spell that starts inside the Transfermarkt log is rejected; a 2026 summer signing
+        # (after the log) or an academy player loaned out and back is not judged by it.
+        move = lambda date, frm, to: {"transfer_date": date, "from_club_id": str(frm), "to_club_id": str(to)}
+        self.assertEqual(decide([], transfers=[move("2016-08-31", 1, 418)]), "reject")
+        self.assertEqual(decide([], transfers=[move("2016-08-31", 1, 418)], tm=False), "keep")
+        self.assertEqual(decide([], transfers=[move("2026-07-01", 1, 418)]), "keep")
+        self.assertEqual(decide([], transfers=[move("2013-06-30", 2, 418), move("2012-08-01", 418, 2)]), "keep")
+        # A Wikidata spell without apps does not outweigh an infobox that shows only the reserve side.
+        wd = {"wikidata": [row("Real Madrid Club de Fútbol", None)],
+              "enwiki": [row("Real Madrid Castilla", 74)] + other}
+        self.assertEqual(evidence.verdict("Real Madrid", {"club_ids": []}, wd, [])[0], "reject")
+
+    def test_links_without_a_senior_match_are_gone(self) -> None:
+        by_id = {str(row["id"]): row for row in self.players}
+        extras = self.supplement["players"]
+        merged = lambda pid: set(by_id[pid].get("clubs") or []) | set(extras.get(pid, []))
+        rejected = self.rejections["players"]
+        self.assertGreaterEqual(int(self.rejections["rejected_link_count"]), 500)
+        never = {
+            "70667": "Sporting CP",        # Frank Rijkaard: signed in 1987, never played
+            "18644": "Real Madrid",        # Álvaro Negredo: Real Madrid B only
+            "392085": "Inter",             # Nicolò Zaniolo: Inter youth
+            "182906": "Paris Saint-Germain",  # Mike Maignan: PSG reserves only
+        }
+        for pid, club in never.items():
+            self.assertIn(club, rejected.get(pid, {}).get("clubs", {}), pid)
+            if pid in by_id:
+                self.assertNotIn(club, merged(pid), pid)
+        self.assertTrue({"Sevilla", "Manchester City", "Beşiktaş"} <= merged("18644"))
+        self.assertIn("Bayer Leverkusen", merged("37666"))  # Arturo Vidal, 2007-2011: a real link only transfers know
+        # A rejection only ever removes a link that no match backs.
+        allowed = {club for clubs in self.rules["clubs"].values() for club in clubs}
+        for pid, entry in rejected.items():
+            self.assertTrue(set(entry["clubs"]) <= allowed, pid)
+            self.assertFalse(set(extras.get(pid, [])) & set(entry["clubs"]), pid)
 
 
 if __name__ == "__main__":

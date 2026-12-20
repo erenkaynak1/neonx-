@@ -3,7 +3,7 @@
 
   const nativeFetch = window.fetch.bind(window);
   const PLAYER_FILE_RE = /(?:^|\/)xox-players\.json(?:[?#]|$)/;
-  const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20260911-transfer-supplement-v1';
+  const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20261220-played-only-v2';
   const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261203-career-evidence-v2';
 
   const supplementPromise = nativeFetch(SUPPLEMENT_URL, {cache:'no-store'})
