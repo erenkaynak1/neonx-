@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-20T21:45:11.356581+00:00",
+  "generated_at": "2026-12-21T12:23:53.249413+00:00",
   "source": "side-games/data/master/transfermarkt-players.json",
   "player_count": 3382,
   "coverage": {
     "caps": 3041,
     "ig": 2903,
-    "yc": 2693,
-    "rc": 2693,
-    "g": 3194,
-    "a": 2693,
-    "ap": 3194,
+    "yc": 2692,
+    "rc": 2692,
+    "g": 3196,
+    "a": 2692,
+    "ap": 3196,
     "h": 3371,
     "cl": 3381,
     "sl": 3340,
-    "wc": 3353,
+    "wc": 3354,
     "b": 3382
   },
   "active_metrics": [
