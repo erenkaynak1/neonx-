@@ -90,7 +90,7 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
   // the same loading screen as every game (logo, title, ball across the pitch), in the document the app runs in
   // (the top page only holds the music player's frame); shown again inside the core document below
   const loader=document.createElement('script');
-  loader.src='./side-games/sidegame-loader-v1.js?v=20261216-stil';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
+  loader.src='./side-games/sidegame-loader-v1.js?v=20261222-gecikme';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
   document.body.append(loader);
   const VERSION='20261218-aab';
   // installable app (Google Play): manifest, icons and the service worker (offline page only, see sw.js)
@@ -107,7 +107,7 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
     const headPos=html.search(/<\/head\s*>/i);
     if(headPos<0)throw new Error('Core document contract failed: </head> missing');
     // the loading screen again at the top of the core document's body (the first one goes with document.write)
-    html=html.replace(/<body([^>]*)>/i,'<body$1><script src="./side-games/sidegame-loader-v1.js?v=20261216-stil" data-title="FUTBOL YÖNETİMİ" data-instant="1" data-ready=\''+READY_HOME+'\'><\/script>');
+    html=html.replace(/<body([^>]*)>/i,'<body$1><script src="./side-games/sidegame-loader-v1.js?v=20261222-gecikme" data-title="FUTBOL YÖNETİMİ" data-instant="1" data-ready=\''+READY_HOME+'\'><\/script>');
     html=html.slice(0,headPos)+APP_TAGS+BOOT_GUARD+HOME_SOCIAL_STYLE+DRAFT_SELECTION_GUARD_STYLE+'<link rel="stylesheet" href="./side-games/neon-entry-v1.css?v='+VERSION+'">'+
       '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2.webp" media="(min-width:900px)" fetchpriority="high">'+
       '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2-m.webp" media="(max-width:899px)" fetchpriority="high">'+

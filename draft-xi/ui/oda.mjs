@@ -3,9 +3,13 @@
 // phone writes only through transactions that check the rules (./oda-ortak.mjs), so two phones cannot both take a
 // pick. Bot picks, picks for a player whose clock ran out, default tactics and match results are written by one
 // "duty" phone: the first human team (room numbering) whose player is online — the leader, or whoever is still here.
-import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import { getDatabase, ref, onValue, runTransaction, update, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+// The Firebase SDK is loaded only when a room is opened (odaAc): a static import made every Draft XI page (bot draft,
+// tactics, match) wait for three files from gstatic.com before it could show anything, and fail with no network.
+const FB = 'https://www.gstatic.com/firebasejs/12.16.0/';
+let sdk = null;
+const firebase = () => (sdk ||= Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-database.js'].map((f) => import(FB + f)))
+  .then(([a, b, c]) => ({ ...a, ...b, ...c }))
+  .catch((e) => { sdk = null; throw new Error('Online bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', { cause: e }); }));
 import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=3';
 
 const CONFIG = { apiKey: 'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY', authDomain: 'neonxi.firebaseapp.com', databaseURL: 'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'neonxi', storageBucket: 'neonxi.firebasestorage.app', messagingSenderId: '667191549799', appId: '1:667191549799:web:1e40feacbee09ed7f3d9c2' };
@@ -24,7 +28,7 @@ export function odaBilgiUrl() {
 export function odaBilgi() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { return null; } }
 export function odaUnut() { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } }
 
-function kullanici(auth, timeout = 8000) {
+function kullanici(auth, onAuthStateChanged, timeout = 8000) {
   if (auth.currentUser) return Promise.resolve(auth.currentUser);
   return new Promise((resolve) => {
     let off = () => {}, bitti = false;
@@ -36,8 +40,9 @@ function kullanici(auth, timeout = 8000) {
 
 /** opens the room: { uid, izle(cb), katil(), kur(meta), olay(ev), tak(tur, i, v), sonuc(tur, j, v), kapat() } */
 export async function odaAc(info) {
+  const { initializeApp, getApp, getApps, getAuth, onAuthStateChanged, getDatabase, ref, onValue, runTransaction, update, onDisconnect, serverTimestamp } = await firebase();
   const app = getApps().length ? getApp() : initializeApp(CONFIG), auth = getAuth(app), db = getDatabase(app);
-  const user = await kullanici(auth);
+  const user = await kullanici(auth, onAuthStateChanged);
   if (!user) throw new Error('Oturum açılamadı. Ana menüden yeniden giriş yap.');
   const yol = `rooms/DX-${info.code}`, kok = ref(db, yol), uid = user.uid;
   const offs = [];

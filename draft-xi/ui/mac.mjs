@@ -8,7 +8,7 @@ import { simulateMatch } from '../engine/match.mjs?v=17';
 import { createSpiker, dakika } from './spiker.mjs?v=3';
 import { PLANLAR, planTaktik, hangiPlan, guc } from './ortak.mjs?v=6';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=3';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=4';
 import { maçAnalizi } from './analiz.mjs?v=1';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=4';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=9';
@@ -541,3 +541,6 @@ $('tekrarOyna').addEventListener('click', () => {
     }
   }
 }
+
+// first screen is set: show the page (see the dx-hazir guard in the page's <head>)
+document.documentElement.classList.add('dx-hazir');

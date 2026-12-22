@@ -9,7 +9,7 @@ import {
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
 } from './turnuva-ortak.mjs?v=8';
 import { esc, planTaktik } from './ortak.mjs?v=6';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=3';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=4';
 import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=3';
 
 const $ = (id) => document.getElementById(id);
@@ -333,3 +333,6 @@ function baslat() {
   render();
   return { yenile() { son = odaSon(); render(); } };
 }
+
+// first screen is set: show the page (see the dx-hazir guard in the page's <head>)
+document.documentElement.classList.add('dx-hazir');

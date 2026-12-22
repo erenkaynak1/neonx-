@@ -8,8 +8,13 @@
 <meta name="theme-color" content="#071322">
 <link rel="stylesheet" href="../side-games/sidegame-skin-v2.css?v=20261120-genel-ux1">
 <link rel="stylesheet" href="./ui/turnuva.css?v=3">
+<!-- The page's static markup is not its first screen (the script picks it: mode settings, match intro, plan cards…), so
+     it stays hidden until the script marks <html class="dx-hazir">; a slow start shows the shared loading screen. -->
+<style>html:not(.dx-hazir) body>main{visibility:hidden}html.dx-hazir body>main{animation:dx-giris .16s ease-out}@keyframes dx-giris{from{opacity:0}}@media (prefers-reduced-motion:reduce){html.dx-hazir body>main{animation:none}}</style>
+<script>setTimeout(function(){document.documentElement.classList.add('dx-hazir')},10000)</script>
 </head>
 <body>
+<script src="../side-games/sidegame-loader-v1.js?v=20261222-gecikme" data-title="DRAFT XI" data-delay="700" data-ready="html.dx-hazir"></script>
 <main class="tv">
   <header class="tv-ust">
     <a class="tv-logo" href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
@@ -63,6 +68,6 @@
     <div class="tv-onay-tus"><button type="button" class="tv-btn ikincil" id="onayHayir">VAZGEÇ</button><button type="button" class="tv-btn tehlike" id="onayEvet">ÇIK</button></div>
   </div>
 </dialog>
-<script type="module" src="./ui/turnuva.mjs?v=20261215-denge"></script>
+<script type="module" src="./ui/turnuva.mjs?v=20261222-akici"></script>
 </body>
 </html>
