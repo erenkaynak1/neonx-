@@ -104,7 +104,10 @@
   }
 
   function decorate(){
-    const title=leaf(TITLE);
+    // The core renders the analysis title as .nx-pm-head h2 (showPrematch). Look only there: a full-document text search
+    // on every class/style change kept the phone's main thread busy on every screen, the home menu included.
+    const head=document.querySelector('#complete .nx-pm-head h2');
+    const title=head&&txt(head).includes(TITLE)?head:null;
     if(!title) return false;
     const root=findRoot(title);
     if(!root) return false;

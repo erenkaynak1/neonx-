@@ -27,6 +27,8 @@ class RuntimeHygieneTest(unittest.TestCase):
             "side-games/home-coded-v3-trace2.css",
             "side-games/home-raster-v2.js",
             "side-games/tournament-back-fix.js",
+            "online-mobile-navigation-fix-v1.js",
+            "public-source-ui-guard-v1.js",
             "social/neon-social-flow-v3.js",
             "social/neon-social-matchmaking-v4.js",
             "side-games/career-twin/data/pipeline-career-error.log",
@@ -39,7 +41,6 @@ class RuntimeHygieneTest(unittest.TestCase):
         root_index = (ROOT / "index.html").read_text(encoding="utf-8")
         xox_index = (ROOT / "side-games/football-xox/index.html").read_text(encoding="utf-8")
         career_index = (ROOT / "side-games/career-twin/index.html").read_text(encoding="utf-8")
-        public_guard = (ROOT / "public-source-ui-guard-v1.js").read_text(encoding="utf-8")
 
         for active_asset in (
             "./side-games/neon-home-v2.js",
@@ -47,13 +48,18 @@ class RuntimeHygieneTest(unittest.TestCase):
             "./side-games/neon-arcade-ui-v1.js",
             "./draft-mobile.css",
             "./draft-mobile-ui.js",
-            "./public-source-ui-guard-v1.js",
+            "./draft-player-integrity-v1.js",
         ):
             self.assertIn(active_asset, root_index)
         self.assertNotIn("home-raster-v2", root_index)
         self.assertNotIn("home-approved-v1.js", root_index)
         self.assertNotIn("home-coded-v", root_index)
-        self.assertIn("draft-player-integrity-v1.js", public_guard)
+        # retired heuristic patches: a full-page scan on every DOM change (online nav, prematch text search) or a text scrubber
+        for retired in ("online-mobile-navigation-fix", "public-source-ui-guard"):
+            self.assertNotIn(retired, root_index)
+        prematch = (ROOT / "prematch-mobile-v2.js").read_text(encoding="utf-8")
+        self.assertIn("document.querySelector('#complete .nx-pm-head h2')", prematch)
+        self.assertNotIn("const title=leaf(TITLE)", prematch)
 
         self.assertIn("./game-v2.js", xox_index)
         self.assertIn("./xox-v5.css", xox_index)
