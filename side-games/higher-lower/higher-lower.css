@@ -64,9 +64,9 @@ button{font:inherit;color:inherit}
 .hl-card.chal{background:linear-gradient(120deg,rgba(0,234,255,.1),rgba(14,19,24,.9) 50%),rgba(10,14,18,.92)}
 .hl-card:not(:disabled):active{transform:scale(.98)}
 .hl-card:not(:disabled):hover{box-shadow:inset 0 0 0 1.5px var(--hl-lime),0 0 24px rgba(186,255,24,.18)}
-.hl-card.enter{animation:hlEnter .45s var(--hl-ease) both}
+.hl-card.enter{animation:hlEnter .3s var(--hl-ease) both}
 @keyframes hlEnter{from{opacity:0;transform:translateX(60px) scale(.96)}to{opacity:1;transform:none}}
-.hl-card.leave{animation:hlLeave .28s ease-in both}
+.hl-card.leave{animation:hlLeave .2s var(--hl-ease) both}
 @keyframes hlLeave{to{opacity:0;transform:translateX(-70px) scale(.95)}}
 .hl-mono{grid-area:mono;display:grid;place-items:center;width:62px;height:62px;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);background:radial-gradient(circle at 50% 35%,rgba(186,255,24,.32),rgba(5,7,8,.92) 70%);color:var(--hl-lime);font:italic 900 22px/1 var(--hl-d)}
 .hl-card.chal .hl-mono{background:radial-gradient(circle at 50% 35%,rgba(0,234,255,.32),rgba(5,7,8,.92) 70%);color:var(--hl-cyan)}

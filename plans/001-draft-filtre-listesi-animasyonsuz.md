@@ -1,6 +1,6 @@
 # 001 — Draft XI: filtre değişince havuz listesi animasyonsuz güncellensin
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: eafdaa7
 - **Severity**: HIGH
 - **Category**: Purpose & frequency (+ Performance)

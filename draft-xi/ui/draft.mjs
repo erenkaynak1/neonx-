@@ -459,7 +459,7 @@ document.addEventListener('change', (e) => {
   if (NET.on) NET.send({ c: 'form', t, f: sel.value });
   S.last = null; render();
 });
-$('cipler').addEventListener('click', (e) => { const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; S.listeAnim = true; render(); });
+$('cipler').addEventListener('click', (e) => { const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; render(); });
 $('ara').addEventListener('input', (e) => { S.query = e.target.value; $('liste').innerHTML = poolList(); });
 document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.sekme; render(); }));
 $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) return; const c = choose(t, 'orta'); if (c) sec(t, c.p.id, c.slot); });

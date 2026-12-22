@@ -4,10 +4,10 @@
 
 | # | Plan | Önem | Durum |
 |---|---|---|---|
-| 001 | [Draft XI: filtre değişince liste animasyonsuz](001-draft-filtre-listesi-animasyonsuz.md) | HIGH | TODO |
-| 002 | [Draft XI: takılı hover kalksın, basınca tepki](002-draft-dokunus-hissi.md) | HIGH | TODO |
-| 003 | [Yan oyun menüsü: takılı vurgu kalksın](003-yan-oyun-menusu-hover.md) | MEDIUM | TODO |
-| 004 | [Higher or Lower: kart geçişi](004-higher-lower-kart-gecisi.md) | MEDIUM | TODO |
+| 001 | [Draft XI: filtre değişince liste animasyonsuz](001-draft-filtre-listesi-animasyonsuz.md) | HIGH | DONE |
+| 002 | [Draft XI: takılı hover kalksın, basınca tepki](002-draft-dokunus-hissi.md) | HIGH | DONE |
+| 003 | [Yan oyun menüsü: takılı vurgu kalksın](003-yan-oyun-menusu-hover.md) | MEDIUM | DONE |
+| 004 | [Higher or Lower: kart geçişi](004-higher-lower-kart-gecisi.md) | MEDIUM | DONE |
 
 **Önerilen sıra:** 001 → 002 → 003 → 004.
 

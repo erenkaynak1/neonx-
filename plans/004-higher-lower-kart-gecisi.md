@@ -1,6 +1,6 @@
 # 004 — Higher or Lower: kart çıkışı hızlı başlasın, tur geçişi kısalsın
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: eafdaa7
 - **Severity**: MEDIUM
 - **Category**: Easing & duration

@@ -1,6 +1,6 @@
 # 002 — Draft XI: dokunmatikte takılı kalan hover kalksın, basınca tepki versin
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: eafdaa7
 - **Severity**: HIGH (takılı hover) + MEDIUM (basma geri bildirimi yok)
 - **Category**: Accessibility (hover gating) + Physicality (press feedback)

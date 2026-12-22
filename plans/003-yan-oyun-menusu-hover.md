@@ -1,6 +1,6 @@
 # 003 — Yan oyun menüsü (.sgm): dokunmatikte takılı kalan vurgu kalksın
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: eafdaa7
 - **Severity**: MEDIUM
 - **Category**: Accessibility (hover gating)
