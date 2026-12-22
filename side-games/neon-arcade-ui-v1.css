@@ -60,7 +60,7 @@
 .nx-nav-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;padding:0;border:0;background:none;color:var(--nxu-text-3);text-decoration:none;cursor:pointer;outline:none;touch-action:manipulation;transition:color var(--nxu-fast) ease}
 .nx-nav-icon{position:relative;display:grid;place-items:center;width:44px;height:28px;transition:transform var(--nxu-fast) var(--nxu-ease),background-color var(--nxu-fast) ease}
 .nx-nav-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.nx-nav-label{font-weight:600;font-size:11px;line-height:1;letter-spacing:.09em;white-space:nowrap}
+.nx-nav-label{font-weight:600;font-size:12px;line-height:1;letter-spacing:.06em;white-space:nowrap}
 .nx-nav-item::before{content:"";position:absolute;top:-1px;left:50%;width:28px;height:2px;margin-left:-14px;background:var(--nxu-action);transform:scaleX(0);transition:transform var(--nxu-med) var(--nxu-ease)}
 .nx-nav-item[aria-current="page"]{color:var(--nxu-action)}
 .nx-nav-item[aria-current="page"]::before{transform:scaleX(1)}
@@ -113,6 +113,6 @@ body.nx-arcade-has-footer>.nx-social-launch{display:none!important}
 /* One back affordance on every side-game menu: the logo block links to the side-game hub and carries a readable
    "‹ YAN OYUNLAR" label (it was 6 px, and on XOX, Kariyer İkizi and Imposter the logo was not a link at all). */
 body .sgm-logo,body .xoxMenuLogo,body .ctMenuLogo,body .nx-imp-logo{display:block;text-decoration:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-body .sgm-logo span,body .xoxMenuLogo span,body .ctMenuLogo span,body .nx-imp-logo span{display:block;font-size:11px!important;line-height:1!important;font-weight:700!important;letter-spacing:.16em!important;color:var(--nxu-text)!important;white-space:nowrap}
+body .sgm-logo span,body .xoxMenuLogo span,body .ctMenuLogo span,body .nx-imp-logo span{display:block;font-size:12px!important;line-height:1!important;font-weight:700!important;letter-spacing:.14em!important;color:var(--nxu-text)!important;white-space:nowrap}
 body .sgm-logo span::before,body .xoxMenuLogo span::before,body .ctMenuLogo span::before,body .nx-imp-logo span::before{content:"‹";margin-right:.45em;font-size:1.35em;letter-spacing:0;vertical-align:-.08em;color:var(--nxu-action)}
 body .sgm-logo:focus-visible,body .xoxMenuLogo:focus-visible,body .ctMenuLogo:focus-visible,body .nx-imp-logo:focus-visible{outline:2px solid var(--nxu-action);outline-offset:4px;border-radius:6px}
