@@ -17,7 +17,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 .tv-ust{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .tv-logo{display:block;width:96px}.tv-logo img{display:block;width:100%;height:auto}
 .tv-cik{min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:transparent;color:var(--mut);font:700 12px/1 var(--disp);letter-spacing:.14em;cursor:pointer}
-.tv-cik:hover{color:var(--fg);border-color:var(--red)}
+@media (hover:hover) and (pointer:fine){.tv-cik:hover{color:var(--fg);border-color:var(--red)}}
 .tv-baslik{margin:10px 0 12px}
 .tv-ust-yazi{margin:0 0 4px;color:var(--a);font:700 12px/1 var(--disp);letter-spacing:.22em}
 .tv-baslik h1{margin:0;font:italic 800 clamp(34px,9vw,52px)/.95 var(--disp);letter-spacing:-.005em;text-transform:uppercase}
@@ -29,8 +29,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 /* buttons */
 .tv-tuslar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .tv-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:14px;background:var(--a);color:#0a0f02;font:800 17px/1 var(--disp);letter-spacing:.12em;text-decoration:none;cursor:pointer;box-shadow:0 0 28px rgba(186,255,24,.28);transition:transform .15s ease,box-shadow .15s ease}
-.tv-btn:hover{transform:translateY(-1px);box-shadow:0 0 34px rgba(186,255,24,.4)}
-.tv-btn:active{transform:translateY(1px)}
+@media (hover:hover) and (pointer:fine){.tv-btn:hover{transform:translateY(-1px);box-shadow:0 0 34px rgba(186,255,24,.4)}}
+.tv-btn:active{transform:scale(.97)}
 .tv-btn.ikincil{background:transparent;color:var(--fg);border:1px solid var(--line2);box-shadow:none}
 .tv-btn.tehlike{background:var(--red);color:#1a0306;box-shadow:0 0 22px rgba(255,107,125,.3)}
 .tv-tuslar .tv-btn{flex:1 1 200px}
@@ -143,7 +143,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 .tv-tur.son .cift.tek .yuva::after{width:calc(var(--gap) / 2)}
 .tv-mac{display:grid;gap:3px;width:100%;padding:8px 10px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-size:13px;text-align:left;color:var(--fg)}
 button.tv-mac{cursor:pointer;transition:border-color .15s ease,transform .15s ease}
-button.tv-mac:hover{border-color:var(--line2);transform:translateY(-1px)}
+@media (hover:hover) and (pointer:fine){button.tv-mac:hover{border-color:var(--line2);transform:translateY(-1px)}}
 .tv-mac.benim{border-color:rgba(186,255,24,.5);box-shadow:0 0 18px rgba(186,255,24,.14)}
 .tv-mac.bos{color:var(--mut);background:rgba(16,21,26,.6);border-style:dashed}
 .tv-mac.yeni{animation:parla 1.6s ease both}
@@ -211,4 +211,4 @@ button.tv-mac:hover{border-color:var(--line2);transform:translateY(-1px)}
   .tv-sheet{margin:auto;border-radius:22px}
 }
 @media (max-width:400px){.tv-scout ul{grid-template-columns:1fr}.tv-scout li{grid-template-columns:auto 1fr auto;grid-template-rows:auto}.tv-scout li b{grid-row:auto;font-size:18px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tv-diger li{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color,border-color,box-shadow!important}.tv-diger li{opacity:1}}

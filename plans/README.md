@@ -13,4 +13,4 @@
 
 **Bağımlılıklar:** 001 ve 002 aynı dosyaları (`draft-xi/ui/draft.css`, `draft-xi/draft.html`) değiştirir; ikisi birlikte uygulanırsa `draft.css` önbellek sürümü bir kez artırılır. 003 ve 004 bağımsız.
 
-**Kapsam dışı bırakılan bulgular:** turnuva/izleme seçimi düğmelerinde takılı hover (`turnuva.css:32,146`, `mac-mo.css:48`), listede sürekli parlama (`draft.css:132,240`), reduced-motion'da tüm geri bildirimin kapanması (`draft.css:198`, `taktik.css:101`), çift `.slot.yeni` tanımı (`draft.css:73,140`), oyuncu kartının ani kapanması (`draft.mjs:308`).
+**Sonradan düzeltilen küçük bulgular (2. tur):** turnuva ve izleme seçimi düğmelerinde hover yalnızca fareli cihazlarda; oyuncu kartı 200 ms'de kayarak kapanıyor (yeniden açılırsa kapanma iptal); reduced-motion'da hareket kapanıp renk/opaklık geçişleri kalıyor (draft, taktik, maç, turnuva); çift `.slot.yeni` tanımı silindi; maçtaki kart simgesi `scale(0)` yerine `scale(.5)` + opaklıkla beliriyor. Listedeki parlama bulgusu yanlıştı: `.oy .g.t1` sınıfı kodda hiç verilmiyor, ölü kural olarak silindi. OTOMATİK SEÇ parlaması tek öğe ve sıra rakipteyken zaten duruyor; bırakıldı.
