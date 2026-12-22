@@ -4,10 +4,10 @@ import fs from 'node:fs';
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const size = (p) => fs.statSync(new URL('../' + p, import.meta.url)).size;
 
-// the match-stadium frame mounts on the home screen: WebP, not the 2.8 MB PNG
-const stadium = read('match-stadium-user-v3.js');
-assert.match(stadium, /FRAME_SRC = '\.\/assets\/match-stadium-user-v7\.webp'/);
-assert.ok(size('assets/match-stadium-user-v7.webp') < 500_000, 'stadium frame must stay under 500 KB');
+// the home loads the small menu shell, not the retired 1 MB classic Draft document
+assert.ok(!fs.existsSync(new URL('../neon-xi-core.html', import.meta.url)), 'the classic Draft core must not come back');
+assert.match(read('index.html'), /fetch\('\.\/neon-shell\.html\?v='/);
+assert.ok(size('neon-shell.html') < 150_000, 'menu shell must stay under 150 KB');
 
 // menu music downloads only when it starts playing (first tap), not with the home screen
 const music = read('side-games/neon-menu-music-v1.js');

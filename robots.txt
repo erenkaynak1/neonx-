@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /draft-xi/test.html
-Disallow: /neon-xi-core.html
+Disallow: /neon-shell.html
 Disallow: /offline.html
 
 Sitemap: https://neonfootball.com/sitemap.xml

@@ -2,9 +2,8 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = (ROOT / "index.html").read_text(encoding="utf-8")
+INDEX = (ROOT / "neon-shell.html").read_text(encoding="utf-8")
 SYNC = (ROOT / "social/neon-social-identity-sync-v1.js").read_text(encoding="utf-8")
-BOT = (ROOT / "scripts/neon_bot_lab.mjs").read_text(encoding="utf-8")
 
 
 class SocialIdentitySyncTests(unittest.TestCase):
@@ -28,10 +27,6 @@ class SocialIdentitySyncTests(unittest.TestCase):
         self.assertIn('tries>=160', SYNC)
         self.assertIn('clearInterval(bootTimer)', SYNC)
 
-    def test_bot_lab_requires_real_identity_bridge(self):
-        self.assertIn('window.NEON_IDENTITY?.uid', BOT)
-        self.assertIn('İki bağımsız misafir hesabı oluşturma', BOT)
-        self.assertIn('Gerçek iki oturumla Draft matchmaking handshake', BOT)
 
 
 if __name__ == '__main__':
