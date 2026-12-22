@@ -2,7 +2,7 @@
   'use strict';
   if (window.NEON_XI_STADIUM_USER_V3) return;
   window.NEON_XI_STADIUM_USER_V3 = true;
-  const FRAME_SRC = './assets/match-stadium-user-v6.png';
+  const FRAME_SRC = './assets/match-stadium-user-v7.webp';
   let currentCard, currentWrap, currentPitch, currentFrame;
   let scheduled = false;
   // Vector screens cover the baked-in lettering and share the artwork camera.

@@ -38,7 +38,8 @@
   const art=entry.querySelector('.nx-entry-art'),status=entry.querySelector('.nx-entry-status');
   const guide=entry.querySelector('#nxEntryGuide'),guideClose=guide.querySelector('.nx-entry-guide-close');
   const hotspots=[...entry.querySelectorAll('[data-entry-action]')];
-  const artURL=new URL('./assets/entry/first-login-v1.png',document.baseURI).href;
+  // lossless WebP of the approved first-login-v1.png: the same pixels, 1.6 MB instead of 2.1 MB
+  const artURL=new URL('./assets/entry/first-login-v1.webp',document.baseURI).href;
   let checked=false,authUser=null,busy=false,intent='',previousFocus=null;
   const timer=setTimeout(()=>{
     if(!checked){showWelcome();setStatus('Oturum kontrolü gecikti. Bağlantını kontrol edip sayfayı yenileyebilirsin.')}
