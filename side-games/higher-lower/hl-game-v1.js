@@ -215,7 +215,7 @@
     if (chal) {
       S.stay = winner; S.chal = chal; S.used.add(chal.id); S.revealStay = true; S.busy = false;
       if (out) out.classList.add('leave');
-      setTimeout(() => renderGame(true), 260);
+      setTimeout(() => renderGame(true), 200);
       return;
     }
     // The stayer has had its run (or nobody can beat it, like Messi on market value): both cards change.
@@ -225,7 +225,7 @@
     app.querySelectorAll('.hl-card').forEach(c => c.classList.add('leave'));
     const tag = document.createElement('div'); tag.className = 'hl-swap'; tag.textContent = 'YENİ İKİLİ';
     document.body.appendChild(tag); setTimeout(() => tag.remove(), 1100);
-    setTimeout(() => renderGame(true, true), 300);
+    setTimeout(() => renderGame(true, true), 220);
   }
   function gameOver(cleared) {
     S.screen = 'over'; S.busy = false;
