@@ -6,14 +6,14 @@
   const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20261220-played-only-v2';
   const CORRECTION_URL = '../data/master/xox-player-corrections.json?v=20261203-career-evidence-v2';
 
-  const supplementPromise = nativeFetch(SUPPLEMENT_URL, {cache:'no-store'})
+  const supplementPromise = nativeFetch(SUPPLEMENT_URL, {cache:'no-cache'})
     .then(response => response.ok ? response.json() : null)
     .catch(error => {
       console.warn('[NEON XI XOX] club supplement unavailable', error);
       return null;
     });
 
-  const correctionPromise = nativeFetch(CORRECTION_URL, {cache:'no-store'})
+  const correctionPromise = nativeFetch(CORRECTION_URL, {cache:'no-cache'})
     .then(response => response.ok ? response.json() : null)
     .catch(error => {
       console.warn('[NEON XI XOX] player correction unavailable', error);

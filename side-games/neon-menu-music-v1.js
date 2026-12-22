@@ -8,7 +8,10 @@
   const home = new URL(location.href);
   home.searchParams.set('nxShell', '1');
   frame.src = home.href;
-  const track = new Audio(new URL('audio/stadium-run.mp3', document.currentScript.src));
+  const track = new Audio();
+  // nothing is downloaded until the music actually starts (first tap): the home screen stays light
+  track.preload = 'none';
+  track.src = new URL('audio/stadium-run-v2.mp3', document.currentScript.src).href;
   track.loop = true;
   // A game can start from an online lobby without another tap in the new document.
   let effects;

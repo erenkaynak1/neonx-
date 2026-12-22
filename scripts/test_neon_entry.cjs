@@ -13,7 +13,12 @@ const code=read('side-games/neon-entry-v1.js');
 const css=read('side-games/neon-entry-v1.css');
 const social=read('social/neon-social.js');
 const index=read('index.html');
-assert(code.includes("new URL('./assets/entry/first-login-v1.png',document.baseURI)"),'Image asset path missing');
+// the page shows a lossless WebP of the approved PNG (same pixels, smaller download); the PNG stays the source
+const webp=fs.readFileSync(path.join(root,'assets/entry/first-login-v1.webp'));
+assert.equal(webp.subarray(0,4).toString(),'RIFF','Entry art must be a WebP file');
+assert.equal(webp.subarray(8,16).toString(),'WEBPVP8L','Entry art must be lossless WebP (the approved pixels, unchanged)');
+{const b=webp.readUInt32LE(21);assert.equal((b&0x3fff)+1,941,'WebP width must match the approved artwork');assert.equal(((b>>14)&0x3fff)+1,1672,'WebP height must match the approved artwork')}
+assert(code.includes("new URL('./assets/entry/first-login-v1.webp',document.baseURI)"),'Image asset path missing');
 assert(code.includes('viewBox="0 0 941 1672"'),'Image and SVG controls must share source coordinates');
 for(const action of ['google','guest','help'])assert(code.includes('data-entry-action="'+action+'"'),'Missing image control '+action);
 assert(css.includes('width:min(100vw,56.2799dvh)'),'Responsive image ratio changed');
