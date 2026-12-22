@@ -75,6 +75,8 @@ jobs:
         run: node scripts/build_hakem_worker.mjs --check && node scripts/test_hakem_worker.mjs
       - name: First-login Firebase session and exact artwork contracts
         run: node scripts/test_neon_entry.cjs
+      - name: Shared interface motion
+        run: node scripts/test_nx_motion.cjs
       - name: Welcome controller JavaScript syntax
         run: node --check side-games/neon-entry-v1.js
       - name: Welcome Firebase bridge JavaScript syntax

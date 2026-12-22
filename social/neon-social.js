@@ -9,7 +9,7 @@ const CONFIG={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonx
 const RETIRED=new Set(['draft']);   // the classic Draft is gone; a party that still has it selected falls back to Draft XI
 const MODES={draftxi:{label:'Draft XI',path:'draft-xi/draft.html',code:'numeric4',matchable:true,minParty:2,maxParty:8},xox:{label:'Futbol XOX',path:'side-games/football-xox/index.html',code:'numeric4',matchable:true},twin:{label:'Career Twin',path:'side-games/career-twin/index.html',code:'numeric4',matchable:true},imposter:{label:'Futbol Imposter',path:'side-games/futbol-imposter.html',code:'alpha5',matchable:true,minParty:3,maxParty:12},reverse:{label:'RE:VERSE',path:'side-games/reverse-xi/index.html',code:'alpha6',matchable:true,minParty:2,maxParty:2},en11:{label:'EN 11',path:'side-games/en11/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2},fethet:{label:'Saha Fethi',path:'side-games/fethet/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:4},auction:{label:'Açık Artırma',path:'side-games/acik-artirma/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2}};
 const base=new URL('../',import.meta.url),app=getApps().length?getApp():initializeApp(CONFIG),auth=getAuth(app),db=getDatabase(app);
-const state={user:null,profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',queueOff:null,partyOff:null,userOffs:[],friendOffs:[],presenceOff:null,presenceConnection:null,friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{},launchNonce:'',tab:'play',preferredMode:'draftxi'};
+const state={user:null,profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',queueOff:null,partyOff:null,userOffs:[],friendOffs:[],presenceOff:null,presenceConnection:null,friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{},lbReady:{},launchNonce:'',tab:'play',preferredMode:'draftxi'};
 let statusEl,shade,button;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9_]/g,'').slice(0,20);
@@ -156,6 +156,8 @@ function selectPlay(v,mode,remember=false){
   const open=bar.querySelector('.nx-play-open');if(url){open.href=url;open.hidden=false}else{open.hidden=true;open.removeAttribute('href')}
   const go=bar.querySelector('.nx-play-go');if(url)go.href=url;
 }
+const SKEL=(n,label)=>`<div class="nxm-skel" role="status" aria-label="${label}">${'<i></i>'.repeat(n)}</div>`;
+const profilePending=()=>!state.profile&&!state.profileReady;
 function renderPlay(){
   if(window.NX_SAFE_SEARCH?.())return;
   if(state.search){if(!shade.querySelector('[data-view="play"] .nx-social-searching'))renderSearching(state.search.mode);return}
@@ -173,6 +175,7 @@ function renderPlay(){
 }
 function renderFriends(){
   const v=shade.querySelector('[data-view="friends"]'),guest=state.user.isAnonymous,accountLabel=guest?'MİSAFİR HESABI':'GOOGLE HESABI',accountText=guest?'Yalnızca bu tarayıcıda korunur':(state.user.email||state.user.displayName||'Bağlı'),connect=guest?'<button class="nx-social-btn primary" data-act="connect-google">GOOGLE’A BAĞLA</button>':'';
+  if(profilePending()){v.innerHTML=SKEL(4,'Profil yükleniyor');v.dataset.skel='1';return}
   if(!state.profile){
     // Listener snapshots re-render this view; keep what the player already typed (and focus) instead of resetting it.
     const prev=v.querySelector('#nxUsername'),typed=prev?prev.value:null,hadFocus=Boolean(prev&&document.activeElement===prev);
@@ -191,7 +194,7 @@ function friendItem(uid,name,type){
   return `<div class="nx-social-item nx-friend-item"><div class="nx-friend-copy"><b>@${esc(name)}</b><span class="nx-presence ${online?'online':'offline'}"><i aria-hidden="true"></i>${online?'Çevrimiçi':'Çevrimdışı'}</span><small>${statValue(stats,'wins')} G · ${statValue(stats,'losses')} M · %${winRate(stats)} kazanma</small></div><div class="nx-social-actions"><button class="nx-social-btn" data-invite="${esc(uid)}">PARTİYE ÇAĞIR</button></div></div>`;
 }
 function renderParty(){
-  const v=shade.querySelector('[data-view="party"]'),inv=Object.entries(state.invites||{}).filter(([id])=>/^[\w-]{1,64}$/.test(id));if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Parti için önce Arkadaşlar sekmesinden oyuncu adı oluştur.</div>';return}
+  const v=shade.querySelector('[data-view="party"]'),inv=Object.entries(state.invites||{}).filter(([id])=>/^[\w-]{1,64}$/.test(id));if(profilePending()){v.innerHTML=SKEL(3,'Parti yükleniyor');return}if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Parti için önce Arkadaşlar sekmesinden oyuncu adı oluştur.</div>';return}
   if(!state.party){v.innerHTML=`${inv.map(([id,x])=>`<div class="nx-social-card"><b>@${esc(x.fromName)}</b> seni partisine çağırdı.<div class="nx-social-actions"><button class="nx-social-btn primary" data-party-accept="${esc(id)}">KABUL</button><button class="nx-social-btn" data-party-reject="${esc(id)}">RED</button></div></div>`).join('')}<button class="nx-social-btn primary" data-act="create-party">YENİ PARTİ KUR</button>`;v.querySelector('[data-act="create-party"]').onclick=createParty;v.querySelectorAll('[data-party-accept]').forEach(b=>b.onclick=()=>acceptParty(b.dataset.partyAccept).catch(e=>message(e?.message||'Partiye katılınamadı.',true)));v.querySelectorAll('[data-party-reject]').forEach(b=>b.onclick=()=>remove(ref(db,`social/partyInvites/${state.user.uid}/${b.dataset.partyReject}`)));return}
   const members=Object.entries(state.party.members||{}),leader=state.party.leaderUid===state.user.uid;
   v.innerHTML=`<div class="nx-social-card"><span class="nx-social-label">KALICI PARTİ</span><span class="nx-social-pill">${leader?'LİDER':'ÜYE'}</span><div class="nx-social-list">${members.map(([uid,x])=>`<div class="nx-social-item"><b>@${esc(x.username)}</b>${uid===state.party.leaderUid?'<small>Lider</small>':''}</div>`).join('')}</div></div>${leader?`<div class="nx-social-card"><label class="nx-social-label">PARTİYLE MODA GEÇ</label><select class="nx-social-select" id="nxPartyMode">${Object.entries(MODES).filter(([k])=>!RETIRED.has(k)).map(([k,m])=>`<option value="${k}" ${k===(state.party.selectedMode||state.preferredMode)?'selected':''}>${k==='draftxi'?'Draft XI · 1v1 / Turnuva':m.label}</option>`).join('')}</select><small class="nx-social-muted" style="display:block;margin:6px 0 8px">Draft XI: 2 kişi online 1v1 · 3–8 kişi <b style="color:#c9ff3d">arkadaş turnuvası</b> (botlar 4 ya da 8 takıma tamamlar)</small><button class="nx-social-btn primary" data-act="launch-party">OYUNU OTOMATİK BAŞLAT</button></div>`:'<div class="nx-social-card nx-social-muted">Parti lideri oyun seçtiğinde herkes otomatik olarak aynı maça alınır.</div>'}<button class="nx-social-btn" data-act="invite-friends">ARKADAŞ DAVET ET</button><button class="nx-social-btn nx-social-danger" data-act="leave-party">PARTİDEN AYRIL</button>`;
@@ -225,11 +228,17 @@ function leaderboardSummary(tab,rows){
   return `${rows.length>=LB_TOP?`İlk ${LB_TOP} oyuncu`:`${rows.length} oyuncu`}${me?(at<LB_TOP?` · Sen <b>${at+1}.</b> sıradasın`:` · Sen ilk ${LB_TOP} dışındasın`):''}`;
 }
 function renderLeaderboard(){
-  const v=shade.querySelector('[data-view="leaderboard"]');if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik listesini görmek için önce oyuncu adını oluştur.</div>';return}
-  if(!window.NEON_LB){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik tablosu yükleniyor…</div>';ensureLeaderboardView().then(()=>{if(state.tab==='leaderboard')renderLeaderboard()});return}
-  const tab=state.lbTab||'allTime',{rows,unit,empty}=leaderboardData(tab),LB=window.NEON_LB;
+  const v=shade.querySelector('[data-view="leaderboard"]');if(profilePending()){v.innerHTML=`<div class="nx-social-card nx-lb-card">${SKEL(5,'Liderlik tablosu yükleniyor')}</div>`;v.dataset.skel='1';return}if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik listesini görmek için önce oyuncu adını oluştur.</div>';return}
+  const tab=state.lbTab||'allTime',ready=tab==='hl'?(state.lbReady.hlAll||state.lbReady.hlBoard):state.lbReady[tab];
+  // until the board answers, grey placeholder rows hold its place; the real rows then fade in over them
+  if(!window.NEON_LB||!ready){
+    v.innerHTML=`<div class="nx-social-card nx-lb-card" aria-busy="true"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span></div><div class="nxm-skel" role="status" aria-label="Liderlik tablosu yükleniyor">${'<i></i>'.repeat(5)}</div></div>`;
+    v.dataset.skel='1';if(!window.NEON_LB)ensureLeaderboardView().then(()=>{if(state.tab==='leaderboard')renderLeaderboard()});return}
+  const {rows,unit,empty}=leaderboardData(tab),LB=window.NEON_LB;
+  // the first real draw after the placeholders fades in; the boards answer one by one, so keep it for a moment
+  if(v.dataset.skel==='1'){delete v.dataset.skel;v.dataset.handoff=String(Date.now()+700)}const handoff=Number(v.dataset.handoff||0)>Date.now();
   const note=tab==='weekly'?`Pazartesi başlayan haftanın en çok kazananları · Sıfırlanmaya <b>${LB.weekLeft()}</b>`:tab==='allTime'?'Tamamlanan online maçların kalıcı sıralaması.':'Higher or Lower en uzun seriler · tüm sorular tek tabloda.';
-  v.innerHTML=`<div class="nx-social-card nx-lb-card"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span>${rows.length?'<span class="nxlb-live">CANLI</span>':''}</div>
+  v.innerHTML=`<div class="nx-social-card nx-lb-card${handoff?' nxm-handoff':''}"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span>${rows.length?'<span class="nxlb-live">CANLI</span>':''}</div>
     <div class="nx-lb-tabs" role="tablist">${LB_TABS.map(([id,label])=>`<button type="button" role="tab" data-lb-tab="${id}" aria-selected="${id===tab}" class="${id===tab?'on':''}">${label}</button>`).join('')}</div>
     <p class="nx-social-muted nx-lb-note">${note}</p>
     ${LB.html(rows,{id:'social-'+tab,me:state.user?.uid,unit,empty,limit:LB_TOP,top:LB_TOP})}
@@ -440,7 +449,7 @@ async function weeklyEntry(result,identity){
   const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
   return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
 }
-function clearUserBindings(){clearFriendNameBindings();state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
+function clearUserBindings(){clearFriendNameBindings();state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
@@ -450,7 +459,7 @@ function bindUser(user){
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   // Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the
   // "your rank" row, so the traffic stays the same however many players there are.
-  const top=(path,child,key)=>state.userOffs.push(onValue(query(ref(db,path),orderByChild(child),limitToLast(LB_TOP)),s=>{state[key]=s.val()||{};if(state.tab==='leaderboard')renderLeaderboard()},()=>{state[key]={}}));
+  const top=(path,child,key)=>state.userOffs.push(onValue(query(ref(db,path),orderByChild(child),limitToLast(LB_TOP)),s=>{state[key]=s.val()||{};state.lbReady[key]=true;if(state.tab==='leaderboard')renderLeaderboard()},()=>{state[key]={};state.lbReady[key]=true;if(state.tab==='leaderboard')renderLeaderboard()}));
   const own=(path,key)=>state.userOffs.push(onValue(ref(db,path),s=>{state.lbMine[key]=s.val();if(state.tab==='leaderboard')renderLeaderboard()},()=>{}));
   top(`social/leaderboards/weekly/${weekKey()}`,'wins','weekly');own(`social/leaderboards/weekly/${weekKey()}/${user.uid}`,'weekly');
   top('social/leaderboards/allTime','wins','allTime');own(`social/leaderboards/allTime/${user.uid}`,'allTime');
@@ -470,7 +479,7 @@ async function showPlayer(uid,name){
   document.querySelector('.nx-pc-shade')?.remove();
   playerCardStyle();
   const el=document.createElement('div');el.className='nx-pc-shade';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`@${name} profili`);
-  el.innerHTML=`<div class="nx-pc"><button type="button" class="nx-pc-x" aria-label="Kapat">✕</button><div class="nx-pc-body"><div class="nx-pc-loading">Profil yükleniyor…</div></div></div>`;
+  el.innerHTML=`<div class="nx-pc"><button type="button" class="nx-pc-x" aria-label="Kapat">✕</button><div class="nx-pc-body"><div class="nx-pc-loading nxm-skel" role="status" aria-label="Profil yükleniyor"><i></i><i></i><i></i></div></div></div>`;
   document.body.appendChild(el);
   const close=()=>{el.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
   el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.nx-pc-x'))close()});document.addEventListener('keydown',esc_);
@@ -510,7 +519,7 @@ function playerCardStyle(){
 .nx-pc{position:relative;width:min(100%,400px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:22px;background:radial-gradient(120% 60% at 50% 0,rgba(186,255,24,.12),transparent 60%),linear-gradient(180deg,#141a20,#0a0e12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 24px 60px rgba(0,0,0,.6);color:#fff;font-family:var(--nxu-body,"Barlow",system-ui,sans-serif);animation:nxpcUp .3s cubic-bezier(.2,.8,.2,1) both}
 .nx-pc-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:#fff;font-size:15px;cursor:pointer}
 .nx-pc-body{display:grid;justify-items:center;gap:10px;padding:26px 18px 18px;text-align:center}
-.nx-pc-loading{padding:40px 0;color:rgba(255,255,255,.6)}
+.nx-pc-loading{padding:8px 0;color:rgba(255,255,255,.6)}
 .nx-pc-av{width:96px!important;height:96px!important;font-size:34px!important;box-shadow:0 0 0 3px #090c10,0 0 0 6px #baff18,0 0 30px rgba(186,255,24,.35)}
 .nx-pc-name{margin:4px 0 0;font:italic 900 30px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.02em;word-break:break-word}
 .nx-pc-tag{color:rgba(255,255,255,.55);font-size:12px}
