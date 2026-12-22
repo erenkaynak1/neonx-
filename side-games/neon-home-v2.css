@@ -37,6 +37,7 @@
 .nxh-avatar svg{width:20px;height:20px}
 .nxh-profile.is-signed .nxh-avatar{background:var(--nxu-action);color:var(--nxu-on-lime)}
 .nxh-profile-copy{display:grid;min-width:0}
+.nxh-profile.is-pending .nxh-profile-copy{visibility:hidden}
 .nxh-profile-name{overflow:hidden;font-weight:600;font-size:14px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap;max-width:42vw}
 .nxh-profile-sub{color:var(--nxu-text-3);font-size:12px;line-height:1.25;white-space:nowrap}
 .nxh-top-actions{display:flex;gap:var(--nxu-1);flex:none}

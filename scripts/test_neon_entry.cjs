@@ -38,3 +38,11 @@ for(const file of ['neon-entry-v1.css','neon-entry-v1.js'])assert(index.includes
 assert(/const VERSION='20\d{6}-[a-z0-9-]+'/.test(read('index.html'))&&/neon-entry-v1\.js\?v=20\d{6}-[a-z0-9-]+/.test(index),'A dated and explicit cache token is required for the menu document and its assets');
 new Function(code);
 console.log('PASS: approved artwork resolution, pixel-aligned login controls, single auth restoration observer, fresh guest identity per login, persistent sessions and guidance.');
+// no sign-in wall: the home opens at once; sign-in is asked only in the social sheet (online, friends, party)
+assert(code.includes("entry.dataset.phase='idle';entry.hidden=true;"),'The welcome must start hidden (no sign-in wall)');
+assert(!/document\.body\.appendChild\(entry\);\s*document\.body\.classList\.add\('nx-entry-open'\)/.test(code),'The page must not be locked behind the welcome on load');
+assert(!/}else{\s*intent='';setBusy\(false\);showWelcome\(\);/.test(code),'A signed-out visitor must not be sent to the welcome');
+assert(social.includes("if(window.NEON_IN_APP===true||/; wv\\)/.test(navigator.userAgent||'')){message('Uygulamada Google ile giriş yakında geliyor."),'The social sign-in must explain Google is not available in the app yet');
+const homeJs=read('side-games/neon-home-v2.js');
+assert(homeJs.includes('profile.classList.toggle("is-pending",pending)')&&read('side-games/neon-home-v2.css').includes('.nxh-profile.is-pending .nxh-profile-copy{visibility:hidden}'),'The profile chip must wait for the saved session instead of flashing "Misafir"');
+console.log('neon entry: no sign-in wall OK');
