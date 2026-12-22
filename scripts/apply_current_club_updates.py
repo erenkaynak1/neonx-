@@ -5,12 +5,17 @@ The Transfermarkt dataset (dcaribou) stops at its last snapshot, so summer-windo
 moves after it are missing from `current_club`. Moves are taken from Wikidata (open
 P54 spell that started after the dataset cutoff, joined by the Wikidata ID already on
 the master record) and kept only when the player's English Wikipedia infobox names
-the same current club. The confirmed list lives in
+the same current club (or, marked "source": "wikidata+manual", were confirmed by hand
+when Wikipedia could not be reached). The confirmed list lives in
 side-games/data/master/current-club-updates.json; this script only applies it.
 
 Changes per player: current_club, current_league, clubs / club_ids (new club
 appended), current_club_source, current_club_since, current_club_loan.
 club_count and career_clubs are untouched: they already come from Wikidata history.
+
+The weekly master refresh (.github/workflows/update-transfermarkt-master-pool.yml)
+rebuilds the master from the dataset, so it runs this script right after the merge
+steps; otherwise every refresh would drop these moves again.
 
 Afterwards rebuild the derived pools:
   python3 scripts/build_xox_master_pool.py
@@ -46,7 +51,7 @@ def main() -> None:
             ids = set(int(x) for x in (p.get("club_ids") or []))
             ids.add(int(u["to_tm"]))
             p["club_ids"] = sorted(ids)
-        p["current_club_source"] = "wikidata+wikipedia"
+        p["current_club_source"] = u.get("source") or "wikidata+wikipedia"
         p["current_club_since"] = u["start"]
         p["current_club_loan"] = bool(u.get("loan"))
         applied += 1
