@@ -1,8 +1,13 @@
 # Deploys security/database.rules.json to the neonxi Realtime Database. Manual only (Actions → Firebase rules →
 # Run workflow). Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a service account from
 # Firebase console → Project settings → Service accounts → Generate new private key.
-#   check  — reads the live rules (saved as an artifact) and parses the repo file; changes nothing.
-#   deploy — the same, then publishes the repo file. The artifact keeps the rules that were live before.
+#   check   — reads the live rules (saved as an artifact), parses the repo file and lists the indexes the live
+#             rules lack; changes nothing.
+#   indexes — the same, then adds only those missing ".indexOn" entries to the live rules (every other live rule
+#             stays as it is), reads them back and verifies. Safe default for index changes.
+#   deploy  — the same as check, then publishes the whole repo file over the live rules. The live rules differ
+#             from the repo file (docs/MODERATION_CENTER.md), so only after merging them; the artifact keeps the
+#             rules that were live before.
 name: Firebase rules
 on:
   workflow_dispatch:
@@ -12,7 +17,7 @@ on:
         required: true
         default: check
         type: choice
-        options: [check, deploy]
+        options: [check, indexes, deploy]
 permissions:
   contents: read
 jobs:
@@ -28,7 +33,7 @@ jobs:
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
-          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing"; exit 1; fi
+          if [ -z "$SA" ]; then echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Firebase console → Project settings → Service accounts → Generate new private key, then GitHub → Settings → Secrets and variables → Actions → New repository secret, name FIREBASE_SERVICE_ACCOUNT, paste the whole JSON file."; exit 1; fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
       - name: Save the live rules
@@ -41,6 +46,12 @@ jobs:
           path: live-rules-before.json
       - name: Parse the repo rules
         run: node -e "const s=require('fs').readFileSync('security/database.rules.json','utf8').split('\n').map(l=>/^\s*\/\//.test(l)?'':l).join('\n');JSON.parse(s);console.log('security/database.rules.json parses')"
+      - name: Missing indexes (dry run)
+        if: ${{ inputs.action != 'indexes' }}
+        run: node scripts/firebase_rules_sync_indexes.cjs
+      - name: Add missing indexes
+        if: ${{ inputs.action == 'indexes' }}
+        run: node scripts/firebase_rules_sync_indexes.cjs --apply
       - name: Deploy
         if: ${{ inputs.action == 'deploy' }}
         run: npx -y firebase-tools@13 deploy --only database --project neonxi --non-interactive
