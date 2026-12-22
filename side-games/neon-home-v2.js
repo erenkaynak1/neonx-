@@ -220,8 +220,10 @@
     const syncIdentity=()=>{
       const name=window.NEON_SOCIAL?.profile?.username||"";
       const signedIn=Boolean(name)||document.querySelector(".nx-social-launch")?.textContent==="SOSYAL";
-      const key=`${name}|${signedIn}`;if(key===lastIdentity)return;lastIdentity=key;
-      profile.classList.toggle("is-signed",Boolean(name));
+      // until the saved session is known the chip stays blank, so a returning player never sees "Misafir" first
+      const entry=window.NEON_XI_ENTRY,pending=!name&&Boolean(entry)&&(!entry.authChecked||(entry.user&&!signedIn));
+      const key=`${name}|${signedIn}|${pending}`;if(key===lastIdentity)return;lastIdentity=key;
+      profile.classList.toggle("is-signed",Boolean(name));profile.classList.toggle("is-pending",pending);
       if(name){avatar.textContent=name.trim()[0]||"N";nameEl.textContent=name;subEl.textContent="Profilim";profile.setAttribute("aria-label",`${name}, profilim`)}
       else{avatar.innerHTML=icon("single");nameEl.textContent=signedIn?"Oyuncu":"Misafir";subEl.textContent=signedIn?"Oyuncu adını seç":"Giriş yap";profile.setAttribute("aria-label","Profil ve giriş")}
     };
@@ -249,6 +251,8 @@
     sync();
     if(UI?.watchSocialCount)UI.watchSocialCount(syncCount);
     setInterval(()=>{if(home.classList.contains("active")&&!document.hidden)sync()},1000);
+    // the session check answers within a second or two: follow it closely so the chip fills in at once
+    let fast=0;const quick=setInterval(()=>{sync();if(++fast>=40||!profile.classList.contains("is-pending"))clearInterval(quick)},150);
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initialize,{once:true});else initialize();

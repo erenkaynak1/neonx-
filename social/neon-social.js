@@ -47,6 +47,8 @@ const authHelp=code=>IN_NATIVE_APP&&code&&code!=='auth/popup-closed-by-user'&&co
   :'';
 
 async function signInGoogle(){
+  // Android app (WebView): Google blocks its sign-in page inside apps, so the web popup cannot work there yet
+  if(window.NEON_IN_APP===true||/; wv\)/.test(navigator.userAgent||'')){message('Uygulamada Google ile giriş yakında geliyor. Şimdilik "Misafir olarak devam et" ile oynayabilirsin.',true);return}
   message('Google hesabı açılıyor…');
   const current=auth.currentUser,guestUid=current?.isAnonymous?current.uid:'';
   try{
