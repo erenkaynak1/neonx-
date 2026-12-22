@@ -7,7 +7,7 @@ const timeout = Number(process.env.NEON_BOT_TIMEOUT || 45000);
 const outDir = path.resolve('artifacts/xox-ui-lab');
 await fs.mkdir(outDir, { recursive: true });
 
-const report = { ok: false, base, diagnostics: null, flagSrc: null, error: null };
+const report = { ok: false, base, diagnostics: null, pickerRow: null, error: null };
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 page.setDefaultTimeout(timeout);
@@ -18,11 +18,14 @@ try {
 
   report.diagnostics = await page.evaluate(() => window.NX_XOX_DATA_INTEGRITY || null);
   if (!report.diagnostics) throw new Error('NX_XOX_DATA_INTEGRITY diagnostics missing');
-  if (Number(report.diagnostics.enrichedPlayers || 0) < 400) {
-    throw new Error(`Expected at least 400 enriched XOX players, got ${report.diagnostics.enrichedPlayers}`);
+  // The supplement only counts links the base pool still lacks, so this falls as the pool improves
+  // (372 players in Dec 2026, 357 once Wikidata club names matched, 27 once transfers without a senior
+  // match were dropped by xox-club-rejections.json). Same floor as test_xox_data_integrity.py.
+  if (Number(report.diagnostics.enrichedPlayers || 0) < 20) {
+    throw new Error(`Expected at least 20 enriched XOX players, got ${report.diagnostics.enrichedPlayers}`);
   }
-  if (Number(report.diagnostics.addedClubLinks || 0) < 400) {
-    throw new Error(`Expected at least 400 restored club links, got ${report.diagnostics.addedClubLinks}`);
+  if (Number(report.diagnostics.addedClubLinks || 0) < 20) {
+    throw new Error(`Expected at least 20 restored club links, got ${report.diagnostics.addedClubLinks}`);
   }
 
   await page.getByRole('button', { name: 'TEK TELEFON' }).click();
@@ -33,18 +36,14 @@ try {
   await page.waitForSelector('#pickerModal .result', { timeout });
   const arda = page.locator('#pickerModal .result').filter({ hasText: 'Arda Güler' }).first();
   await arda.waitFor({ state: 'visible', timeout });
-  const flag = arda.locator('.nx-xox-flag-result');
-  await flag.waitFor({ state: 'attached', timeout });
-  report.flagSrc = await flag.getAttribute('src');
-  if (!report.flagSrc?.includes('flagcdn.com/tr.svg')) {
-    throw new Error(`Turkey flag image missing or incorrect: ${report.flagSrc}`);
-  }
+  // Country flags were removed from XOX (5475731), so the picker row is checked as plain text.
+  report.pickerRow = (await arda.innerText()).trim();
 
-  await page.screenshot({ path: path.join(outDir, 'xox-flags-pass.png'), fullPage: true });
+  await page.screenshot({ path: path.join(outDir, 'xox-picker-pass.png'), fullPage: true });
   report.ok = true;
 } catch (error) {
   report.error = String(error?.stack || error);
-  await page.screenshot({ path: path.join(outDir, 'xox-flags-fail.png'), fullPage: true }).catch(() => {});
+  await page.screenshot({ path: path.join(outDir, 'xox-picker-fail.png'), fullPage: true }).catch(() => {});
   throw error;
 } finally {
   await fs.writeFile(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2), 'utf8');

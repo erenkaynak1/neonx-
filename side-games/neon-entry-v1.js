@@ -102,6 +102,9 @@
   function beginAuth(action){
     if(busy)return;
     const api=window.NEON_SOCIAL;
+    // Android app (WebView): Google blocks its sign-in page inside apps, so the web popup cannot work there yet.
+    const inApp=window.NEON_IN_APP===true||/; wv\)/.test(navigator.userAgent||'');
+    if(action==='google'&&inApp){setStatus('Uygulamada Google ile giriş yakında geliyor. Şimdilik "Misafir olarak devam et" ile oynayabilirsin.');return}
     const method=action==='google'?'signIn':'continueAsGuest';
     if(typeof api?.[method]!=='function'){
       setStatus('Giriş sistemi henüz hazır değil. Birkaç saniye sonra tekrar dene.');

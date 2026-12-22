@@ -1,14 +1,14 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-14T21:38:43.019133+00:00",
-  "player_count": 61076,
+  "generated_at": "2026-12-21T12:23:48.766315+00:00",
+  "player_count": 62247,
   "status_counts": {
-    "active": 23408,
-    "recent": 14256,
-    "legend": 23350,
-    "unknown": 62
+    "active": 23454,
+    "recent": 14300,
+    "legend": 24425,
+    "unknown": 68
   },
-  "historical_player_count": 37606,
+  "historical_player_count": 38725,
   "minimum_required": 30000,
   "audience_minimum_required": 40000,
   "audience_market": "Türkiye",
@@ -20,7 +20,7 @@
   "master_provider": "dcaribou/transfermarkt-datasets",
   "master_provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "identity": "Transfermarkt player_id",
-  "club_rule": "At least one dcaribou senior-club appearance, plus current-club membership.",
+  "club_rule": "At least one dcaribou senior-club appearance or a Wikidata spell with league appearances, plus current-club membership; a club-path link that xox-club-rejections.json shows had no senior match is dropped.",
   "league_rule": "dcaribou appearance history, plus current domestic-league membership.",
   "nationality_rule": "Senior national-team country when available, otherwise citizenship.",
   "ranking_rule": "Base recognition plus a Turkish national-team and Big Four familiarity boost.",
