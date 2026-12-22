@@ -12,7 +12,7 @@ assert(image.length>200000,'Only the exact full-resolution artwork may be used')
 const code=read('side-games/neon-entry-v1.js');
 const css=read('side-games/neon-entry-v1.css');
 const social=read('social/neon-social.js');
-const index=read('index.html');
+const index=read('neon-shell.html');   // the menu document index.html loads
 // the page shows a lossless WebP of the approved PNG (same pixels, smaller download); the PNG stays the source
 const webp=fs.readFileSync(path.join(root,'assets/entry/first-login-v1.webp'));
 assert.equal(webp.subarray(0,4).toString(),'RIFF','Entry art must be a WebP file');
@@ -34,7 +34,7 @@ assert(code.includes("api[method]()"),'Buttons must delegate to existing social 
 assert(code.includes("window.NEON_XI_ENTRY={"),'Welcome controller bridge missing');
 assert(code.includes("if(!wasGuest&&!social?.profile)"),'New Google accounts must see the username chooser; guests land on the home screen');
 assert(code.includes("guide.hidden=false"),'Help button must open real guide');
-for(const file of ['neon-entry-v1.css','neon-entry-v1.js'])assert(index.includes('./side-games/'+file+"?v='+VERSION"),'Root must load '+file);
-assert(/const VERSION='20\d{6}-[a-z0-9-]+'/.test(index),'A dated and explicit cache token is required for injected assets');
+for(const file of ['neon-entry-v1.css','neon-entry-v1.js'])assert(index.includes('./side-games/'+file+"?v=20"),'Root must load '+file);
+assert(/const VERSION='20\d{6}-[a-z0-9-]+'/.test(read('index.html'))&&/neon-entry-v1\.js\?v=20\d{6}-[a-z0-9-]+/.test(index),'A dated and explicit cache token is required for the menu document and its assets');
 new Function(code);
 console.log('PASS: approved artwork resolution, pixel-aligned login controls, single auth restoration observer, fresh guest identity per login, persistent sessions and guidance.');

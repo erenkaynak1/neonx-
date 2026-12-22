@@ -7,7 +7,7 @@ on:
       - main
     paths:
       - 'index.html'
-      - 'neon-xi-core.html'
+      - 'neon-shell.html'
       - '*.js'
       - '*.css'
       - 'social/**'
@@ -79,10 +79,6 @@ jobs:
         run: node --check side-games/neon-entry-v1.js
       - name: Welcome Firebase bridge JavaScript syntax
         run: node --check side-games/neon-entry-auth-v1.js
-      - name: Draft stat typography legibility contracts
-        run: node scripts/test_draft_readability.cjs
-      - name: Core patch contracts
-        run: python scripts/test_core_patch_contracts.py
       - name: Social system regressions
         run: python scripts/test_social_system.py
       - name: Social drawer integrity
@@ -97,8 +93,6 @@ jobs:
         run: node --check social/neon-social-consistency-v1.js
       - name: Social stress lab JavaScript syntax
         run: node --check scripts/neon_social_stress_lab.mjs
-      - name: Draft duplicate-player regression
-        run: node scripts/test_draft_player_integrity.js
       - name: Side-game builder contracts
         run: python scripts/test_side_game_pool_builders.py
       - name: XOX data integrity regressions

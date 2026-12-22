@@ -5,7 +5,6 @@ import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
 
 const MODES={
   draftxi:{label:'Draft XI',path:'draft-xi/draft.html',players:2},
-  draft:{label:'Draft XI (Klasik)',path:'index.html',players:2},
   xox:{label:'Futbol XOX',path:'side-games/football-xox/index.html',players:2},
   twin:{label:'Kariyer İkizi',path:'side-games/career-twin/index.html',players:2},
   imposter:{label:'Futbol Imposter',path:'side-games/futbol-imposter.html',players:3},
