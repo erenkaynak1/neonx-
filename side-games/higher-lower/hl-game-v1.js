@@ -97,23 +97,46 @@
       <span class="hl-value${hidden ? ' hidden' : ''}" data-value="${p.id}">${hidden ? '?' : esc(shown(q, p))}</span>
     </button>`;
   }
-  function renderMenu() {document.documentElement.dataset.nxMusic='menu';
-    S.screen = 'menu'; document.body.classList.remove('hl-oyunda');
+  /* Standard side-game menu (side-games/sidegame-skin-v2.css .sgm), like the other games. The sg-skin
+     class is on the body only while the menu is open, so the game screens keep their own look. */
+  const SGM_ICONS = {
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/>',
+    friends: '<circle cx="9" cy="8.5" r="3.1"/><path d="M3.5 20v-2c0-3.5 2.3-5.4 5.5-5.4s5.5 1.9 5.5 5.4v2M17 6a3 3 0 0 1 0 5.8m1.2 2c2 .6 3 2.2 3 4.6V20"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5m-2.5-2.5v5"/>',
+    arrow: '<path d="m9 6 6 6-6 6"/>'
+  };
+  const sgmIcon = n => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SGM_ICONS[n]}</svg>`;
+  const sgmMode = (view, label, detail, icon, disabled) => `<button type="button" class="sgm-mode"${disabled ? ' disabled' : ` data-view="${view}"`} aria-label="${esc(label + '. ' + detail)}"><span class="sgm-mode-icon">${sgmIcon(icon)}</span><span class="sgm-mode-copy"><strong>${esc(label)}</strong><small>${esc(detail)}</small></span>${disabled ? '<span class="sgm-soon">YAKINDA</span>' : `<span class="sgm-mode-arrow">${sgmIcon('arrow')}</span>`}</button>`;
+  const sgmFrame = inner => `<div class="sgm"><a class="sgm-logo" href="../index.html" aria-label="Yan oyunlara dön"><img src="../../assets/ui/logo-neon-xi.svg" alt="NEON XI"><span>YAN OYUNLAR</span></a>
+    <div class="sgm-hero"><h1>HIGHER<br><span>OR LOWER</span></h1><p>İki futbolcu, tek soru. Doğru olanı seç, seriyi büyüt.</p></div>
+    <img class="sgm-emblem" src="../assets/hl-emblem-v1.svg" alt="" aria-hidden="true" decoding="async" draggable="false">${inner}</div>`;
+  function renderMenu(view) {document.documentElement.dataset.nxMusic='menu';
+    S.screen = 'menu'; S.menuView = view || 'modes'; document.body.classList.remove('hl-oyunda'); document.body.classList.add('sg-skin');
     const best = store.get('best', 0);
-    app.innerHTML = `<header class="hl-top"><a class="hl-back" href="../index.html" aria-label="Yan oyunlar">‹</a><div class="hl-brand"><small>NEON XI · YAN OYUN</small><h1 class="sr">Higher or Lower</h1></div></header>
-      <section class="hl-hero">
-        <img class="hl-logo" src="./assets/hl-logo-v1.webp" width="760" height="420" alt="Higher or Lower" decoding="async">
-        <p>İki futbolcu, tek soru. Doğru olanı seç, seriyi büyüt. İlk hatada oyun biter; her yeni oyunda soru değişir.</p>
-        <button type="button" class="hl-play" id="hlPlay">OYNA</button>
+    let inner;
+    if (S.menuView === 'local') {
+      inner = `<section class="sgm-panel" aria-label="Tek telefon"><h2 class="sgm-heading">TEK TELEFON<button type="button" class="sgm-back" id="hlMenuBack">← GERİ</button></h2><div class="sgm-sheet">
         <div class="hl-mybest"><span>KİŞİSEL REKOR</span><b>${best}</b></div>
-      </section>
-      <section class="hl-board" aria-label="Rekorlar">
-        <div class="hl-board-head"><span class="hl-board-title">REKORLAR</span><span class="nxlb-live">CANLI</span></div>
+        <button type="button" class="sgm-btn primary" id="hlPlay">OYUNU BAŞLAT</button>
+        <p class="sgm-note">Her yeni oyunda soru değişir. İlk yanlış cevapta oyun biter; serin rekor tablosuna yazılır.</p></div></section>`;
+    } else {
+      inner = `<section class="sgm-panel" aria-label="Oyun modu seç"><h2 class="sgm-heading">OYUN MODUNU SEÇ</h2><div class="sgm-grid">
+        ${sgmMode('local', 'TEK TELEFON', 'Tek başına oyna, serini büyüt', 'phone')}
+        ${sgmMode('friends', 'ARKADAŞLARINLA OYNA', 'Partini kur, arkadaşını davet et', 'friends', true)}
+        ${sgmMode('match', 'RAKİP ARA', 'Çevrimiçi bir rakiple eşleş', 'search', true)}
+        </div></section>
+        <section class="sgm-how" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Her oyunda bir soru gelir (millî maç, gol, kart, boy…). İki futbolcudan doğru olana dokun; bilirsen kazanan kalır, yeni rakip gelir. İlk hatada oyun biter.</p></div></section>
+        <section class="sgm-panel hl-records" aria-label="Rekorlar"><h2 class="sgm-heading">REKORLAR<span class="nxlb-live">CANLI</span></h2>
+        <div class="hl-board">
         <div class="hl-tabs"><button type="button" data-board="all" class="${S.board === 'all' ? 'on' : ''}">TÜM ZAMANLAR</button><button type="button" data-board="weekly" class="${S.board === 'weekly' ? 'on' : ''}">HAFTALIK</button></div>
         ${S.board === 'weekly' && window.NEON_LB ? `<p class="hl-board-note">Yeni hafta başlamasına <b>${window.NEON_LB.weekLeft()}</b></p>` : ''}
         <div class="hl-rows" id="hlRows"><div class="hl-empty">Rekorlar yükleniyor…</div></div>
-      </section>`;
-    document.getElementById('hlPlay').onclick = start;
+        </div></section>`;
+    }
+    app.innerHTML = sgmFrame(inner);
+    app.querySelectorAll('[data-view]').forEach(b => b.onclick = () => renderMenu(b.dataset.view));
+    const back = document.getElementById('hlMenuBack'); if (back) back.onclick = () => renderMenu();
+    const play = document.getElementById('hlPlay'); if (play) play.onclick = start;
     app.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { S.board = b.dataset.board; renderMenu(); });
     fillBoard();
   }
@@ -149,7 +172,7 @@
     document.body.appendChild(el); setTimeout(() => el.classList.add('out'), 1900); setTimeout(() => el.remove(), 2300);
   }
   function renderGame(enter, both) {document.documentElement.dataset.nxMusic='game';
-    S.screen = 'game'; document.body.classList.add('hl-oyunda'); window.NXFX?.preload();
+    S.screen = 'game'; document.body.classList.remove('sg-skin'); document.body.classList.add('hl-oyunda'); window.NXFX?.preload();
     app.innerHTML = `<header class="hl-top"><button type="button" class="hl-back" id="hlQuit" aria-label="Oyundan çık">‹</button><div class="hl-streak"><small>SERİ</small><b id="hlStreak">${S.streak}</b></div><div class="hl-best"><small>REKOR</small><b>${store.get('best', 0)}</b></div></header>
       <section class="hl-question"><b>${esc(S.q.q)}</b>${S.q.sub ? `<small>${esc(S.q.sub)}</small>` : ''}</section>
       <section class="hl-duel">${card(S.stay, 'stay' + (both ? ' enter' : ''), S.revealStay)}<div class="hl-vs" aria-label="veya">OR</div>${card(S.chal, 'chal' + (enter ? ' enter' : ''), false)}</section>

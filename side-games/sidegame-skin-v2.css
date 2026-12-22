@@ -161,6 +161,10 @@ body.sg-wordle h1{
   overflow:hidden!important;text-overflow:ellipsis!important;
 }
 body.sg-wordle h1 span{color:var(--sg-lime)!important}
+/* standard menu: the game screen is hidden while it is open; the hero title keeps the shared menu type */
+body.sg-wordle:has(#wdMenuHost .sgm) .app{display:none!important}
+body.sg-wordle:has(#wdMenuHost .sgm)::after{display:none!important}
+body.sg-wordle .sgm-hero h1{overflow:visible!important;text-overflow:clip!important}
 body.sg-wordle .pill{border:1px solid var(--sg-line)!important;background:var(--sg-tile)!important;color:var(--sg-muted)!important;font:700 12px/1 var(--sg-display)!important;letter-spacing:.08em!important;padding:6px 11px!important;box-shadow:none!important}
 body.sg-wordle .pill strong{color:var(--sg-lime)!important}
 body.sg-wordle .boardWrap{border:1px solid var(--sg-line)!important;border-radius:18px!important;background:var(--sg-card)!important;box-shadow:0 12px 28px rgba(0,0,0,.34)!important}

@@ -125,3 +125,10 @@ button{font:inherit;color:inherit}
 .hl-board-title{color:#fff;font:italic 900 20px/1 var(--hl-d);letter-spacing:.06em}
 .hl-board-note{margin:-2px 2px 8px;color:var(--hl-mute);font-size:12px}.hl-board-note b{color:var(--hl-lime)}
 .hl-board .nxlb-row strong{color:var(--hl-lime)}
+
+/* standard side-game menu (.sgm from sidegame-skin-v2.css): only while body has sg-skin */
+body.hl.sg-skin .hl-app{display:block;width:100%;max-width:none;padding:0}
+body.hl.sg-skin .hl-records{margin-top:14px}
+body.hl.sg-skin .hl-records .sgm-heading .nxlb-live{margin-left:auto}
+body.hl.sg-skin .hl-records .hl-board{background:linear-gradient(180deg,rgba(23,29,35,.9),rgba(13,17,21,.93));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+body.hl.sg-skin .sgm-sheet .hl-mybest{padding:4px 0 2px}
