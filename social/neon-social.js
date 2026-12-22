@@ -1,4 +1,5 @@
 import {socialIcon, activateDialog, deactivateDialog} from './neon-social-presentation.js';
+import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
 import {initializeApp,getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {GoogleAuthProvider,getAuth,getRedirectResult,linkWithPopup,onAuthStateChanged,signInAnonymously,signInWithCredential,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,limitToLast,onDisconnect,onValue,orderByChild,query,ref,remove,runTransaction,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
@@ -13,6 +14,8 @@ let statusEl,shade,button;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9_]/g,'').slice(0,20);
 const clean=s=>String(s||'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9_]/g,'').slice(0,20);
+// imposter groups of three use their own queue; every two-player game shares social/matchQueues/${mode}
+const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${mode}`;
 const modeUrl=(mode,params={})=>{const u=new URL(MODES[mode].path,base);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
 const codeFor=mode=>MODES[mode].code==='numeric4'?String(Math.floor(1000+Math.random()*9000)):[...Array(MODES[mode].code==='alpha5'?5:6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const emptyStats=()=>({wins:0,losses:0,draws:0,games:0});
@@ -128,8 +131,8 @@ const shelfUrl=g=>g.solo?new URL(g.solo,base).href:MODES[g.mode]?modeUrl(g.mode)
 const playWaiting={at:0,counts:{}};
 async function refreshWaiting(){
   if(!state.user||Date.now()-playWaiting.at<20000)return;playWaiting.at=Date.now();
-  const me=state.user.uid,now=Date.now(),count=q=>Object.values(q||{}).filter(x=>x&&x.uid!==me&&x.status==='waiting'&&now-Number(x.joinedAt||0)<120000).length;
-  const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,g.mode==='random'?RANDOM_QUEUE:g.mode==='imposter'?`social/universalQueuesV2/${g.mode}`:`social/matchQueues/${g.mode}`]);
+  const me=state.user.uid,now=Date.now(),count=q=>countOthers(q,me,now);
+  const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,queuePath(g.mode)]);
   await Promise.all(paths.map(([mode,path])=>get(ref(db,path)).then(x=>{playWaiting.counts[mode]=count(x.val())},()=>{})));
   paintWaiting();
 }
@@ -152,6 +155,8 @@ function selectPlay(v,mode,remember=false){
   const go=bar.querySelector('.nx-play-go');if(url)go.href=url;
 }
 function renderPlay(){
+  if(window.NX_SAFE_SEARCH?.())return;
+  if(state.search){if(!shade.querySelector('[data-view="play"] .nx-social-searching'))renderSearching(state.search.mode);return}
   const v=shade.querySelector('[data-view="play"]');
   const panel=shade.querySelector('.nx-social-panel'),keep=panel?.scrollTop||0;
   const pick=[v.dataset.playSelected,pageGame(),lastPlay(),state.preferredMode].find(m=>m&&PLAY_SHELF.some(g=>g.mode===m))||'draftxi';
@@ -318,58 +323,70 @@ async function startMatch(mode){
   const config=MODES[mode];
   if(!config?.matchable){message('Bu mod için çevrimiçi eşleştirme henüz bulunmuyor.',true);return}
   state.preferredMode=mode;
-  const needed=mode==='imposter'?3:2,path=mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${mode}`,uid=state.user.uid,joinedAt=Date.now();
+  const needed=mode==='imposter'?3:2,path=queuePath(mode),uid=state.user.uid,joinedAt=Date.now();
+  stopSearch();
   message(needed===3?'Üç kişilik Imposter rakibi aranıyor…':'Uygun rakip aranıyor…');
   try{
-    await set(ref(db,`${path}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt});
+    await set(ref(db,`${path}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
     onDisconnect(ref(db,`${path}/${uid}`)).remove().catch(()=>{});
-    await runTransaction(ref(db,path),q=>{
+    // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to form a group
+    const attempt=async()=>(await runTransaction(ref(db,path),q=>{
       q=q||{};if(q[uid]?.status!=='waiting')return q;
-      const others=Object.values(q).filter(x=>x&&x.uid!==uid&&x.status==='waiting'&&Math.abs(joinedAt-Number(x.joinedAt||0))<60000).sort((a,b)=>a.joinedAt-b.joinedAt).slice(0,needed-1);
+      const now=Date.now();q[uid]={...q[uid],seenAt:now};
+      const others=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt).slice(0,needed-1);
       if(others.length!==needed-1)return q;
       const group=[...others,q[uid]].sort((a,b)=>a.joinedAt-b.joinedAt);
       const host=group[0].uid,members=group.map(x=>x.uid),matchId=`m_${mode}_${joinedAt}_${host.slice(0,7)}`,roomCode=codeFor(mode);
       for(const p of group)q[p.uid]={...q[p.uid],status:'matched',matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members,opponentUid:group.find(x=>x.uid!==p.uid)?.uid||'',partySize:needed};
       return q;
-    },{applyLocally:false});
+    },{applyLocally:false})).snapshot.val();
+    state.search={mode,path,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${path}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched')return;
-      state.queueOff?.();state.queueOff=null;
+      state.queueOff?.();state.queueOff=null;stopSearch();
       message('Rakip bulundu. Oyun otomatik başlatılıyor…');
       setTimeout(()=>{location.href=modeUrl(mode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPartySize:String(x.partySize||x.members?.length||needed),nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||x.members?.find(member=>member!==uid)||'',nxMatch:x.matchId})},350);
     });
     renderSearching(mode);
-  }catch(e){message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
+  }catch(e){stopSearch();message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
 }
-function renderSearching(mode){const v=shade.querySelector('[data-view="play"]'),label=mode==='random'?'Rastgele oyun':MODES[mode].label,queue=mode==='random'?RANDOM_QUEUE:`social/matchQueues/${mode}`;v.innerHTML=`<div class="nx-social-searching"><b>${esc(label)}</b><div class="nx-search-pitch" aria-hidden="true"><span class="nx-search-goal left"></span><span class="nx-search-ball"></span><span class="nx-search-goal right"></span></div><div>Rakip aranıyor…</div>${mode==='random'?'<small class="nx-search-note">Rakip bulununca oyun rastgele seçilir.</small>':''}<button class="nx-social-btn nx-social-danger" data-act="cancel">ARAMAYI İPTAL ET</button></div>`;v.querySelector('[data-act="cancel"]').onclick=async()=>{state.queueOff?.();state.queueOff=null;await remove(ref(db,`${queue}/${state.user.uid}`));message('Arama iptal edildi.');render('play')}}
+function stopSearch(){state.search?.stop?.();state.search=null}
+async function cancelSearch(){const q=state.search;state.queueOff?.();state.queueOff=null;stopSearch();if(q)await remove(ref(db,`${q.path}/${q.uid}`)).catch(()=>{})}
+function renderSearching(mode){const v=shade.querySelector('[data-view="play"]'),label=mode==='random'?'Rastgele oyun':MODES[mode].label;v.innerHTML=`<div class="nx-social-searching"><b>${esc(label)}</b><div class="nx-search-pitch" aria-hidden="true"><span class="nx-search-goal left"></span><span class="nx-search-ball"></span><span class="nx-search-goal right"></span></div><div>Rakip aranıyor…</div>${mode==='random'?'<small class="nx-search-note">Rakip bulununca oyun rastgele seçilir.</small>':''}<button class="nx-social-btn nx-social-danger" data-act="cancel">ARAMAYI İPTAL ET</button></div>`;v.querySelector('[data-act="cancel"]').onclick=async()=>{await cancelSearch();message('Arama iptal edildi.');render('play')};
+  const sr=state.search;if(sr)sr.panel=waitPanel(v.querySelector('.nx-social-searching'),{mode,gamePath:MODES[mode]?.path,startedAt:sr.startedAt,base,players:mode==='imposter'?3:2,count:sr.count,cancel:cancelSearch})}
 // Random game: players who choose it meet in one shared queue; whoever completes the pair picks
 // the game for both, so they always land in the same game. Two-player matchable modes only.
 const RANDOM_QUEUE='social/universalQueuesV2/random',RANDOM_GAMES=['draftxi','xox','twin','en11','fethet','auction'];
 async function startRandomMatch(){
   state.preferredMode='random';
   const uid=state.user.uid,joinedAt=Date.now();
+  stopSearch();
   message('Rastgele oyun için rakip aranıyor…');
   try{
-    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt});
+    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
     onDisconnect(ref(db,`${RANDOM_QUEUE}/${uid}`)).remove().catch(()=>{});
-    await runTransaction(ref(db,RANDOM_QUEUE),q=>{
+    const attempt=async()=>(await runTransaction(ref(db,RANDOM_QUEUE),q=>{
       q=q||{};if(q[uid]?.status!=='waiting')return q;
-      const other=Object.values(q).filter(x=>x&&x.uid!==uid&&x.status==='waiting'&&Math.abs(joinedAt-Number(x.joinedAt||0))<120000).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
+      const now=Date.now();q[uid]={...q[uid],seenAt:now};
+      const other=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
       if(!other)return q;
       const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,gameMode=RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
       for(const p of [q[uid],other])q[p.uid]={...q[p.uid],status:'matched',gameMode,matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members:[uid,other.uid],opponentUid:p.uid===uid?other.uid:uid,partySize:2};
       return q;
-    },{applyLocally:false});
+    },{applyLocally:false})).snapshot.val();
+    state.search={mode:'random',path:RANDOM_QUEUE,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${RANDOM_QUEUE}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched'||!MODES[x.gameMode])return;
-      state.queueOff?.();state.queueOff=null;
+      state.queueOff?.();state.queueOff=null;stopSearch();
       message(`Rakip bulundu · ${MODES[x.gameMode].label} açılıyor…`);
       setTimeout(()=>{location.href=modeUrl(x.gameMode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPartySize:'2',nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||'',nxMatch:x.matchId})},600);
     });
     renderSearching('random');
-  }catch(e){message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
+  }catch(e){stopSearch();message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
 }
 
 async function chooseMode(mode,choice){

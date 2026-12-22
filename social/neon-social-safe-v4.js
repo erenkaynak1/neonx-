@@ -1,6 +1,7 @@
 import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,onDisconnect,onValue,ref,remove,runTransaction,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
 
 const MODES={
   draftxi:{label:'Draft XI',path:'draft-xi/draft.html',players:2},
@@ -121,6 +122,7 @@ function searchingMarkup(mode){
   v.dataset.nxSafeSearching='1';
   v.innerHTML=`<div class="nx-social-searching"><b>${esc(c.label)}</b><div class="nx-search-pitch" aria-hidden="true"><span class="nx-search-goal left"></span><span class="nx-search-ball"></span><span class="nx-search-goal right"></span></div><div>${c.players===2?'Rakip':'Oyuncular'} aranıyor…</div><small style="display:block;margin:7px 0 13px;color:#91a397">${mode==='random'?'Rakip bulununca oyun rastgele seçilir.':'Arkadaş olmanız gerekmez'+(c.players>2?` · ${c.players} oyuncu olduğunda oyun başlayacak.`:'.')}</small><button class="nx-social-btn nx-social-danger" type="button" data-nx-safe-cancel>ARAMAYI İPTAL ET</button></div>`;
   v.querySelector('[data-nx-safe-cancel]').onclick=()=>cancelSearch(true);
+  const q=state.queue;if(q)q.panel=waitPanel(v.querySelector('.nx-social-searching'),{mode,gamePath:MODES[mode]?.path,startedAt:q.startedAt,base,players:c.players,count:q.count,cancel:()=>cancelSearch(false)});
 }
 async function clearQueueEntries(mode,uid){
   if(!state.db||!mode||!uid)return;
@@ -129,8 +131,10 @@ async function clearQueueEntries(mode,uid){
     remove(ref(state.db,`social/universalQueuesV2/${mode}/${uid}`))
   ]);
 }
+// neon-social.js repaints the play view on any social update; while this layer is searching it asks here first
+window.NX_SAFE_SEARCH=()=>{if(!state.queue)return false;const v=document.querySelector('.nx-social-view[data-view="play"]');if(v&&!v.querySelector('.nx-social-searching'))searchingMarkup(state.queue.mode);return true};
 async function cancelSearch(reopen=false){
-  const q=state.queue;state.queue=null;state.queueOff?.();state.queueOff=null;
+  const q=state.queue;state.queue=null;q?.stop?.();state.queueOff?.();state.queueOff=null;
   if(q)await clearQueueEntries(q.mode,q.uid);
   if(reopen){status('Eşleşme araması iptal edildi.');window.NEON_SOCIAL?.open?.('play');setTimeout(patchPlay,0)}
 }
@@ -138,13 +142,14 @@ async function startSearch(mode){
   const c=mode==='random'?{label:'Rastgele oyun',players:2}:MODES[mode],me=identity();if(!c)return;if(!me){window.NEON_SOCIAL?.open?.('friends');return}
   await cancelSearch(false);
   const path=queuePath(mode),self=ref(state.db,`${path}/${me.uid}`),joinedAt=Date.now(),legacy=LEGACY_MATCH_MODES.has(mode)||mode==='random';
-  state.queue={mode,uid:me.uid,path};await clearQueueEntries(mode,me.uid);await set(self,{uid:me.uid,username:me.username,status:'waiting',joinedAt});onDisconnect(self).remove().catch(()=>{});
+  state.queue={mode,uid:me.uid,path,startedAt:joinedAt,count:null,stop:null,panel:null};const mine=state.queue;await clearQueueEntries(mode,me.uid);await set(self,{uid:me.uid,username:me.username,status:'waiting',joinedAt,seenAt:joinedAt});onDisconnect(self).remove().catch(()=>{});
   searchingMarkup(mode);status(`${c.label}: eşleşme aranıyor…`);
-  await runTransaction(ref(state.db,path),q=>{
+  // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to match
+  const attempt=async()=>(await runTransaction(ref(state.db,path),q=>{
     q=q||{};if(q[me.uid]?.status!=='waiting')return q;
-    const now=Date.now();
+    const now=Date.now();q[me.uid]={...q[me.uid],seenAt:now};
     if(legacy){
-      const other=Object.values(q).filter(x=>x&&x.uid!==me.uid&&x.status==='waiting'&&now-Number(x.joinedAt||0)<120000).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0))[0];
+      const other=Object.values(q).filter(x=>x&&x.uid!==me.uid&&isFresh(x,now)).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0))[0];
       if(!other)return q;
       const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:me.uid,matchId=`m_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
       const gameMode=mode==='random'?RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)]:undefined,extra=gameMode?{gameMode}:{},roomCode=code(gameMode||mode);
@@ -152,17 +157,20 @@ async function startSearch(mode){
       q[other.uid]={...q[other.uid],...extra,status:'matched',matchId,roomCode,role:other.uid===host?'host':'guest',opponentUid:me.uid};
       return q;
     }
-    const waiting=Object.values(q).filter(x=>x&&x.status==='waiting'&&now-Number(x.joinedAt||0)<120000).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0));
+    const waiting=Object.values(q).filter(x=>x&&isFresh(x,now)).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0));
     if(waiting.length<c.players)return q;
     const group=waiting.slice(0,c.players),members=group.map(x=>x.uid);if(!members.includes(me.uid))return q;
     const hostUid=members[0],stamp=Math.min(...group.map(x=>Number(x.joinedAt||now))),matchId=`m2_${mode}_${stamp}_${hostUid.slice(0,7)}`,roomCode=code(mode);
     for(const p of group)q[p.uid]={...q[p.uid],status:'matched',members,hostUid,matchId,roomCode};
     return q;
-  },{applyLocally:false});
+  },{applyLocally:false})).snapshot.val();
+  const seen=q=>{mine.count=countOthers(q,me.uid);mine.panel?.setCount(mine.count)};
+  seen(await attempt());if(state.queue!==mine)return;
+  mine.stop=waitLoop(attempt,q=>{if(state.queue===mine)seen(q)});
   state.queueOff=onValue(self,s=>{
     const data=s.val();if(data?.status!=='matched')return;
     const game=mode==='random'?data.gameMode:mode;if(!MODES[game])return;
-    const url=targetUrl(game,data,me);state.queueOff?.();state.queueOff=null;state.queue=null;status(mode==='random'?`Eşleşme bulundu · ${MODES[game].label} açılıyor…`:'Eşleşme bulundu. Oyun açılıyor…');
+    const url=targetUrl(game,data,me);state.queueOff?.();state.queueOff=null;mine.stop?.();state.queue=null;status(mode==='random'?`Eşleşme bulundu · ${MODES[game].label} açılıyor…`:'Eşleşme bulundu. Oyun açılıyor…');
     if(url)setTimeout(()=>{location.href=url},250);
   });
 }
