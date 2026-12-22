@@ -301,11 +301,18 @@ function kartAc(id) {
     <div class="kart-alt">${b ? `<p class="kart-yer">Takımına <b>${b.mevki}</b> olarak girer</p>` : `<p class="kart-yer yok">Takımında bu oyuncuya uyan boş yer yok.</p>`}
       ${bag.length ? `<p class="kart-bag">Kimya bağı: ${bag.map(({ o, ortak }) => `<b>${esc(o.name.split(' ').slice(-1)[0])}</b> (${ortak.join(', ')})`).join(' · ')}</p>` : ''}
       <button type="button" class="kart-al" data-al="${esc(p.id)}" ${b && benim ? '' : 'disabled'}>${benim ? 'KADROYA AL' : NET.on || OT.on ? 'SIRA RAKİPTE' : 'SIRA BOTTA'}</button></div></div>`;
+  clearTimeout(kartZaman); kartZaman = 0;
   $('kart').hidden = false;
   requestAnimationFrame(() => $('kart').classList.add('acik'));
   $('kart').querySelector('.kart-al:not(:disabled), .kart-x')?.focus({ preventScroll: true });
 }
-function kartKapat() { const k = $('kart'); if (!k || k.hidden) return; k.classList.remove('acik'); k.hidden = true; }
+// closing slides the card out (200 ms) before hiding it; reopening during that time cancels the hide
+let kartZaman = 0;
+function kartKapat() {
+  const k = $('kart'); if (!k || k.hidden || !k.classList.contains('acik')) return;
+  k.classList.remove('acik'); clearTimeout(kartZaman);
+  kartZaman = setTimeout(() => { kartZaman = 0; if (!k.classList.contains('acik')) k.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+}
 
 // ── pick banner: who went where (slides in, team colour) ──
 let bildirimH = null;
