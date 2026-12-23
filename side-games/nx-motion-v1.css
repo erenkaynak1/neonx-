@@ -1,0 +1,60 @@
+/* NEON XI — shared interface motion (see nx-motion-v1.js). v1, 2026-12-22. */
+
+/* tab pill glide: one marker per tab list, the tabs' own marker is hidden */
+.nxm-glide{position:relative}
+.nxm-glide>.nxm-pill{position:absolute;left:0;top:0;z-index:0;display:block;box-sizing:border-box;pointer-events:none;opacity:0;will-change:transform}
+.nxm-glide>:not(.nxm-pill){position:relative;z-index:1}
+.nxm-pill.line{border-radius:2px;background:var(--nxm-c)}
+.nxm-pill.box{border:1px solid var(--nxm-c);border-radius:var(--nxm-r,10px);background:var(--nxm-bg,transparent)}
+.nxm-glide.line>.nxm-on{border-bottom-color:transparent!important}
+.nxm-glide.box>.nxm-on{border-color:transparent!important;background:transparent!important}
+.nxm-glide>button{transition:color .2s ease}
+
+/* hold to confirm: the fill grows under the label while the finger stays down */
+.nxm-hold{position:relative;overflow:hidden;isolation:isolate;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.nxm-hold>.nxm-hold-fill{position:absolute;inset:0;z-index:-1;display:block;background:currentColor;opacity:.34;transform:scaleX(0);transform-origin:left center;pointer-events:none}
+.nxm-hold.nxm-holding{scale:.97;transition:scale .3s cubic-bezier(.22,1,.36,1)}
+.nxm-hold:not(.nxm-holding){transition:scale .2s ease}
+.nxm-hold.nxm-hint{animation:nxm-nudge .36s cubic-bezier(.36,.07,.19,.97)}
+@keyframes nxm-nudge{20%{translate:-3px 0}45%{translate:3px 0}70%{translate:-2px 0}100%{translate:0 0}}
+#nxm-hold-tip{position:fixed;z-index:2147483646;left:50%;top:0;max-width:min(300px,calc(100vw - 24px));padding:9px 12px;border-radius:10px;background:#f3f6f8;color:#0a0f13;font:700 13px/1.25 var(--nxu-body,system-ui,sans-serif);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translate(-50%,-100%) translateY(4px) scale(.96);transform-origin:50% 100%;transition:opacity .16s ease,transform .2s cubic-bezier(.22,1,.36,1)}
+#nxm-hold-tip.show{opacity:1;transform:translate(-50%,-100%)}
+
+/* button to progress: the label dims and a bar runs along the bottom while the network answers */
+.nxm-busy{position:relative;overflow:hidden;cursor:progress}
+.nxm-busy>:not(.nxm-bar){opacity:.6;transition:opacity .2s ease}
+.nxm-busy>.nxm-bar{position:absolute;left:0;right:0;bottom:0;height:3px;display:block;overflow:hidden;pointer-events:none}
+.nxm-busy>.nxm-bar::before{content:"";position:absolute;inset:0;width:45%;border-radius:3px;background:currentColor;animation:nxm-run 1.05s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes nxm-run{from{transform:translateX(-100%)}to{transform:translateX(230%)}}
+.nx-social-panel button.nxm-busy[aria-busy=true]{animation:none}
+
+/* toggle squash: the knob stretches on its way and squashes under the finger */
+.nxSettingToggle span::after{transition-property:transform,background-color,box-shadow,scale}
+.nxSettingToggle:active span::after{scale:1.22 .88}
+.nxSettingToggle.nxm-flip span::after{animation:nxm-squash .34s cubic-bezier(.22,1,.36,1)}
+@keyframes nxm-squash{0%{scale:1.15 .9}40%{scale:1.45 .78}75%{scale:.94 1.06}100%{scale:1 1}}
+
+/* magnetic buttons (mouse only; the lean is set from the script) */
+.nxh-cta,.sgm-btn.primary,.nx-nav-primary{transition:translate .35s cubic-bezier(.22,1,.36,1)}
+.nxm-magnet{transition:translate .12s ease-out}
+
+/* skeleton → content handoff (leaderboard) */
+.nxm-skel{display:grid;gap:8px;margin:6px 0 4px}
+.nxm-skel i{display:block;height:46px;border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.035) 30%,rgba(255,255,255,.085) 50%,rgba(255,255,255,.035) 70%);background-size:300% 100%;animation:nxm-shimmer 1.4s linear infinite}
+.nxm-skel i:first-child{height:118px}
+.nxm-skel i:nth-child(3){opacity:.8}.nxm-skel i:nth-child(4){opacity:.6}.nxm-skel i:nth-child(5){opacity:.4}
+@keyframes nxm-shimmer{from{background-position:100% 0}to{background-position:0 0}}
+.nxm-handoff :is(.nxlb-podium,.nxlb-row,.nxlb-empty,.nxlb-mine){animation:nxm-in .38s cubic-bezier(.22,1,.36,1) both}
+.nxm-handoff .nxlb-row:nth-child(2){animation-delay:40ms}.nxm-handoff .nxlb-row:nth-child(3){animation-delay:80ms}
+.nxm-handoff .nxlb-row:nth-child(4){animation-delay:120ms}.nxm-handoff .nxlb-row:nth-child(n+5){animation-delay:160ms}
+@keyframes nxm-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .nxm-hold.nxm-holding,.nxSettingToggle:active span::after{scale:none}
+  .nxm-hold.nxm-hint,.nxSettingToggle.nxm-flip span::after,.nxm-handoff *{animation:none!important}
+  .nxm-busy>.nxm-bar::before{animation:none;width:100%;opacity:.45}
+  .nxm-skel i{animation:none}
+}
+html.nx-reduced-effects .nxm-hold.nxm-hint,body.nx-reduced-effects .nxm-hold.nxm-hint,html.nx-reduced-effects .nxm-handoff *,body.nx-reduced-effects .nxm-handoff *{animation:none!important}
+html.nx-reduced-effects .nxSettingToggle.nxm-flip span::after,body.nx-reduced-effects .nxSettingToggle.nxm-flip span::after{animation:none!important}
+html.nx-reduced-effects .nxSettingToggle:active span::after,body.nx-reduced-effects .nxSettingToggle:active span::after{scale:none}

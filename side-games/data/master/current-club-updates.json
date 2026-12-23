@@ -1,6 +1,6 @@
 {
  "generated_at": "2026-12-20",
- "source": "Wikidata P54 (open spell, start >= 2026-06-29, plus 14 summer moves dated 2026-05/06 added 2026-12-20), joined by master wikidata_id; kept only when the English Wikipedia infobox current_club names the same club",
+ "source": "Wikidata P54 (open spell, start >= 2026-06-29, plus 14 summer moves dated 2026-05/06 added 2026-12-20), joined by master wikidata_id; kept only when the English Wikipedia infobox current_club names the same club. Entries with source \"wikidata+manual\" could not be checked against Wikipedia (rate limit) and were confirmed by hand on 2026-12-22",
  "dataset_cutoff": "2026-06-28",
  "updates": [
   {
@@ -5810,68 +5810,2263 @@
    "loan": true,
    "wikidata": "Q140697122",
    "wikipedia_current_club": "Rapid București(on loan from Genoa)"
-  }
- ],
- "not_applied": [
+  },
   {
    "id": 20005,
    "name": "Papu Gómez",
+   "from": "Sevilla FC",
    "to": "Forte Virtus FC",
-   "reason": "bekliyor"
+   "to_tm": 90721,
+   "league": null,
+   "start": "2026-09-28",
+   "loan": false,
+   "wikidata": "Q965846",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
   },
   {
    "id": 33781,
    "name": "Vito Mannone",
+   "from": "LOSC Lille",
    "to": "Crawley Town F.C.",
-   "reason": "bekliyor"
+   "to_tm": 3537,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q275977",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
   },
   {
    "id": 51161,
    "name": "Zivko Zivkovic",
+   "from": "Panetolikos Agrinio",
    "to": "Omonia Aradippou",
-   "reason": "bekliyor"
+   "to_tm": 16024,
+   "league": null,
+   "start": "2026-07-15",
+   "loan": false,
+   "wikidata": "Q394178",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
   },
   {
    "id": 51356,
    "name": "Raúl Bobadilla",
+   "from": "Borussia Mönchengladbach",
    "to": "FC Rapperswil-Jona",
-   "reason": "bekliyor"
+   "to_tm": 8463,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q562840",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
   },
   {
    "id": 57071,
    "name": "Péter Gulácsi",
+   "from": "RB Leipzig",
    "to": "Villarreal CF",
-   "reason": "bekliyor"
+   "to_tm": 1050,
+   "league": "laliga",
+   "start": "2026-08-03",
+   "loan": false,
+   "wikidata": "Q357507",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
   },
+  {
+   "id": 58864,
+   "name": "Pierre-Emerick Aubameyang",
+   "from": "Olympique Marseille",
+   "to": "Deportivo de La Coruña",
+   "to_tm": 897,
+   "league": "laliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q44977",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 60573,
+   "name": "Yann M'Vila",
+   "from": "Olympiakos Syndesmos Filathlon Peiraios",
+   "to": "A.S.D. Sanremese",
+   "to_tm": 10390,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q1925",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 62415,
+   "name": "Panagiotis Tachtsidis",
+   "from": "Clube do Remo",
+   "to": "Karmiotissa Pano Polemidion",
+   "to_tm": 42109,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q719197",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 63489,
+   "name": "Vasilios Lampropoulos",
+   "from": "Omilos Filathlon Irakliou FC",
+   "to": "Nea Salamis Famagusta FC",
+   "to_tm": 18945,
+   "league": null,
+   "start": "2026-07-11",
+   "loan": false,
+   "wikidata": "Q3557000",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 68410,
+   "name": "Stefanos Kapino",
+   "from": "FC Winterthur",
+   "to": "AEL Limassol FC",
+   "to_tm": 786,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q928459",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 71273,
+   "name": "Stefan Scepovic",
+   "from": "OFK Beograd",
+   "to": "FK Teleoptik",
+   "to_tm": 4646,
+   "league": null,
+   "start": "2026-08-12",
+   "loan": false,
+   "wikidata": "Q1728973",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 73517,
+   "name": "Ørjan Nyland",
+   "from": "Sevilla FC",
+   "to": "RB Leipzig",
+   "to_tm": 23826,
+   "league": "bundesliga",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q869214",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 77757,
+   "name": "Thomas Kaminski",
+   "from": "Luton Town",
+   "to": "AC Omonia",
+   "to_tm": 829,
+   "league": null,
+   "start": "2026-08-28",
+   "loan": true,
+   "wikidata": "Q956961",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 79612,
+   "name": "Stefan Schwab",
+   "from": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
+   "to": "SV Ried",
+   "to_tm": 266,
+   "league": "bundesliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q742867",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 80444,
+   "name": "Philippe Coutinho",
+   "from": "Club de Regatas Vasco da Gama",
+   "to": "Santos Futebol Clube",
+   "to_tm": 221,
+   "league": "campeonato-brasileiro-serie-a",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q311872",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 85941,
+   "name": "Stefan Ortega",
+   "from": "Manchester City",
+   "to": "Olympiakos Syndesmos Filathlon Peiraios",
+   "to_tm": 683,
+   "league": "super-league-1",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q821646",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 87856,
+   "name": "Roderick Miranda",
+   "from": "Melbourne Victory",
+   "to": "Al Bataeh Club",
+   "to_tm": 78312,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q2631531",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 93935,
+   "name": "Sergio Escudero",
+   "from": "Real Valladolid CF",
+   "to": "Real Zaragoza",
+   "to_tm": 142,
+   "league": "laliga",
+   "start": "2026-07-02",
+   "loan": false,
+   "wikidata": "Q714546",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 94529,
+   "name": "Stephan El Shaarawy",
+   "from": "Associazione Sportiva Roma",
+   "to": "Genoa CFC",
+   "to_tm": 252,
+   "league": "serie-a",
+   "start": "2026-09-02",
+   "loan": false,
+   "wikidata": "Q12984",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 96341,
+   "name": "Romelu Lukaku",
+   "from": "SSC Napoli",
+   "to": "Fenerbahce",
+   "to_tm": 36,
+   "league": "super-lig",
+   "start": "2026-08-12",
+   "loan": false,
+   "wikidata": "Q313316",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 96533,
+   "name": "Youssef El Arabi",
+   "from": "FC Nantes",
+   "to": "G.S. Marko",
+   "to_tm": 4001,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q456482",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 100986,
+   "name": "Thomas Meunier",
+   "from": "LOSC Lille",
+   "to": "Sunderland AFC",
+   "to_tm": 289,
+   "league": "premier-league",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q2036160",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 110864,
+   "name": "Sam Johnstone",
+   "from": "Wolverhampton Wanderers",
+   "to": "Celtic FC",
+   "to_tm": 371,
+   "league": "scottish-premiership",
+   "start": "2026-09-02",
+   "loan": true,
+   "wikidata": "Q327227",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 111196,
+   "name": "Stefan de Vrij",
+   "from": "Inter Milan",
+   "to": "Panathinaikos Athlitikos Omilos",
+   "to_tm": 265,
+   "league": "super-league-1",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q195953",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 111627,
+   "name": "Ryan Mendes",
+   "from": "Kocaelispor",
+   "to": "RS Berkane",
+   "to_tm": 37176,
+   "league": null,
+   "start": "2026-08-22",
+   "loan": false,
+   "wikidata": "Q1392925",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 113707,
+   "name": "Rémy Cabella",
+   "from": "Olympiakos Syndesmos Filathlon Peiraios",
+   "to": "Volou Neos Podosferikos Syllogos",
+   "to_tm": 60949,
+   "league": "super-league-1",
+   "start": "2026-09-14",
+   "loan": false,
+   "wikidata": "Q716134",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 123551,
+   "name": "Sam Morsy",
+   "from": "Ipswich Town",
+   "to": "Blackburn Rovers F.C.",
+   "to_tm": 164,
+   "league": null,
+   "start": "2026-08-10",
+   "loan": false,
+   "wikidata": "Q7407943",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 123671,
+   "name": "Sergiu Buș",
+   "from": "FC Hermannstadt",
+   "to": "CFR Cluj",
+   "to_tm": 7769,
+   "league": "superliga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q2273244",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 128223,
+   "name": "Álvaro Morata",
+   "from": "Como 1907",
+   "to": "CD Leganés",
+   "to_tm": 1244,
+   "league": "laliga",
+   "start": "2026-08-28",
+   "loan": true,
+   "wikidata": "Q48770",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 129092,
+   "name": "Rasmus Thelander",
+   "from": "Aalborg BK",
+   "to": "Enosis Neon Paralimni FC",
+   "to_tm": 840,
+   "league": null,
+   "start": "2026-09-04",
+   "loan": false,
+   "wikidata": "Q7295129",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 135492,
+   "name": "Youssouf Sabaly",
+   "from": "Real Betis Balompié",
+   "to": "Al-Shamal Sports Club",
+   "to_tm": 10775,
+   "league": null,
+   "start": "2026-09-04",
+   "loan": false,
+   "wikidata": "Q13882431",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 136645,
+   "name": "Praxitelis Vouros",
+   "from": "Omilos Filathlon Irakliou FC",
+   "to": "Iraklis Thessaloniki",
+   "to_tm": 47,
+   "league": "super-league-1",
+   "start": "2026-07-10",
+   "loan": false,
+   "wikidata": "Q21066136",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 138850,
+   "name": "Stefan Drazic",
+   "from": "KV Mechelen",
+   "to": "CFR Cluj",
+   "to_tm": 7769,
+   "league": "superliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q16979897",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 144244,
+   "name": "Pantelis Hatzidiakos",
+   "from": "FC Copenhagen",
+   "to": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
+   "to_tm": 1091,
+   "league": "super-league-1",
+   "start": "2026-07-17",
+   "loan": false,
+   "wikidata": "Q21725506",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 146795,
+   "name": "Ryan Fraser",
+   "from": "Western Sydney Wanderers",
+   "to": "Macarthur FC",
+   "to_tm": 71085,
+   "league": "a-league-men",
+   "start": "2026-08-31",
+   "loan": false,
+   "wikidata": "Q44527",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 146854,
+   "name": "Wissam Ben Yedder",
+   "from": "AS Monaco",
+   "to": "Paris 13 Atletico",
+   "to_tm": 62382,
+   "league": null,
+   "start": "2026-11-01",
+   "loan": false,
+   "wikidata": "Q137128",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 147487,
+   "name": "Vincent Aboubakar",
+   "from": "Hatayspor",
+   "to": "Bodrum FK",
+   "to_tm": 44006,
+   "league": "super-lig",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q116743",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 171072,
+   "name": "Sasa Zdjelar",
+   "from": "FK Partizan Belgrade",
+   "to": "FC Noah",
+   "to_tm": 60368,
+   "league": null,
+   "start": "2026-09-12",
+   "loan": false,
+   "wikidata": "Q15978533",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 171424,
+   "name": "Riyad Mahrez",
+   "from": "Al-Ahli Saudi Football Club",
+   "to": "Al-Shamal Sports Club",
+   "to_tm": 10775,
+   "league": null,
+   "start": "2026-10-14",
+   "loan": false,
+   "wikidata": "Q8338725",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 174694,
+   "name": "Rony Lopes",
+   "from": "CD Tondela",
+   "to": "Motor Lublin Spółka Akcyjna",
+   "to_tm": 3527,
+   "league": "pko-bp-ekstraklasa",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q2811689",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 181112,
+   "name": "Sergi Samper",
+   "from": "Motor Lublin Spółka Akcyjna",
+   "to": "Debreceni VSC",
+   "to_tm": 84,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q14623217",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 182893,
+   "name": "Seko Fofana",
+   "from": "Stade Rennais FC",
+   "to": "FC Porto",
+   "to_tm": 720,
+   "league": "liga-portugal",
+   "start": "2026-08-26",
+   "loan": true,
+   "wikidata": "Q18635274",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 185966,
+   "name": "Rodinei",
+   "from": "Olympiakos Syndesmos Filathlon Peiraios",
+   "to": "Santos Futebol Clube",
+   "to_tm": 221,
+   "league": "campeonato-brasileiro-serie-a",
+   "start": "2026-09-02",
+   "loan": false,
+   "wikidata": "Q20048828",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 186368,
+   "name": "Valentino Lazaro",
+   "from": "Torino FC",
+   "to": "Al Ain FC",
+   "to_tm": 2150,
+   "league": null,
+   "start": "2026-07-13",
+   "loan": false,
+   "wikidata": "Q1450945",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 188312,
+   "name": "Ramin Rezaeian",
+   "from": null,
+   "to": "Foolad F.C.",
+   "to_tm": 6076,
+   "league": null,
+   "start": "2026-08-17",
+   "loan": false,
+   "wikidata": "Q7289588",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 189151,
+   "name": "Stelios Kitsiou",
+   "from": "MKE Ankaragücü",
+   "to": "Panserraikos Serres",
+   "to_tm": 3385,
+   "league": "super-league-1",
+   "start": "2026-09-14",
+   "loan": false,
+   "wikidata": "Q5911525",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 190941,
+   "name": "Ángelo Sagal",
+   "from": "Athlitiki Enosi Larisas",
+   "to": "Athlitiki Enosi Kifisias",
+   "to_tm": 30120,
+   "league": "super-league-1",
+   "start": "2026-07-25",
+   "loan": false,
+   "wikidata": "Q16651873",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 193082,
+   "name": "Alejandro Grimaldo",
+   "from": "Bayer 04 Leverkusen",
+   "to": "Atlético de Madrid",
+   "to_tm": 13,
+   "league": "laliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q921324",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 195271,
+   "name": "Stefano Lilipaly",
+   "from": null,
+   "to": "Semen Padang F.C.",
+   "to_tm": 34826,
+   "league": null,
+   "start": "2026-07-15",
+   "loan": false,
+   "wikidata": "Q528420",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 197122,
+   "name": "Unai García",
+   "from": "Panetolikos Agrinio",
+   "to": "Omonia Aradippou",
+   "to_tm": 16024,
+   "league": null,
+   "start": "2026-07-21",
+   "loan": false,
+   "wikidata": "Q16234581",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 203510,
+   "name": "Yuriy Kovalev",
+   "from": "FK Baltika",
+   "to": "FC BATE Borisov",
+   "to_tm": 713,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q8061790",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 205562,
+   "name": "Thomas Lemar",
+   "from": "Girona FC",
+   "to": "Elche CF",
+   "to_tm": 1531,
+   "league": "laliga",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q15081905",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 206386,
+   "name": "Tin Jedvaj",
+   "from": "Panathinaikos Athlitikos Omilos",
+   "to": "Al-Shabab Club",
+   "to_tm": 9840,
+   "league": "saudi-pro-league",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q7807765",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 207742,
+   "name": "Tom Lockyer",
+   "from": "Luton Town",
+   "to": "Melbourne Victory",
+   "to_tm": 7006,
+   "league": "a-league-men",
+   "start": "2026-07-11",
+   "loan": false,
+   "wikidata": "Q7816609",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 207877,
+   "name": "Ruslan Malinovskyi",
+   "from": "Genoa CFC",
+   "to": "Trabzonspor",
+   "to_tm": 449,
+   "league": "super-lig",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q7381020",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 210178,
+   "name": "Pablo Marí",
+   "from": "Al-Hilal Saudi Football Club",
+   "to": "Al-Shamal Sports Club",
+   "to_tm": 10775,
+   "league": null,
+   "start": "2026-08-20",
+   "loan": false,
+   "wikidata": "Q7121685",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 213368,
+   "name": "Pedro Henrique",
+   "from": "Ceará Sporting Club",
+   "to": "Fortaleza Esporte Clube",
+   "to_tm": 10870,
+   "league": "campeonato-brasileiro-serie-a",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q7159635",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 213555,
+   "name": "Zymer Bytyqi",
+   "from": "Antalyaspor",
+   "to": "Kristiansund Ballklubb",
+   "to_tm": 21101,
+   "league": "eliteserien",
+   "start": "2026-08-11",
+   "loan": false,
+   "wikidata": "Q2757703",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 216179,
+   "name": "Stefano Sensi",
+   "from": "AC Monza",
+   "to": "PFC CSKA Sofia",
+   "to_tm": 208,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q21055388",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 224672,
+   "name": "Sergio Peña",
+   "from": null,
+   "to": "OFK Beograd",
+   "to_tm": 53,
+   "league": "super-liga-srbije",
+   "start": "2026-07-17",
+   "loan": false,
+   "wikidata": "Q6125576",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 228087,
+   "name": "Evgeniy Shikavka",
+   "from": null,
+   "to": "Podbeskidzie Bielsko-Biała",
+   "to_tm": 6361,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q23767033",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 228645,
+   "name": "Wout Weghorst",
+   "from": "Ajax Amsterdam",
+   "to": "FC Twente Enschede",
+   "to_tm": 317,
+   "league": "eredivisie",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q2210473",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 228948,
+   "name": "Thilo Kehrer",
+   "from": "AS Monaco",
+   "to": "Ajax Amsterdam",
+   "to_tm": 610,
+   "league": "eredivisie",
+   "start": "2026-09-02",
+   "loan": true,
+   "wikidata": "Q20823439",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 230784,
+   "name": "Thomas Partey",
+   "from": "Villarreal CF",
+   "to": "Al-Shabab Club",
+   "to_tm": 9840,
+   "league": "saudi-pro-league",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q15963873",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 231289,
+   "name": "Otávio",
+   "from": "Al-Qadsiah Saudi Football Club",
+   "to": "Al-Rayyan",
+   "to_tm": 3229,
+   "league": null,
+   "start": "2026-09-04",
+   "loan": true,
+   "wikidata": "Q3887042",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 232848,
+   "name": "Samuel Asamoah",
+   "from": "Sint-Truidense VV",
+   "to": "AFC Chindia Târgoviște",
+   "to_tm": 12680,
+   "league": null,
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q14306535",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 234189,
+   "name": "Trezeguet",
+   "from": null,
+   "to": "Al-Riyadh Saudi Club",
+   "to_tm": 31008,
+   "league": "saudi-pro-league",
+   "start": "2026-08-11",
+   "loan": false,
+   "wikidata": "Q6734350",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 244940,
+   "name": "Salih Özcan",
+   "from": "Borussia Dortmund",
+   "to": "Beşiktaş Jimnastik Kulübü",
+   "to_tm": 114,
+   "league": "super-lig",
+   "start": "2026-07-09",
+   "loan": false,
+   "wikidata": "Q26965570",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 245056,
+   "name": "Saša Lukić",
+   "from": "Fulham FC",
+   "to": "Ipswich Town",
+   "to_tm": 677,
+   "league": "premier-league",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q19594166",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 248732,
+   "name": "Paweł Dawidowicz",
+   "from": "Raków Częstochowa",
+   "to": "Hellas Verona",
+   "to_tm": 276,
+   "league": "serie-a",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q15273217",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 249565,
+   "name": "Youri Tielemans",
+   "from": "Aston Villa",
+   "to": "Manchester United",
+   "to_tm": 985,
+   "league": "premier-league",
+   "start": "2026-07-14",
+   "loan": false,
+   "wikidata": "Q14327453",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 250870,
+   "name": "Seny Dieng",
+   "from": "Dundee FC",
+   "to": "APS Atromitos Athinon",
+   "to_tm": 3060,
+   "league": "super-league-1",
+   "start": "2026-08-17",
+   "loan": false,
+   "wikidata": "Q56222134",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 251075,
+   "name": "Zeki Çelik",
+   "from": "Associazione Sportiva Roma",
+   "to": "Juventus FC",
+   "to_tm": 506,
+   "league": "serie-a",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q50628268",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 258011,
+   "name": "Xande Silva",
+   "from": "Aris Thessalonikis",
+   "to": "Iraklis Thessaloniki",
+   "to_tm": 47,
+   "league": "super-league-1",
+   "start": "2026-09-15",
+   "loan": false,
+   "wikidata": "Q18128074",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 258626,
+   "name": "Talisca",
+   "from": "Fenerbahce",
+   "to": "Al Jazira Club",
+   "to_tm": 2524,
+   "league": null,
+   "start": "2026-09-04",
+   "loan": false,
+   "wikidata": "Q9613708",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 258878,
+   "name": "Tosin Adarabioyo",
+   "from": "Chelsea FC",
+   "to": "Tottenham Hotspur",
+   "to_tm": 148,
+   "league": "premier-league",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q21620666",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 262861,
+   "name": "Sebastián Palacios",
+   "from": "APO Levadiakos Football Club",
+   "to": "Aris Thessalonikis",
+   "to_tm": 605,
+   "league": "super-league-1",
+   "start": "2026-07-24",
+   "loan": false,
+   "wikidata": "Q6122965",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 264372,
+   "name": "Viktor Tsygankov",
+   "from": "Girona FC",
+   "to": "Ajax Amsterdam",
+   "to_tm": 610,
+   "league": "eredivisie",
+   "start": "2026-08-27",
+   "loan": false,
+   "wikidata": "Q26267167",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 266807,
+   "name": "Ángel Correa",
+   "from": "Tigres UANL",
+   "to": "Club Atlético River Plate",
+   "to_tm": 209,
+   "league": "torneo-apertura",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q10855654",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 271294,
+   "name": "Árpád Tordai",
+   "from": "UTA Arad",
+   "to": "CFR Cluj",
+   "to_tm": 7769,
+   "league": "superliga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q24579252",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 280701,
+   "name": "Théo Bongonda",
+   "from": "FK Spartak Moskva",
+   "to": "Al-Faisaly FC",
+   "to_tm": 28848,
+   "league": null,
+   "start": "2026-08-02",
+   "loan": false,
+   "wikidata": "Q14948183",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 283473,
+   "name": "Yoel Bárcenas",
+   "from": "Mazatlán FC",
+   "to": "Iraklis Thessaloniki",
+   "to_tm": 47,
+   "league": "super-league-1",
+   "start": "2026-08-26",
+   "loan": false,
+   "wikidata": "Q21072120",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 287579,
+   "name": "Sofyan Amrabat",
+   "from": "Fenerbahce",
+   "to": "Ajax Amsterdam",
+   "to_tm": 610,
+   "league": "eredivisie",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q18428483",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 290273,
+   "name": "Álvaro Tejero",
+   "from": "Aris Thessalonikis",
+   "to": "CD Leganés",
+   "to_tm": 1244,
+   "league": "laliga",
+   "start": "2026-07-16",
+   "loan": false,
+   "wikidata": "Q21643725",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 292139,
+   "name": "Sammie Szmodics",
+   "from": null,
+   "to": "Derby County F.C.",
+   "to_tm": 22,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": true,
+   "wikidata": "Q16237035",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 295313,
+   "name": "Taiwo Awoniyi",
+   "from": "Nottingham Forest",
+   "to": "Coventry City F.C.",
+   "to_tm": 990,
+   "league": null,
+   "start": "2026-08-17",
+   "loan": false,
+   "wikidata": "Q20932574",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 296585,
+   "name": "Silviu Balaure",
+   "from": "FC Hermannstadt",
+   "to": "FC Argeș",
+   "to_tm": 2418,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q21620818",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 298796,
+   "name": "Érick Gutiérrez",
+   "from": "Deportivo Guadalajara",
+   "to": "Deportivo Toluca",
+   "to_tm": 1804,
+   "league": "liga-mx-clausura",
+   "start": "2026-07-01",
+   "loan": true,
+   "wikidata": "Q18921825",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 320141,
+   "name": "Çağlar Söyüncü",
+   "from": "Fenerbahce",
+   "to": "Çorum FK",
+   "to_tm": 37951,
+   "league": null,
+   "start": "2026-09-04",
+   "loan": false,
+   "wikidata": "Q19612578",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 324214,
+   "name": "Vasile Mogoș",
+   "from": "Universitatea Craiova",
+   "to": "SSC Bari",
+   "to_tm": 332,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q21622081",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 331560,
+   "name": "Takehiro Tomiyasu",
+   "from": "Ajax Amsterdam",
+   "to": "Crystal Palace",
+   "to_tm": 873,
+   "league": "premier-league",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q21286402",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 339751,
+   "name": "Pavel Zabelin",
+   "from": null,
+   "to": "Maccabi Kiryat Gat F.C.",
+   "to_tm": null,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q18069324",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 340325,
+   "name": "Reiss Nelson",
+   "from": "Brentford FC",
+   "to": "Feyenoord Rotterdam",
+   "to_tm": 234,
+   "league": "eredivisie",
+   "start": "2026-09-02",
+   "loan": false,
+   "wikidata": "Q35039261",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 340538,
+   "name": "Zé Turbo",
+   "from": "FK Nizhny Novgorod",
+   "to": "SC Otelul Galati",
+   "to_tm": 4959,
+   "league": "superliga",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q26704553",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 340978,
+   "name": "Tiberiu Căpușă",
+   "from": "FC Hermannstadt",
+   "to": "Petrolul Ploiesti",
+   "to_tm": 9465,
+   "league": "superliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q48341717",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 343558,
+   "name": "Ondrej Zmrzly",
+   "from": "SK Slavia Prague",
+   "to": "Górnik Zabrze",
+   "to_tm": 428,
+   "league": "pko-bp-ekstraklasa",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q101246034",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 344565,
+   "name": "Vitaliy Lisakovich",
+   "from": null,
+   "to": "FC Tobol",
+   "to_tm": 10481,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q23769281",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 344869,
+   "name": "Simon Banza",
+   "from": null,
+   "to": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
+   "to_tm": 1091,
+   "league": "super-league-1",
+   "start": "2026-09-14",
+   "loan": true,
+   "wikidata": "Q23887828",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 346472,
+   "name": "Tom Dele-Bashiru",
+   "from": "Gençlerbirliği Spor Kulübü",
+   "to": "Aris Thessalonikis",
+   "to_tm": 605,
+   "league": "super-league-1",
+   "start": "2026-07-22",
+   "loan": false,
+   "wikidata": "Q46148547",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 353399,
+   "name": "Romain Del Castillo",
+   "from": "Stade Brestois 29",
+   "to": "CA Osasuna",
+   "to_tm": 331,
+   "league": "laliga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q21584345",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 354340,
+   "name": "Rick van Drongelen",
+   "from": "Samsunspor",
+   "to": "Panathinaikos Athlitikos Omilos",
+   "to_tm": 265,
+   "league": "super-league-1",
+   "start": "2026-07-19",
+   "loan": false,
+   "wikidata": "Q22001769",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 357164,
+   "name": "Rafael Leão",
+   "from": "AC Milan",
+   "to": "Galatasaray",
+   "to_tm": 141,
+   "league": "super-lig",
+   "start": "2026-08-29",
+   "loan": false,
+   "wikidata": "Q30055335",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 357565,
+   "name": "Rodri",
+   "from": "Manchester City",
+   "to": "FC Barcelona",
+   "to_tm": 131,
+   "league": "laliga",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q20994118",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 361254,
+   "name": "Rafa Mir",
+   "from": "Elche CF",
+   "to": "Aris Thessalonikis",
+   "to_tm": 605,
+   "league": "super-league-1",
+   "start": "2026-08-04",
+   "loan": true,
+   "wikidata": "Q21540971",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 394435,
+   "name": "Sheriff Sinyan",
+   "from": "CFR Cluj",
+   "to": "FC Rapid 1923",
+   "to_tm": 455,
+   "league": "superliga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q26130518",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 397033,
+   "name": "Sandro Tonali",
+   "from": "Newcastle United",
+   "to": "Tottenham Hotspur",
+   "to_tm": 148,
+   "league": "premier-league",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q43402334",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 401029,
+   "name": "Roshon van Eijma",
+   "from": "RKC Waalwijk",
+   "to": "Athlitiki Enosi Kifisias",
+   "to_tm": 30120,
+   "league": "super-league-1",
+   "start": "2026-08-22",
+   "loan": false,
+   "wikidata": "Q56787768",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 405385,
+   "name": "Yukinari Sugawara",
+   "from": "SV Werder Bremen",
+   "to": "Cagliari Calcio",
+   "to_tm": 1390,
+   "league": "serie-a",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q50073536",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 410185,
+   "name": "Ronaël Pierre-Gabriel",
+   "from": "GNK Dinamo Zagreb",
+   "to": "Volou Neos Podosferikos Syllogos",
+   "to_tm": 60949,
+   "league": "super-league-1",
+   "start": "2026-07-27",
+   "loan": false,
+   "wikidata": "Q21622376",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 410425,
+   "name": "Yves Bissouma",
+   "from": "Tottenham Hotspur",
+   "to": "Ajax Amsterdam",
+   "to_tm": 610,
+   "league": "eredivisie",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q22683033",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 420213,
+   "name": "Quinten Timber",
+   "from": "Olympique Marseille",
+   "to": "Crystal Palace",
+   "to_tm": 873,
+   "league": "premier-league",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q53996595",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 426620,
+   "name": "Pedro Gonçalves",
+   "from": "Sporting CP",
+   "to": "ACF Fiorentina",
+   "to_tm": 430,
+   "league": "serie-a",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q56289593",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 430482,
+   "name": "Sergey Eshchenko",
+   "from": "FK Krasnodar",
+   "to": "FC Kaluga",
+   "to_tm": 28098,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q61901608",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 432298,
+   "name": "Zion Suzuki",
+   "from": "Parma Calcio 1913",
+   "to": "Aston Villa",
+   "to_tm": 405,
+   "league": "premier-league",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q67498669",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 445939,
+   "name": "Omar Marmoush",
+   "from": "Manchester City",
+   "to": "Tottenham Hotspur",
+   "to_tm": 148,
+   "league": "premier-league",
+   "start": "2026-08-01",
+   "loan": true,
+   "wikidata": "Q28065104",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 460939,
+   "name": "Tijjani Reijnders",
+   "from": "Manchester City",
+   "to": "Al-Qadsiah Saudi Football Club",
+   "to_tm": 26069,
+   "league": "saudi-pro-league",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q39500352",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 464906,
+   "name": "Sava-Arangel Cestic",
+   "from": "Heracles Almelo",
+   "to": "FC Voluntari",
+   "to_tm": 40843,
+   "league": null,
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q98829592",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 469669,
+   "name": "Yvan Neyou",
+   "from": "Getafe CF",
+   "to": "Volou Neos Podosferikos Syllogos",
+   "to_tm": 60949,
+   "league": "super-league-1",
+   "start": "2026-09-02",
+   "loan": true,
+   "wikidata": "Q28962314",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 470800,
+   "name": "Radivoj Bosic",
+   "from": "FK TSC Backa Topola",
+   "to": "FC Maxline Viciebsk",
+   "to_tm": 36596,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q98801416",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 480267,
+   "name": "Ronald Araujo",
+   "from": "FC Barcelona",
+   "to": "Liverpool FC",
+   "to_tm": 31,
+   "league": "premier-league",
+   "start": "2026-08-01",
+   "loan": true,
+   "wikidata": "Q56332606",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 481091,
+   "name": "Silas Gnaka",
+   "from": "KAS Eupen",
+   "to": "FC Maxline Viciebsk",
+   "to_tm": 36596,
+   "league": null,
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q30003687",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 487969,
+   "name": "Randal Kolo Muani",
+   "from": "Tottenham Hotspur",
+   "to": "Juventus FC",
+   "to_tm": 506,
+   "league": "serie-a",
+   "start": "2026-07-29",
+   "loan": false,
+   "wikidata": "Q59655998",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 504075,
+   "name": "Rafael Brito",
+   "from": "Casa Pia AC",
+   "to": "SC Otelul Galati",
+   "to_tm": 4959,
+   "league": "superliga",
+   "start": "2026-09-05",
+   "loan": false,
+   "wikidata": "Q66817707",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 524181,
+   "name": "Vladislav Lazarev",
+   "from": "FK Baltika",
+   "to": "FC Gomel",
+   "to_tm": 10694,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q100795001",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 536519,
+   "name": "Virgiliu Postolachi",
+   "from": "FC Universitatea Cluj",
+   "to": "Brisbane Roar",
+   "to_tm": 7831,
+   "league": "a-league-men",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q66424701",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 538874,
+   "name": "Terem Moffi",
+   "from": "OGC Nice",
+   "to": "Hamburger SV",
+   "to_tm": 41,
+   "league": "bundesliga",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q65261290",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 538996,
+   "name": "Tanguy Nianzou",
+   "from": "Sevilla FC",
+   "to": "LOSC Lille",
+   "to_tm": 1082,
+   "league": "ligue-1",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q67070943",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 541134,
+   "name": "Souffian El Karouani",
+   "from": "FC Utrecht",
+   "to": "SL Benfica",
+   "to_tm": 294,
+   "league": "liga-portugal",
+   "start": "2026-07-01",
+   "loan": true,
+   "wikidata": "Q66360728",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 547853,
+   "name": "Răzvan Ducan",
+   "from": "FCV Farul Constanta",
+   "to": "FC Rapid 1923",
+   "to_tm": 455,
+   "league": "superliga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q99461437",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 552655,
+   "name": "Troy Parrott",
+   "from": "AZ Alkmaar",
+   "to": "Real Betis Balompié",
+   "to_tm": 150,
+   "league": "laliga",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q67243168",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 552955,
+   "name": "Santiago Gimenez",
+   "from": "AC Milan",
+   "to": "FC Porto",
+   "to_tm": 720,
+   "league": "liga-portugal",
+   "start": "2026-08-01",
+   "loan": true,
+   "wikidata": "Q33296979",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 564529,
+   "name": "Victor Kristiansen",
+   "from": "Leicester City",
+   "to": "Panathinaikos Athlitikos Omilos",
+   "to_tm": 265,
+   "league": "super-league-1",
+   "start": "2026-07-13",
+   "loan": true,
+   "wikidata": "Q104773462",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 568559,
+   "name": "Radu Drăgușin",
+   "from": "Tottenham Hotspur",
+   "to": "ACF Fiorentina",
+   "to_tm": 430,
+   "league": "serie-a",
+   "start": "2026-07-01",
+   "loan": true,
+   "wikidata": "Q86835512",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 568693,
+   "name": "Pape Matar Sarr",
+   "from": "Tottenham Hotspur",
+   "to": "Juventus FC",
+   "to_tm": 506,
+   "league": "serie-a",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q104877690",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 569598,
+   "name": "Youssouf Fofana",
+   "from": "AC Milan",
+   "to": "Sevilla FC",
+   "to_tm": 368,
+   "league": "laliga",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q56282611",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 576028,
+   "name": "Thiago Almada",
+   "from": "Atlético de Madrid",
+   "to": "Club Atlético River Plate",
+   "to_tm": 209,
+   "league": "torneo-apertura",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q57293140",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 604359,
+   "name": "Yusuf Kabadayi",
+   "from": "Gaziantep FK",
+   "to": "HNK Rijeka",
+   "to_tm": 144,
+   "league": "supersport-hnl",
+   "start": "2026-08-01",
+   "loan": true,
+   "wikidata": "Q121133821",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 623420,
+   "name": "Valentin Țicu",
+   "from": "FC Dinamo 1948",
+   "to": "FCV Farul Constanta",
+   "to_tm": 29831,
+   "league": "superliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q61963911",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 623561,
+   "name": "Triantafyllos Tsapras",
+   "from": "APO Levadiakos Football Club",
+   "to": "Panathinaikos Athlitikos Omilos",
+   "to_tm": 265,
+   "league": "super-league-1",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q88486385",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 626334,
+   "name": "Roland Idowu",
+   "from": "St. Mirren FC",
+   "to": "FC Botosani",
+   "to_tm": 8818,
+   "league": "superliga",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q124079805",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 646670,
+   "name": "Timo Zaal",
+   "from": "SC Heerenveen",
+   "to": "Göteborgs Atlet- och Idrottssällskap",
+   "to_tm": 7009,
+   "league": "allsvenskan",
+   "start": "2027-01-01",
+   "loan": false,
+   "wikidata": "Q113457275",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 654991,
+   "name": "Samuel Mbangula",
+   "from": "SV Werder Bremen",
+   "to": "Bologna Football Club 1909",
+   "to_tm": 1025,
+   "league": "serie-a",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q105955422",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 658536,
+   "name": "Simon Adingra",
+   "from": "Sunderland AFC",
+   "to": "Ajax Amsterdam",
+   "to_tm": 610,
+   "league": "eredivisie",
+   "start": "2026-09-02",
+   "loan": true,
+   "wikidata": "Q107742783",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 662415,
+   "name": "Vladislav Morozov",
+   "from": "FC Arouca",
+   "to": "Kolding FC",
+   "to_tm": null,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q67187622",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 696589,
+   "name": "Tim Iroegbunam",
+   "from": "Everton FC",
+   "to": "Hull City",
+   "to_tm": 3008,
+   "league": "premier-league",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q111027477",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 705416,
+   "name": "Samuel Gueulette",
+   "from": "RAAL La Louvière",
+   "to": "UTA Arad",
+   "to_tm": 952,
+   "league": "superliga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q107119635",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 720932,
+   "name": "Egor Parkhomenko",
+   "from": null,
+   "to": "Torpedo Moscow",
+   "to_tm": 1186,
+   "league": "premier-liga",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q107494609",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 731525,
+   "name": "Rareș Burnete",
+   "from": "US Lecce",
+   "to": "F.C. Südtirol",
+   "to_tm": 4554,
+   "league": null,
+   "start": "2026-07-30",
+   "loan": true,
+   "wikidata": "Q112624634",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 734761,
+   "name": "Sebastian Berhalter",
+   "from": "Vancouver Whitecaps FC",
+   "to": "Middlesbrough FC",
+   "to_tm": 641,
+   "league": "premier-league",
+   "start": "2026-07-28",
+   "loan": false,
+   "wikidata": "Q86301356",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 735573,
+   "name": "Richard Ríos",
+   "from": "SL Benfica",
+   "to": "Al-Ittihad Football Club",
+   "to_tm": 8023,
+   "league": "saudi-pro-league",
+   "start": "2026-09-02",
+   "loan": true,
+   "wikidata": "Q117322318",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 743591,
+   "name": "Savinho",
+   "from": "Manchester City",
+   "to": "Tottenham Hotspur",
+   "to_tm": 148,
+   "league": "premier-league",
+   "start": "2026-08-25",
+   "loan": false,
+   "wikidata": "Q99485542",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 750904,
+   "name": "Tom Louchet",
+   "from": "OGC Nice",
+   "to": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
+   "to_tm": 1091,
+   "league": "super-league-1",
+   "start": "2026-08-03",
+   "loan": false,
+   "wikidata": "Q123863201",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 804661,
+   "name": "Simon Elisor",
+   "from": "FC Famalicão",
+   "to": "Universitatea Craiova",
+   "to_tm": 40812,
+   "league": "superliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q98745860",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 846254,
+   "name": "Petar Ratkov",
+   "from": "Società Sportiva Lazio S.p.A.",
+   "to": "Levante UD",
+   "to_tm": 3368,
+   "league": "laliga",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q110157458",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 864799,
+   "name": "Stefan Bajcetic",
+   "from": "Liverpool FC",
+   "to": "RC Celta Fortuna",
+   "to_tm": 8733,
+   "league": null,
+   "start": "2026-08-31",
+   "loan": false,
+   "wikidata": "Q113433814",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 912091,
+   "name": "Robert Bădescu",
+   "from": "FC Metaloglobus Bucharest",
+   "to": "UTA Arad",
+   "to_tm": 952,
+   "league": "superliga",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q124694081",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 924610,
+   "name": "Álvaro Cortés",
+   "from": "FC Barcelona",
+   "to": "Royal Antwerp FC",
+   "to_tm": 1096,
+   "league": "jupiler-pro-league",
+   "start": "2026-09-01",
+   "loan": false,
+   "wikidata": "Q121944083",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 926945,
+   "name": "Shamil Gadzhiev",
+   "from": "Dinamo Makhachkala",
+   "to": "FC Pobeda Khasavyurt",
+   "to_tm": 109516,
+   "league": null,
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q133284852",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 938156,
+   "name": "Tommy Marqués",
+   "from": "FC Barcelona",
+   "to": "SC Braga",
+   "to_tm": 1075,
+   "league": "liga-portugal",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q135101604",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 948275,
+   "name": "Álvaro Rodríguez",
+   "from": "Elche CF",
+   "to": "AFC Bournemouth",
+   "to_tm": 989,
+   "league": "premier-league",
+   "start": "2026-07-14",
+   "loan": false,
+   "wikidata": "Q114901851",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 953004,
+   "name": "Thomas Jørgensen",
+   "from": "Viborg FF",
+   "to": "FC Toulouse",
+   "to_tm": 415,
+   "league": "ligue-1",
+   "start": "2026-08-19",
+   "loan": false,
+   "wikidata": "Q127260116",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 957653,
+   "name": "Rodrigo Mora",
+   "from": "FC Porto",
+   "to": "Associazione Sportiva Roma",
+   "to_tm": 12,
+   "league": "serie-a",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q122733082",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 958649,
+   "name": "Zinedin Smajlović",
+   "from": "Sandefjord Fotball",
+   "to": "Olympiakos Syndesmos Filathlon Peiraios",
+   "to_tm": 683,
+   "league": "super-league-1",
+   "start": "2026-07-06",
+   "loan": false,
+   "wikidata": "Q124547016",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 974982,
+   "name": "Ousmane Diomande",
+   "from": "Sporting CP",
+   "to": "Nottingham Forest",
+   "to_tm": 703,
+   "league": "premier-league",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q116753805",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 979064,
+   "name": "Tony Yogane",
+   "from": "Dundee FC",
+   "to": "Aberdeen FC",
+   "to_tm": 370,
+   "league": "scottish-premiership",
+   "start": "2026-07-01",
+   "loan": false,
+   "wikidata": "Q130316133",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 986288,
+   "name": "Sidiki Chérif",
+   "from": "Angers SCO",
+   "to": "Coventry City F.C.",
+   "to_tm": 990,
+   "league": null,
+   "start": "2026-08-19",
+   "loan": false,
+   "wikidata": "Q124219755",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1032280,
+   "name": "Oso",
+   "from": "Sevilla FC",
+   "to": "RC Strasbourg Alsace",
+   "to_tm": 667,
+   "league": "ligue-1",
+   "start": "2026-08-01",
+   "loan": false,
+   "wikidata": "Q123709305",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1041614,
+   "name": "Renato Marin",
+   "from": "Paris Saint-Germain",
+   "to": "CD Nacional",
+   "to_tm": 982,
+   "league": "liga-portugal",
+   "start": "2026-07-06",
+   "loan": true,
+   "wikidata": "Q130545775",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1047097,
+   "name": "Yoram Zague",
+   "from": "FC Copenhagen",
+   "to": "Pafos FC",
+   "to_tm": 45457,
+   "league": null,
+   "start": "2026-08-25",
+   "loan": true,
+   "wikidata": "Q123512674",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1125037,
+   "name": "Relebohile Mofokeng",
+   "from": null,
+   "to": "Union Saint-Gilloise",
+   "to_tm": 3948,
+   "league": "jupiler-pro-league",
+   "start": "2026-07-02",
+   "loan": false,
+   "wikidata": "Q119413564",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1141628,
+   "name": "Yunus Konak",
+   "from": "Brentford FC",
+   "to": "Lincoln City F.C.",
+   "to_tm": 1198,
+   "league": null,
+   "start": "2026-08-01",
+   "loan": true,
+   "wikidata": "Q122972260",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1355385,
+   "name": "Robinho Junior",
+   "from": "Santos Futebol Clube",
+   "to": "Genoa CFC",
+   "to_tm": 252,
+   "league": "serie-a",
+   "start": "2026-09-01",
+   "loan": true,
+   "wikidata": "Q131693296",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  },
+  {
+   "id": 1390649,
+   "name": "Yan Diomande",
+   "from": "RB Leipzig",
+   "to": "Real Madrid",
+   "to_tm": 418,
+   "league": "laliga",
+   "start": "2026-08-06",
+   "loan": false,
+   "wikidata": "Q133698867",
+   "wikipedia_current_club": null,
+   "source": "wikidata+manual"
+  }
+ ],
+ "not_applied": [
   {
    "id": 57480,
    "name": "Mapou Yanga-Mbiwa",
    "to": "Q119519383",
    "reason": "kulüpsüz/boş"
-  },
-  {
-   "id": 58864,
-   "name": "Pierre-Emerick Aubameyang",
-   "to": "Deportivo de La Coruña",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 60573,
-   "name": "Yann M'Vila",
-   "to": "A.S.D. Sanremese",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 62415,
-   "name": "Panagiotis Tachtsidis",
-   "to": "Karmiotissa Pano Polemidion",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 63489,
-   "name": "Vasilios Lampropoulos",
-   "to": "Nea Salamis Famagusta FC",
-   "reason": "bekliyor"
   },
   {
    "id": 66521,
@@ -5880,88 +8075,10 @@
    "reason": "çelişkili"
   },
   {
-   "id": 68410,
-   "name": "Stefanos Kapino",
-   "to": "AEL Limassol FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 71273,
-   "name": "Stefan Scepovic",
-   "to": "FK Teleoptik",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 73517,
-   "name": "Ørjan Nyland",
-   "to": "RB Leipzig",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 77757,
-   "name": "Thomas Kaminski",
-   "to": "AC Omonia",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 79612,
-   "name": "Stefan Schwab",
-   "to": "SV Ried",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 80444,
-   "name": "Philippe Coutinho",
-   "to": "Santos Futebol Clube",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 85941,
-   "name": "Stefan Ortega",
-   "to": "Olympiakos Syndesmos Filathlon Peiraios",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 87856,
-   "name": "Roderick Miranda",
-   "to": "Al Bataeh Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 93935,
-   "name": "Sergio Escudero",
-   "to": "Real Zaragoza",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 94529,
-   "name": "Stephan El Shaarawy",
-   "to": "Genoa CFC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 96341,
-   "name": "Romelu Lukaku",
-   "to": "Fenerbahce",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 96533,
-   "name": "Youssef El Arabi",
-   "to": "G.S. Marko",
-   "reason": "bekliyor"
-  },
-  {
    "id": 96630,
    "name": "Ante Coric",
    "to": "Ħamrun Spartans F.C.",
    "reason": "kulüpsüz/boş"
-  },
-  {
-   "id": 100986,
-   "name": "Thomas Meunier",
-   "to": "Sunderland AFC",
-   "reason": "bekliyor"
   },
   {
    "id": 110858,
@@ -5970,106 +8087,16 @@
    "reason": "çelişkili"
   },
   {
-   "id": 110864,
-   "name": "Sam Johnstone",
-   "to": "Celtic FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 111196,
-   "name": "Stefan de Vrij",
-   "to": "Panathinaikos Athlitikos Omilos",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 111627,
-   "name": "Ryan Mendes",
-   "to": "RS Berkane",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 113707,
-   "name": "Rémy Cabella",
-   "to": "Volou Neos Podosferikos Syllogos",
-   "reason": "bekliyor"
-  },
-  {
    "id": 115447,
    "name": "Karlo Brucic",
    "to": "St. Patrick F.C.",
    "reason": "çelişkili"
   },
   {
-   "id": 123551,
-   "name": "Sam Morsy",
-   "to": "Blackburn Rovers F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 123671,
-   "name": "Sergiu Buș",
-   "to": "CFR Cluj",
-   "reason": "bekliyor"
-  },
-  {
    "id": 124495,
    "name": "Apostolos Vellios",
    "to": "Seinäjoen Jalkapallokerho",
    "reason": "çelişkili"
-  },
-  {
-   "id": 128223,
-   "name": "Álvaro Morata",
-   "to": "CD Leganés",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 129092,
-   "name": "Rasmus Thelander",
-   "to": "Enosis Neon Paralimni FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 135492,
-   "name": "Youssouf Sabaly",
-   "to": "Al-Shamal Sports Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 136645,
-   "name": "Praxitelis Vouros",
-   "to": "Iraklis Thessaloniki",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 138850,
-   "name": "Stefan Drazic",
-   "to": "CFR Cluj",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 144244,
-   "name": "Pantelis Hatzidiakos",
-   "to": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 146795,
-   "name": "Ryan Fraser",
-   "to": "Macarthur FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 146854,
-   "name": "Wissam Ben Yedder",
-   "to": "Paris 13 Atletico",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 147487,
-   "name": "Vincent Aboubakar",
-   "to": "Bodrum FK",
-   "reason": "bekliyor"
   },
   {
    "id": 148545,
@@ -6114,18 +8141,6 @@
    "reason": "kulüpsüz/boş"
   },
   {
-   "id": 171072,
-   "name": "Sasa Zdjelar",
-   "to": "FC Noah",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 171424,
-   "name": "Riyad Mahrez",
-   "to": "Al-Shamal Sports Club",
-   "reason": "bekliyor"
-  },
-  {
    "id": 171721,
    "name": "Adam Taggart",
    "to": "Hanoi FC",
@@ -6144,76 +8159,10 @@
    "reason": "çelişkili"
   },
   {
-   "id": 174694,
-   "name": "Rony Lopes",
-   "to": "Motor Lublin Spółka Akcyjna",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 181112,
-   "name": "Sergi Samper",
-   "to": "Debreceni VSC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 182893,
-   "name": "Seko Fofana",
-   "to": "FC Porto",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 185966,
-   "name": "Rodinei",
-   "to": "Santos Futebol Clube",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 186368,
-   "name": "Valentino Lazaro",
-   "to": "Al Ain FC",
-   "reason": "bekliyor"
-  },
-  {
    "id": 186744,
    "name": "Bogdan Țîru",
    "to": "Q582342",
    "reason": "çelişkili"
-  },
-  {
-   "id": 188312,
-   "name": "Ramin Rezaeian",
-   "to": "Foolad F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 189151,
-   "name": "Stelios Kitsiou",
-   "to": "Panserraikos Serres",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 190941,
-   "name": "Ángelo Sagal",
-   "to": "Athlitiki Enosi Kifisias",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 193082,
-   "name": "Alejandro Grimaldo",
-   "to": "Atlético de Madrid",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 195271,
-   "name": "Stefano Lilipaly",
-   "to": "Semen Padang F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 197122,
-   "name": "Unai García",
-   "to": "Omonia Aradippou",
-   "reason": "bekliyor"
   },
   {
    "id": 200651,
@@ -6222,166 +8171,10 @@
    "reason": "çelişkili"
   },
   {
-   "id": 203510,
-   "name": "Yuriy Kovalev",
-   "to": "FC BATE Borisov",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 205562,
-   "name": "Thomas Lemar",
-   "to": "Elche CF",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 206386,
-   "name": "Tin Jedvaj",
-   "to": "Al-Shabab Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 207742,
-   "name": "Tom Lockyer",
-   "to": "Melbourne Victory",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 207877,
-   "name": "Ruslan Malinovskyi",
-   "to": "Trabzonspor",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 210178,
-   "name": "Pablo Marí",
-   "to": "Al-Shamal Sports Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 213368,
-   "name": "Pedro Henrique",
-   "to": "Fortaleza Esporte Clube",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 213555,
-   "name": "Zymer Bytyqi",
-   "to": "Kristiansund Ballklubb",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 216179,
-   "name": "Stefano Sensi",
-   "to": "PFC CSKA Sofia",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 224672,
-   "name": "Sergio Peña",
-   "to": "OFK Beograd",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 228087,
-   "name": "Evgeniy Shikavka",
-   "to": "Podbeskidzie Bielsko-Biała",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 228645,
-   "name": "Wout Weghorst",
-   "to": "FC Twente Enschede",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 228948,
-   "name": "Thilo Kehrer",
-   "to": "Ajax Amsterdam",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 230784,
-   "name": "Thomas Partey",
-   "to": "Al-Shabab Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 231289,
-   "name": "Otávio",
-   "to": "Al-Rayyan",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 232848,
-   "name": "Samuel Asamoah",
-   "to": "AFC Chindia Târgoviște",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 234189,
-   "name": "Trezeguet",
-   "to": "Al-Riyadh Saudi Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 244940,
-   "name": "Salih Özcan",
-   "to": "Beşiktaş Jimnastik Kulübü",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 245056,
-   "name": "Saša Lukić",
-   "to": "Ipswich Town",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 248732,
-   "name": "Paweł Dawidowicz",
-   "to": "Hellas Verona",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 249565,
-   "name": "Youri Tielemans",
-   "to": "Manchester United",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 250870,
-   "name": "Seny Dieng",
-   "to": "APS Atromitos Athinon",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 251075,
-   "name": "Zeki Çelik",
-   "to": "Juventus FC",
-   "reason": "bekliyor"
-  },
-  {
    "id": 252661,
    "name": "Arnold Garita",
    "to": "FCSB",
    "reason": "çelişkili"
-  },
-  {
-   "id": 258011,
-   "name": "Xande Silva",
-   "to": "Iraklis Thessaloniki",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 258626,
-   "name": "Talisca",
-   "to": "Al Jazira Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 258878,
-   "name": "Tosin Adarabioyo",
-   "to": "Tottenham Hotspur",
-   "reason": "bekliyor"
   },
   {
    "id": 261611,
@@ -6390,40 +8183,10 @@
    "reason": "çelişkili"
   },
   {
-   "id": 262861,
-   "name": "Sebastián Palacios",
-   "to": "Aris Thessalonikis",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 264372,
-   "name": "Viktor Tsygankov",
-   "to": "Ajax Amsterdam",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 266807,
-   "name": "Ángel Correa",
-   "to": "Club Atlético River Plate",
-   "reason": "bekliyor"
-  },
-  {
    "id": 266935,
    "name": "Mohammed Muntari",
    "to": "Al Sadd Sports Club",
    "reason": "çelişkili"
-  },
-  {
-   "id": 271294,
-   "name": "Árpád Tordai",
-   "to": "CFR Cluj",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 280701,
-   "name": "Théo Bongonda",
-   "to": "Al-Faisaly FC",
-   "reason": "bekliyor"
   },
   {
    "id": 283223,
@@ -6432,58 +8195,10 @@
    "reason": "kulüpsüz/boş"
   },
   {
-   "id": 283473,
-   "name": "Yoel Bárcenas",
-   "to": "Iraklis Thessaloniki",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 287579,
-   "name": "Sofyan Amrabat",
-   "to": "Ajax Amsterdam",
-   "reason": "bekliyor"
-  },
-  {
    "id": 289432,
    "name": "Dylan Batubinsika",
    "to": "FCSB",
    "reason": "kulüpsüz/boş"
-  },
-  {
-   "id": 290273,
-   "name": "Álvaro Tejero",
-   "to": "CD Leganés",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 292139,
-   "name": "Sammie Szmodics",
-   "to": "Derby County F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 295313,
-   "name": "Taiwo Awoniyi",
-   "to": "Coventry City F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 296585,
-   "name": "Silviu Balaure",
-   "to": "FC Argeș",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 298796,
-   "name": "Érick Gutiérrez",
-   "to": "Deportivo Toluca",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 320141,
-   "name": "Çağlar Söyüncü",
-   "to": "Çorum FK",
-   "reason": "bekliyor"
   },
   {
    "id": 320637,
@@ -6492,322 +8207,16 @@
    "reason": "kulüpsüz/boş"
   },
   {
-   "id": 324214,
-   "name": "Vasile Mogoș",
-   "to": "SSC Bari",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 331560,
-   "name": "Takehiro Tomiyasu",
-   "to": "Crystal Palace",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 339751,
-   "name": "Pavel Zabelin",
-   "to": "Maccabi Kiryat Gat F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 340325,
-   "name": "Reiss Nelson",
-   "to": "Feyenoord Rotterdam",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 340538,
-   "name": "Zé Turbo",
-   "to": "SC Otelul Galati",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 340978,
-   "name": "Tiberiu Căpușă",
-   "to": "Petrolul Ploiesti",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 343558,
-   "name": "Ondrej Zmrzly",
-   "to": "Górnik Zabrze",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 344565,
-   "name": "Vitaliy Lisakovich",
-   "to": "FC Tobol",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 344869,
-   "name": "Simon Banza",
-   "to": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 346472,
-   "name": "Tom Dele-Bashiru",
-   "to": "Aris Thessalonikis",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 353399,
-   "name": "Romain Del Castillo",
-   "to": "CA Osasuna",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 354340,
-   "name": "Rick van Drongelen",
-   "to": "Panathinaikos Athlitikos Omilos",
-   "reason": "bekliyor"
-  },
-  {
    "id": 357117,
    "name": "Alban Lafont",
    "to": "Amed S.F.K.",
    "reason": "çelişkili"
   },
   {
-   "id": 357164,
-   "name": "Rafael Leão",
-   "to": "Galatasaray",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 357565,
-   "name": "Rodri",
-   "to": "FC Barcelona",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 361254,
-   "name": "Rafa Mir",
-   "to": "Aris Thessalonikis",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 394435,
-   "name": "Sheriff Sinyan",
-   "to": "FC Rapid 1923",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 397033,
-   "name": "Sandro Tonali",
-   "to": "Tottenham Hotspur",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 401029,
-   "name": "Roshon van Eijma",
-   "to": "Athlitiki Enosi Kifisias",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 405385,
-   "name": "Yukinari Sugawara",
-   "to": "Cagliari Calcio",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 410185,
-   "name": "Ronaël Pierre-Gabriel",
-   "to": "Volou Neos Podosferikos Syllogos",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 410425,
-   "name": "Yves Bissouma",
-   "to": "Ajax Amsterdam",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 420213,
-   "name": "Quinten Timber",
-   "to": "Crystal Palace",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 426620,
-   "name": "Pedro Gonçalves",
-   "to": "ACF Fiorentina",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 430482,
-   "name": "Sergey Eshchenko",
-   "to": "FC Kaluga",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 432298,
-   "name": "Zion Suzuki",
-   "to": "Aston Villa",
-   "reason": "bekliyor"
-  },
-  {
    "id": 438310,
    "name": "Ion Nicolaescu",
    "to": "Hapoel Ramat Gan Giv'atayim F.C.",
    "reason": "çelişkili"
-  },
-  {
-   "id": 445939,
-   "name": "Omar Marmoush",
-   "to": "Tottenham Hotspur",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 460939,
-   "name": "Tijjani Reijnders",
-   "to": "Al-Qadsiah Saudi Football Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 464906,
-   "name": "Sava-Arangel Cestic",
-   "to": "FC Voluntari",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 469669,
-   "name": "Yvan Neyou",
-   "to": "Volou Neos Podosferikos Syllogos",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 470800,
-   "name": "Radivoj Bosic",
-   "to": "FC Maxline Viciebsk",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 480267,
-   "name": "Ronald Araujo",
-   "to": "Liverpool FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 481091,
-   "name": "Silas Gnaka",
-   "to": "FC Maxline Viciebsk",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 487969,
-   "name": "Randal Kolo Muani",
-   "to": "Juventus FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 504075,
-   "name": "Rafael Brito",
-   "to": "SC Otelul Galati",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 524181,
-   "name": "Vladislav Lazarev",
-   "to": "FC Gomel",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 536519,
-   "name": "Virgiliu Postolachi",
-   "to": "Brisbane Roar",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 538874,
-   "name": "Terem Moffi",
-   "to": "Hamburger SV",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 538996,
-   "name": "Tanguy Nianzou",
-   "to": "LOSC Lille",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 541134,
-   "name": "Souffian El Karouani",
-   "to": "SL Benfica",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 547853,
-   "name": "Răzvan Ducan",
-   "to": "FC Rapid 1923",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 552655,
-   "name": "Troy Parrott",
-   "to": "Real Betis Balompié",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 552955,
-   "name": "Santiago Gimenez",
-   "to": "FC Porto",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 564529,
-   "name": "Victor Kristiansen",
-   "to": "Panathinaikos Athlitikos Omilos",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 568559,
-   "name": "Radu Drăgușin",
-   "to": "ACF Fiorentina",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 568693,
-   "name": "Pape Matar Sarr",
-   "to": "Juventus FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 569598,
-   "name": "Youssouf Fofana",
-   "to": "Sevilla FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 576028,
-   "name": "Thiago Almada",
-   "to": "Club Atlético River Plate",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 604359,
-   "name": "Yusuf Kabadayi",
-   "to": "HNK Rijeka",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 623420,
-   "name": "Valentin Țicu",
-   "to": "FCV Farul Constanta",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 623561,
-   "name": "Triantafyllos Tsapras",
-   "to": "Panathinaikos Athlitikos Omilos",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 626334,
-   "name": "Roland Idowu",
-   "to": "FC Botosani",
-   "reason": "bekliyor"
   },
   {
    "id": 626913,
@@ -6822,106 +8231,16 @@
    "reason": "çelişkili"
   },
   {
-   "id": 646670,
-   "name": "Timo Zaal",
-   "to": "Göteborgs Atlet- och Idrottssällskap",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 654991,
-   "name": "Samuel Mbangula",
-   "to": "Bologna Football Club 1909",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 658536,
-   "name": "Simon Adingra",
-   "to": "Ajax Amsterdam",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 662415,
-   "name": "Vladislav Morozov",
-   "to": "Kolding FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 696589,
-   "name": "Tim Iroegbunam",
-   "to": "Hull City",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 705416,
-   "name": "Samuel Gueulette",
-   "to": "UTA Arad",
-   "reason": "bekliyor"
-  },
-  {
    "id": 712087,
    "name": "Léo Bolgado",
    "to": "Atlético Petróleos Luanda",
    "reason": "çelişkili"
   },
   {
-   "id": 720932,
-   "name": "Egor Parkhomenko",
-   "to": "Torpedo Moscow",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 731525,
-   "name": "Rareș Burnete",
-   "to": "F.C. Südtirol",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 734761,
-   "name": "Sebastian Berhalter",
-   "to": "Middlesbrough FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 735573,
-   "name": "Richard Ríos",
-   "to": "Al-Ittihad Football Club",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 743591,
-   "name": "Savinho",
-   "to": "Tottenham Hotspur",
-   "reason": "bekliyor"
-  },
-  {
    "id": 749089,
    "name": "Gulzhigit Borubaev",
    "to": "FC Dordoi Bishkek",
    "reason": "wikipedia yok"
-  },
-  {
-   "id": 750904,
-   "name": "Tom Louchet",
-   "to": "Panthessalonikios Athlitikos Omilos Konstantinoupoliton",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 804661,
-   "name": "Simon Elisor",
-   "to": "Universitatea Craiova",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 846254,
-   "name": "Petar Ratkov",
-   "to": "Levante UD",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 864799,
-   "name": "Stefan Bajcetic",
-   "to": "RC Celta Fortuna",
-   "reason": "bekliyor"
   },
   {
    "id": 866243,
@@ -6936,34 +8255,10 @@
    "reason": "wikipedia yok"
   },
   {
-   "id": 912091,
-   "name": "Robert Bădescu",
-   "to": "UTA Arad",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 924610,
-   "name": "Álvaro Cortés",
-   "to": "Royal Antwerp FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 926945,
-   "name": "Shamil Gadzhiev",
-   "to": "FC Pobeda Khasavyurt",
-   "reason": "bekliyor"
-  },
-  {
    "id": 937064,
    "name": "Luca Szimionaș",
    "to": "FC Universitatea Cluj",
    "reason": "wikipedia yok"
-  },
-  {
-   "id": 938156,
-   "name": "Tommy Marqués",
-   "to": "SC Braga",
-   "reason": "bekliyor"
   },
   {
    "id": 940628,
@@ -6978,94 +8273,10 @@
    "reason": "wikipedia yok"
   },
   {
-   "id": 948275,
-   "name": "Álvaro Rodríguez",
-   "to": "AFC Bournemouth",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 953004,
-   "name": "Thomas Jørgensen",
-   "to": "FC Toulouse",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 957653,
-   "name": "Rodrigo Mora",
-   "to": "Associazione Sportiva Roma",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 958649,
-   "name": "Zinedin Smajlović",
-   "to": "Olympiakos Syndesmos Filathlon Peiraios",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 974982,
-   "name": "Ousmane Diomande",
-   "to": "Nottingham Forest",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 979064,
-   "name": "Tony Yogane",
-   "to": "Aberdeen FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 986288,
-   "name": "Sidiki Chérif",
-   "to": "Coventry City F.C.",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 1032280,
-   "name": "Oso",
-   "to": "RC Strasbourg Alsace",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 1041614,
-   "name": "Renato Marin",
-   "to": "CD Nacional",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 1047097,
-   "name": "Yoram Zague",
-   "to": "Pafos FC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 1125037,
-   "name": "Relebohile Mofokeng",
-   "to": "Union Saint-Gilloise",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 1141628,
-   "name": "Yunus Konak",
-   "to": "Lincoln City F.C.",
-   "reason": "bekliyor"
-  },
-  {
    "id": 1173233,
    "name": "Mustafa Akyıldız",
    "to": "12 Bingölspor",
    "reason": "wikipedia yok"
-  },
-  {
-   "id": 1355385,
-   "name": "Robinho Junior",
-   "to": "Genoa CFC",
-   "reason": "bekliyor"
-  },
-  {
-   "id": 1390649,
-   "name": "Yan Diomande",
-   "to": "Real Madrid",
-   "reason": "bekliyor"
   },
   {
    "id": 1457367,

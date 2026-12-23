@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 class SocialSystemTests(unittest.TestCase):
     def test_shared_social_layer_is_loaded_everywhere(self):
         expected = {
-            "index.html": "./social/neon-social.js",
+            "neon-shell.html": "./social/neon-social.js",
             "side-games/index.html": "../social/neon-social.js",
             "side-games/football-xox/index.html": "../../social/neon-social.js",
             "side-games/career-twin/index.html": "../../social/neon-social.js",
@@ -70,13 +70,10 @@ class SocialSystemTests(unittest.TestCase):
         self.assertIn("Başka bir parti üyeliği aynı anda etkinleşti", social)
 
     def test_matchmaking_adapters_accept_fixed_room_codes(self):
-        core = (ROOT / "neon-xi-core.html").read_text(encoding="utf-8")
         xox = (ROOT / "side-games/football-xox/game-v2.js").read_text(encoding="utf-8")
         twin = (ROOT / "side-games/career-twin/game.js").read_text(encoding="utf-8")
         twin_loader = (ROOT / "side-games/career-twin/game-loader-v2.js").read_text(encoding="utf-8")
         imposter = (ROOT / "side-games/online-base44-imposter.js").read_text(encoding="utf-8")
-        self.assertIn("NEON_XI_MATCHMAKING", core)
-        self.assertIn('autoMatch.get("nxAuto")', core)
         self.assertIn("createRoom(name,forcedCode='')", xox)
         self.assertIn("createRoom(name,forcedCode='')", twin)
         self.assertIn("q.get('nxAuto')==='1'", xox)
@@ -88,7 +85,6 @@ class SocialSystemTests(unittest.TestCase):
 
     def test_party_launch_reloads_same_mode_and_hides_manual_room_flow(self):
         social = (ROOT / "social/neon-social.js").read_text(encoding="utf-8")
-        core = (ROOT / "neon-xi-core.html").read_text(encoding="utf-8")
         xox = (ROOT / "side-games/football-xox/game-v2.js").read_text(encoding="utf-8")
         twin = (ROOT / "side-games/career-twin/game.js").read_text(encoding="utf-8")
         self.assertIn("nxLaunch", social)
@@ -96,20 +92,15 @@ class SocialSystemTests(unittest.TestCase):
         self.assertIn("nxOpponent", social)
         self.assertIn("nxMatch", social)
         self.assertNotIn("location.pathname===new URL(target).pathname", social)
-        self.assertIn("setBootView(bootLobby)", core)
         self.assertIn("OTOMATİK PARTİ BAĞLANTISI", xox)
         self.assertIn("OTOMATİK PARTİ BAĞLANTISI", twin)
 
     def test_membership_supports_google_and_explicit_guest_auth(self):
-        core = (ROOT / "neon-xi-core.html").read_text(encoding="utf-8")
         social = (ROOT / "social/neon-social.js").read_text(encoding="utf-8")
-        combined = core + social
         self.assertIn("signInAnonymously", social)
-        self.assertNotIn("signInAnonymously", core)
-        self.assertNotIn("GoogleAuthProvider", core)
         self.assertIn("GoogleAuthProvider", social)
-        self.assertIn("signInWithPopup", combined)
-        self.assertIn("linkWithPopup", combined)
+        self.assertIn("signInWithPopup", social)
+        self.assertIn("linkWithPopup", social)
         self.assertIn('data-act="google-login"', social)
         self.assertIn('data-act="guest-login"', social)
         self.assertIn("GOOGLE’A BAĞLA", social)
@@ -120,13 +111,10 @@ class SocialSystemTests(unittest.TestCase):
         self.assertIn("if(state.profile)return true", social)
         self.assertIn("function close(){shade.classList.remove('open')", social)
         self.assertIn("if(user)bindUser(user)", social)
-        self.assertIn("ensurePlayerUser", core)
-        self.assertNotIn("ensureGoogleUser", core)
 
     def test_results_feed_live_leaderboards(self):
         social = (ROOT / "social/neon-social.js").read_text(encoding="utf-8")
         result_sources = {
-            "neon-xi-core.html": 'mode:"draft"',
             "side-games/football-xox/game-v2.js": "mode:'xox'",
             "side-games/career-twin/game.js": "mode:'twin'",
             "side-games/online-v2.js": "mode:'imposter'",
@@ -141,7 +129,6 @@ class SocialSystemTests(unittest.TestCase):
     def test_main_home_uses_approved_friends_entry_and_sim_lab_is_removed(self):
         home = (ROOT / "side-games/neon-home-v2.js").read_text(encoding="utf-8")
         nav = (ROOT / "side-games/neon-arcade-ui-v1.js").read_text(encoding="utf-8")
-        core = (ROOT / "neon-xi-core.html").read_text(encoding="utf-8")
         self.assertIn("{key:'friends',label:'SOSYAL',name:'Sosyal'}", nav)
         self.assertIn('data-action="\'+i.key+\'" data-nx-nav="\'+i.key+\'"', nav)
         self.assertIn('friends:()=>openSocial("friends",status)', home)
@@ -149,10 +136,8 @@ class SocialSystemTests(unittest.TestCase):
         self.assertIn('notifications:()=>openSocial("invites",status)', home)
         self.assertIn('openSocial("friends",status,()=>frameSheet("profile"))', home)
         self.assertIn('stage.addEventListener("click"', home)
-        self.assertNotIn("nxQuickSim1", core)
-        self.assertNotIn("nxQuickSim100", core)
-        self.assertNotIn("NEON_XI_SIM_LAB", core)
-        self.assertNotIn("100X Tactical Simulation Lab", core)
+        # the classic Draft (with its simulation lab) is retired; every Draft entry opens draft-xi/draft.html
+        self.assertFalse((ROOT / "neon-xi-core.html").exists())
 
     def test_profile_gate_keeps_offline_menu_accessible(self):
         social = (ROOT / "social/neon-social.js").read_text(encoding="utf-8")
@@ -171,17 +156,10 @@ class SocialSystemTests(unittest.TestCase):
     def test_home_drawer_has_a_complete_friend_lobby(self):
         drawer = (ROOT / "social/neon-social-drawer-v1.js").read_text(encoding="utf-8")
         broker = (ROOT / "social/party-match-broker-v1.js").read_text(encoding="utf-8")
-        tournament = (ROOT / "social/party-draft-tournament-router-v1.js").read_text(encoding="utf-8")
         for token in ('data-nx-drawer-tab="lobby"', 'ARKADAŞ LOBİSİ', 'data-nx-confirm-kick', 'data-nx-ready', 'data-nx-lobby-mode', 'LOBİDEN AYRIL'):
             with self.subTest(token=token):
                 self.assertIn(token, drawer)
         self.assertIn('.nx-social-drawer-layer [data-nx-party-launch]', broker)
-        self.assertIn('.nx-social-drawer-layer [data-nx-party-launch]', tournament)
-        self.assertIn(".nx-lobby-member,.nx-drawer-party-member", tournament)
-        self.assertIn("version:'1.4'", tournament)
-        self.assertIn("if(!party?.members?.[user.uid])", tournament)
-        self.assertIn("String(current||'')===partyId?null:current", tournament)
-        self.assertIn("event.stopImmediatePropagation()", tournament)
         self.assertIn('tüm oyuncuların hazır olması gerekiyor', broker)
 
 

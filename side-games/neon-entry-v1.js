@@ -1,9 +1,12 @@
-/* NEON XI first-login artwork controller; does not create a second Firebase identity. */
+/* NEON XI first-login artwork controller; does not create a second Firebase identity.
+   No sign-in wall: the home opens at once for everyone. A signed-out visitor plays as they are and is asked to
+   sign in (Google or guest) only where it is needed, in the social sheet (online play, friends, party,
+   leaderboard). The artwork welcome stays available through NEON_XI_ENTRY.showWelcome(). */
 (()=>{
   'use strict';
   if(window.NEON_XI_ENTRY?.version)return;
   const entry=document.createElement('section');
-  entry.id='nxEntry';entry.dataset.phase='checking';
+  entry.id='nxEntry';entry.dataset.phase='idle';entry.hidden=true;
   entry.setAttribute('aria-label','NEON XI giriş ekranı');
   entry.innerHTML=[
     '<div class="nx-entry-check" role="status"><span class="nx-entry-spinner" aria-hidden="true"></span><span>OTURUM KONTROL EDİLİYOR</span></div>',
@@ -34,15 +37,14 @@
     '</div>'
   ].join('');
   document.body.appendChild(entry);
-  document.body.classList.add('nx-entry-open');
   const art=entry.querySelector('.nx-entry-art'),status=entry.querySelector('.nx-entry-status');
   const guide=entry.querySelector('#nxEntryGuide'),guideClose=guide.querySelector('.nx-entry-guide-close');
   const hotspots=[...entry.querySelectorAll('[data-entry-action]')];
-  const artURL=new URL('./assets/entry/first-login-v1.png',document.baseURI).href;
+  // lossless WebP of the approved first-login-v1.png: the same pixels, 1.6 MB instead of 2.1 MB
+  const artURL=new URL('./assets/entry/first-login-v1.webp',document.baseURI).href;
   let checked=false,authUser=null,busy=false,intent='',previousFocus=null;
-  const timer=setTimeout(()=>{
-    if(!checked){showWelcome();setStatus('Oturum kontrolü gecikti. Bağlantını kontrol edip sayfayı yenileyebilirsin.')}
-  },12000);
+  // the session check never blocks the home; after 6 s the home stops waiting for it (signed-out look)
+  const timer=setTimeout(()=>{checked=true},6000);
   function setStatus(value){status.textContent=value||''}
   function setBusy(value){
     busy=Boolean(value);
@@ -91,13 +93,14 @@
         },wasGuest?400:1100);
       }
     }else{
-      intent='';setBusy(false);showWelcome();
+      // signed out: no wall. If the visitor opened the welcome on purpose, it stays open.
+      intent='';setBusy(false);
     }
   }
   function authError(error){
     checked=true;clearTimeout(timer);
-    showWelcome();
-    setStatus('Oturum bağlantısı kurulamadı. İnternetini kontrol edip tekrar dene. '+(error?.code||''));
+    console.warn('[NEON XI] session check failed',error?.code||error);
+    if(!entry.hidden)setStatus('Oturum bağlantısı kurulamadı. İnternetini kontrol edip tekrar dene. '+(error?.code||''));
   }
   function beginAuth(action){
     if(busy)return;
@@ -142,5 +145,5 @@
     if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}
     else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
   });
-  window.NEON_XI_ENTRY={version:'20260929-v1',resolveAuth,authError,showWelcome,hideWelcome,openGuide,get isOpen(){return !entry.hidden}};
+  window.NEON_XI_ENTRY={version:'20261222-v2',resolveAuth,authError,showWelcome,hideWelcome,openGuide,get isOpen(){return !entry.hidden},get authChecked(){return checked},get user(){return authUser}};
 })();
