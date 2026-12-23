@@ -1,13 +1,13 @@
 // Draft XI — draft screen (design doc 16.12): snake order, 11 rounds, whole pool visible with position filter and
 // search, every pick must fit an empty position (2.4), formation changeable during the draft, auto pick, bot
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
+import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=6';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=8';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=4';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=3';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=9';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=5';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=4';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan

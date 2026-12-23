@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""draft-xi/data/fm-kaynak/partiler/*.csv → havuz.json. Oyuncu partilerini birleştirir: tekrar, çelişki, hatalı/eksik değer raporu. Kullanım: python3 havuz.py"""
+"""draft-xi/data/ozellik-kaynak/partiler/*.csv → havuz.json. Oyuncu partilerini birleştirir: tekrar, çelişki, hatalı/eksik değer raporu. Kullanım: python3 havuz.py"""
 import csv,re,json,unicodedata,pathlib,sys
-ROOT=pathlib.Path(globals().get('__file__','scripts/fm_havuz_birlestir.py')).resolve().parents[1]/'draft-xi/data/fm-kaynak'
+ROOT=pathlib.Path(globals().get('__file__','scripts/ozellik_partileri_birlestir.py')).resolve().parents[1]/'draft-xi/data/ozellik-kaynak'
 ATTRS=['Crossing','Dribbling','Finishing','First Touch','Heading','Long Shots','Marking','Passing','Tackling','Technique',
  'Aggression','Anticipation','Bravery','Composure','Concentration','Decisions','Determination','Flair','Leadership','Off the Ball',
  'Positioning','Teamwork','Vision','Work Rate','Acceleration','Agility','Balance','Jumping Reach','Natural Fitness','Pace','Stamina','Strength']
