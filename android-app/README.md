@@ -35,3 +35,32 @@ Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derl
 - Uygulamada AdSense yüklenmez (`index.html`, `window.NEON_IN_APP`). Reklam için AdMob ayrı bir sürümde eklenecek.
 - Uygulamada Google ile giriş henüz yok (Google kendi giriş sayfasını uygulama içinde engeller); misafir girişi çalışır.
   Yerel Google girişi için Firebase'e Android uygulaması ve SHA-1 parmak izleri eklenmesi gerekir.
+
+# NEON XI · iPhone uygulaması
+
+Aynı klasörde (`ios/`), aynı web dosyalarıyla. Paket kimliği `com.neonfootball.app`, yalnızca iPhone, dikey.
+Mac gerekmez: derleme GitHub'ın macOS sunucularında yapılır (`.github/workflows/ios-build.yml`).
+
+## Neler var
+- `ios/App/App/NXViewController.swift`: tarayıcının iPhone'da yapamadıklarını ekler. `navigator.vibrate` titreşim
+  motoruna (Taptic Engine) bağlanır, `navigator.share` iOS paylaşım menüsünü açar, her sayfada `NEON_IN_APP` doğru
+  olur ve uygulamada çalışmayan Google girişi düğmeleri gizlenir. Web kodunda değişiklik gerekmez.
+- `Info.plist`: mikrofon açıklaması (RE:VERSE), şifreleme beyanı (yalnızca HTTPS), dikey ekran.
+- `PrivacyInfo.xcprivacy`: Apple'ın istediği gizlilik bildirimi (izleme yok; kullanıcı kimliği, oyun içeriği, ses).
+- Simge ve açılış ekranı `assets/app/icon-512.png`'den üretildi.
+
+## Bir kez kurulacaklar (Apple Developer hesabı açılınca)
+1. App Store Connect → **Uygulamalar → +** → paket kimliği `com.neonfootball.app` ile "NEON XI".
+2. **Kullanıcılar ve Erişim → Entegrasyonlar → App Store Connect API → +**, rolü **Admin**. `.p8` dosyasını indir.
+3. GitHub → depo → **Settings → Secrets and variables → Actions** → şu dört secret:
+
+| Ad | Değer |
+|---|---|
+| `APPSTORE_KEY_ID` | Anahtarın Key ID'si |
+| `APPSTORE_ISSUER_ID` | Listenin üstündeki Issuer ID |
+| `APPSTORE_KEY_P8` | `.p8` dosyasının tüm metni (Not Defteri ile açıp kopyala) |
+| `APPLE_TEAM_ID` | developer.apple.com → Membership details → Team ID |
+
+## Yeni sürüm
+GitHub → **Actions → iOS build → Run workflow** (sürüm adı ör. `1.0.0`). Derleme imzalanıp App Store Connect'e
+yüklenir; 5–30 dakika sonra TestFlight'ta görünür. Secret yoksa yalnızca derlenip derlenmediği kontrol edilir.

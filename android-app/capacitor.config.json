@@ -2,7 +2,19 @@
   "appId": "io.github.erenkaynak1.twa",
   "appName": "NEON XI",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "android": { "allowMixedContent": false, "captureInput": true, "webContentsDebuggingEnabled": false },
-  "backgroundColor": "#050708"
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "backgroundColor": "#050708",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#050708",
+    "preferredContentMode": "mobile",
+    "webContentsDebuggingEnabled": false
+  }
 }
