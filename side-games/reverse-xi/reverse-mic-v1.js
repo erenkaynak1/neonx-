@@ -28,10 +28,13 @@ let cur = null;   // the recording under way: { stream, source, node, sink, chun
 function audioSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* older Safari: no audio session API */ } }
 
 function context() {
-  if (!AC) throw coded('noaudio', 'Bu tarayıcı ses kaydını desteklemiyor. Güncel Safari ya da Chrome ile dene.');
+  if (!AC) throw coded('noaudio', nativeApp() ? 'Ses kaydı bu cihazda başlatılamadı. Uygulamayı güncelleyip tekrar dene.' : 'Bu tarayıcı ses kaydını desteklemiyor. Güncel Safari ya da Chrome ile dene.');
   if (!ctx || ctx.state === 'closed') { ctx = new AC({ latencyHint: 'interactive' }); workletReady = null; }
   return ctx;
 }
+
+// inside the iOS/Android app: no address bar or "open in Safari", the permission lives in the phone's Settings
+function nativeApp() { return typeof window !== 'undefined' && (window.NEON_IN_APP === true || location.protocol === 'capacitor:' || /; wv\)/.test(navigator.userAgent || '')); }
 
 function coded(code, message) { const e = new Error(message); e.code = code; return e; }
 
@@ -40,6 +43,17 @@ export function micMessage(err) {
   // our own codes are strings; a DOMException also has a legacy numeric `code` (9, 8 …): use its name then
   const name = (typeof err?.code === 'string' && err.code) || err?.name || 'hata';
   const ios = isIOS();
+  if (nativeApp()) {
+    const settings = ios ? 'Ayarlar → NEON XI → Mikrofon' : 'Ayarlar → Uygulamalar → NEON XI → İzinler → Mikrofon';
+    const app = {
+      nogum: 'Mikrofon şu an açılamadı. Uygulamayı kapatıp yeniden aç, sonra tekrar dene.',
+      NotAllowedError: `Mikrofon izni kapalı. ${settings} iznini aç, sonra tekrar dene.`,
+      SecurityError: `Mikrofon izni kapalı. ${settings} iznini aç, sonra tekrar dene.`,
+      NotSupportedError: `Mikrofon açılamadı. ${settings} iznini kontrol et, sonra tekrar dene.`,
+      ctx: 'Ses sistemi başlatılamadı. Telefonun sessiz tuşunu kontrol et, uygulamayı yeniden açıp tekrar dene.',
+    }[name];
+    if (app) return `${app} (kod: ${name})`;
+  }
   const msg = {
     nogum: inAppBrowser() || ios
       ? 'Bu tarayıcı mikrofona erişemiyor (uygulama içi tarayıcı). Sayfayı Safari\'de aç: sağ alttaki menü → “Safari\'de Aç”.'

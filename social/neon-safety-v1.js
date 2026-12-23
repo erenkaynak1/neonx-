@@ -16,6 +16,9 @@ import {openAdminTools,isSuspended} from './neon-admin-actions-v1.js';
 const S = { warnings:{}, renameRequest:null, control:null, offExtra:[], profileName:'', admin:false, offRole:null, offSuspension:null, suspension:null, serverOffset:0, app: null, auth: null, db: null, user: null, blocked: {}, offBlocks: null, lastCard: null };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const base = new URL('../', import.meta.url);
+// pages meant for the browser (privacy policy): from the app (capacitor:// or https://localhost) use the public site
+const inApp = window.NEON_IN_APP === true || !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const webBase = inApp ? new URL('https://neonfootball.com/') : base;
 const weekKey = (date) => { const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())), day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() - day + 1); return d.toISOString().slice(0, 10); };
 
 function boot() {
@@ -115,7 +118,7 @@ function actionButtons(uid, name, cls) {
 function accountCard() {
   const n = Object.keys(S.blocked).length;
   return `<span class="nx-safe-label">HESAP VE GİZLİLİK</span>
-    <a class="nx-safe-link" href="${new URL('gizlilik.html', base).href}" target="_blank" rel="noopener">Gizlilik politikası</a>
+    <a class="nx-safe-link" href="${new URL('gizlilik.html', webBase).href}" target="_blank" rel="noopener">Gizlilik politikası</a>
     <details class="nx-safe-details"><summary>Engellenen oyuncular (${n})</summary><div class="nx-safe-blocked">${blockedList()}</div></details>
     <button type="button" class="nx-safe-delete" data-safe-delete>HESABIMI SİL</button>`;
 }

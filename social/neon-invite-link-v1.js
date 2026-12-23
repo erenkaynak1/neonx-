@@ -23,7 +23,11 @@ try{
 
 let auth=null,db=null,user=null,busy=false;
 async function runtime(){for(let i=0;i<200;i++){if(getApps().length){const app=getApp();auth=getAuth(app);db=getDatabase(app);return true}await sleep(100)}return false}
-const linkFor=uid=>{const u=new URL('index.html',document.baseURI);u.searchParams.set('davet',uid);return u.href};
+// Inside the iOS/Android app the page lives at capacitor://localhost or https://localhost: a link from there opens nothing
+// on the friend's phone, so the apps always share the public site address.
+const SITE='https://neonfootball.com/';
+const webBase=()=>/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&window.NEON_IN_APP!==true?document.baseURI:SITE;
+const linkFor=uid=>{const u=new URL('index.html',webBase());u.searchParams.set('davet',uid);return u.href};
 
 // 2) Redeem the stored invite once the player has a profile.
 async function redeem(){
