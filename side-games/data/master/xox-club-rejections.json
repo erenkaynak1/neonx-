@@ -1,0 +1,4157 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-20T21:21:52+00:00",
+ "policy": "A club link from club membership alone (Wikidata club path, Transfermarkt transfer) is dropped when no source shows a senior match for the club and one source shows there was none.",
+ "sources": [
+  "English Wikipedia infobox",
+  "Turkish Wikipedia infobox",
+  "Wikidata P54/P1350",
+  "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfers.csv.gz"
+ ],
+ "checked": {
+  "transfer:keep": 29,
+  "transfer:reject": 311,
+  "wikidata_path:keep": 238,
+  "wikidata_path:reject": 391
+ },
+ "rejected_link_count": 702,
+ "players": {
+  "198": {
+   "name": "Giovane Élber",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "342": {
+   "name": "Gábor Király",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "722": {
+   "name": "Thomas Christiansen",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "777": {
+   "name": "Stefan Leitl",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "787": {
+   "name": "Bernd Meier",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "842": {
+   "name": "Ronny Teuber",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "1074": {
+   "name": "Samuel Ipoua",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "1273": {
+   "name": "Markus Weinzierl",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (wikidata)"
+   }
+  },
+  "1316": {
+   "name": "Tomasz Bobel",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "1885": {
+   "name": "Sandro Burki",
+   "clubs": {
+    "Bayern Münih": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "2071": {
+   "name": "Philipp Heerwagen",
+   "clubs": {
+    "Bayern Münih": "not in the senior career (enwiki)"
+   }
+  },
+  "2450": {
+   "name": "Christian Saba",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "2838": {
+   "name": "Tomasz Iwan",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "2997": {
+   "name": "Neil Kilkenny",
+   "clubs": {
+    "Arsenal": "not in the senior career (enwiki)"
+   }
+  },
+  "3017": {
+   "name": "Volkan Kahraman",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (wikidata)"
+   }
+  },
+  "3123": {
+   "name": "Muzzy Izzet",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3204": {
+   "name": "Sebastian Svärd",
+   "clubs": {
+    "Arsenal": "0 senior apps (wikidata)"
+   }
+  },
+  "3254": {
+   "name": "Daniel Addo",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (wikidata)"
+   }
+  },
+  "3301": {
+   "name": "Olivier Bernard",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3381": {
+   "name": "Ümit Davala",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3389": {
+   "name": "Benito Carbone",
+   "clubs": {
+    "Roma": "not in the senior career (enwiki)"
+   }
+  },
+  "3438": {
+   "name": "Magnus Hedman",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3481": {
+   "name": "Jim Magilton",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3552": {
+   "name": "Guillaume Warmuz",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3559": {
+   "name": "Graham Stack",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3567": {
+   "name": "Jürgen Macho",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3568": {
+   "name": "Junichi Inamoto",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3628": {
+   "name": "João Vieira Pinto",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "3835": {
+   "name": "Alcides Araújo Alves",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3887": {
+   "name": "Khalilou Fadiga",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "3957": {
+   "name": "Daniel Sjölund",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "4048": {
+   "name": "Moritz Volz",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "4123": {
+   "name": "Stefan Schwarz",
+   "clubs": {
+    "Bayer Leverkusen": "not in the senior career (enwiki)"
+   }
+  },
+  "4574": {
+   "name": "Raymond Victoria",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "4756": {
+   "name": "Aaron Mokoena",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (wikidata)"
+   }
+  },
+  "5279": {
+   "name": "Mehdi Pashazadeh",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "5288": {
+   "name": "Franck Jurietti",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (wikidata)"
+   }
+  },
+  "5496": {
+   "name": "Willy Grondin",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "5579": {
+   "name": "Demetrius Ferreira",
+   "clubs": {
+    "Napoli": "not in the senior career (enwiki)"
+   }
+  },
+  "5751": {
+   "name": "Gianluca Pessotto",
+   "clubs": {
+    "AC Milan": "not in the senior career (enwiki)"
+   }
+  },
+  "5769": {
+   "name": "Francesco Toldo",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "5850": {
+   "name": "Christian Manfredini",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "5851": {
+   "name": "Bernardo Corradi",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "5887": {
+   "name": "Mohammed Gargo",
+   "clubs": {
+    "Bayern Münih": "only a reserve/youth side (enwiki)",
+    "Borussia Dortmund": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "5912": {
+   "name": "Fabio Moro",
+   "clubs": {
+    "AC Milan": "not in the senior career (enwiki)"
+   }
+  },
+  "5951": {
+   "name": "Damiano Tommasi",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "5969": {
+   "name": "Gilberto Martínez",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6098": {
+   "name": "Andrea Caracciolo",
+   "clubs": {
+    "AC Milan": "not in the senior career (enwiki)"
+   }
+  },
+  "6148": {
+   "name": "Max Vieri",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6149": {
+   "name": "Cyril Domoraud",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6154": {
+   "name": "Franco Semioli",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "6168": {
+   "name": "Yves Ma-Kalambay",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6242": {
+   "name": "Marco Caneira",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "6323": {
+   "name": "Eric Obinna Chukwunyelu",
+   "clubs": {
+    "Arsenal": "0 senior apps (wikidata)"
+   }
+  },
+  "6693": {
+   "name": "Džemal Berberović",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6701": {
+   "name": "Stephan Beckenbauer",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (wikidata)"
+   }
+  },
+  "6794": {
+   "name": "Cristian Zenoni",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6809": {
+   "name": "Alessio Scarpi",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6816": {
+   "name": "Anselmo Robbiati",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6823": {
+   "name": "Jeffrey Ntuka",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "6939": {
+   "name": "Patrick Suffo",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "6987": {
+   "name": "Augustine Ahinful",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "7180": {
+   "name": "Klodian Duro",
+   "clubs": {
+    "Galatasaray": "0 senior apps (trwiki)"
+   }
+  },
+  "7187": {
+   "name": "Nicolas Alnoudji",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "7336": {
+   "name": "Juan Maldonado Jaimez",
+   "clubs": {
+    "Arsenal": "0 senior apps (wikidata)"
+   }
+  },
+  "7388": {
+   "name": "Zafer Biryol",
+   "clubs": {
+    "Beşiktaş": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "7430": {
+   "name": "Omar Milanetto",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "7439": {
+   "name": "Alireza Vahedi Nikbakht",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (wikidata)"
+   }
+  },
+  "7506": {
+   "name": "Albert Luque",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "7508": {
+   "name": "Pablo Amo",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "7535": {
+   "name": "Tote",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "7561": {
+   "name": "Iván Kaviedes Toaquiza",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "7596": {
+   "name": "Dani Tortolero",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "7705": {
+   "name": "Javier Casquero",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "7729": {
+   "name": "Paqui",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "7786": {
+   "name": "Miguel Ángel Lozano",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "7805": {
+   "name": "Óscar Sánchez Fuentes",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "7893": {
+   "name": "Jonathan Soriano",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "7973": {
+   "name": "Jordi Ferrón",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "7986": {
+   "name": "David Pirri",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "7990": {
+   "name": "Ibán Cuadrado",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "8126": {
+   "name": "Quique Estebaranz",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "8133": {
+   "name": "Víctor Curto",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "8186": {
+   "name": "Daniel González Güiza",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "8511": {
+   "name": "Frode Kippe",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "8564": {
+   "name": "Deco",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "9329": {
+   "name": "Michal Papadopulos",
+   "clubs": {
+    "Arsenal": "0 senior apps (wikidata)"
+   }
+  },
+  "9882": {
+   "name": "Mbo Mpenza",
+   "clubs": {
+    "Galatasaray": "0 senior apps (enwiki, trwiki, wikidata)"
+   }
+  },
+  "9941": {
+   "name": "Urko Rafael Pardo",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "10150": {
+   "name": "Ömer Rıza",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "10259": {
+   "name": "Tony Warner",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "13120": {
+   "name": "Nuno Assis",
+   "clubs": {
+    "Sporting CP": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "13182": {
+   "name": "Paulo Fonseca",
+   "clubs": {
+    "Porto": "0 senior apps (wikidata)"
+   }
+  },
+  "13324": {
+   "name": "Stephen Laybutt",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "13392": {
+   "name": "Christopher Kanu",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "13397": {
+   "name": "Jamie Ashdown",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "13410": {
+   "name": "James Harper",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "13444": {
+   "name": "Fabián Carini",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "13870": {
+   "name": "Zé António",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki)"
+   }
+  },
+  "14000": {
+   "name": "Alec Chamberlain",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)",
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "14044": {
+   "name": "Andy Lonergan",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki)"
+   }
+  },
+  "14196": {
+   "name": "Hélder Rosário",
+   "clubs": {
+    "Sporting CP": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "14249": {
+   "name": "Adriano Rossato",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "15060": {
+   "name": "Artyom Bezrodny",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "15418": {
+   "name": "Dino Fava",
+   "clubs": {
+    "Napoli": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "15767": {
+   "name": "Toni Jiménez",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "16057": {
+   "name": "Jussi Nuorela",
+   "clubs": {
+    "PSV": "0 senior apps (wikidata)"
+   }
+  },
+  "16094": {
+   "name": "Dariush Yazdani",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "16148": {
+   "name": "Juanma",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "16615": {
+   "name": "Cătălin Munteanu",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "16638": {
+   "name": "Edson Henrique da Silva",
+   "clubs": {
+    "Porto": "not in the senior career (enwiki)"
+   }
+  },
+  "16685": {
+   "name": "Gianluca Comotto",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "16728": {
+   "name": "Zach Thornton",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "16909": {
+   "name": "Ianis Zicu",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "16912": {
+   "name": "Steve Olfers",
+   "clubs": {
+    "PSV": "0 senior apps (wikidata)"
+   }
+  },
+  "17173": {
+   "name": "Riccardo Bonetto",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "17369": {
+   "name": "Sandro Mendes",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "17996": {
+   "name": "Nathan Coe",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)",
+    "PSV": "0 senior apps (wikidata)"
+   }
+  },
+  "18245": {
+   "name": "Isah Eliakwu",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "18644": {
+   "name": "Álvaro Negredo",
+   "clubs": {
+    "Real Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "18903": {
+   "name": "Yacine Hima",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "19267": {
+   "name": "Mark Otten",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "20275": {
+   "name": "Besian Idrizaj",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "20432": {
+   "name": "Zsolt Petry",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "20681": {
+   "name": "Clemente Rodríguez",
+   "clubs": {
+    "Real Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "21146": {
+   "name": "Sebastián Cejas",
+   "clubs": {
+    "Roma": "0 senior apps (wikidata)"
+   }
+  },
+  "21421": {
+   "name": "Dean Shiels",
+   "clubs": {
+    "Arsenal": "not in the senior career (enwiki)"
+   }
+  },
+  "21494": {
+   "name": "Labinot Harbuzi",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "21517": {
+   "name": "Ionuț Pop",
+   "clubs": {
+    "Roma": "0 senior apps (wikidata)"
+   }
+  },
+  "21685": {
+   "name": "Roberto D'Aversa",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "21822": {
+   "name": "Houssine Kharja",
+   "clubs": {
+    "Sporting CP": "0 senior apps (wikidata)"
+   }
+  },
+  "21943": {
+   "name": "Jehad Muntasser",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "22116": {
+   "name": "Marcelo Lipatín",
+   "clubs": {
+    "Paris Saint-Germain": "not in the senior career (enwiki)"
+   }
+  },
+  "22126": {
+   "name": "Gionatha Spinesi",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "22230": {
+   "name": "Zak Whitbread",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "22403": {
+   "name": "Laurent Courtois",
+   "clubs": {
+    "Olympique Lyon": "not in the senior career (enwiki)"
+   }
+  },
+  "22815": {
+   "name": "Dimitar Makriev",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "22974": {
+   "name": "Nano Rivas",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "23062": {
+   "name": "Daniel N'Gom Kome",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "23194": {
+   "name": "Roberto De Zerbi",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "24494": {
+   "name": "Arkadiusz Bąk",
+   "clubs": {
+    "Benfica": "not in the senior career (enwiki)"
+   }
+  },
+  "24846": {
+   "name": "Ricardo Batista",
+   "clubs": {
+    "Sporting CP": "0 senior apps (wikidata)"
+   }
+  },
+  "25243": {
+   "name": "Kevin Amuneke",
+   "clubs": {
+    "Porto": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "25258": {
+   "name": "Walter Junghans",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "25311": {
+   "name": "Mika Aaltonen",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "25508": {
+   "name": "Salvatore Sirigu",
+   "clubs": {
+    "Napoli": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "26247": {
+   "name": "Jesús Méndez",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "26327": {
+   "name": "Stéphane N'Guéma",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (wikidata)"
+   }
+  },
+  "27003": {
+   "name": "Zizi Roberts",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki)"
+   }
+  },
+  "27115": {
+   "name": "Serhiy Kovalenko",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "27673": {
+   "name": "Antonio Hidalgo",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "27682": {
+   "name": "Óscar Álvarez Sanjuán",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "27993": {
+   "name": "Srđan Pecelj",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "28285": {
+   "name": "Dani Pacheco",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "28950": {
+   "name": "Pierre Issa",
+   "clubs": {
+    "Chelsea": "0 senior apps (wikidata)"
+   }
+  },
+  "29066": {
+   "name": "Iván Hernández",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "29068": {
+   "name": "Armando Lozano",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "29109": {
+   "name": "Felip Ortiz",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "29166": {
+   "name": "Marc Bernaus",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "30433": {
+   "name": "Gareth Roberts",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "30615": {
+   "name": "Daniel Sikorski",
+   "clubs": {
+    "Bayern Münih": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "31313": {
+   "name": "Frank Simek",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki)"
+   }
+  },
+  "31436": {
+   "name": "Rafael Márquez Lugo",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "31569": {
+   "name": "Fabian Müller",
+   "clubs": {
+    "Bayern Münih": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "31641": {
+   "name": "Rachid Tiberkanine",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (wikidata)"
+   }
+  },
+  "31777": {
+   "name": "Alessandro Nunes",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "32042": {
+   "name": "Aco Stojkov",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "32113": {
+   "name": "Armando Izzo",
+   "clubs": {
+    "Napoli": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "32479": {
+   "name": "Tiago Calvano",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "33027": {
+   "name": "Tim Krul",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "33210": {
+   "name": "Przemyslaw Tyton",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "33326": {
+   "name": "Mauro Bressan",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "33823": {
+   "name": "Miki Roqué",
+   "clubs": {
+    "Liverpool": "0 senior apps (wikidata)"
+   }
+  },
+  "33829": {
+   "name": "José Fonte",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "33862": {
+   "name": "Sinan Bolat",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki)"
+   }
+  },
+  "34775": {
+   "name": "Dennis Masina",
+   "clubs": {
+    "Feyenoord": "not in the senior career (enwiki)"
+   }
+  },
+  "35365": {
+   "name": "Douglas Sequeira",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "35586": {
+   "name": "Fabrice Muamba",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "36354": {
+   "name": "Romain Beynié",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "37603": {
+   "name": "Ingi Højsted",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "37758": {
+   "name": "Kerlon Moura Souza",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "37862": {
+   "name": "Emmanuel Sarki",
+   "clubs": {
+    "Chelsea": "0 senior apps (wikidata)"
+   }
+  },
+  "38746": {
+   "name": "Tomas Pekhart",
+   "clubs": {
+    "Tottenham Hotspur": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "39300": {
+   "name": "John Thorrington",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (wikidata)"
+   }
+  },
+  "39333": {
+   "name": "Caner Erkin",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "39410": {
+   "name": "Lucio Filomeno",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "39484": {
+   "name": "Paulo Nagamura",
+   "clubs": {
+    "Arsenal": "not in the senior career (enwiki)"
+   }
+  },
+  "39671": {
+   "name": "Jan Wouters",
+   "clubs": {
+    "Feyenoord": "not in the senior career (enwiki)"
+   }
+  },
+  "40055": {
+   "name": "Phil Younghusband",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "40109": {
+   "name": "Rouven Sattelmaier",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (wikidata)"
+   }
+  },
+  "44145": {
+   "name": "Koldo Álvarez",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "44413": {
+   "name": "Mohammed Abubakari",
+   "clubs": {
+    "Feyenoord": "0 senior apps (wikidata)"
+   }
+  },
+  "44790": {
+   "name": "Giorgos Efrem",
+   "clubs": {
+    "Arsenal": "not in the senior career (enwiki)"
+   }
+  },
+  "45229": {
+   "name": "Craig Lindfield",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "45230": {
+   "name": "Rhys Murphy",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "45285": {
+   "name": "Antonio Longás",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "45505": {
+   "name": "Jordy Brouwer",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "45560": {
+   "name": "Rhys Taylor",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "45576": {
+   "name": "Attila Filkor",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)",
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "47624": {
+   "name": "Zvonko Pamić",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "47689": {
+   "name": "Víctor Daniel Bravo",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "50379": {
+   "name": "Jacob Mellis",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "50468": {
+   "name": "Jan Frederiksen",
+   "clubs": {
+    "Feyenoord": "0 senior apps (wikidata)"
+   }
+  },
+  "50496": {
+   "name": "Zhou Haibin",
+   "clubs": {
+    "PSV": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "50962": {
+   "name": "András Simon",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "52035": {
+   "name": "Federico Azcárate",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "52570": {
+   "name": "Fraser Forster",
+   "clubs": {
+    "Newcastle United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "53024": {
+   "name": "Rodrigo Meléndez",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "53052": {
+   "name": "Arturo Sanhueza",
+   "clubs": {
+    "Bayern Münih": "not in the senior career (enwiki)"
+   }
+  },
+  "53237": {
+   "name": "David Córcoles",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "53363": {
+   "name": "Dimas Delgado Morgado",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "54716": {
+   "name": "Steven Vitória",
+   "clubs": {
+    "Porto": "0 senior apps (wikidata)"
+   }
+  },
+  "54896": {
+   "name": "Willy Aubameyang",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)",
+    "Borussia Dortmund": "not in the senior career (enwiki)"
+   }
+  },
+  "55000": {
+   "name": "Vincenzo Fiorillo",
+   "clubs": {
+    "Juventus": "joined 2014-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "55962": {
+   "name": "Sixto Peralta",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "56618": {
+   "name": "Matteo Bruscagin",
+   "clubs": {
+    "AC Milan": "0 senior apps (wikidata)"
+   }
+  },
+  "56621": {
+   "name": "Marcus Diniz",
+   "clubs": {
+    "AC Milan": "0 senior apps (wikidata)"
+   }
+  },
+  "57071": {
+   "name": "Péter Gulácsi",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "57361": {
+   "name": "Stephen Bradley",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "57805": {
+   "name": "Andreu Guerao Mayoral",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "57954": {
+   "name": "Héctor Verdés",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "58147": {
+   "name": "David Sánchez Rodríguez",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "58864": {
+   "name": "Pierre-Emerick Aubameyang",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "58965": {
+   "name": "Rúben Lima",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "59068": {
+   "name": "Christoph Knasmüllner",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "59360": {
+   "name": "Jordi Pablo Ripollés",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "61764": {
+   "name": "Marco Matias",
+   "clubs": {
+    "Sporting CP": "0 senior apps (wikidata)"
+   }
+  },
+  "63198": {
+   "name": "Macnelly Torress",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "63463": {
+   "name": "Daniel Wass",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "64371": {
+   "name": "Pedro Moreira",
+   "clubs": {
+    "Porto": "0 senior apps (wikidata)"
+   }
+  },
+  "65303": {
+   "name": "Daniel Toribio",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "65305": {
+   "name": "Enric Vallès",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "66130": {
+   "name": "Efraín Juárez",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "66419": {
+   "name": "Fábio Faria",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "66953": {
+   "name": "Murat Akça",
+   "clubs": {
+    "Galatasaray": "0 senior apps (enwiki, trwiki, wikidata)"
+   }
+  },
+  "68078": {
+   "name": "Ivan Fatić",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "68542": {
+   "name": "Germán Pacheco",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "68896": {
+   "name": "César Ortiz",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "70359": {
+   "name": "David Simão",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "70667": {
+   "name": "Frank Rijkaard",
+   "clubs": {
+    "Sporting CP": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "70772": {
+   "name": "Gerardo Bruna",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "70991": {
+   "name": "José Antonio Solano Moreno",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "71003": {
+   "name": "Jonathan Carril",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)",
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "71986": {
+   "name": "Aitor Monroy Rueda",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "72003": {
+   "name": "Fernando de Abreu Ferreira",
+   "clubs": {
+    "Porto": "not in the senior career (enwiki)"
+   }
+  },
+  "74764": {
+   "name": "Edu Bedia",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "74810": {
+   "name": "Ben Mee",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "74960": {
+   "name": "Martin Dúbravka",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "75360": {
+   "name": "Giovanni Franken",
+   "clubs": {
+    "Feyenoord": "not in the senior career (enwiki)"
+   }
+  },
+  "76377": {
+   "name": "Thomas Gamiette",
+   "clubs": {
+    "Paris Saint-Germain": "not in the senior career (enwiki)"
+   }
+  },
+  "77970": {
+   "name": "Elia Legati",
+   "clubs": {
+    "AC Milan": "0 senior apps (wikidata)"
+   }
+  },
+  "79907": {
+   "name": "Anderson Roberto da Silva Luiz",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "81919": {
+   "name": "Faty Papy",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (enwiki, trwiki, wikidata)"
+   }
+  },
+  "82281": {
+   "name": "Ivo Pinto",
+   "clubs": {
+    "Porto": "0 senior apps (wikidata)"
+   }
+  },
+  "84323": {
+   "name": "Andrea Mei",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "85383": {
+   "name": "Rubén Sobrino",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "86794": {
+   "name": "Meshal Mubarak",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "87884": {
+   "name": "Mário Rui",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "88376": {
+   "name": "Desmond N'Ze",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "88680": {
+   "name": "Luca Caldirola",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "88683": {
+   "name": "Mattia Destro",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "88684": {
+   "name": "Giulio Donati",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "88706": {
+   "name": "Simone Romagnoli",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "90742": {
+   "name": "Adilson dos Santos",
+   "clubs": {
+    "Sevilla": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "90819": {
+   "name": "Denilson Martins Nascimento",
+   "clubs": {
+    "Feyenoord": "0 senior apps (wikidata)",
+    "Paris Saint-Germain": "0 senior apps (wikidata)"
+   }
+  },
+  "91056": {
+   "name": "Lauri Dalla Valle",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)",
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "91340": {
+   "name": "James Shea",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "91920": {
+   "name": "Jim Leighton",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "92164": {
+   "name": "Mats Rits",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "92721": {
+   "name": "Alípio",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "93311": {
+   "name": "Junior Mendes",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "95087": {
+   "name": "Patric Cabral Lalau",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "95510": {
+   "name": "Zlatko Škorić",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "95796": {
+   "name": "Pedro Manfredini",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "96565": {
+   "name": "Reinhard Fabisch",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "96790": {
+   "name": "Sebastian Mladen",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki)"
+   }
+  },
+  "99227": {
+   "name": "Andrea Bertolacci",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "101113": {
+   "name": "Jean-Philippe Durand",
+   "clubs": {
+    "Olympique Lyon": "not in the senior career (enwiki)"
+   }
+  },
+  "101292": {
+   "name": "Torben Frank",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "101575": {
+   "name": "Hwang Sun-hong",
+   "clubs": {
+    "Bayer Leverkusen": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "101736": {
+   "name": "José Pedrosa Galán",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "102204": {
+   "name": "Luis Islas",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "102226": {
+   "name": "Thorgan Hazard",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "102585": {
+   "name": "Gilmar Rinaldi",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "104543": {
+   "name": "Théo Defourny",
+   "clubs": {
+    "Olympique Lyon": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "106220": {
+   "name": "Sergio Porrini",
+   "clubs": {
+    "AC Milan": "0 senior apps (wikidata)"
+   }
+  },
+  "107075": {
+   "name": "Emmanuel Mbola",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "110864": {
+   "name": "Sam Johnstone",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "111180": {
+   "name": "Warner Hahn",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki)"
+   }
+  },
+  "111433": {
+   "name": "Frédéric Veseli",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)",
+    "Manchester United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "112500": {
+   "name": "Cleberson Luis Marques",
+   "clubs": {
+    "Porto": "0 senior apps (wikidata)"
+   }
+  },
+  "113025": {
+   "name": "Zé Manuel",
+   "clubs": {
+    "Porto": "0 senior apps (wikidata)"
+   }
+  },
+  "114365": {
+   "name": "Luke Brattan",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "115503": {
+   "name": "Samuel Galindo",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "116685": {
+   "name": "Claudio Borghi",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "116742": {
+   "name": "Franco Tancredi",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "117239": {
+   "name": "José António Bargiela",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "117245": {
+   "name": "Luís Sobrinho",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "117607": {
+   "name": "Tomás Reñones Crego",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "118257": {
+   "name": "Stefano Tacconi",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "118397": {
+   "name": "Alessandro Schöpf",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (wikidata)"
+   }
+  },
+  "122840": {
+   "name": "Loïc Nego",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "124419": {
+   "name": "Odysseas Vlachodimos",
+   "clubs": {
+    "Newcastle United": "0 senior apps (wikidata)"
+   }
+  },
+  "126875": {
+   "name": "Sergio Marcos González",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "127108": {
+   "name": "Florian Lejeune",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "127181": {
+   "name": "Benjamin Lecomte",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki)"
+   }
+  },
+  "128899": {
+   "name": "Jack Butland",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki)"
+   }
+  },
+  "128985": {
+   "name": "Jean-François Larios",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "130353": {
+   "name": "Hördur Magnússon",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "130360": {
+   "name": "Simone Verdi",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "131708": {
+   "name": "Kenneth Omeruo",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "131786": {
+   "name": "Tim Väyrynen",
+   "clubs": {
+    "Borussia Dortmund": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "134050": {
+   "name": "Brian Turner",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "135096": {
+   "name": "Juanito",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "135492": {
+   "name": "Youssouf Sabaly",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "135783": {
+   "name": "Romeo Benetti",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "135911": {
+   "name": "Dave Watson",
+   "clubs": {
+    "Liverpool": "not in the senior career (enwiki)"
+   }
+  },
+  "136111": {
+   "name": "Nicola Leali",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "136610": {
+   "name": "Papy Djilobodji",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "137050": {
+   "name": "Basri Dirimlili",
+   "clubs": {
+    "Galatasaray": "not in the senior career (enwiki, trwiki)"
+   }
+  },
+  "137745": {
+   "name": "Marçal",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "138285": {
+   "name": "Mika",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "138678": {
+   "name": "István Nyers",
+   "clubs": {
+    "Barcelona": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "141300": {
+   "name": "Udo Lattek",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)",
+    "Bayern Münih": "not in the senior career (enwiki)",
+    "Borussia Dortmund": "not in the senior career (enwiki)"
+   }
+  },
+  "142889": {
+   "name": "Pleun Strik",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "143029": {
+   "name": "Stefan Mitrovic",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "145523": {
+   "name": "Alberto Bigon",
+   "clubs": {
+    "Napoli": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "146752": {
+   "name": "Gianluca Caprari",
+   "clubs": {
+    "Inter": "joined 2016-07-08, no match in the Transfermarkt log"
+   }
+  },
+  "146799": {
+   "name": "Alberto Brignoli",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "148350": {
+   "name": "Gian Piero Gasperini",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "148440": {
+   "name": "Bortolo Mutti",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "149723": {
+   "name": "Agostinho Cá",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)",
+    "Sporting CP": "not in the senior career (enwiki)"
+   }
+  },
+  "151799": {
+   "name": "Pasquale Padalino",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "155395": {
+   "name": "Salvador Agra",
+   "clubs": {
+    "Benfica": "joined 2017-07-02, no match in the Transfermarkt log"
+   }
+  },
+  "160482": {
+   "name": "Ivica Ivusic",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "160986": {
+   "name": "Matteo Bianchetti",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "161438": {
+   "name": "Gerson Guimarães Junior",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "163053": {
+   "name": "Mame Thiam",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)",
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "164265": {
+   "name": "Dong-won Ji",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (wikidata)"
+   }
+  },
+  "164904": {
+   "name": "Mory Diaw",
+   "clubs": {
+    "Paris Saint-Germain": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "165334": {
+   "name": "Stuart Findlay",
+   "clubs": {
+    "Newcastle United": "0 senior apps (enwiki)"
+   }
+  },
+  "165873": {
+   "name": "Federico Barba",
+   "clubs": {
+    "Roma": "joined 2013-06-30, no match in the Transfermarkt log"
+   }
+  },
+  "165895": {
+   "name": "Matteo Politano",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "166656": {
+   "name": "Robert Costa",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "166658": {
+   "name": "Carlos Martínez",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "167291": {
+   "name": "Gabriel Pires",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "167491": {
+   "name": "Stefano Sabelli",
+   "clubs": {
+    "Roma": "joined 2013-06-30, no match in the Transfermarkt log"
+   }
+  },
+  "167741": {
+   "name": "Mattia Valoti",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "167859": {
+   "name": "Stefano Sturaro",
+   "clubs": {
+    "Sporting CP": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "168500": {
+   "name": "Alain Gouaméné",
+   "clubs": {
+    "Olympique Lyon": "not in the senior career (enwiki)"
+   }
+  },
+  "168933": {
+   "name": "Eddy Gnahoré",
+   "clubs": {
+    "Napoli": "0 senior apps (wikidata)"
+   }
+  },
+  "168987": {
+   "name": "Andrés Robles Fuentes",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "170344": {
+   "name": "Jérémy Frick",
+   "clubs": {
+    "Olympique Lyon": "joined 2013-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "170713": {
+   "name": "Rafael Lesmes",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "173685": {
+   "name": "Jean-Jacques Eydelie",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki)"
+   }
+  },
+  "175446": {
+   "name": "Jonny Otto",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "176054": {
+   "name": "Ted MacDougall",
+   "clubs": {
+    "Liverpool": "0 senior apps (wikidata)"
+   }
+  },
+  "176121": {
+   "name": "Frank McGarvey",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "176210": {
+   "name": "Bob Bolder",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "176449": {
+   "name": "John Gidman",
+   "clubs": {
+    "Liverpool": "not in the senior career (enwiki)"
+   }
+  },
+  "176672": {
+   "name": "Clive Allen",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "176781": {
+   "name": "Petar Borota",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "177843": {
+   "name": "Domenico Berardi",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "177851": {
+   "name": "Juary Soares",
+   "clubs": {
+    "Sporting CP": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "178861": {
+   "name": "Richard Sánchez",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "179838": {
+   "name": "Vajebah Sakor",
+   "clubs": {
+    "Juventus": "joined 2015-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "180477": {
+   "name": "Andrea Pazzagli",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "181493": {
+   "name": "Jack Dunn",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki)"
+   }
+  },
+  "182906": {
+   "name": "Mike Maignan",
+   "clubs": {
+    "Paris Saint-Germain": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "184504": {
+   "name": "Esteban Staniscia",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "186012": {
+   "name": "Paul Bodin",
+   "clubs": {
+    "Chelsea": "0 senior apps (wikidata)"
+   }
+  },
+  "186848": {
+   "name": "Giorgi Aburjania",
+   "clubs": {
+    "Sevilla": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "186863": {
+   "name": "Cristian Cuevas",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "187624": {
+   "name": "Fabian Bredlow",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "189186": {
+   "name": "Alim Öztürk",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (enwiki, trwiki, wikidata)"
+   }
+  },
+  "189447": {
+   "name": "Gianni Rodríguez",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "189457": {
+   "name": "Jim Varela",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "189740": {
+   "name": "Ángelo Henríquez",
+   "clubs": {
+    "Manchester United": "0 senior apps (wikidata)"
+   }
+  },
+  "189894": {
+   "name": "Marc Pelosi",
+   "clubs": {
+    "Liverpool": "not in the senior career (enwiki)"
+   }
+  },
+  "193592": {
+   "name": "Kristoffer Olsson",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "196435": {
+   "name": "Saidy Janko",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki)"
+   }
+  },
+  "197164": {
+   "name": "Samson Kayode",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "197470": {
+   "name": "Mattia Caldara",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "197473": {
+   "name": "Alberto Grassi",
+   "clubs": {
+    "Napoli": "0 senior apps (enwiki)"
+   }
+  },
+  "197751": {
+   "name": "Alberto Cerri",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "197860": {
+   "name": "Pedro Rebocho",
+   "clubs": {
+    "Benfica": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "198006": {
+   "name": "Rafa Soares",
+   "clubs": {
+    "Porto": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "198220": {
+   "name": "Villyan Bijev",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "200299": {
+   "name": "Shimon Abuhatzira",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "200616": {
+   "name": "Valentin Cojocaru",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki)"
+   }
+  },
+  "200631": {
+   "name": "Jimmy Greaves",
+   "clubs": {
+    "Borussia Dortmund": "not in the senior career (enwiki)"
+   }
+  },
+  "201256": {
+   "name": "Frank Liivak",
+   "clubs": {
+    "Napoli": "not in the senior career (enwiki)"
+   }
+  },
+  "201574": {
+   "name": "Angus Gunn",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "202659": {
+   "name": "Andrejs Ciganiks",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "205757": {
+   "name": "Dejan Iliev",
+   "clubs": {
+    "Arsenal": "joined 2018-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "205938": {
+   "name": "Mario Pašalić",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "206844": {
+   "name": "Tomas Švedkauskas",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki)"
+   }
+  },
+  "207834": {
+   "name": "Yassine Bounou",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "207836": {
+   "name": "Ruud Brood",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki)"
+   }
+  },
+  "208823": {
+   "name": "Anthony Jeffrey",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "210178": {
+   "name": "Pablo Marí",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "212912": {
+   "name": "Nader Matar",
+   "clubs": {
+    "Sporting CP": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "212967": {
+   "name": "Aleksandar Stanojević",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "213670": {
+   "name": "Lucas Torró",
+   "clubs": {
+    "Real Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "215551": {
+   "name": "Hidde Jurjus",
+   "clubs": {
+    "PSV": "0 senior apps (enwiki)"
+   }
+  },
+  "221211": {
+   "name": "Luciano Bodini",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "221294": {
+   "name": "Sergio Cidoncha",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "221662": {
+   "name": "Eduard Abazi",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "221735": {
+   "name": "Jürgen Damm",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (wikidata)"
+   }
+  },
+  "223972": {
+   "name": "Patrick Pentz",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "226739": {
+   "name": "Anthony Cáceres",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "227686": {
+   "name": "Ruben Pereira",
+   "clubs": {
+    "Juventus": "not in the senior career (enwiki)"
+   }
+  },
+  "227724": {
+   "name": "Marcelo Saralegui",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "228872": {
+   "name": "Luciano Marangon",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "230552": {
+   "name": "Diego Laxalt",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "230746": {
+   "name": "Erdal Rakip",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki)"
+   }
+  },
+  "232577": {
+   "name": "Jonatan Lucca",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "234428": {
+   "name": "Tomas Nordahl",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "235108": {
+   "name": "Luuk Koopmans",
+   "clubs": {
+    "PSV": "0 senior apps (enwiki)"
+   }
+  },
+  "237251": {
+   "name": "Manuel Sanchís Martínez",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "237401": {
+   "name": "Alfredo Rojas",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "239034": {
+   "name": "Raúl Belén",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "239051": {
+   "name": "Marcelo Pagani",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "239783": {
+   "name": "Petar Golubovic",
+   "clubs": {
+    "Roma": "joined 2014-01-30, no match in the Transfermarkt log"
+   }
+  },
+  "240065": {
+   "name": "Antonio López Habas",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "240897": {
+   "name": "Arturo Calabresi",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki)"
+   }
+  },
+  "242651": {
+   "name": "Brandon Ormonde-Ottewill",
+   "clubs": {
+    "Arsenal": "0 senior apps (wikidata)"
+   }
+  },
+  "242940": {
+   "name": "Edoardo Goldaniga",
+   "clubs": {
+    "Juventus": "joined 2014-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "243591": {
+   "name": "Lawrence Vigouroux",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki)"
+   }
+  },
+  "243606": {
+   "name": "Anastasios Donis",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "244491": {
+   "name": "Stefano Gori",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "245072": {
+   "name": "Stipe Perica",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "245078": {
+   "name": "Nemanja Radonjic",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "245255": {
+   "name": "Guido Gratton",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "245744": {
+   "name": "Takuma Asano",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki)"
+   }
+  },
+  "247158": {
+   "name": "Norman Uprichard",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "248732": {
+   "name": "Paweł Dawidowicz",
+   "clubs": {
+    "Benfica": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "248800": {
+   "name": "Rosendo Hernández",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "249435": {
+   "name": "Amedeo Biavati",
+   "clubs": {
+    "Roma": "not in the senior career (enwiki)"
+   }
+  },
+  "251106": {
+   "name": "Enes Ünal",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "251322": {
+   "name": "Philipp Köhn",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki)"
+   }
+  },
+  "251912": {
+   "name": "Semi Ajayi",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "253507": {
+   "name": "Albert Tomàs",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "255307": {
+   "name": "Oscar Damiani",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "255308": {
+   "name": "Luigi Danova",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "256085": {
+   "name": "Roman Macek",
+   "clubs": {
+    "Juventus": "joined 2017-06-30, no match in the Transfermarkt log"
+   }
+  },
+  "256678": {
+   "name": "Filippo Romagna",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "256773": {
+   "name": "Dan Barlaser",
+   "clubs": {
+    "Newcastle United": "0 senior apps (enwiki)"
+   }
+  },
+  "256892": {
+   "name": "Steve Mokone",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "257097": {
+   "name": "Ben Davies",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "257160": {
+   "name": "Ismail H'Maidat",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "257376": {
+   "name": "Domingos Duarte",
+   "clubs": {
+    "Sporting CP": "joined 2017-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "257474": {
+   "name": "Vanja Milinković-Savić",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "261550": {
+   "name": "Nemanja Andjusic",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "262474": {
+   "name": "Yony González",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "267330": {
+   "name": "Joel Abu Hanna",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "267753": {
+   "name": "Nicolás Ibáñez",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki)"
+   }
+  },
+  "268176": {
+   "name": "Sergi Palencia",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "270171": {
+   "name": "Vitaly Janelt",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki)"
+   }
+  },
+  "270201": {
+   "name": "Alen Mašović",
+   "clubs": {
+    "Galatasaray": "not in the senior career (enwiki)"
+   }
+  },
+  "271582": {
+   "name": "Carlos Antonio Muñoz Cobo",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "278938": {
+   "name": "Norbert Alblas",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki)"
+   }
+  },
+  "281917": {
+   "name": "Dmitriy Skopintsev",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (wikidata)"
+   }
+  },
+  "282028": {
+   "name": "Rémy Descamps",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "282199": {
+   "name": "Erik Palmer-Brown",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "284701": {
+   "name": "Samuel Portugal",
+   "clubs": {
+    "Porto": "0 senior apps (enwiki)"
+   }
+  },
+  "286020": {
+   "name": "Luis Ruiz Sayago",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "286415": {
+   "name": "Pau López",
+   "clubs": {
+    "Tottenham Hotspur": "joined 2016-08-31, no match in the Transfermarkt log"
+   }
+  },
+  "289257": {
+   "name": "Jon Guridi",
+   "clubs": {
+    "Sevilla": "0 senior apps (enwiki)"
+   }
+  },
+  "289490": {
+   "name": "Alejandro Scopelli",
+   "clubs": {
+    "Benfica": "not in the senior career (enwiki)",
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "291400": {
+   "name": "Giovanni Crociata",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki)"
+   }
+  },
+  "293484": {
+   "name": "Zvonko Bego",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "294517": {
+   "name": "Éric Pécout",
+   "clubs": {
+    "Paris Saint-Germain": "not in the senior career (enwiki)"
+   }
+  },
+  "295313": {
+   "name": "Taiwo Awoniyi",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "296783": {
+   "name": "Ezequiel Ponce",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki)"
+   }
+  },
+  "298975": {
+   "name": "Pol Lirola",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "301238": {
+   "name": "Michele Di Gregorio",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "301831": {
+   "name": "Romeo Menti",
+   "clubs": {
+    "Juventus": "not in the senior career (enwiki)"
+   }
+  },
+  "303147": {
+   "name": "Krum Milev",
+   "clubs": {
+    "Beşiktaş": "not in the senior career (enwiki, trwiki)"
+   }
+  },
+  "306502": {
+   "name": "Yanko Daucik",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "308278": {
+   "name": "Rey Manaj",
+   "clubs": {
+    "Barcelona": "0 senior apps (enwiki)"
+   }
+  },
+  "308560": {
+   "name": "Jhon Murillo",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki)"
+   }
+  },
+  "309944": {
+   "name": "Tyronne Ebuehi",
+   "clubs": {
+    "Benfica": "0 senior apps (enwiki)"
+   }
+  },
+  "310458": {
+   "name": "Giangiacomo Magnani",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "310702": {
+   "name": "José Ramón de la Fuente",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "312795": {
+   "name": "Alejandro García Casañas",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "314479": {
+   "name": "Hans Ooft",
+   "clubs": {
+    "Feyenoord": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "314706": {
+   "name": "Matheus Pato",
+   "clubs": {
+    "Benfica": "not in the senior career (enwiki)"
+   }
+  },
+  "314886": {
+   "name": "Tiago Dias",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki)"
+   }
+  },
+  "315138": {
+   "name": "Mats Knoester",
+   "clubs": {
+    "Feyenoord": "joined 2017-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "317024": {
+   "name": "Agyemang Diawusie",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "320958": {
+   "name": "Giuseppe Baldo",
+   "clubs": {
+    "Napoli": "not in the senior career (enwiki)"
+   }
+  },
+  "323831": {
+   "name": "Rafael Borré",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "324339": {
+   "name": "Niccolò Galli",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki)"
+   }
+  },
+  "324796": {
+   "name": "Timothé Cognat",
+   "clubs": {
+    "Olympique Lyon": "joined 2018-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "326363": {
+   "name": "André Moreira",
+   "clubs": {
+    "Atlético Madrid": "joined 2014-08-14, no match in the Transfermarkt log"
+   }
+  },
+  "332179": {
+   "name": "Matteo Pessina",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "335380": {
+   "name": "Pedro Nuno",
+   "clubs": {
+    "Benfica": "joined 2017-01-01, no match in the Transfermarkt log"
+   }
+  },
+  "335880": {
+   "name": "Giuseppe Zappella",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "338672": {
+   "name": "Zinho Vanheusden",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "339808": {
+   "name": "Theo Hernández",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "339820": {
+   "name": "Amath Ndiaye",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "340524": {
+   "name": "Ivanildo Fernandes",
+   "clubs": {
+    "Sporting CP": "joined 2020-08-04, no match in the Transfermarkt log"
+   }
+  },
+  "340538": {
+   "name": "Zé Turbo",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "340879": {
+   "name": "Merih Demiral",
+   "clubs": {
+    "Sporting CP": "0 senior apps (wikidata)"
+   }
+  },
+  "340950": {
+   "name": "Diogo Jota",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "344152": {
+   "name": "Odsonne Édouard",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "344395": {
+   "name": "Jorge Fernandes",
+   "clubs": {
+    "Porto": "joined 2018-01-01, no match in the Transfermarkt log"
+   }
+  },
+  "344399": {
+   "name": "Leonardo Ruiz",
+   "clubs": {
+    "Sporting CP": "joined 2017-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "344474": {
+   "name": "Ilija Vukotić",
+   "clubs": {
+    "Benfica": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "344941": {
+   "name": "Fausto dos Santos",
+   "clubs": {
+    "Barcelona": "0 senior apps (enwiki)"
+   }
+  },
+  "345590": {
+   "name": "Jens Odgaard",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "345654": {
+   "name": "Marlos Moreno",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "355104": {
+   "name": "Pepín Machín",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki)"
+   }
+  },
+  "355816": {
+   "name": "Ko Itakura",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "355915": {
+   "name": "Cristian Romero",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "356364": {
+   "name": "Tito Vilanova",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "356521": {
+   "name": "Miguel Bastón",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "357995": {
+   "name": "Davide Bettella",
+   "clubs": {
+    "Inter": "not in the senior career (enwiki)"
+   }
+  },
+  "361207": {
+   "name": "Kik Pierie",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki)"
+   }
+  },
+  "365449": {
+   "name": "Xian Emmers",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "367468": {
+   "name": "Nuno Santos",
+   "clubs": {
+    "Benfica": "joined 2020-08-01, no match in the Transfermarkt log"
+   }
+  },
+  "368482": {
+   "name": "Riccardo Orsolini",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "370997": {
+   "name": "Dominik Kotarski",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki)"
+   }
+  },
+  "371003": {
+   "name": "Ante Palaversa",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "371021": {
+   "name": "Arijanet Murić",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "371247": {
+   "name": "Gabriel Brazão",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "375719": {
+   "name": "Yasir Subaşı",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (trwiki)"
+   }
+  },
+  "376486": {
+   "name": "Marc Gual",
+   "clubs": {
+    "Sevilla": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "378293": {
+   "name": "Yangel Herrera",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "379979": {
+   "name": "Adrian Fein",
+   "clubs": {
+    "Bayern Münih": "0 senior apps (enwiki)"
+   }
+  },
+  "385271": {
+   "name": "Allan",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki)"
+   }
+  },
+  "388359": {
+   "name": "Bahadır Güngördü",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (trwiki)"
+   }
+  },
+  "389253": {
+   "name": "Auston Trusty",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki)"
+   }
+  },
+  "390688": {
+   "name": "Juan Iglesias",
+   "clubs": {
+    "Sevilla": "0 senior apps (enwiki)"
+   }
+  },
+  "392085": {
+   "name": "Nicolò Zaniolo",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "392569": {
+   "name": "Gabriele Zappa",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "392570": {
+   "name": "Marco Sala",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "392757": {
+   "name": "Marc Guéhi",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "393371": {
+   "name": "Abdullah Yiğiter",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (trwiki)"
+   }
+  },
+  "394300": {
+   "name": "Davide Frattesi",
+   "clubs": {
+    "Roma": "not in the senior career (enwiki)"
+   }
+  },
+  "395083": {
+   "name": "Andreaw Gravillon",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "395671": {
+   "name": "Anthony Racioppi",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "395695": {
+   "name": "Elisha Owusu",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "399997": {
+   "name": "Daniel Arzani",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "401527": {
+   "name": "Rogério",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "404383": {
+   "name": "Pedro Marques",
+   "clubs": {
+    "Sporting CP": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "405398": {
+   "name": "Takefusa Kubo",
+   "clubs": {
+    "Real Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "409490": {
+   "name": "Maxime Delanghe",
+   "clubs": {
+    "PSV": "0 senior apps (enwiki)"
+   }
+  },
+  "417346": {
+   "name": "Jack Harrison",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "418652": {
+   "name": "Leroy Abanda",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki)"
+   }
+  },
+  "425306": {
+   "name": "Matt Turner",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "426666": {
+   "name": "Ryotaro Meshino",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "427560": {
+   "name": "Antonio Busini",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "427561": {
+   "name": "Enrico Rivolta",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "429790": {
+   "name": "Luka Ilic",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "432166": {
+   "name": "Luan Cândido",
+   "clubs": {
+    "RB Leipzig": "joined 2019-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "439629": {
+   "name": "Nahuel Bustos",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "447661": {
+   "name": "Douglas Luiz",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "448705": {
+   "name": "Diant Ramaj",
+   "clubs": {
+    "Borussia Dortmund": "0 senior apps (enwiki)"
+   }
+  },
+  "451353": {
+   "name": "Rigoberto Rivas",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "453807": {
+   "name": "Vincent Müller",
+   "clubs": {
+    "PSV": "joined 2020-09-23, no match in the Transfermarkt log"
+   }
+  },
+  "455181": {
+   "name": "Jorge de Frutos",
+   "clubs": {
+    "Real Madrid": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "457422": {
+   "name": "Samuele Mulattieri",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "459661": {
+   "name": "Eddie Salcedo",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "460626": {
+   "name": "Garissone Innocent",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "467167": {
+   "name": "Roni Kalderon",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "480896": {
+   "name": "Zacharie Noah",
+   "clubs": {
+    "Paris Saint-Germain": "not in the senior career (enwiki)"
+   }
+  },
+  "487688": {
+   "name": "Alberto Soro",
+   "clubs": {
+    "Real Madrid": "0 senior apps (enwiki)"
+   }
+  },
+  "489611": {
+   "name": "Filippo Ranocchia",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "490384": {
+   "name": "Koni De Winter",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "490606": {
+   "name": "Lucas Bergström",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "491693": {
+   "name": "Nehuén Pérez",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki)"
+   }
+  },
+  "491705": {
+   "name": "Facundo Colidio",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "493513": {
+   "name": "Karl Hein",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki)"
+   }
+  },
+  "495722": {
+   "name": "Devis Vásquez",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki)"
+   }
+  },
+  "496144": {
+   "name": "Rune Börjesson",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "497929": {
+   "name": "Italo Galbiati",
+   "clubs": {
+    "Inter": "0 senior apps (wikidata)"
+   }
+  },
+  "501737": {
+   "name": "Leo Kokubo",
+   "clubs": {
+    "Benfica": "0 senior apps (wikidata)"
+   }
+  },
+  "503638": {
+   "name": "Mohamed Ihattaren",
+   "clubs": {
+    "Juventus": "0 senior apps (enwiki)"
+   }
+  },
+  "503858": {
+   "name": "Antef Tsoungui",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki)"
+   }
+  },
+  "504259": {
+   "name": "Hassane Bandé",
+   "clubs": {
+    "Ajax": "0 senior apps (enwiki)"
+   }
+  },
+  "505652": {
+   "name": "Slobodan Tedic",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "507479": {
+   "name": "Darian Males",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "511813": {
+   "name": "Sidnei Tavares",
+   "clubs": {
+    "Porto": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "513970": {
+   "name": "Julián Araujo",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "514471": {
+   "name": "Walter Gómez",
+   "clubs": {
+    "AC Milan": "not in the senior career (enwiki)"
+   }
+  },
+  "515879": {
+   "name": "Dan Ekner",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki)"
+   }
+  },
+  "525287": {
+   "name": "Carlos Vinícius",
+   "clubs": {
+    "Napoli": "0 senior apps (enwiki)"
+   }
+  },
+  "525438": {
+   "name": "Horațiu Moldovan",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (wikidata)"
+   }
+  },
+  "536475": {
+   "name": "Moussa Sissako",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "536520": {
+   "name": "Ruben Providence",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki)"
+   }
+  },
+  "538919": {
+   "name": "Matías Fonseca",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "545331": {
+   "name": "Mathias Ross",
+   "clubs": {
+    "Galatasaray": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "546186": {
+   "name": "Georgios Vagiannidis",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "550495": {
+   "name": "Fernando",
+   "clubs": {
+    "Sporting CP": "0 senior apps (enwiki)"
+   }
+  },
+  "550829": {
+   "name": "Matej Kovar",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki)"
+   }
+  },
+  "552223": {
+   "name": "Filip Stanković",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "553875": {
+   "name": "Pedro Porro",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "554530": {
+   "name": "Tein Troost",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki)"
+   }
+  },
+  "557410": {
+   "name": "Noah Ohio",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki)"
+   }
+  },
+  "580276": {
+   "name": "Emrehan Gedikli",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "592924": {
+   "name": "Andreas Jungdal",
+   "clubs": {
+    "AC Milan": "0 senior apps (enwiki)"
+   }
+  },
+  "594276": {
+   "name": "Tiago Çukur",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "596687": {
+   "name": "Allenby Chilton",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "606576": {
+   "name": "Denis Franchi",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "608027": {
+   "name": "Anfane Ahamada",
+   "clubs": {
+    "Paris Saint-Germain": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "613393": {
+   "name": "Gaetano Oristanio",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "615350": {
+   "name": "Cenk Özkacar",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "618405": {
+   "name": "Teddy Alloh",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "622380": {
+   "name": "Cesare Casadei",
+   "clubs": {
+    "Inter": "joined 2022-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "627226": {
+   "name": "Reinier",
+   "clubs": {
+    "Real Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "627228": {
+   "name": "Yan Couto",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "632059": {
+   "name": "Gustavo Costas",
+   "clubs": {
+    "Arsenal": "not in the senior career (enwiki)"
+   }
+  },
+  "633434": {
+   "name": "Salih Kavrazlı",
+   "clubs": {
+    "Trabzonspor": "joined 2019-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "638573": {
+   "name": "Jin-ho Jo",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "641576": {
+   "name": "Tidjany Touré",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "644613": {
+   "name": "Sadik Fofana",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "649024": {
+   "name": "Lamine Diack",
+   "clubs": {
+    "Fenerbahçe": "joined 2022-07-22, no match in the Transfermarkt log"
+   }
+  },
+  "654919": {
+   "name": "Kjell Peersman",
+   "clubs": {
+    "PSV": "0 senior apps (enwiki)"
+   }
+  },
+  "655895": {
+   "name": "Bartuğ Elmaz",
+   "clubs": {
+    "Olympique Marseille": "0 senior apps (enwiki)"
+   }
+  },
+  "656095": {
+   "name": "Andi Hoti",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "662261": {
+   "name": "Rafa Marín",
+   "clubs": {
+    "Real Madrid": "0 senior apps (enwiki)"
+   }
+  },
+  "662334": {
+   "name": "Marcelo Pitaluga",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "666974": {
+   "name": "Mikayil Faye",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "672202": {
+   "name": "Camilo",
+   "clubs": {
+    "Olympique Lyon": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "673514": {
+   "name": "Abdoulaye Ndiaye",
+   "clubs": {
+    "Olympique Lyon": "only a reserve/youth side (enwiki)"
+   }
+  },
+  "686845": {
+   "name": "Zidane Iqbal",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki)"
+   }
+  },
+  "697917": {
+   "name": "Melih Bostan",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (trwiki)"
+   }
+  },
+  "699434": {
+   "name": "Jack Alderson",
+   "clubs": {
+    "Barcelona": "0 senior apps (wikidata)"
+   }
+  },
+  "709957": {
+   "name": "Álex Valle",
+   "clubs": {
+    "Barcelona": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "724666": {
+   "name": "Ognjen Bakic",
+   "clubs": {
+    "Trabzonspor": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "727081": {
+   "name": "Emir Ortakaya",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "731491": {
+   "name": "Franco Carboni",
+   "clubs": {
+    "Inter": "0 senior apps (enwiki)"
+   }
+  },
+  "738478": {
+   "name": "Jason van Duiven",
+   "clubs": {
+    "PSV": "0 senior apps (enwiki)"
+   }
+  },
+  "742297": {
+   "name": "Caden Clark",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki)"
+   }
+  },
+  "743598": {
+   "name": "Ângelo",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "744934": {
+   "name": "Mathieu Patouillet",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "766449": {
+   "name": "Héctor Veira",
+   "clubs": {
+    "Sevilla": "0 senior apps (wikidata)"
+   }
+  },
+  "772652": {
+   "name": "Jimmy Hagan",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "788751": {
+   "name": "János Biri",
+   "clubs": {
+    "Benfica": "not in the senior career (enwiki)",
+    "Porto": "not in the senior career (enwiki)"
+   }
+  },
+  "802986": {
+   "name": "Justin Bengui",
+   "clubs": {
+    "Olympique Lyon": "0 senior apps (enwiki)"
+   }
+  },
+  "810093": {
+   "name": "Ayman Kari",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "811778": {
+   "name": "Álvaro Carreras",
+   "clubs": {
+    "Manchester United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "816124": {
+   "name": "Noha Lemina",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki)"
+   }
+  },
+  "816135": {
+   "name": "Pedro Lima",
+   "clubs": {
+    "Sporting CP": "0 senior apps (enwiki)"
+   }
+  },
+  "851551": {
+   "name": "Ognjen Mimović",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (enwiki, trwiki, wikidata)"
+   }
+  },
+  "852953": {
+   "name": "Ilias Sebaoui",
+   "clubs": {
+    "Feyenoord": "0 senior apps (enwiki)"
+   }
+  },
+  "897425": {
+   "name": "Timo Schlieck",
+   "clubs": {
+    "RB Leipzig": "joined 2025-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "923667": {
+   "name": "Joeri Heerkens",
+   "clubs": {
+    "Ajax": "joined 2025-07-28, no match in the Transfermarkt log"
+   }
+  },
+  "929994": {
+   "name": "Kerim Alajbegovic",
+   "clubs": {
+    "Bayer Leverkusen": "not in the senior career (enwiki)"
+   }
+  },
+  "930998": {
+   "name": "Yannick Eduardo",
+   "clubs": {
+    "RB Leipzig": "0 senior apps (enwiki)"
+   }
+  },
+  "944582": {
+   "name": "Matija Marsenic",
+   "clubs": {
+    "Bayer Leverkusen": "joined 2024-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "947159": {
+   "name": "Paul Jewell",
+   "clubs": {
+    "Liverpool": "not in the senior career (enwiki)"
+   }
+  },
+  "953901": {
+   "name": "Santiago Mouriño",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "981674": {
+   "name": "Patrik Mercado",
+   "clubs": {
+    "Sevilla": "not in the senior career (enwiki)"
+   }
+  },
+  "989621": {
+   "name": "İsak Vural",
+   "clubs": {
+    "Fenerbahçe": "joined 2022-07-01, no match in the Transfermarkt log"
+   }
+  },
+  "991268": {
+   "name": "Samu Aghehowa",
+   "clubs": {
+    "Atlético Madrid": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "1004327": {
+   "name": "Min-hyeok Yang",
+   "clubs": {
+    "Tottenham Hotspur": "0 senior apps (enwiki)"
+   }
+  },
+  "1007972": {
+   "name": "Élan Ricardo",
+   "clubs": {
+    "Beşiktaş": "0 senior apps (trwiki)"
+   }
+  },
+  "1012534": {
+   "name": "Yankuba Minteh",
+   "clubs": {
+    "Newcastle United": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "1036405": {
+   "name": "Omar Fayed",
+   "clubs": {
+    "Fenerbahçe": "0 senior apps (enwiki, trwiki, wikidata)"
+   }
+  },
+  "1041614": {
+   "name": "Renato Marin",
+   "clubs": {
+    "Roma": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "1050797": {
+   "name": "Emrecan Bulut",
+   "clubs": {
+    "Beşiktaş": "0 senior apps (enwiki, trwiki)"
+   }
+  },
+  "1052439": {
+   "name": "Kendry Páez",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "1073625": {
+   "name": "Aleksa Damjanovic",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "1086636": {
+   "name": "Gabriel Moscardo",
+   "clubs": {
+    "Paris Saint-Germain": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "1121298": {
+   "name": "Juma Bah",
+   "clubs": {
+    "Manchester City": "0 senior apps (enwiki)"
+   }
+  },
+  "1179146": {
+   "name": "Dastan Satpaev",
+   "clubs": {
+    "Chelsea": "0 senior apps (enwiki)"
+   }
+  },
+  "1182738": {
+   "name": "Abdoulaye Faye",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki)"
+   }
+  },
+  "1214123": {
+   "name": "Kennet Eichhorn",
+   "clubs": {
+    "Bayer Leverkusen": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "900658644": {
+   "name": "William Aitken",
+   "clubs": {
+    "Juventus": "0 senior apps (wikidata)"
+   }
+  },
+  "900924676": {
+   "name": "David Lopes",
+   "clubs": {
+    "Porto": "only a reserve/youth side (enwiki, wikidata)"
+   }
+  },
+  "901975921": {
+   "name": "Agustín Gómez Pagóla",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "902531438": {
+   "name": "Luis García Plaza",
+   "clubs": {
+    "Atlético Madrid": "only a reserve/youth side (wikidata)"
+   }
+  },
+  "902638900": {
+   "name": "Benito Díaz",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "904140865": {
+   "name": "Benjamin Howard Baker",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "906200525": {
+   "name": "Jimmy Kelly",
+   "clubs": {
+    "Liverpool": "0 senior apps (wikidata)"
+   }
+  },
+  "906756318": {
+   "name": "Marcelino Gálatas",
+   "clubs": {
+    "Atlético Madrid": "not in the senior career (enwiki)"
+   }
+  },
+  "907334335": {
+   "name": "Brian Close",
+   "clubs": {
+    "Arsenal": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "907692944": {
+   "name": "Ted Adams",
+   "clubs": {
+    "Liverpool": "0 senior apps (enwiki, wikidata)"
+   }
+  },
+  "911697229": {
+   "name": "Pablo Machín",
+   "clubs": {
+    "Sevilla": "not in the senior career (enwiki)"
+   }
+  },
+  "924085043": {
+   "name": "Perle Morroni",
+   "clubs": {
+    "Barcelona": "not in the senior career (enwiki)"
+   }
+  },
+  "927554137": {
+   "name": "Zenatha Coleman",
+   "clubs": {
+    "Sevilla": "not in the senior career (enwiki)"
+   }
+  },
+  "927855678": {
+   "name": "Diana Silva",
+   "clubs": {
+    "Sporting CP": "not in the senior career (enwiki)"
+   }
+  },
+  "929905710": {
+   "name": "Cristina Martín-Prieto",
+   "clubs": {
+    "Sevilla": "not in the senior career (enwiki)"
+   }
+  },
+  "949268385": {
+   "name": "Pauline Peyraud-Magnin",
+   "clubs": {
+    "Olympique Lyon": "not in the senior career (enwiki)"
+   }
+  }
+ }
+}

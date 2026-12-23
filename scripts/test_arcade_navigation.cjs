@@ -67,7 +67,7 @@ for(const [script,style] of [
 }
 assert(!nav.includes('viewBox="0 1640 853 204"'),'Retired image-map footer must not return');
 new Function(nav);
-const rootPage=read('index.html');
+const rootPage=read('neon-shell.html');   // the menu document index.html loads
 assert(rootPage.includes('neon-arcade-ui-v1.js'),'Draft entry bridge missing');
 assert(nav.includes("if(atRoot||document.getElementById('nx-arcade-footer'))return"),'Draft and tournament footer exclusions broken');
 assert(nav.includes("const tabs={friends:'friends',play:'play',lobby:'party',leaderboard:'leaderboard'}")&&nav.includes('api.open(tab)')&&nav.includes('nxOpenSettings=1'),'Footer actions missing');

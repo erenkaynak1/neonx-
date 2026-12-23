@@ -366,3 +366,6 @@ $('inceBtn').addEventListener('click', () => { view = view === 'plan' ? 'ince' :
 $('devam').addEventListener('click', () => { view = 'plan'; $('devir').hidden = true; $('ekran').hidden = false; render(); window.scrollTo(0, 0); });
 window.__taktik = { TEAMS, tac, sayilar, get view() { return view; } };
 render();
+
+// first screen is set: show the page (see the dx-hazir guard in the page's <head>)
+document.documentElement.classList.add('dx-hazir');

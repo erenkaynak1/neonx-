@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<!-- NEON XI menu shell. index.html loads this document into the app frame (the top page only holds the music player).
+     It holds the home screen, settings, sign-in and social layers. The classic Draft and its 1 MB core document are retired:
+     every Draft entry opens draft-xi/draft.html. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON XI</title>
+<style>
+:root{
+  --bg:#070b0a;--panel:#0d1311;--panel2:#111916;--field:#123b30;--field2:#0f332a;
+  --line:rgba(225,238,231,.13);--line2:rgba(225,238,231,.22);--text:#eef4f0;--muted:#8c9a93;
+  --accent:#77d39c;--accent2:#4fb47c;--accentSoft:rgba(119,211,156,.12);
+  --good:#73b58a;--mid:#b9a25e;--bad:#a96b6b;--shadow:0 18px 60px rgba(0,0,0,.34);
+  --radius:18px;--radius2:12px;
+}
+*{box-sizing:border-box} html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit} button{color:inherit} .hidden{display:none!important}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 0%,rgba(52,110,84,.13),transparent 35%),linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px;mask-image:linear-gradient(to bottom,black,transparent 88%)}
+.app{position:relative;min-height:100vh}.topbar{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(7,11,10,.9);backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:12px}.brandMark{width:38px;height:38px;border:1px solid rgba(119,211,156,.45);border-radius:12px;display:grid;place-items:center;color:var(--accent);font-weight:900;letter-spacing:-1px;background:var(--accentSoft)}
+.brandText strong{display:block;letter-spacing:.14em;font-size:14px}.brandText span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.topMeta{display:flex;align-items:center;gap:10px}.stagePill,.smallPill{border:1px solid var(--line2);background:rgba(255,255,255,.025);padding:8px 12px;border-radius:999px;color:var(--muted);font-size:12px}.stagePill b{color:var(--text)}
+.btn{border:1px solid var(--line2);background:#151d1a;padding:10px 14px;border-radius:11px;cursor:pointer;transition:.18s ease}.btn:hover{transform:translateY(-1px);border-color:rgba(119,211,156,.5)}.btn.primary{background:var(--accent);color:#07110c;border-color:transparent;font-weight:800}.btn.ghost{background:transparent}.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.main{max-width:1600px;margin:0 auto;padding:22px}.screenTitle{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:16px}.screenTitle h1{margin:0;font-size:25px;letter-spacing:-.03em}.screenTitle p{margin:5px 0 0;color:var(--muted);font-size:13px}.demoNote{font-size:11px;color:var(--muted);border-left:2px solid var(--accent2);padding-left:10px;max-width:350px}
+.card{background:linear-gradient(180deg,rgba(18,26,23,.98),rgba(11,17,15,.98));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.draftGrid{display:grid;grid-template-columns:minmax(285px,.9fr) minmax(430px,1.35fr) minmax(285px,.9fr);gap:14px;align-items:start}.teamCard{overflow:hidden}.teamHead{padding:15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.teamHead h2{font-size:15px;margin:0}.teamStats{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.metric{padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.025);font-size:10px;color:var(--muted)}.metric b{color:var(--text);font-size:11px}.formationSelect{border:1px solid var(--line2);background:#0b110f;color:var(--text);padding:8px 10px;border-radius:10px;outline:none}.formationSelect:disabled{opacity:.55}
+.pitch{height:610px;position:relative;margin:14px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% -8%,rgba(226,255,236,.5),transparent 35%),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 10%,rgba(0,70,31,.045) 10% 20%),linear-gradient(180deg,#38ff94 0%,#1ee979 48%,#0bc35d 100%);border:1px solid rgba(133,255,182,.72);box-shadow:inset 0 0 82px rgba(0,61,27,.34),inset 0 -28px 45px rgba(0,83,37,.22),0 0 24px rgba(38,255,132,.15)}.pitch:before{content:"";position:absolute;inset:18px;border:1px solid rgba(241,255,246,.72);border-radius:3px;box-shadow:0 0 8px rgba(225,255,236,.12)}.pitch:after{content:"";position:absolute;left:18px;right:18px;top:50%;border-top:1px solid rgba(241,255,246,.66);box-shadow:0 0 7px rgba(225,255,236,.1)}
+.centerCircle{position:absolute;width:104px;height:104px;border:1px solid rgba(241,255,246,.65);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 7px rgba(225,255,236,.08)}.boxTop,.boxBottom{position:absolute;left:50%;transform:translateX(-50%);width:56%;height:92px;border:1px solid rgba(241,255,246,.65)}.boxTop{top:18px;border-top:0}.boxBottom{bottom:18px;border-bottom:0}
+.slot{position:absolute;transform:translate(-50%,-50%);width:132px;min-height:44px;border:1px solid rgba(226,239,232,.23);border-radius:999px;background:rgba(4,12,8,.91);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 10px;z-index:2;transition:.25s ease;box-shadow:0 8px 16px rgba(0,0,0,.22)}.slot.empty{border-style:dashed;background:rgba(2,27,12,.38);border-color:rgba(245,255,248,.62);box-shadow:0 0 0 1px rgba(0,65,28,.08) inset}.slot.empty .pos{color:rgba(245,255,248,.88);text-shadow:0 1px 5px rgba(0,45,18,.45)}.slot .name{font-size:11px;font-weight:800;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot .role{font-size:9px;color:var(--muted);margin-top:2px;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot .pos{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.08em}.slot.chem-good{border-color:rgba(115,181,138,.85)}.slot.chem-mid{border-color:rgba(185,162,94,.8)}.slot.chem-bad{border-color:rgba(169,107,107,.78)}.slot.selectable{cursor:pointer}.slot.selected{outline:2px solid var(--accent);outline-offset:3px}
+.teamCard .slot{width:clamp(62px,22%,82px);min-height:40px;padding:5px 6px}.teamCard .slot .name{font-size:9px;max-width:100%}.teamCard .slot .role{font-size:8px;max-width:100%}.teamCard .slot .pos{font-size:9px}.teamCard .slot.empty{min-height:36px}
+/* v1.9: koyu doğal saha ve kimya seviyesine göre belirgin neon oyuncu slotları */
+.pitch{
+  background:
+    radial-gradient(circle at 50% -12%,rgba(118,167,125,.12),transparent 36%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 10%,rgba(0,0,0,.028) 10% 20%),
+    linear-gradient(180deg,#183b2c 0%,#143426 48%,#102b20 100%);
+  border-color:rgba(83,255,145,.58);
+  box-shadow:inset 0 0 90px rgba(0,0,0,.34),inset 0 -32px 54px rgba(3,18,11,.3),0 0 18px rgba(64,255,132,.13)
+}
+.pitch:before{border-color:rgba(83,255,145,.94);box-shadow:0 0 5px rgba(83,255,145,.88),0 0 15px rgba(83,255,145,.38)}
+.pitch:after{border-top-color:rgba(83,255,145,.94);box-shadow:0 0 5px rgba(83,255,145,.9),0 0 14px rgba(83,255,145,.38)}
+.centerCircle{border-color:rgba(83,255,145,.94);box-shadow:0 0 5px rgba(83,255,145,.88),0 0 15px rgba(83,255,145,.34)}
+.boxTop,.boxBottom{border-color:rgba(83,255,145,.94);box-shadow:0 0 5px rgba(83,255,145,.86),0 0 14px rgba(83,255,145,.32)}
+.slot{background:rgba(4,11,8,.95)}
+.slot .name{color:#f6fbf8;text-shadow:0 1px 2px rgba(0,0,0,.96),0 0 5px rgba(0,0,0,.78)}
+.slot.chem-bad{border-color:#ff5364;box-shadow:0 8px 16px rgba(0,0,0,.3),0 0 7px rgba(255,83,100,.82),0 0 19px rgba(255,45,66,.42),inset 0 0 12px rgba(255,83,100,.08)}
+.slot.chem-mid{border-color:#ffd84f;box-shadow:0 8px 16px rgba(0,0,0,.3),0 0 7px rgba(255,216,79,.8),0 0 19px rgba(255,201,45,.38),inset 0 0 12px rgba(255,216,79,.07)}
+.slot.chem-good{border-color:#3dff91;box-shadow:0 8px 16px rgba(0,0,0,.3),0 0 7px rgba(61,255,145,.82),0 0 19px rgba(34,255,125,.4),inset 0 0 12px rgba(61,255,145,.08)}
+
+.teamFoot{padding:12px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.teamFoot strong{color:var(--accent)}
+.poolCard{min-height:760px;display:flex;flex-direction:column;overflow:hidden}.draftStatus{padding:14px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.draftStatusRight{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.draftTopActions{display:flex;gap:7px}.draftTopActions .btn{padding:9px 12px}.turnBox strong{display:block;font-size:17px}.turnBox span{font-size:11px;color:var(--muted)}.pickTrail{display:flex;gap:5px;align-items:center}.pickDot{width:21px;height:21px;border:1px solid var(--line2);border-radius:7px;display:grid;place-items:center;font-size:9px;color:var(--muted)}.pickDot.active{border-color:var(--accent);color:var(--accent);background:var(--accentSoft)}.pickDot.done{background:rgba(255,255,255,.06);color:var(--text)}
+.poolTools{padding:12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:10px}.search{width:100%;border:1px solid var(--line2);background:#09100e;color:var(--text);padding:10px 12px;border-radius:11px;outline:none}.search:focus{border-color:var(--accent2)}.filters{display:flex;gap:6px;flex-wrap:wrap}.filterBtn{border:1px solid var(--line);background:transparent;padding:8px 10px;border-radius:9px;color:var(--muted);cursor:pointer;font-size:11px}.filterBtn.active{color:#06100b;background:var(--accent);border-color:transparent;font-weight:800}
+.selectedDetail{margin:12px 12px 0;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.018);padding:13px;position:relative;overflow:hidden;transition:.22s ease}.selectedDetail.highlight{border-color:rgba(119,211,156,.72);background:linear-gradient(135deg,rgba(42,122,82,.27),rgba(14,45,34,.72));box-shadow:0 0 0 1px rgba(119,211,156,.08) inset,0 14px 34px rgba(18,89,57,.18)}.selectedDetail.highlight:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--accent),var(--accent2));box-shadow:0 0 18px rgba(119,211,156,.62)}.selectedDetail.highlight .detailTop h3{color:#f5fff9}.selectedDetail.highlight .statMini{background:rgba(4,18,12,.22);border-color:rgba(185,229,205,.17)}.detailTop{display:flex;justify-content:space-between;gap:12px}.detailTop h3{margin:0;font-size:16px}.detailMeta{color:var(--muted);font-size:10px;margin-top:3px}.detailActions{display:flex;gap:7px}.mainStats{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:11px}.statMini{border:1px solid var(--line);border-radius:8px;padding:6px 3px;text-align:center}.statMini b{display:block;font-size:12px}.statMini span{display:block;font-size:8px;color:var(--muted);margin-top:2px}.detailGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px}.detailStat{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid rgba(255,255,255,.06);padding:5px 2px;font-size:9px;color:var(--muted)}.detailStat b{color:var(--text)}
+.playerList{padding:10px 12px 14px;display:flex;flex-direction:column;gap:7px;max-height:565px;overflow:auto}.playerRow{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018);padding:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;transition:.17s ease}.playerRow:hover{border-color:rgba(119,211,156,.38);background:rgba(119,211,156,.035)}.playerRow.active{border-color:var(--accent2);background:var(--accentSoft)}.playerRow.disabled{opacity:.38}.playerName{font-size:12px;font-weight:800}.playerMeta{color:var(--muted);font-size:9px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.posTag{display:inline-flex;align-items:center;justify-content:center;min-width:35px;padding:5px 7px;border-radius:8px;border:1px solid var(--line2);font-size:10px;font-weight:900}.rowStats{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}.rowStat{font-size:8px;color:var(--muted);padding:3px 5px;border:1px solid rgba(255,255,255,.06);border-radius:6px}.rowStat b{color:var(--text)}
+.draftBottom{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}.readyGroup{display:flex;gap:7px}.readyBtn.on{border-color:var(--accent2);background:var(--accentSoft);color:var(--accent)}
+.draftFlyGhost{position:fixed;z-index:9999;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(119,211,156,.92);border-radius:999px;background:linear-gradient(135deg,rgba(29,101,67,.98),rgba(8,25,18,.98));color:#f5fff9;box-shadow:0 16px 38px rgba(0,0,0,.48),0 0 28px rgba(119,211,156,.25);padding:6px 10px;overflow:hidden;white-space:nowrap}.draftFlyGhost strong{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.draftFlyGhost span{font-size:8px;color:rgba(232,247,238,.7);margin-top:2px}.draftFlyGhost:after{content:"";position:absolute;inset:-45%;background:linear-gradient(110deg,transparent 36%,rgba(255,255,255,.22) 50%,transparent 64%);transform:translateX(-60%);animation:flyShine .62s ease forwards}.slot.arrival{animation:slotArrival .52s cubic-bezier(.18,.84,.24,1)}body.draft-animating [data-draft],body.draft-animating .playerRow{pointer-events:none}
+@keyframes flyShine{to{transform:translateX(65%)}}@keyframes slotArrival{0%{transform:translate(-50%,-50%) scale(.72);box-shadow:0 0 0 rgba(119,211,156,0)}55%{transform:translate(-50%,-50%) scale(1.1);box-shadow:0 0 30px rgba(119,211,156,.5)}100%{transform:translate(-50%,-50%) scale(1);box-shadow:0 8px 16px rgba(0,0,0,.22)}}
+/* tactics */
+.tacticShell{display:grid;grid-template-columns:220px minmax(420px,1fr) minmax(310px,.75fr);gap:14px;align-items:start}.sideNav{padding:10px}.navTitle{padding:10px 10px 12px;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}.navBtn{width:100%;text-align:left;border:0;border-left:2px solid transparent;background:transparent;color:var(--muted);padding:12px 11px;cursor:pointer;border-radius:0 10px 10px 0;margin:2px 0;font-size:12px}.navBtn:hover{background:rgba(255,255,255,.025);color:var(--text)}.navBtn.active{border-left-color:var(--accent);color:var(--text);background:var(--accentSoft)}.lockInfo{margin:14px 8px 6px;border-top:1px solid var(--line);padding-top:13px;color:var(--muted);font-size:10px}.lockInfo b{color:var(--text)}
+.tacticPitchCard{overflow:hidden}.tacticHead{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}.tacticHead h2{margin:0;font-size:15px}.tacticHead span{font-size:10px;color:var(--muted)}.tacticPitchCard .pitch{height:660px;margin:14px}.analysisStrip{border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap}.analysisChip{font-size:9px;border:1px solid var(--line);border-radius:999px;padding:6px 8px;color:var(--muted)}.analysisChip b{color:var(--text)}.analysisChip.warn{border-color:rgba(185,162,94,.45);color:#c7b675}
+.controlPanel{min-height:765px;overflow:hidden}.controlHead{padding:15px;border-bottom:1px solid var(--line)}.controlHead h3{margin:0;font-size:15px}.controlHead p{margin:5px 0 0;color:var(--muted);font-size:10px}.controlBody{padding:13px}.choiceList{display:flex;flex-direction:column;gap:8px}.choice{border:1px solid var(--line);border-radius:12px;padding:11px;cursor:pointer;background:rgba(255,255,255,.015)}.choice:hover{border-color:rgba(119,211,156,.38)}.choice.active{border-color:var(--accent2);background:var(--accentSoft)}.choice strong{font-size:12px}.choice p{font-size:9px;color:var(--muted);margin:5px 0 0;line-height:1.45}.choiceFoot{margin-top:7px;display:flex;gap:5px;flex-wrap:wrap}.trait{font-size:8px;border:1px solid rgba(255,255,255,.07);padding:4px 5px;border-radius:6px;color:var(--muted)}.risk{margin-top:7px;font-size:9px;color:#c2ad73}.playerPanelTop{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.018)}.playerPanelTop h4{margin:0;font-size:15px}.roleButtons{display:flex;flex-direction:column;gap:7px;margin-top:11px}.roleBtn{border:1px solid var(--line);background:transparent;text-align:left;padding:10px;border-radius:10px;cursor:pointer}.roleBtn.active{border-color:var(--accent2);background:var(--accentSoft)}.roleBtn strong{display:block;font-size:11px}.roleBtn span{display:block;font-size:9px;color:var(--muted);margin-top:4px}.noRole{padding:16px;border:1px dashed var(--line2);border-radius:12px;color:var(--muted);font-size:11px;text-align:center}.setPiece{margin-bottom:11px}.setPiece label{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}.setPiece select{width:100%;border:1px solid var(--line2);background:#09100e;color:var(--text);padding:10px;border-radius:10px}.tacticFooter{max-width:1600px;margin:0 auto;padding:0 22px 26px;display:flex;justify-content:flex-end;gap:8px}
+.handover,.complete{position:fixed;inset:0;background:rgba(5,8,7,.96);z-index:50;display:grid;place-items:center;padding:20px}.handoverBox{width:min(520px,100%);padding:28px;text-align:center}.handoverBox h2{margin:0 0 8px;font-size:24px}.handoverBox p{color:var(--muted);font-size:12px;line-height:1.6}.handoverBox .btn{margin-top:12px}.completeGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;text-align:left}.summaryBox{border:1px solid var(--line);border-radius:12px;padding:12px}.summaryBox h3{font-size:12px;margin:0 0 8px}.summaryBox div{font-size:9px;color:var(--muted);margin-top:5px}.summaryBox b{color:var(--text)}
+.toast{position:fixed;right:20px;bottom:20px;background:#151e1a;border:1px solid var(--line2);padding:11px 14px;border-radius:12px;color:var(--text);font-size:11px;box-shadow:var(--shadow);z-index:80;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:none}
+@media(max-width:1150px){.draftGrid{grid-template-columns:1fr 1.25fr}.teamCard.teamB{grid-column:1/-1}.teamCard.teamB .pitch{height:500px}.tacticShell{grid-template-columns:190px 1fr}.controlPanel{grid-column:1/-1;min-height:0}.controlBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.choiceList{grid-column:1/-1}}
+@media(max-width:760px){.topbar{padding:0 14px}.topMeta .stagePill{display:none}.main{padding:14px}.screenTitle{display:block}.demoNote{margin-top:10px}.draftGrid,.tacticShell{grid-template-columns:1fr}.pitch,.tacticPitchCard .pitch{height:560px}.poolCard{min-height:0}.controlBody{display:block}.mainStats{grid-template-columns:repeat(4,1fr)}.detailGrid{grid-template-columns:repeat(2,1fr)}.sideNav{display:flex;overflow:auto;padding:7px}.navTitle,.lockInfo{display:none}.navBtn{width:auto;min-width:max-content;border-left:0;border-bottom:2px solid transparent;border-radius:9px 9px 0 0}.navBtn.active{border-left:0;border-bottom-color:var(--accent)}.completeGrid{grid-template-columns:1fr}.draftStatus{grid-template-columns:1fr}.draftStatusRight{justify-content:flex-start}.draftTopActions{width:100%}.draftTopActions .btn{flex:1}.draftBottom{justify-content:stretch}.readyGroup{width:100%;flex-wrap:wrap}.readyGroup .btn{flex:1}}
+
+/* v1.6 — chemistry consequence visualization */
+.sourceLine{margin-top:8px;padding:7px 9px;border:1px solid rgba(119,211,156,.16);background:rgba(119,211,156,.045);border-radius:9px;color:var(--muted);font-size:9px;line-height:1.4}.sourceLine b{color:var(--accent)}
+.chemInspector{position:fixed;right:18px;bottom:18px;width:min(440px,calc(100vw - 36px));z-index:90;border:1px solid rgba(119,211,156,.5);border-radius:18px;background:linear-gradient(155deg,rgba(15,35,27,.98),rgba(7,13,11,.99));box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 34px rgba(119,211,156,.12);padding:15px;transform-origin:bottom right;animation:inspectorIn .38s cubic-bezier(.16,.9,.24,1)}
+.chemInspectorHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.chemInspector h3{margin:0;font-size:16px}.chemInspectorMeta{color:var(--muted);font-size:10px;margin-top:4px}.closeInspector{border:1px solid var(--line2);background:transparent;border-radius:9px;width:30px;height:30px;cursor:pointer;color:var(--muted)}
+.chemHero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:12px;padding:11px;border:1px solid rgba(119,211,156,.18);border-radius:12px;background:rgba(119,211,156,.055)}.chemHero strong{display:block;font-size:12px}.chemHero span{display:block;color:var(--muted);font-size:9px;margin-top:3px}.chemGain{font-size:24px;font-weight:900;color:var(--accent);letter-spacing:-.04em}
+.finalStats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.finalStat{border:1px solid var(--line);border-radius:10px;padding:7px 5px;text-align:center;background:rgba(255,255,255,.018)}.finalStat .label{font-size:8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.finalStat .numbers{display:flex;align-items:baseline;justify-content:center;gap:4px;margin-top:3px}.finalStat .base{font-size:9px;color:#748078;text-decoration:line-through}.finalStat .arrow{font-size:8px;color:var(--muted)}.finalStat .final{font-size:15px;font-weight:900;color:var(--accent)}.finalStat .delta{display:block;font-size:8px;color:var(--accent);margin-top:1px}
+.impactTitle{margin-top:11px;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.1em}.impactList{display:flex;flex-direction:column;gap:5px;margin-top:6px}.impactRow{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.055);padding-top:6px;font-size:9px}.impactRow span{color:var(--muted)}.impactRow b{color:var(--accent)}.engineNote{margin-top:10px;font-size:9px;color:var(--muted);line-height:1.45}.engineNote strong{color:var(--text)}
+.slot.inspectable{cursor:pointer}.slot.chemPulse{animation:chemPulse .8s cubic-bezier(.2,.85,.2,1)}.slotBoostFloat{position:absolute;left:50%;top:-13px;transform:translateX(-50%);color:var(--accent);font-size:9px;font-weight:900;animation:boostFloat 1.2s ease forwards;pointer-events:none}
+.boostGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:9px}.boostStat{border-bottom:1px solid rgba(255,255,255,.06);padding:6px 3px}.boostStat span{display:block;color:var(--muted);font-size:8px}.boostStat .boostNumbers{display:flex;gap:5px;align-items:baseline;margin-top:2px}.boostStat del{font-size:9px;color:#738078}.boostStat b{font-size:12px;color:var(--accent)}.boostStat em{font-size:8px;color:var(--accent);font-style:normal}
+@keyframes inspectorIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}@keyframes chemPulse{0%{box-shadow:0 0 0 rgba(119,211,156,0)}45%{box-shadow:0 0 30px rgba(119,211,156,.58);transform:translate(-50%,-50%) scale(1.08)}100%{box-shadow:0 8px 16px rgba(0,0,0,.22);transform:translate(-50%,-50%) scale(1)}}@keyframes boostFloat{0%{opacity:0;transform:translate(-50%,8px)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-22px)}}
+@media(max-width:760px){.chemInspector{right:10px;bottom:10px;width:calc(100vw - 20px)}.finalStats{grid-template-columns:repeat(2,1fr)}}
+
+
+/* v1.7 — enlarged pool, transparent chemistry links and power comparison */
+.chemLinks{margin-top:10px;padding:9px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.018)}
+.chemLinksTitle{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}.chemLinkRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.055);font-size:9px}.chemLinkRow:first-of-type{border-top:0}.chemLinkRow span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}.chemLinkRow small{display:block;margin-top:2px;color:var(--muted);font-size:8px}.chemLinkRow b{color:var(--accent);font-size:11px}.chemLinkEmpty{font-size:9px;color:var(--muted);line-height:1.45}
+.powerCompare{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 45%,rgba(42,82,66,.18),transparent 42%),rgba(2,5,4,.88);backdrop-filter:blur(12px)}
+.powerCompareBox{width:min(900px,100%);padding:26px;border-color:rgba(255,255,255,.12);overflow:visible;background:linear-gradient(155deg,rgba(14,20,18,.99),rgba(6,9,8,.99));box-shadow:0 32px 120px rgba(0,0,0,.72)}
+.powerEyebrow{text-align:center;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}.powerCompareBox h2{text-align:center;margin:8px 0 4px;font-size:25px;letter-spacing:-.03em}.powerCompareBox>p{text-align:center;color:var(--muted);font-size:10px;line-height:1.55;max-width:650px;margin:0 auto}
+.powerTeams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}.powerTeam{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.02)}.powerTeam.teamAPower{border-color:rgba(69,190,255,.24);background:linear-gradient(145deg,rgba(38,139,196,.08),rgba(255,255,255,.015))}.powerTeam.teamBPower{border-color:rgba(255,116,70,.24);background:linear-gradient(215deg,rgba(210,72,31,.08),rgba(255,255,255,.015))}.powerTeamHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.powerTeamHead strong{display:block;font-size:14px}.powerTeamHead span{display:block;margin-top:2px;font-size:9px;color:var(--muted)}.powerValue{font-size:30px;font-weight:950;line-height:1;letter-spacing:-.055em}.teamAPower .powerValue{color:#54c9ff;text-shadow:0 0 24px rgba(84,201,255,.22)}.teamBPower .powerValue{color:#ff8258;text-shadow:0 0 24px rgba(255,130,88,.22)}.powerMeta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.powerMeta div{border-top:1px solid rgba(255,255,255,.06);padding-top:7px}.powerMeta span{display:block;color:var(--muted);font-size:8px}.powerMeta b{display:block;font-size:11px;margin-top:2px}
+.powerBarWrap{margin:31px 8px 0}.powerBar{position:relative;height:34px;display:flex;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:#060908;box-shadow:inset 0 2px 10px rgba(0,0,0,.65),0 12px 30px rgba(0,0,0,.35);overflow:visible}.powerSide{height:100%;transition:width 1.05s cubic-bezier(.16,.84,.22,1);position:relative;overflow:hidden}.powerSide:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 28%,rgba(255,255,255,.23) 48%,transparent 68%);transform:translateX(-110%);animation:powerSweep 2.8s ease-in-out infinite}.powerA{border-radius:999px 0 0 999px;background:linear-gradient(90deg,#145d85,#35b9f2 72%,#73dcff);box-shadow:0 0 28px rgba(53,185,242,.28)}.powerB{border-radius:0 999px 999px 0;background:linear-gradient(90deg,#ff9a54,#f04d31 36%,#8f1d16);box-shadow:0 0 28px rgba(240,77,49,.28)}
+.powerFlare{--mistBlue:rgba(94,218,255,.82);--mistOrange:rgba(255,133,82,.78);--mistWhite:rgba(236,255,251,.9);position:absolute;top:50%;left:50%;width:112px;height:92px;transform:translate(-50%,-50%);z-index:5;pointer-events:none;transition:left 1.05s cubic-bezier(.16,.84,.22,1);perspective:180px;transform-style:preserve-3d;isolation:isolate;filter:saturate(1.12)}
+.powerFlare:before{content:"";position:absolute;left:50%;top:50%;width:7px;height:47px;transform:translate(-50%,-50%);border-radius:999px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.9) 34%,rgba(212,255,246,.95) 52%,transparent 82%);box-shadow:0 0 12px rgba(226,255,250,.88),0 0 34px rgba(130,239,255,.42),0 0 52px rgba(255,135,85,.27);opacity:.85;z-index:4}
+.powerFlare:after{content:"";position:absolute;inset:12px 5px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(230,255,250,.25),rgba(114,222,255,.11) 35%,rgba(255,130,78,.08) 55%,transparent 73%);filter:blur(8px);animation:mistHalo 2.6s ease-in-out infinite;transform:translateZ(-20px)}
+.powerFlare i{--x:0px;--z:0px;--scale:1;--delay:0s;--dur:3s;--mist:var(--mistWhite);position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:44% 56% 52% 48% / 48% 42% 58% 52%;background:radial-gradient(circle at 34% 31%,rgba(255,255,255,.72),var(--mist) 28%,rgba(255,255,255,.11) 53%,transparent 72%);box-shadow:inset -5px -7px 12px rgba(0,0,0,.06),0 0 15px var(--mist);mix-blend-mode:screen;filter:blur(3.2px);opacity:0;transform:translate3d(var(--x),16px,var(--z)) scale(var(--scale));animation:mistVolume var(--dur) cubic-bezier(.2,.58,.34,1) infinite;animation-delay:var(--delay);will-change:transform,opacity,filter}
+.powerFlare i:nth-child(1){--x:-34px;--z:-20px;--scale:.8;--delay:-.3s;--dur:2.8s;--mist:var(--mistBlue)}
+.powerFlare i:nth-child(2){--x:-21px;--z:18px;--scale:1.05;--delay:-1.7s;--dur:3.5s;--mist:var(--mistBlue)}
+.powerFlare i:nth-child(3){--x:-8px;--z:-8px;--scale:.72;--delay:-2.2s;--dur:2.7s;--mist:var(--mistWhite)}
+.powerFlare i:nth-child(4){--x:7px;--z:24px;--scale:1.12;--delay:-.8s;--dur:3.8s;--mist:var(--mistWhite)}
+.powerFlare i:nth-child(5){--x:20px;--z:-15px;--scale:.86;--delay:-2.9s;--dur:3.15s;--mist:var(--mistOrange)}
+.powerFlare i:nth-child(6){--x:34px;--z:12px;--scale:1.08;--delay:-1.2s;--dur:3.55s;--mist:var(--mistOrange)}
+.powerFlare i:nth-child(7){--x:-28px;--z:32px;--scale:.58;--delay:-2.5s;--dur:2.65s;--mist:var(--mistBlue)}
+.powerFlare i:nth-child(8){--x:27px;--z:35px;--scale:.62;--delay:-.55s;--dur:2.95s;--mist:var(--mistOrange)}
+.powerFlare i:nth-child(9){--x:-2px;--z:42px;--scale:1.2;--delay:-3.1s;--dur:4.1s;--mist:var(--mistWhite)}
+.powerFlare i:nth-child(10){--x:12px;--z:-32px;--scale:.68;--delay:-1.95s;--dur:3.05s;--mist:rgba(193,247,255,.72)}
+.powerFlare.leanA{--mistBlue:rgba(80,218,255,.92);--mistOrange:rgba(255,151,103,.48)}.powerFlare.leanB{--mistBlue:rgba(103,222,255,.48);--mistOrange:rgba(255,123,72,.92)}
+.powerScale{display:flex;justify-content:space-between;align-items:center;margin-top:9px;color:var(--muted);font-size:9px}.powerScale b{color:var(--text);font-size:10px}.powerCompareActions{display:flex;justify-content:center;gap:9px;margin-top:21px}.powerCompareActions .btn{min-width:145px}.powerExplanation{margin-top:12px;text-align:center;color:var(--muted);font-size:8px;line-height:1.45}
+@keyframes powerSweep{0%,35%{transform:translateX(-110%)}70%,100%{transform:translateX(110%)}}@keyframes mistVolume{0%{opacity:0;transform:translate3d(var(--x),18px,var(--z)) scale(calc(var(--scale) - .25)) rotate(-7deg);filter:blur(5px)}18%{opacity:.68}58%{opacity:.38;transform:translate3d(calc(var(--x) + 5px),-12px,calc(var(--z) + 22px)) scale(calc(var(--scale) + .22)) rotate(6deg);filter:blur(6px)}100%{opacity:0;transform:translate3d(calc(var(--x) + 11px),-43px,calc(var(--z) + 42px)) scale(calc(var(--scale) + .64)) rotate(16deg);filter:blur(10px)}}@keyframes mistHalo{0%,100%{opacity:.46;transform:scale(.88) translateZ(-20px)}50%{opacity:.78;transform:scale(1.12) translateZ(-8px)}}
+@media(max-width:760px){.powerCompareBox{padding:18px}.powerTeams{grid-template-columns:1fr}.powerBarWrap{margin-top:24px}.powerValue{font-size:25px}.powerCompareActions{flex-direction:column}.powerCompareActions .btn{width:100%}}
+
+
+
+/* KADRO açılış ekranı */
+.bootScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 200000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(55,255,155,.08), transparent 26%),
+    radial-gradient(circle at 80% 80%, rgba(0,255,170,.06), transparent 24%),
+    linear-gradient(180deg, #020705 0%, #06110c 45%, #030705 100%);
+}
+
+.bootScreen.hidden {
+  display: none;
+}
+
+.bootGlow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: .18;
+  pointer-events: none;
+}
+
+.bootGlow1 {
+  width: 340px;
+  height: 340px;
+  top: 8%;
+  left: 10%;
+  background: rgba(60,255,170,.40);
+}
+
+.bootGlow2 {
+  width: 420px;
+  height: 420px;
+  right: 4%;
+  bottom: 2%;
+  background: rgba(0,255,120,.22);
+}
+
+.bootPanel {
+  position: relative;
+  z-index: 2;
+  width: min(980px, 92vw);
+  padding: 28px;
+  border-radius: 28px;
+  border: 1px solid rgba(88,255,160,.25);
+  background:
+    linear-gradient(180deg, rgba(6,14,10,.94), rgba(3,9,6,.94));
+  box-shadow:
+    0 0 0 1px rgba(88,255,160,.08) inset,
+    0 0 24px rgba(44,255,151,.10),
+    0 0 60px rgba(44,255,151,.08),
+    0 30px 80px rgba(0,0,0,.55);
+}
+
+.bootBrand {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.bootKicker {
+  color: #6effb1;
+  font-size: 11px;
+  letter-spacing: .22em;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+.bootBrand h1 {
+  margin: 0;
+  font-size: clamp(42px, 8vw, 78px);
+  line-height: .95;
+  letter-spacing: -.05em;
+  color: #ecfff5;
+  text-shadow:
+    0 0 12px rgba(100,255,180,.20),
+    0 0 28px rgba(100,255,180,.10);
+}
+
+.bootBrand p {
+  margin: 10px 0 0;
+  color: rgba(220,255,235,.75);
+  font-size: 14px;
+  letter-spacing: .08em;
+}
+
+.bootView {
+  display: none;
+}
+
+.bootView.active {
+  display: block;
+}
+
+.bootCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 18px;
+}
+
+.bootCard {
+  position: relative;
+  min-height: 170px;
+  padding: 22px;
+  border-radius: 22px;
+  border: 1px solid rgba(90,255,160,.28);
+  background:
+    linear-gradient(180deg, rgba(10,20,14,.92), rgba(7,15,11,.92));
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    background .18s ease;
+  box-shadow:
+    inset 0 0 0 1px rgba(90,255,160,.05),
+    0 0 24px rgba(50,255,140,.07);
+}
+
+.bootCard:hover {
+  transform: translateY(-3px);
+  border-color: rgba(110,255,180,.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(110,255,180,.12),
+    0 0 20px rgba(60,255,150,.18),
+    0 0 50px rgba(60,255,150,.10);
+}
+
+.bootCardTag {
+  display: inline-flex;
+  margin-bottom: 18px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(100,255,170,.25);
+  color: #72ffba;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .16em;
+}
+
+.bootCard strong {
+  display: block;
+  color: #f3fff8;
+  font-size: 28px;
+  line-height: 1.05;
+  margin-bottom: 10px;
+}
+
+.bootCard small {
+  display: block;
+  color: rgba(220,255,235,.72);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.bootFormGrid {
+  display: grid;
+  gap: 16px;
+}
+
+.bootFormBox {
+  display: grid;
+  gap: 8px;
+}
+
+.bootFormBox label {
+  color: #77ffbf;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.bootFormBox input {
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(98,255,166,.24);
+  outline: none;
+  color: #f4fff8;
+  background: rgba(7,16,12,.95);
+  box-shadow:
+    inset 0 0 0 1px rgba(98,255,166,.05),
+    0 0 15px rgba(40,255,130,.04);
+}
+
+.bootFormBox input:focus {
+  border-color: rgba(110,255,180,.55);
+  box-shadow:
+    0 0 0 1px rgba(110,255,180,.15),
+    0 0 24px rgba(50,255,140,.12);
+}
+
+.bootActionRow {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bootPrimaryBtn,
+.bootGhostBtn {
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: .18s ease;
+}
+
+.bootPrimaryBtn {
+  border: 1px solid rgba(108,255,176,.45);
+  color: #04110b;
+  background: linear-gradient(180deg, #7fffc3, #34d97d);
+  box-shadow:
+    0 0 18px rgba(60,255,150,.18),
+    0 0 42px rgba(60,255,150,.10);
+}
+
+.bootPrimaryBtn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 24px rgba(60,255,150,.28),
+    0 0 52px rgba(60,255,150,.14);
+}
+
+.bootGhostBtn {
+  border: 1px solid rgba(98,255,166,.22);
+  color: #dfffee;
+  background: rgba(8,16,12,.82);
+}
+
+.bootGhostBtn:hover {
+  border-color: rgba(110,255,180,.45);
+  box-shadow: 0 0 20px rgba(60,255,150,.10);
+}
+
+.bootDivider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: rgba(220,255,235,.55);
+  font-size: 12px;
+}
+
+.bootDivider::before,
+.bootDivider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(98,255,166,.14);
+}
+
+.onlineBootStatus {
+  min-height: 22px;
+  color: rgba(221,255,236,.82);
+  font-size: 13px;
+}
+
+.lobbyWrap {
+  display: grid;
+  gap: 18px;
+}
+
+.lobbyTeams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 14px;
+}
+
+.lobbyTeamCard {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(99,255,170,.22);
+  background: rgba(8,16,12,.72);
+}
+
+.lobbyTeamCard span {
+  display: block;
+  color: #71ffbb;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .15em;
+  margin-bottom: 8px;
+}
+
+.lobbyTeamCard strong {
+  color: #f1fff8;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+@media (max-width: 760px) {
+  .bootCards,
+  .lobbyTeams {
+    grid-template-columns: 1fr;
+  }
+
+  .bootPanel {
+    padding: 18px;
+  }
+
+  .bootCard strong {
+    font-size: 22px;
+  }
+}
+
+
+
+/* NEON XI piksel menü geri yüklendi */
+#bootScreen:has(#bootHome.active) {
+  background: #000;
+}
+#bootScreen:has(#bootHome.active) .bootGlow,
+#bootScreen:has(#bootHome.active) .bootBrand {
+  display: none;
+}
+#bootScreen:has(#bootHome.active) .bootPanel {
+  width: 100vw;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+#bootScreen:has(#bootHome.active) .bootView.active {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.neonImageShell {
+  width: 100%;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+.neonImageStage {
+  position: relative;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+  isolation: isolate;
+}
+.neonMenuPixelImage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  object-position: center;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.neonMenuHotspot {
+  position: absolute;
+  z-index: 5;
+  left: 24.65%;
+  width: 50.95%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+}
+.neonMenuHotspotSingle { top: 35.05%; height: 17.05%; }
+.neonMenuHotspotBot { top: 54.05%; height: 15.55%; }
+.neonMenuHotspotOnline { top: 71.80%; height: 15.55%; }
+.neonMenuHotspot:focus,
+.neonMenuHotspot:focus-visible,
+.neonMenuHotspot:hover,
+.neonMenuHotspot:active {
+  outline: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+}
+.neonSteam {
+  position: absolute;
+  z-index: 3;
+  bottom: -2%;
+  width: 25%;
+  height: 38%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .36;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.90) 48%, transparent 100%);
+          mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.90) 48%, transparent 100%);
+}
+.neonSteamLeft { left: 0; }
+.neonSteamRight { right: 0; transform: scaleX(-1); }
+.neonSteamPuff {
+  --puff-x: 10%;
+  --puff-y: 18%;
+  --puff-size: 26%;
+  --puff-duration: 9s;
+  --puff-delay: 0s;
+  position: absolute;
+  left: var(--puff-x);
+  bottom: var(--puff-y);
+  width: var(--puff-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 58%,
+      rgba(167,255,112,.32) 0%,
+      rgba(99,255,89,.18) 28%,
+      rgba(44,255,104,.08) 52%,
+      rgba(21,178,76,0) 74%);
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: neonXiSteamDrift var(--puff-duration) ease-in-out var(--puff-delay) infinite;
+  will-change: transform, opacity;
+}
+.neonSteamPuff.p1 { --puff-x: 0%;  --puff-y: -8%; --puff-size: 42%; --puff-duration: 10.5s; --puff-delay: -1s; }
+.neonSteamPuff.p2 { --puff-x: 18%; --puff-y: -2%; --puff-size: 34%; --puff-duration: 8.7s;  --puff-delay: -5.2s; }
+.neonSteamPuff.p3 { --puff-x: 2%;  --puff-y: 10%; --puff-size: 30%; --puff-duration: 11.2s; --puff-delay: -7.1s; }
+.neonSteamPuff.p4 { --puff-x: 32%; --puff-y: 2%;  --puff-size: 27%; --puff-duration: 9.4s;  --puff-delay: -2.7s; }
+.neonSteamPuff.p5 { --puff-x: 7%;  --puff-y: 22%; --puff-size: 24%; --puff-duration: 10.1s; --puff-delay: -8.3s; }
+.neonSteamPuff.p6 { --puff-x: 42%; --puff-y: 15%; --puff-size: 22%; --puff-duration: 8.9s;  --puff-delay: -4.4s; }
+.neonSteamPuff.p7 { --puff-x: 18%; --puff-y: 31%; --puff-size: 20%; --puff-duration: 11.7s; --puff-delay: -6.4s; }
+.neonSteamPuff.p8 { --puff-x: 50%; --puff-y: 26%; --puff-size: 18%; --puff-duration: 9.8s;  --puff-delay: -9.1s; }
+@keyframes neonXiSteamDrift {
+  0% { opacity: 0; transform: translate3d(-5%, 16%, 0) scale(.62); }
+  16% { opacity: .44; }
+  58% { opacity: .24; }
+  100% { opacity: 0; transform: translate3d(48%, -118%, 0) scale(1.62); }
+}
+.draftHeroLogo {
+  padding: 16px 16px 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(2,5,4,.94), rgba(4,10,7,.72));
+}
+.draftHeroLogo img {
+  width: min(100%, 640px);
+  height: auto;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  filter: drop-shadow(0 0 18px rgba(118,255,84,.12));
+}
+@media (max-width: 760px) {
+  .neonSteam {
+    width: 27%;
+    height: 31%;
+    opacity: .25;
+  }
+  .neonSteamPuff:nth-child(n+4) {
+    display: none;
+  }
+  .draftHeroLogo {
+    padding: 12px 12px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neonSteamPuff {
+    animation: none !important;
+    opacity: .09;
+    transform: translate3d(12%, -18%, 0) scale(1.05);
+  }
+}
+
+
+
+/* NEON XI gelişmiş ekran ve tuş etkileşimi */
+.neonImageShell {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.neonMenuBackdrop {
+  display: none;
+  position: absolute;
+  z-index: 0;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+  filter: blur(24px) brightness(.28) saturate(1.25);
+  transform: scale(1.05);
+  opacity: .9;
+}
+.neonImageStage {
+  z-index: 1;
+  flex: 0 0 auto;
+  max-width: none;
+  max-height: none;
+  box-shadow: 0 0 70px rgba(79,255,74,.08);
+}
+.neonMenuHotspot {
+  opacity: 1 !important;
+  overflow: visible;
+  border-radius: 14px;
+  transform: translateZ(0);
+  transition: transform .16s ease;
+}
+.neonMenuHotspot::before {
+  content: "";
+  position: absolute;
+  inset: 1.5% .5%;
+  border-radius: 14px;
+  border: 2px solid rgba(188,255,92,0);
+  background: rgba(121,255,55,0);
+  box-shadow:
+    inset 0 0 0 1px rgba(217,255,169,0),
+    0 0 0 rgba(126,255,68,0),
+    0 0 0 rgba(126,255,68,0);
+  opacity: 0;
+  transition:
+    opacity .18s ease,
+    border-color .18s ease,
+    background .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+  pointer-events: none;
+}
+.neonMenuHotspot::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 7%;
+  bottom: 7%;
+  left: 2%;
+  width: 26%;
+  border-radius: 12px;
+  background: linear-gradient(100deg,
+    transparent 0%,
+    rgba(210,255,167,0) 22%,
+    rgba(210,255,167,.20) 50%,
+    rgba(210,255,167,0) 78%,
+    transparent 100%);
+  opacity: 0;
+  transform: translateX(-145%) skewX(-12deg);
+  pointer-events: none;
+}
+.neonMenuHotspotSingle::before {
+  opacity: .13;
+  border-color: rgba(184,255,89,.20);
+  box-shadow: 0 0 18px rgba(120,255,58,.12);
+  animation: neonXiIdlePulse 2.8s ease-in-out infinite;
+}
+.neonMenuHotspot:hover::before,
+.neonMenuHotspot:focus-visible::before,
+.neonMenuHotspot.is-activating::before {
+  opacity: 1;
+  border-color: rgba(217,255,153,.96);
+  background: rgba(112,255,45,.055);
+  box-shadow:
+    inset 0 0 0 1px rgba(224,255,186,.24),
+    0 0 17px rgba(130,255,64,.72),
+    0 0 42px rgba(130,255,64,.35);
+  transform: scale(1.012);
+  animation: none;
+}
+.neonMenuHotspot:hover::after,
+.neonMenuHotspot:focus-visible::after {
+  opacity: 1;
+  animation: neonXiButtonSweep 1.15s ease-out infinite;
+}
+.neonMenuHotspot:active::before,
+.neonMenuHotspot.is-activating::before {
+  transform: scale(.985);
+  background: rgba(163,255,81,.12);
+}
+.neonMenuHotspot.is-activating::after {
+  opacity: 1;
+  animation: neonXiConfirmSweep .24s ease-out both;
+}
+@keyframes neonXiIdlePulse {
+  0%, 100% { opacity: .10; box-shadow: 0 0 12px rgba(120,255,58,.08); }
+  50% { opacity: .28; box-shadow: 0 0 24px rgba(120,255,58,.20); }
+}
+@keyframes neonXiButtonSweep {
+  0% { transform: translateX(-150%) skewX(-12deg); opacity: 0; }
+  18% { opacity: 1; }
+  70%, 100% { transform: translateX(390%) skewX(-12deg); opacity: 0; }
+}
+@keyframes neonXiConfirmSweep {
+  from { transform: translateX(-145%) skewX(-12deg); opacity: .2; }
+  to { transform: translateX(390%) skewX(-12deg); opacity: 1; }
+}
+@media (orientation: portrait) {
+  .neonMenuBackdrop { display: block; }
+  .neonImageStage {
+    width: 220vw;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .neonMenuHotspot::before {
+    border-width: 3px;
+  }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  .neonImageStage { width: 205vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neonMenuHotspotSingle::before,
+  .neonMenuHotspot:hover::after,
+  .neonMenuHotspot:focus-visible::after,
+  .neonMenuHotspot.is-activating::after {
+    animation: none !important;
+  }
+  .neonMenuHotspot:hover::before,
+  .neonMenuHotspot:focus-visible::before,
+  .neonMenuHotspot.is-activating::before {
+    transform: none;
+  }
+}
+
+
+
+/*  */
+.analysisStrip {
+  align-items: stretch;
+}
+.tacticScoreGrid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.tacticScoreCard {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.025);
+}
+.tacticScoreHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.tacticScoreHead span {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.tacticScoreHead b {
+  color: var(--text);
+  font-size: 14px;
+}
+.tacticScoreTrack {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.04);
+}
+.tacticScoreTrack i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg,rgba(96,255,154,.55),rgba(130,255,190,.95));
+  box-shadow: 0 0 12px rgba(91,255,156,.20);
+}
+.tacticScoreCard.warn .tacticScoreTrack i {
+  background: linear-gradient(90deg,rgba(210,162,72,.62),rgba(242,204,113,.95));
+  box-shadow: 0 0 12px rgba(230,190,90,.16);
+}
+.tacticScoreCard.bad .tacticScoreTrack i {
+  background: linear-gradient(90deg,rgba(198,91,91,.64),rgba(239,130,110,.95));
+  box-shadow: 0 0 12px rgba(220,100,90,.16);
+}
+.tacticScoreCard small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.tacticScoreBreakdown {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.tacticScoreBreakdown em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.tacticScoreNotes {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+}
+.tacticScoreNote {
+  padding: 7px 9px;
+  border-left: 2px solid var(--line2);
+  background: rgba(255,255,255,.018);
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+.tacticScoreNote.bad {
+  border-left-color: rgba(220,130,90,.72);
+  color: #d7b18d;
+}
+.tacticScoreNote.good {
+  border-left-color: rgba(95,220,145,.70);
+  color: #a7dcbc;
+}
+@media(max-width:760px) {
+  .tacticScoreGrid { grid-template-columns:1fr; }
+}
+
+</style>
+<style id="neon-xi-home-refresh-style">
+#bootScreen:has(#bootHome.active){
+  background:
+    radial-gradient(circle at 50% 12%, rgba(90,255,155,.15), transparent 24%),
+    radial-gradient(circle at 50% 100%, rgba(70,255,120,.10), transparent 36%),
+    linear-gradient(180deg,#020705 0%,#040a08 36%,#020503 100%) !important;
+}
+#bootScreen:has(#bootHome.active) .bootGlow,
+#bootScreen:has(#bootHome.active) .bootBrand{display:none !important;}
+#bootScreen:has(#bootHome.active) .bootPanel{
+  width:100vw !important; max-width:none !important; height:100dvh; padding:0 !important;
+  border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important;
+}
+#bootScreen:has(#bootHome.active) #bootHome.active{display:block; width:100%; height:100%;}
+#bootHome .neonHomeScene{
+  position:relative; min-height:100dvh; overflow:hidden; isolation:isolate;
+  display:flex; flex-direction:column; justify-content:space-between;
+  color:#f2fff5;
+  background:
+    radial-gradient(circle at 50% -8%, rgba(88,255,140,.13), transparent 27%),
+    linear-gradient(180deg, rgba(1,4,3,.94) 0%, rgba(3,10,8,.94) 44%, rgba(2,5,4,.98) 100%);
+}
+#bootHome .neonHomeNoise{
+  position:absolute; inset:0; pointer-events:none; opacity:.22; mix-blend-mode:screen;
+  background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+  background-size:4px 4px,4px 4px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.92));
+}
+#bootHome .neonHomeStand{
+  position:absolute; top:14%; width:42vw; height:44vh; pointer-events:none; opacity:.52;
+  border-top:1px solid rgba(106,255,150,.12); filter:drop-shadow(0 0 18px rgba(90,255,140,.12));
+}
+#bootHome .neonHomeStand::before,
+#bootHome .neonHomeStand::after{
+  content:""; position:absolute; inset:0; border-top:1px solid rgba(100,255,145,.12); opacity:.72;
+}
+#bootHome .neonHomeStand::before{transform:translateY(18%) scale(1.02);}
+#bootHome .neonHomeStand::after{transform:translateY(36%) scale(1.04); opacity:.42;}
+#bootHome .neonHomeStandLeft{left:-6%; transform:perspective(900px) rotateY(36deg) skewY(-10deg); border-right:1px solid rgba(86,255,135,.18);}
+#bootHome .neonHomeStandRight{right:-6%; transform:perspective(900px) rotateY(-36deg) skewY(10deg); border-left:1px solid rgba(86,255,135,.18);}
+#bootHome .neonHomePitchGlow{
+  position:absolute; left:8%; right:8%; bottom:0; height:32vh; pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 110%, rgba(88,255,135,.16), transparent 45%),
+    linear-gradient(180deg,transparent 0%,rgba(41,130,71,.12) 48%,rgba(58,255,120,.16) 100%);
+  border-top:1px solid rgba(86,255,135,.14);
+  box-shadow:0 -18px 80px rgba(60,255,120,.08);
+}
+#bootHome .neonHomePitchGlow::before{
+  content:""; position:absolute; left:50%; top:8%; width:2px; height:90%; transform:translateX(-50%);
+  background:linear-gradient(180deg,rgba(220,255,235,.08),rgba(220,255,235,.34),rgba(220,255,235,.08));
+}
+#bootHome .neonHomeMist{
+  position:absolute; bottom:10%; width:220px; height:150px; pointer-events:none; opacity:.25; filter:blur(26px);
+  background:radial-gradient(circle, rgba(113,255,137,.52) 0%, rgba(63,255,121,.10) 40%, transparent 70%);
+}
+#bootHome .neonHomeMistLeft{left:3%;}
+#bootHome .neonHomeMistRight{right:3%;}
+#bootHome .neonHomeTopbar{
+  position:relative; z-index:2; display:flex; justify-content:flex-end; padding:22px 28px 0;
+}
+#bootHome .neonHomeTopControls{display:flex; gap:12px; align-items:center;}
+#bootHome .neonTopControl{
+  display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:0 16px;
+  border-radius:14px; border:1px solid rgba(120,255,164,.46); color:#f0fff4;
+  background:linear-gradient(180deg,rgba(5,11,8,.88),rgba(3,8,6,.95));
+  box-shadow:0 0 0 1px rgba(150,255,184,.06) inset, 0 0 26px rgba(50,255,120,.08);
+}
+#bootHome .neonTopControl:hover{border-color:rgba(178,255,196,.78); box-shadow:0 0 0 1px rgba(178,255,196,.08) inset,0 0 28px rgba(85,255,145,.16);}
+#bootHome .neonTopIcon{display:grid; place-items:center; width:20px; height:20px; color:#dbffe7;}
+#bootHome .neonTopIcon svg{width:100%; height:100%;}
+#bootHome .neonTopLang{padding-right:12px;}
+#bootHome .neonTopIconOnly{width:52px; padding:0; justify-content:center;}
+#bootHome .neonChevron{font-size:14px; color:#baf9ca;}
+#bootHome .neonHomeCenterWrap{position:relative; z-index:2; flex:1; display:grid; place-items:center; padding:16px 24px 24px;}
+#bootHome .neonHomeHero{width:min(820px,100%); display:grid; justify-items:center; gap:18px;}
+#bootHome .neonHomeLogo{
+  display:block; width:min(90vw, 850px); height:auto; filter:drop-shadow(0 0 18px rgba(110,255,150,.16)) drop-shadow(0 0 56px rgba(95,255,128,.10));
+}
+#bootHome .neonHomeSubtitle{display:flex; align-items:center; gap:18px; font-size:15px; letter-spacing:.42em; color:#aaf1bc; text-transform:uppercase;}
+#bootHome .neonHomeSubtitle span{width:112px; height:1px; background:linear-gradient(90deg,transparent,rgba(115,255,155,.78),transparent);}
+#bootHome .neonHomeSubtitle b{font-weight:700;}
+#bootHome .neonHomeMenu{width:min(760px,100%); display:grid; gap:16px; margin-top:4px;}
+#bootHome .neonHomeAction{
+  position:relative; display:grid; grid-template-columns:76px minmax(0,1fr) 32px; align-items:center; gap:18px;
+  width:100%; min-height:102px; padding:18px 24px; color:#effff2; text-align:left;
+  border:1px solid rgba(122,255,164,.58); border-radius:22px;
+  background:linear-gradient(180deg,rgba(4,10,8,.92),rgba(5,11,8,.96));
+  box-shadow:0 0 0 1px rgba(178,255,196,.05) inset,0 0 24px rgba(50,255,120,.10),0 18px 44px rgba(0,0,0,.28);
+  overflow:hidden; transition:transform .18s ease,border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+#bootHome .neonHomeAction::before{
+  content:""; position:absolute; inset:0; background:linear-gradient(110deg,transparent 0%,rgba(188,255,205,.06) 45%,transparent 80%);
+  transform:translateX(-130%); transition:transform .45s ease; pointer-events:none;
+}
+#bootHome .neonHomeAction:hover,
+#bootHome .neonHomeAction:focus-visible,
+#bootHome .neonHomeAction.is-activating{
+  transform:translateY(-2px); border-color:rgba(204,255,214,.92);
+  box-shadow:0 0 0 1px rgba(214,255,223,.10) inset,0 0 26px rgba(70,255,130,.24),0 22px 60px rgba(0,0,0,.32);
+}
+#bootHome .neonHomeAction:hover::before,
+#bootHome .neonHomeAction:focus-visible::before,
+#bootHome .neonHomeAction.is-activating::before{transform:translateX(140%);}
+#bootHome .neonHomeActionIcon{
+  width:58px; height:58px; border-radius:16px; display:grid; place-items:center; color:#a9ff70;
+  border:1px solid rgba(130,255,170,.28); background:linear-gradient(180deg,rgba(11,22,16,.96),rgba(5,11,8,.96));
+  box-shadow:0 0 22px rgba(80,255,125,.10);
+}
+#bootHome .neonHomeActionIcon svg{width:32px; height:32px;}
+#bootHome .neonHomeActionText strong{display:block; font-size:26px; line-height:1; letter-spacing:-.03em;}
+#bootHome .neonHomeActionText small{display:block; margin-top:9px; color:#8ce868; font-size:16px; letter-spacing:.01em; text-transform:uppercase;}
+#bootHome .neonHomeActionArrow{justify-self:end; font-size:44px; line-height:1; color:#9cff62; text-shadow:0 0 16px rgba(120,255,120,.18);}
+#bootHome .neonHomeQuickRow{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; width:min(760px,100%); margin-top:2px;}
+#bootHome .neonHomeQuickBtn{
+  min-height:68px; display:inline-flex; align-items:center; justify-content:center; gap:12px; width:100%;
+  padding:16px 18px; color:#f2fff5; border-radius:18px; text-align:center;
+  border:1px solid rgba(122,255,164,.42); background:linear-gradient(180deg,rgba(5,10,8,.86),rgba(4,8,7,.94));
+  box-shadow:0 0 0 1px rgba(160,255,190,.04) inset,0 0 20px rgba(55,255,120,.08);
+}
+#bootHome .neonHomeQuickBtn:hover{border-color:rgba(194,255,209,.78); box-shadow:0 0 0 1px rgba(194,255,209,.08) inset,0 0 24px rgba(65,255,130,.14);}
+#bootHome .neonQuickIcon,#bootHome .neonQuickFlag{font-size:24px; line-height:1;}
+#bootHome .neonHomeFooter{
+  position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; gap:18px;
+  padding:0 28px 22px;
+}
+#bootHome .neonHomeNewsBox,
+#bootHome .neonHomeVersionBox{
+  min-height:88px; padding:16px 18px; border-radius:18px; border:1px solid rgba(120,255,164,.28);
+  background:linear-gradient(180deg,rgba(4,9,7,.84),rgba(3,7,6,.92)); box-shadow:0 0 0 1px rgba(160,255,190,.03) inset;
+}
+#bootHome .neonHomeNewsBox{justify-self:start; max-width:300px; clip-path:polygon(0 0,92% 0,100% 16%,100% 100%,0 100%);}
+#bootHome .neonHomeVersionBox{justify-self:end; max-width:160px; text-align:right;}
+#bootHome .neonHomeNewsBox span{display:block; color:#9aff68; font-size:13px; font-weight:800; letter-spacing:.06em;}
+#bootHome .neonHomeNewsBox strong{display:block; margin-top:10px; font-size:18px;}
+#bootHome .neonHomeNewsBox small{display:block; margin-top:6px; color:rgba(228,255,236,.78); font-size:13px; line-height:1.5;}
+#bootHome .neonHomeFooterBadge{
+  align-self:center; justify-self:center; width:70px; height:82px; clip-path:polygon(50% 0,100% 18%,100% 70%,50% 100%,0 70%,0 18%);
+  border:1px solid rgba(128,255,168,.54); background:linear-gradient(180deg,rgba(6,14,10,.95),rgba(3,7,6,.95));
+  display:grid; place-items:center; color:#a8ff58; font-size:36px; font-weight:900; letter-spacing:-.06em;
+  box-shadow:0 0 24px rgba(80,255,125,.10);
+}
+#bootHome .neonHomeVersionBox strong{display:block; color:#9eff60; font-size:32px; line-height:1;}
+#bootHome .neonHomeVersionBox small{display:block; margin-top:8px; color:rgba(228,255,236,.72); font-size:13px;}
+@media (max-width: 900px){
+  #bootHome .neonHomeActionText strong{font-size:22px;}
+  #bootHome .neonHomeActionText small{font-size:14px;}
+  #bootHome .neonHomeSubtitle{font-size:12px; gap:12px; letter-spacing:.32em;}
+  #bootHome .neonHomeSubtitle span{width:76px;}
+}
+@media (max-width: 760px){
+  #bootHome .neonHomeScene{padding-bottom:max(10px, env(safe-area-inset-bottom));}
+  #bootHome .neonHomeStand{top:18%; width:52vw; height:30vh; opacity:.34;}
+  #bootHome .neonHomeTopbar{padding:18px 18px 0;}
+  #bootHome .neonTopControl{min-height:46px; padding:0 13px; border-radius:12px;}
+  #bootHome .neonTopIconOnly{width:46px;}
+  #bootHome .neonHomeCenterWrap{padding:18px 18px 16px;}
+  #bootHome .neonHomeHero{gap:14px;}
+  #bootHome .neonHomeLogo{width:min(88vw,530px);}
+  #bootHome .neonHomeSubtitle{font-size:10px; gap:10px; letter-spacing:.24em;}
+  #bootHome .neonHomeSubtitle span{width:44px;}
+  #bootHome .neonHomeMenu{gap:12px;}
+  #bootHome .neonHomeAction{grid-template-columns:60px minmax(0,1fr) 22px; min-height:90px; padding:16px 18px; gap:14px; border-radius:18px;}
+  #bootHome .neonHomeActionIcon{width:52px; height:52px; border-radius:14px;}
+  #bootHome .neonHomeActionIcon svg{width:29px; height:29px;}
+  #bootHome .neonHomeActionText strong{font-size:18px;}
+  #bootHome .neonHomeActionText small{font-size:12px; margin-top:6px;}
+  #bootHome .neonHomeActionArrow{font-size:30px;}
+  #bootHome .neonHomeQuickRow{grid-template-columns:1fr; gap:10px;}
+  #bootHome .neonHomeQuickBtn{min-height:58px; border-radius:16px; font-size:14px;}
+  #bootHome .neonHomeFooter{grid-template-columns:1fr; justify-items:center; text-align:center; gap:12px; padding:6px 18px 16px;}
+  #bootHome .neonHomeNewsBox,#bootHome .neonHomeVersionBox{max-width:none; width:100%; text-align:center; min-height:auto; clip-path:none;}
+  #bootHome .neonHomeFooterBadge{order:-1; width:58px; height:68px; font-size:29px;}
+}
+@media (prefers-reduced-motion: reduce){
+  #bootHome .neonHomeAction, #bootHome .neonHomeQuickBtn, #bootHome .neonTopControl{transition:none;}
+  #bootHome .neonHomeAction::before{display:none;}
+}
+</style>
+<style id="neon-xi-settings-style">
+.neonLanguageDisabled{opacity:.48!important;cursor:not-allowed!important;filter:saturate(.35);box-shadow:none!important;transform:none!important}
+.neonLanguageDisabled:hover{border-color:rgba(120,255,164,.28)!important;box-shadow:none!important;transform:none!important}
+.neonComingSoon{font-size:8px;font-weight:900;letter-spacing:.12em;color:#9dff75;border:1px solid rgba(145,255,118,.28);border-radius:999px;padding:4px 6px;white-space:nowrap}
+.nxSettingsOverlay{position:fixed;inset:0;z-index:300000;display:grid;place-items:center;padding:20px;background:rgba(0,4,2,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.nxSettingsOverlay.hidden{display:none!important}
+.nxSettingsPanel{width:min(760px,100%);max-height:min(820px,calc(100dvh - 32px));overflow:auto;border:1px solid rgba(130,255,170,.42);border-radius:24px;background:linear-gradient(160deg,rgba(9,18,13,.99),rgba(3,8,6,.995));box-shadow:0 34px 110px rgba(0,0,0,.72),0 0 55px rgba(58,255,128,.11),inset 0 0 0 1px rgba(192,255,208,.04);color:#effff4}
+.nxSettingsHeader{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:24px 24px 20px;border-bottom:1px solid rgba(140,255,180,.15);background:linear-gradient(180deg,rgba(8,17,12,.99),rgba(6,13,9,.97));backdrop-filter:blur(14px)}
+.nxSettingsEyebrow{display:block;color:#8fff73;font-size:10px;font-weight:900;letter-spacing:.22em;margin-bottom:8px}.nxSettingsHeader h2{margin:0;font-size:30px;letter-spacing:-.04em}.nxSettingsHeader p{margin:7px 0 0;color:rgba(225,255,234,.64);font-size:12px}
+.nxSettingsClose{flex:none;width:42px;height:42px;border-radius:13px;border:1px solid rgba(135,255,173,.28);background:rgba(255,255,255,.025);color:#effff4;font-size:27px;line-height:1;cursor:pointer}.nxSettingsClose:hover{border-color:rgba(190,255,207,.72);box-shadow:0 0 20px rgba(70,255,130,.12)}
+.nxSettingsBody{display:grid;gap:15px;padding:18px}.nxSettingsSection{border:1px solid rgba(135,255,173,.14);border-radius:18px;background:rgba(255,255,255,.018);overflow:hidden}.nxSettingsSectionTitle{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(135,255,173,.10);background:rgba(120,255,160,.025)}.nxSettingsSectionTitle span{color:#94ff78;font-size:10px;font-weight:900;letter-spacing:.16em}.nxSettingsSectionTitle small{color:rgba(225,255,234,.50);font-size:9px}
+.nxSettingsRangeRow,.nxSettingsToggleRow,.nxSettingsActionRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.72fr);gap:18px;align-items:center;padding:16px;border-top:1px solid rgba(255,255,255,.055)}.nxSettingsSectionTitle+*{border-top:0}.nxSettingsLabel strong{display:block;font-size:13px}.nxSettingsLabel small{display:block;margin-top:5px;color:rgba(225,255,234,.58);font-size:10px;line-height:1.45}
+.nxSettingsRangeControl{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:12px;align-items:center}.nxSettingsRangeControl input{width:100%;accent-color:#88ff6d;cursor:pointer}.nxSettingsRangeControl output{text-align:right;color:#9cff77;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.nxSettingToggle{justify-self:end;min-width:112px;height:42px;padding:0 12px 0 8px;display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;border-radius:999px;border:1px solid rgba(135,255,173,.25);background:rgba(255,255,255,.025);color:rgba(235,255,241,.62);cursor:pointer}.nxSettingToggle span{position:relative;width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 4px rgba(0,0,0,.35)}.nxSettingToggle span::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#cbd7ce;transition:transform .18s ease,background .18s ease,box-shadow .18s ease}.nxSettingToggle b{font-size:9px;letter-spacing:.08em}.nxSettingToggle[aria-checked="true"]{border-color:rgba(148,255,119,.55);color:#a7ff83;background:rgba(104,255,91,.06)}.nxSettingToggle[aria-checked="true"] span{background:rgba(117,255,93,.30)}.nxSettingToggle[aria-checked="true"] span::after{transform:translateX(18px);background:#a6ff72;box-shadow:0 0 13px rgba(133,255,96,.55)}
+.nxSettingsActionRow{grid-template-columns:minmax(0,1fr) auto}.nxSettingsButton{min-height:42px;padding:0 15px;border-radius:12px;border:1px solid rgba(135,255,173,.28);background:rgba(255,255,255,.025);color:#effff4;font-size:10px;font-weight:900;letter-spacing:.07em;cursor:pointer}.nxSettingsButton:hover{border-color:rgba(190,255,207,.70);box-shadow:0 0 20px rgba(70,255,130,.10)}.nxSettingsButton.primary{color:#041008;border-color:transparent;background:linear-gradient(180deg,#a0ff75,#55dc72)}.nxSettingsButton.ghost{background:transparent;color:rgba(232,255,239,.72)}
+.nxSettingsFooter{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-top:1px solid rgba(140,255,180,.15);background:rgba(5,12,8,.98);backdrop-filter:blur(14px)}.nxSettingsFooter>span{color:rgba(225,255,234,.56);font-size:9px}.nxSettingsFooter>div{display:flex;gap:9px}
+body.nx-reduced-effects *,body.nx-reduced-effects *::before,body.nx-reduced-effects *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.06s!important;scroll-behavior:auto!important}
+body.nx-reduced-effects #bootHome .neonHomeNoise,body.nx-reduced-effects #bootHome .neonHomeMist,body.nx-reduced-effects #bootHome .neonHomeAction::before{display:none!important}
+@media(max-width:760px){.nxSettingsOverlay{padding:0}.nxSettingsPanel{width:100%;height:100dvh;max-height:none;border-radius:0;border-left:0;border-right:0}.nxSettingsHeader{padding:20px 18px 16px}.nxSettingsHeader h2{font-size:26px}.nxSettingsBody{padding:12px}.nxSettingsRangeRow,.nxSettingsToggleRow,.nxSettingsActionRow{grid-template-columns:1fr;gap:12px;padding:15px}.nxSettingToggle{justify-self:start}.nxSettingsActionRow .nxSettingsButton{justify-self:start}.nxSettingsFooter{align-items:stretch;flex-direction:column;padding:12px}.nxSettingsFooter>div{display:grid;grid-template-columns:1fr 1fr}.nxSettingsFooter .nxSettingsButton{width:100%}}
+</style>
+<style>html{overscroll-behavior-y:contain}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050708"><link rel="icon" type="image/png" href="./assets/app/favicon-48.png"><link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png"><script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});</script>
+<style id="nx-home-boot-guard">html,body{background:#050708!important}#bootHome:not(.nx-approved-home-v1){visibility:hidden!important;opacity:0!important;pointer-events:none!important}#nx-boot-retry{position:fixed;z-index:2147483647;top:calc(50% + 38px);left:50%;transform:translateX(-50%);padding:10px 16px;background:#baff18;color:#050708;border:0;border-radius:8px;font-weight:700}</style>
+<style id="nx-home-social-style">body:has(#bootHome.nx-approved-home-v1.active)>.nx-social-launch{display:none!important}.nx-social-launch{z-index:399999!important}.nx-social-shade{z-index:400000!important}</style>
+<link rel="stylesheet" href="./side-games/neon-entry-v1.css?v=20261222-misafir">
+<link rel="preload" as="image" href="./assets/ui/hero-draft-v2.webp" media="(min-width:900px)" fetchpriority="high">
+<link rel="preload" as="image" href="./assets/ui/hero-draft-v2-m.webp" media="(max-width:899px)" fetchpriority="high">
+<link rel="stylesheet" href="./side-games/neon-arcade-ui-v1.css?v=20261222-misafir">
+<link rel="stylesheet" href="./side-games/neon-home-v2.css?v=20261222-misafir">
+<link rel="stylesheet" href="./side-games/neon-screens-v2.css?v=20261222-misafir">
+<link rel="stylesheet" href="./social/neon-social-skin-v2.css?v=20261222-misafir">
+</head>
+<body>
+<script src="./side-games/sidegame-loader-v1.js?v=20261222-gecikme" data-title="FUTBOL YÖNETİMİ" data-instant="1" data-ready='#nxEntry[data-phase="welcome"]:not([hidden])|#nxEntry[hidden]|#nx-boot-retry'></script>
+<div class="bootScreen" id="bootScreen">
+<div class="bootGlow bootGlow1"></div>
+<div class="bootGlow bootGlow2"></div>
+<div class="bootPanel">
+<div class="bootBrand">
+<div class="bootKicker">NEON FOOTBALL TACTICS EXPERIENCE</div>
+<h1>KADRO</h1>
+<p>Draft · Taktik · Maç Motoru</p>
+</div>
+
+<div class="bootView active" id="bootHome">
+  <div class="neonHomeScene">
+    <div aria-hidden="true" class="neonHomeNoise"></div>
+    <div aria-hidden="true" class="neonHomeStand neonHomeStandLeft"></div>
+    <div aria-hidden="true" class="neonHomeStand neonHomeStandRight"></div>
+    <div aria-hidden="true" class="neonHomePitchGlow"></div>
+    <div aria-hidden="true" class="neonHomeMist neonHomeMistLeft"></div>
+    <div aria-hidden="true" class="neonHomeMist neonHomeMistRight"></div>
+
+    <div class="neonHomeTopbar">
+      <div class="neonHomeTopSpacer"></div>
+      <div class="neonHomeTopControls">
+        <button class="neonTopControl neonTopLang neonLanguageDisabled" title="Dil seçimi şu an kullanım dışı" type="button" disabled aria-disabled="true">
+          <span class="neonTopIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18"></path><path d="M12 3a15 15 0 0 0 0 18"></path></svg>
+          </span>
+          <span>TR</span>
+          <span class="neonComingSoon">YAKINDA</span>
+        </button>
+        <button class="neonTopControl neonTopIconOnly" title="Ayarlar" type="button" data-open-neon-settings>
+          <span class="neonTopIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.76l.05.05a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.05-.05A1.6 1.6 0 0 0 15 19.4a1.6 1.6 0 0 0-.95 1.46V21a2 2 0 0 1-4 0v-.08A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.76.32l-.05.05a2 2 0 1 1-2.83-2.83l.05-.05A1.6 1.6 0 0 0 4.6 15a1.6 1.6 0 0 0-1.46-.95H3a2 2 0 0 1 0-4h.08A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.32-1.76l-.05-.05a2 2 0 1 1 2.83-2.83l.05.05A1.6 1.6 0 0 0 9 4.6a1.6 1.6 0 0 0 .95-1.46V3a2 2 0 0 1 4 0v.08A1.6 1.6 0 0 0 15 4.6a1.6 1.6 0 0 0 1.76-.32l.05-.05a2 2 0 1 1 2.83 2.83l-.05.05A1.6 1.6 0 0 0 19.4 9c.24.3.73.95 1.52 1.05H21a2 2 0 0 1 0 4h-.08A1.6 1.6 0 0 0 19.4 15Z"></path></svg>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="neonHomeCenterWrap">
+      <div class="neonHomeHero">
+        
+        <div class="neonHomeSubtitle"><span></span><b>FUTBOL YÖNETİMİ</b><span></span></div>
+
+        <div class="neonHomeMenu" role="menu" aria-label="Ana menü">
+          <button class="neonHomeAction" id="singleModeBtn" type="button">
+            <span class="neonHomeActionIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"></circle><path d="M5.5 20.5c.7-3.8 3.3-5.7 6.5-5.7s5.8 1.9 6.5 5.7"></path></svg>
+            </span>
+            <span class="neonHomeActionText"><strong>TEK BİLGİSAYAR</strong><small>Kariyer modu</small></span>
+            <span class="neonHomeActionArrow" aria-hidden="true">›</span>
+          </button>
+
+          <button class="neonHomeAction" id="botModeBtn" type="button">
+            <span class="neonHomeActionIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="3"></rect><path d="M9 11.5h.01"></path><path d="M15 11.5h.01"></path><path d="M8.5 15.5h7"></path><path d="M12 4v4"></path><path d="M7 8 5.4 6.4"></path><path d="M17 8l1.6-1.6"></path></svg>
+            </span>
+            <span class="neonHomeActionText"><strong>BOTA KARŞI</strong><small>Çevrimiçi veya çevrimdışı</small></span>
+            <span class="neonHomeActionArrow" aria-hidden="true">›</span>
+          </button>
+
+          <button class="neonHomeAction" id="onlineModeBtn" type="button">
+            <span class="neonHomeActionIcon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M3.5 12h17"></path><path d="M12 3.5c2.9 2.4 4.6 5.3 4.6 8.5S14.9 18.1 12 20.5"></path><path d="M12 3.5C9.1 5.9 7.4 8.8 7.4 12s1.7 6.1 4.6 8.5"></path></svg>
+            </span>
+            <span class="neonHomeActionText"><strong>ONLINE</strong><small>Çok oyunculu</small></span>
+            <span class="neonHomeActionArrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+
+        <div class="neonHomeQuickRow">
+          <button class="neonHomeQuickBtn" type="button">
+            <span class="neonQuickIcon" aria-hidden="true">🏆</span>
+            <span>TURNUVA MODU</span>
+          </button>
+          <button class="neonHomeQuickBtn" type="button" data-open-neon-settings>
+            <span class="neonQuickIcon" aria-hidden="true">⚙</span>
+            <span>AYARLAR</span>
+          </button>
+          <button class="neonHomeQuickBtn neonLanguageDisabled" type="button" title="Dil seçimi şu an kullanım dışı" disabled aria-disabled="true">
+            <span class="neonQuickFlag" aria-hidden="true">🇹🇷</span>
+            <span>DİL: TÜRKÇE</span>
+            <span class="neonComingSoon">YAKINDA</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="neonHomeFooter">
+      <div class="neonHomeNewsBox">
+        <span>HABERLER</span>
+        <strong>Transfer sezonu açıldı!</strong>
+        <small>Takımını güçlendir, kupalara uzan.</small>
+      </div>
+      <div class="neonHomeFooterBadge">XI</div>
+      <div class="neonHomeVersionBox">
+        <strong>v4.14</strong>
+        <small>Aktif sürüm</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="nxSettingsOverlay hidden" id="nxSettingsOverlay" aria-hidden="true">
+  <section class="nxSettingsPanel" role="region" aria-modal="false" aria-labelledby="nxSettingsTitle">
+    <header class="nxSettingsHeader">
+      <div>
+        <span class="nxSettingsEyebrow">NEON XI</span>
+        <h2 id="nxSettingsTitle">AYARLAR</h2>
+        <p>Ses, arayüz tepkileri ve cihaz performansı.</p>
+      </div>
+      <button class="nxSettingsClose" type="button" data-close-neon-settings aria-label="Ayarları kapat">×</button>
+    </header>
+
+    <div class="nxSettingsBody">
+      <section class="nxSettingsSection">
+        <div class="nxSettingsSectionTitle">
+          <span>SES</span>
+          <small>Değişiklikler anında uygulanır.</small>
+        </div>
+
+        <label class="nxSettingsRangeRow" for="nxMasterVolume">
+          <span class="nxSettingsLabel"><strong>Ana ses</strong><small>Tüm oyun seslerinin genel seviyesi.</small></span>
+          <span class="nxSettingsRangeControl">
+            <input id="nxMasterVolume" type="range" min="0" max="100" step="1" value="85" />
+            <output id="nxMasterVolumeValue">85%</output>
+          </span>
+        </label>
+
+        <label class="nxSettingsRangeRow" for="nxEventVolume">
+          <span class="nxSettingsLabel"><strong>Maç ve tribün sesleri</strong><small>Gol, kart, penaltı ve stadyum sesleri.</small></span>
+          <span class="nxSettingsRangeControl">
+            <input id="nxEventVolume" type="range" min="0" max="100" step="1" value="100" />
+            <output id="nxEventVolumeValue">100%</output>
+          </span>
+        </label>
+
+        <label class="nxSettingsRangeRow" for="nxMenuMusicVolume">
+          <span class="nxSettingsLabel"><strong>Ana menü müziği</strong></span>
+          <span class="nxSettingsRangeControl">
+            <input id="nxMenuMusicVolume" type="range" min="0" max="100" step="1" value="30" />
+            <output id="nxMenuMusicVolumeValue">30%</output>
+          </span>
+        </label>
+
+        <div class="nxSettingsToggleRow">
+          <span class="nxSettingsLabel"><strong>Arayüz sesleri</strong><small>Buton dokunma ve seçim geri bildirimi.</small></span>
+          <button class="nxSettingToggle" id="nxUiSoundsToggle" type="button" role="switch" aria-checked="true"><span></span><b>AÇIK</b></button>
+        </div>
+      </section>
+
+      <section class="nxSettingsSection">
+        <div class="nxSettingsSectionTitle">
+          <span>GÖRSEL VE CİHAZ</span>
+          <small>Oyun mantığını değiştirmez.</small>
+        </div>
+
+        <div class="nxSettingsToggleRow">
+          <span class="nxSettingsLabel"><strong>Azaltılmış efekt modu</strong><small>Düşük güçlü telefonlarda parıltı ve geçişleri azaltır.</small></span>
+          <button class="nxSettingToggle" id="nxReducedEffectsToggle" type="button" role="switch" aria-checked="false"><span></span><b>KAPALI</b></button>
+        </div>
+
+        <div class="nxSettingsToggleRow">
+          <span class="nxSettingsLabel"><strong>Dokunsal geri bildirim</strong><small>Desteklenen mobil cihazlarda kısa titreşim verir.</small></span>
+          <button class="nxSettingToggle" id="nxHapticsToggle" type="button" role="switch" aria-checked="true"><span></span><b>AÇIK</b></button>
+        </div>
+
+        <div class="nxSettingsActionRow">
+          <span class="nxSettingsLabel"><strong>Tam ekran</strong><small>Tarayıcı destekliyorsa oyunu tam ekrana geçirir.</small></span>
+          <button class="nxSettingsButton" id="nxFullscreenBtn" type="button">TAM EKRANA GEÇ</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="nxSettingsFooter">
+      <span id="nxSettingsStatus" aria-live="polite">Ayarlar bu cihazda saklanır.</span>
+      <div>
+        <button class="nxSettingsButton ghost" id="nxResetSettingsBtn" type="button">VARSAYILANA DÖN</button>
+        <button class="nxSettingsButton primary" type="button" data-close-neon-settings>TAMAM</button>
+      </div>
+    </footer>
+  </section>
+</div>
+</div>
+</div>
+
+<script id="neon-xi-settings-controller">
+(() => {
+  "use strict";
+  const STORAGE_KEY = "neon-xi-settings-v1";
+  const defaults = Object.freeze({masterVolume:85,eventVolume:100,menuMusicVolume:30,uiSounds:true,reducedEffects:false,haptics:true});
+  const clamp = value => Math.max(0,Math.min(100,Number(value)||0));
+  function load(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")};}catch(_){return {...defaults};}}
+  const state=load(),byId=id=>document.getElementById(id),overlay=byId("nxSettingsOverlay");
+  let audioContext=null;
+  function mediaVolume(){return(clamp(state.masterVolume)/100)*(clamp(state.eventVolume)/100);}
+  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(_){}window.dispatchEvent(new Event("nx-audio-settings"));}
+  function applyMediaVolume(){const volume=mediaVolume();document.querySelectorAll("audio,video").forEach(media=>{try{media.volume=volume;}catch(_){}});}
+  function setToggle(button,enabled){if(!button)return;button.setAttribute("aria-checked",enabled?"true":"false");const text=button.querySelector("b");if(text)text.textContent=enabled?"AÇIK":"KAPALI";}
+  function updateFullscreenLabel(){const button=byId("nxFullscreenBtn");if(button)button.textContent=document.fullscreenElement?"TAM EKRANDAN ÇIK":"TAM EKRANA GEÇ";}
+  function render(){const master=byId("nxMasterVolume"),event=byId("nxEventVolume");const music=byId("nxMenuMusicVolume"),musicOutput=byId("nxMenuMusicVolumeValue");if(music)music.value=clamp(state.menuMusicVolume);if(musicOutput)musicOutput.textContent=clamp(state.menuMusicVolume)+"%";if(master)master.value=clamp(state.masterVolume);if(event)event.value=clamp(state.eventVolume);if(byId("nxMasterVolumeValue"))byId("nxMasterVolumeValue").textContent=`${clamp(state.masterVolume)}%`;if(byId("nxEventVolumeValue"))byId("nxEventVolumeValue").textContent=`${clamp(state.eventVolume)}%`;setToggle(byId("nxUiSoundsToggle"),Boolean(state.uiSounds));setToggle(byId("nxReducedEffectsToggle"),Boolean(state.reducedEffects));setToggle(byId("nxHapticsToggle"),Boolean(state.haptics));document.body.classList.toggle("nx-reduced-effects",Boolean(state.reducedEffects));updateFullscreenLabel();applyMediaVolume();}
+  function status(message){const node=byId("nxSettingsStatus");if(node)node.textContent=message;}
+  function open(){if(!overlay)return;render();overlay.classList.remove("hidden");overlay.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";setTimeout(()=>byId("nxMasterVolume")?.focus(),30);}
+  function close(){if(!overlay)return;overlay.classList.add("hidden");overlay.setAttribute("aria-hidden","true");document.body.style.overflow="";}
+  function clickSound(){if(!state.uiSounds||clamp(state.masterVolume)<=0)return;try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;audioContext||=new AudioCtx();if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type="sine";oscillator.frequency.setValueAtTime(520,audioContext.currentTime);oscillator.frequency.exponentialRampToValueAtTime(690,audioContext.currentTime+.055);const level=Math.max(.0001,.035*clamp(state.masterVolume)/100);gain.gain.setValueAtTime(.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(level,audioContext.currentTime+.008);gain.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+.075);oscillator.connect(gain).connect(audioContext.destination);oscillator.start();oscillator.stop(audioContext.currentTime+.08);}catch(_){}}
+  function haptic(){if(!state.haptics||!navigator.vibrate)return;try{navigator.vibrate(9);}catch(_){}}
+  function updateRange(key,input,output){state[key]=clamp(input.value);output.textContent=`${state[key]}%`;save();applyMediaVolume();status("Ses ayarı kaydedildi.");}
+  byId("nxMasterVolume")?.addEventListener("input",event=>updateRange("masterVolume",event.currentTarget,byId("nxMasterVolumeValue")));
+  byId("nxEventVolume")?.addEventListener("input",event=>updateRange("eventVolume",event.currentTarget,byId("nxEventVolumeValue")));
+  byId("nxMenuMusicVolume")?.addEventListener("input",event=>updateRange("menuMusicVolume",event.currentTarget,byId("nxMenuMusicVolumeValue")));
+  byId("nxUiSoundsToggle")?.addEventListener("click",()=>{state.uiSounds=!state.uiSounds;save();render();status("Arayüz sesleri güncellendi.");});
+  byId("nxReducedEffectsToggle")?.addEventListener("click",()=>{state.reducedEffects=!state.reducedEffects;save();render();status(state.reducedEffects?"Azaltılmış efekt modu açıldı.":"Tam efekt modu açıldı.");});
+  byId("nxHapticsToggle")?.addEventListener("click",()=>{state.haptics=!state.haptics;save();render();status("Dokunsal geri bildirim güncellendi.");});
+  byId("nxResetSettingsBtn")?.addEventListener("click",()=>{Object.assign(state,defaults);save();render();status("Ayarlar varsayılan değerlere döndürüldü.");});
+  byId("nxFullscreenBtn")?.addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else return status("Bu cihaz veya tarayıcı tam ekranı desteklemiyor.");status(document.fullscreenElement?"Tam ekran açıldı.":"Tam ekrandan çıkıldı.");}catch(_){status("Tam ekran açılamadı. Tarayıcı izni gerekebilir.");}updateFullscreenLabel();});
+  document.addEventListener("fullscreenchange",updateFullscreenLabel);
+  document.querySelectorAll("[data-open-neon-settings]").forEach(button=>button.addEventListener("click",open));
+  document.querySelectorAll("[data-close-neon-settings]").forEach(button=>button.addEventListener("click",close));
+  overlay?.addEventListener("click",event=>{if(event.target===overlay)close();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!overlay?.classList.contains("hidden"))close();});
+  document.addEventListener("click",event=>{const button=event.target.closest?.("button");if(!button||button.disabled)return;if(button.matches(".neonHomeAction,.neonHomeQuickBtn,.neonTopControl,.nxSettingToggle,.nxSettingsButton,.nxSettingsClose")){clickSound();haptic();}},true);
+  new MutationObserver(applyMediaVolume).observe(document.documentElement,{childList:true,subtree:true});
+  render();
+  window.NEON_XI_SETTINGS={state,open,close,render,eventMediaVolume:mediaVolume,get masterVolume(){return clamp(state.masterVolume)/100;},get eventVolume(){return clamp(state.eventVolume)/100;},get menuMusicVolume(){return clamp(state.menuMusicVolume)/100;}};
+})();
+</script>
+<script src="./side-games/neon-splash-safe-v1.js?v=20261222-misafir"></script>
+<script src="./side-games/neon-arcade-ui-v1.js?v=20261222-hareket"></script>
+<script src="./side-games/neon-home-v2.js?v=20261222-misafir"></script>
+<script type="module" src="./social/party-match-broker-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-social.js?v=20261222-hareket"></script>
+<script type="module" src="./social/neon-safety-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-social-identity-sync-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-party-membership-integrity-v2.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-social-consistency-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-invite-link-v1.js?v=20261222-misafir"></script>
+<script src="./side-games/nx-fx-v1.js?v=20261216-cues" data-sounds="invite"></script>
+<script type="module" src="./social/neon-social-safe-v4.js?v=20261222-bekleme"></script>
+<script type="module" src="./social/party-rally-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-social-badge-click-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-social-drawer-v1.js?v=20261222-misafir"></script>
+<script src="./social/neon-avatars-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-profile-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/party-ready-notify-v1.js?v=20261222-misafir"></script>
+<script src="./side-games/neon-entry-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./side-games/neon-entry-auth-v1.js?v=20261222-misafir"></script>
+<script>(function guardStartup(){
+ const guard=document.getElementById("nx-home-boot-guard");
+ let retry;
+ function reveal(){
+   if(!document.querySelector("#bootHome.nx-approved-home-v1.active, #nxEntry[data-phase=welcome]:not([hidden])"))return;
+   observer.disconnect();
+   clearTimeout(timeout);
+   retry?.remove();
+   guard?.remove();
+ }
+ const observer=new MutationObserver(reveal);
+ const timeout=setTimeout(()=>{
+   retry=document.createElement("button");
+   retry.id="nx-boot-retry";
+   retry.type="button";
+   retry.textContent="Açılış gecikti. Tekrar dene";
+   retry.addEventListener("click",()=>location.reload());
+   document.body.append(retry);
+ },20000);
+ observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","data-phase","hidden"]});
+ reveal();
+})();</script>
+</body>
+</html>

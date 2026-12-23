@@ -174,7 +174,7 @@ body[data-nx-imp-screen="menu"] .nx-imp-hero .title span{
 }
 body[data-nx-imp-screen="menu"] .nx-imp-hero .subtitle{
   max-width:80%;color:#d8e4e5;letter-spacing:0;text-transform:none;
-  font:500 2.7cqw/1.35 Barlow,Arial,sans-serif;text-shadow:0 2px 4px #000
+  font:500 max(12px,3.25cqw)/1.35 Barlow,Arial,sans-serif;text-shadow:0 2px 4px #000
 }
 .nx-imp-symbol{
   position:absolute;z-index:1;right:-1%;top:12.5%;width:46%;

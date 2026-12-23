@@ -3,6 +3,12 @@
 (()=>{'use strict';
 const base=new URL('../',document.currentScript.src),atRoot=[new URL('index.html',base).pathname,base.pathname].includes(location.pathname);
 const paths={home:new URL('index.html',base).href,play:new URL('side-games/index.html',base).href};
+// shared interface motion (tab glide, hold to confirm, button progress, switch squash, popovers), once per page
+if(!document.querySelector('script[data-nx-motion]')){
+  const v=new URL(document.currentScript.src).search,dir=new URL('./',document.currentScript.src);
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('nx-motion-v1.css'+v,dir).href;document.head.appendChild(css);
+  const js=document.createElement('script');js.src=new URL('nx-motion-v1.js'+v,dir).href;js.dataset.nxMotion='1';document.head.appendChild(js);
+}
 
 /* 24px line icons, 1.75 stroke. The same set is used by the home screen. */
 const icons={

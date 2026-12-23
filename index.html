@@ -78,7 +78,7 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
 (async()=>{
   if (self === top) {
     const player = document.createElement('script');
-    player.src = './side-games/neon-menu-music-v1.js?v=20261216-muzik';
+    player.src = './side-games/neon-menu-music-v1.js?v=20261222-hafif';
     player.onerror = boot;
     document.body.append(player);
     return;
@@ -88,81 +88,25 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
   // the loading screen goes when the sign-in screen asks to sign in, or hides itself for a signed-in player (home on screen)
   const READY_HOME='#nxEntry[data-phase="welcome"]:not([hidden])|#nxEntry[hidden]|#nx-boot-retry';
   // the same loading screen as every game (logo, title, ball across the pitch), in the document the app runs in
-  // (the top page only holds the music player's frame); shown again inside the core document below
+  // (the top page only holds the music player's frame); shown again inside the menu document below
   const loader=document.createElement('script');
-  loader.src='./side-games/sidegame-loader-v1.js?v=20261216-stil';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
+  loader.src='./side-games/sidegame-loader-v1.js?v=20261222-gecikme';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
   document.body.append(loader);
-  const VERSION='20261218-aab';
-  // installable app (Google Play): manifest, icons and the service worker (offline page only, see sw.js)
-  const APP_TAGS='<style>html{overscroll-behavior-y:contain}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#050708"><link rel="icon" type="image/png" href="./assets/app/favicon-48.png"><link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png">'+
-    '<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});<\/script>';
-  const BOOT_GUARD='<style id="nx-home-boot-guard">html,body{background:#050708!important}#bootHome:not(.nx-approved-home-v1){visibility:hidden!important;opacity:0!important;pointer-events:none!important}#nx-boot-retry{position:fixed;z-index:2147483647;top:calc(50% + 38px);left:50%;transform:translateX(-50%);padding:10px 16px;background:#baff18;color:#050708;border:0;border-radius:8px;font-weight:700}</style>';
-  const REVEAL_SCRIPT="<script>(function guardStartup(){\n const guard=document.getElementById(\"nx-home-boot-guard\");\n let retry;\n function reveal(){\n   if(!document.querySelector(\"#bootHome.nx-approved-home-v1.active, #nxEntry[data-phase=welcome]:not([hidden])\"))return;\n   observer.disconnect();\n   clearTimeout(timeout);\n   retry?.remove();\n   guard?.remove();\n }\n const observer=new MutationObserver(reveal);\n const timeout=setTimeout(()=>{\n   retry=document.createElement(\"button\");\n   retry.id=\"nx-boot-retry\";\n   retry.type=\"button\";\n   retry.textContent=\"Açılış gecikti. Tekrar dene\";\n   retry.addEventListener(\"click\",()=>location.reload());\n   document.body.append(retry);\n },20000);\n observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:[\"class\",\"data-phase\",\"hidden\"]});\n reveal();\n})();<\/script>";
-  const HOME_SOCIAL_STYLE='<style id="nx-home-social-style">body:has(#bootHome.nx-approved-home-v1.active)>.nx-social-launch{display:none!important}.nx-social-launch{z-index:399999!important}.nx-social-shade{z-index:400000!important}</style>';
-  const DRAFT_SELECTION_GUARD_STYLE='<style id="nx-draft-selection-guard">#draftScreen #selectedDetail{display:none!important}html.nx-draft-selection-ready #draftScreen #selectedDetail.highlight{display:block!important}</style>';
+  const VERSION='20261222-misafir';
+  // the classic Draft and its core document are retired: its room links (nxAuto / nxCode / nxMatch) and saved session
+  // open the current Draft XI instead
+  try{localStorage.removeItem('neon-xi-session-v1')}catch(_){}
+  const launch=new URLSearchParams(location.search);
+  if(['nxAuto','nxCode','nxMatch','nxRole'].some(k=>launch.has(k))){
+    (window.top||window).location.replace(new URL('./draft-xi/draft.html',location.href).href);
+    return;
+  }
   try{
-    const response=await fetch('./neon-xi-core.html?v='+encodeURIComponent(VERSION),{cache:'default'});
-    if(!response.ok) throw new Error('NEON XI core '+response.status);
-    let html=(await response.text()).replace(/\r\n?/g,'\n');
-    const headPos=html.search(/<\/head\s*>/i);
-    if(headPos<0)throw new Error('Core document contract failed: </head> missing');
-    // the loading screen again at the top of the core document's body (the first one goes with document.write)
-    html=html.replace(/<body([^>]*)>/i,'<body$1><script src="./side-games/sidegame-loader-v1.js?v=20261216-stil" data-title="FUTBOL YÖNETİMİ" data-instant="1" data-ready=\''+READY_HOME+'\'><\/script>');
-    html=html.slice(0,headPos)+APP_TAGS+BOOT_GUARD+HOME_SOCIAL_STYLE+DRAFT_SELECTION_GUARD_STYLE+'<link rel="stylesheet" href="./side-games/neon-entry-v1.css?v='+VERSION+'">'+
-      '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2.webp" media="(min-width:900px)" fetchpriority="high">'+
-      '<link rel="preload" as="image" href="./assets/ui/hero-draft-v2-m.webp" media="(max-width:899px)" fetchpriority="high">'+
-      '<link rel="stylesheet" href="./side-games/neon-arcade-ui-v1.css?v='+VERSION+'">'+
-      '<link rel="stylesheet" href="./side-games/neon-home-v2.css?v='+VERSION+'">'+
-      '<link rel="stylesheet" href="./side-games/neon-screens-v2.css?v='+VERSION+'">'+
-      '<link rel="stylesheet" href="./social/neon-social-skin-v2.css?v='+VERSION+'">'+html.slice(headPos);
-    const injector='<link rel="stylesheet" href="./match-depth.css?v='+VERSION+'"><script src="./match-depth.js?v='+VERSION+'"><\/script>'+
-      '<link rel="stylesheet" href="./match-stadium-user-v3.css?v='+VERSION+'"><script src="./match-stadium-user-v3.js?v='+VERSION+'"><\/script>'+
-      '<link rel="stylesheet" href="./tactical-workshop.css?v='+VERSION+'">'+
-      '<script src="./tactical-load.js?v='+VERSION+'"><\/script>'+
-      '<script src="./tactical-workshop.js?v='+VERSION+'"><\/script>'+
-      '<script src="./side-games/neon-splash-safe-v1.js?v='+VERSION+'"><\/script>'+
-      '<script src="./side-games/neon-arcade-ui-v1.js?v='+VERSION+'"><\/script>'+
-      '<script src="./side-games/neon-home-v2.js?v='+VERSION+'"><\/script>'+
-      '<script src="./online-mobile-navigation-fix-v1.js?v='+VERSION+'"><\/script>'+
-      '<link rel="stylesheet" href="./draft-mobile.css?v='+VERSION+'">'+
-      '<link rel="stylesheet" href="./draft-readability-v1.css?v='+VERSION+'">'+
-      '<script src="./draft-mobile-ui.js?v='+VERSION+'"><\/script>'+ 
-      '<link rel="stylesheet" href="./prematch-mobile-v2.css?v='+VERSION+'">'+
-      '<script src="./prematch-mobile-v2.js?v='+VERSION+'"><\/script>'+ 
-      '<link rel="stylesheet" href="./prematch-compare-v1.css?v='+VERSION+'">'+
-      '<script src="./chem-inspector-fix.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./draft-player-club-refresh-20260903.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./draft-pool-scoreboard-refresh-20260904.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./superlig-player-data-fm26-refresh-20260904.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./public-source-ui-guard-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./match-2d-performance-sync-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./match-2d-compositor-v2.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./match-2d-prebuffer-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./side-games/tournament-back-safe-v2.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/party-draft-tournament-router-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/party-match-broker-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/neon-social.js?v=20261218-uygulama"><\/script>'+ 
-      '<script type="module" src="./social/neon-safety-v1.js?v='+VERSION+'"><\/script>'+
-      '<script type="module" src="./social/neon-social-identity-sync-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/neon-party-membership-integrity-v2.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/neon-social-consistency-v1.js?v='+VERSION+'"><\/script>'+
-      '<script type="module" src="./social/neon-invite-link-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/party-tournament-auto-entry-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script src="./side-games/nx-fx-v1.js?v=20261216-cues" data-sounds="invite"><\/script>'+
-      '<script type="module" src="./social/neon-social-safe-v4.js?v=20261216-cues"><\/script>'+
-      '<script type="module" src="./social/party-rally-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/neon-social-badge-click-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./social/neon-social-drawer-v1.js?v='+VERSION+'"><\/script>'+
-      '<script src="./social/neon-avatars-v1.js?v='+VERSION+'"><\/script>'+
-      '<script type="module" src="./social/neon-profile-v1.js?v='+VERSION+'"><\/script>'+
-      '<script type="module" src="./social/party-ready-notify-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<link rel="stylesheet" href="./match-mobile-layout-fix-v1.css?v='+VERSION+'">'+
-      '<script src="./side-games/neon-entry-v1.js?v='+VERSION+'"><\/script>'+ 
-      '<script type="module" src="./side-games/neon-entry-auth-v1.js?v='+VERSION+'"><\/script>'+
-      REVEAL_SCRIPT;
-    const pos=[...html.matchAll(/<\/body\s*>/gi)].at(-1)?.index ?? -1;
-    if(pos<0)throw new Error('Core document contract failed: </body> missing');
-    html=html.slice(0,pos)+injector+html.slice(pos);
+    // neon-shell.html is a complete document (home, settings, sign-in, social); it replaces this one as it is
+    const response=await fetch('./neon-shell.html?v='+encodeURIComponent(VERSION),{cache:'default'});
+    if(!response.ok) throw new Error('NEON XI menu '+response.status);
+    const html=await response.text();
+    if(!/<\/body\s*>/i.test(html))throw new Error('NEON XI menu document is incomplete');
     window.NX_SG_LOADER=false;   // let the loader start again in the new document
     document.open();
     document.write(html);

@@ -7,7 +7,7 @@ on:
       - main
     paths:
       - 'index.html'
-      - 'neon-xi-core.html'
+      - 'neon-shell.html'
       - '*.js'
       - '*.css'
       - 'social/**'
@@ -60,7 +60,7 @@ jobs:
       - name: Draft XI v2 engine (determinism, event log, sanity)
         run: node scripts/test_draft_xi_engine.mjs
       - name: Draft XI match screen state (stats = engine, goals in the reel)
-        run: node scripts/test_draft_xi_mac.mjs && node scripts/test_draft_xi_online.cjs && node scripts/test_draft_xi_turnuva.mjs && node scripts/test_draft_xi_oda.mjs && node scripts/test_online_regressions.cjs && node scripts/test_play_readiness.cjs
+        run: node scripts/test_draft_xi_mac.mjs && node scripts/test_draft_xi_online.cjs && node scripts/test_draft_xi_turnuva.mjs && node scripts/test_draft_xi_oda.mjs && node scripts/test_draft_xi_akici.mjs && node scripts/test_match_wait.mjs && node scripts/test_hafif_yuk.mjs && node scripts/test_sgm_menus.mjs && node scripts/test_dokunma.mjs && node scripts/test_rtdb_indexes.mjs && node scripts/test_rules_index_sync.cjs && node scripts/test_online_regressions.cjs && node scripts/test_play_readiness.cjs
       - name: Moderation bot mock delivery and admin syntax
         run: node scripts/test_moderation_bot.mjs && node --check admin/admin.js && node --check bot-worker/bot-worker.js
       - name: Draft XI v2 player pool (built file up to date, engine-ready, random squads)
@@ -75,14 +75,12 @@ jobs:
         run: node scripts/build_hakem_worker.mjs --check && node scripts/test_hakem_worker.mjs
       - name: First-login Firebase session and exact artwork contracts
         run: node scripts/test_neon_entry.cjs
+      - name: Shared interface motion
+        run: node scripts/test_nx_motion.cjs
       - name: Welcome controller JavaScript syntax
         run: node --check side-games/neon-entry-v1.js
       - name: Welcome Firebase bridge JavaScript syntax
         run: node --check side-games/neon-entry-auth-v1.js
-      - name: Draft stat typography legibility contracts
-        run: node scripts/test_draft_readability.cjs
-      - name: Core patch contracts
-        run: python scripts/test_core_patch_contracts.py
       - name: Social system regressions
         run: python scripts/test_social_system.py
       - name: Social drawer integrity
@@ -97,8 +95,6 @@ jobs:
         run: node --check social/neon-social-consistency-v1.js
       - name: Social stress lab JavaScript syntax
         run: node --check scripts/neon_social_stress_lab.mjs
-      - name: Draft duplicate-player regression
-        run: node scripts/test_draft_player_integrity.js
       - name: Side-game builder contracts
         run: python scripts/test_side_game_pool_builders.py
       - name: XOX data integrity regressions

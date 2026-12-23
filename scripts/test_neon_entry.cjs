@@ -12,8 +12,13 @@ assert(image.length>200000,'Only the exact full-resolution artwork may be used')
 const code=read('side-games/neon-entry-v1.js');
 const css=read('side-games/neon-entry-v1.css');
 const social=read('social/neon-social.js');
-const index=read('index.html');
-assert(code.includes("new URL('./assets/entry/first-login-v1.png',document.baseURI)"),'Image asset path missing');
+const index=read('neon-shell.html');   // the menu document index.html loads
+// the page shows a lossless WebP of the approved PNG (same pixels, smaller download); the PNG stays the source
+const webp=fs.readFileSync(path.join(root,'assets/entry/first-login-v1.webp'));
+assert.equal(webp.subarray(0,4).toString(),'RIFF','Entry art must be a WebP file');
+assert.equal(webp.subarray(8,16).toString(),'WEBPVP8L','Entry art must be lossless WebP (the approved pixels, unchanged)');
+{const b=webp.readUInt32LE(21);assert.equal((b&0x3fff)+1,941,'WebP width must match the approved artwork');assert.equal(((b>>14)&0x3fff)+1,1672,'WebP height must match the approved artwork')}
+assert(code.includes("new URL('./assets/entry/first-login-v1.webp',document.baseURI)"),'Image asset path missing');
 assert(code.includes('viewBox="0 0 941 1672"'),'Image and SVG controls must share source coordinates');
 for(const action of ['google','guest','help'])assert(code.includes('data-entry-action="'+action+'"'),'Missing image control '+action);
 assert(css.includes('width:min(100vw,56.2799dvh)'),'Responsive image ratio changed');
@@ -29,7 +34,15 @@ assert(code.includes("api[method]()"),'Buttons must delegate to existing social 
 assert(code.includes("window.NEON_XI_ENTRY={"),'Welcome controller bridge missing');
 assert(code.includes("if(!wasGuest&&!social?.profile)"),'New Google accounts must see the username chooser; guests land on the home screen');
 assert(code.includes("guide.hidden=false"),'Help button must open real guide');
-for(const file of ['neon-entry-v1.css','neon-entry-v1.js'])assert(index.includes('./side-games/'+file+"?v='+VERSION"),'Root must load '+file);
-assert(/const VERSION='20\d{6}-[a-z0-9-]+'/.test(index),'A dated and explicit cache token is required for injected assets');
+for(const file of ['neon-entry-v1.css','neon-entry-v1.js'])assert(index.includes('./side-games/'+file+"?v=20"),'Root must load '+file);
+assert(/const VERSION='20\d{6}-[a-z0-9-]+'/.test(read('index.html'))&&/neon-entry-v1\.js\?v=20\d{6}-[a-z0-9-]+/.test(index),'A dated and explicit cache token is required for the menu document and its assets');
 new Function(code);
 console.log('PASS: approved artwork resolution, pixel-aligned login controls, single auth restoration observer, fresh guest identity per login, persistent sessions and guidance.');
+// no sign-in wall: the home opens at once; sign-in is asked only in the social sheet (online, friends, party)
+assert(code.includes("entry.dataset.phase='idle';entry.hidden=true;"),'The welcome must start hidden (no sign-in wall)');
+assert(!/document\.body\.appendChild\(entry\);\s*document\.body\.classList\.add\('nx-entry-open'\)/.test(code),'The page must not be locked behind the welcome on load');
+assert(!/}else{\s*intent='';setBusy\(false\);showWelcome\(\);/.test(code),'A signed-out visitor must not be sent to the welcome');
+assert(social.includes("if(window.NEON_IN_APP===true||/; wv\\)/.test(navigator.userAgent||'')){message('Uygulamada Google ile giriş yakında geliyor."),'The social sign-in must explain Google is not available in the app yet');
+const homeJs=read('side-games/neon-home-v2.js');
+assert(homeJs.includes('profile.classList.toggle("is-pending",pending)')&&read('side-games/neon-home-v2.css').includes('.nxh-profile.is-pending .nxh-profile-copy{visibility:hidden}'),'The profile chip must wait for the saved session instead of flashing "Misafir"');
+console.log('neon entry: no sign-in wall OK');

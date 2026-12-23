@@ -4,7 +4,9 @@
 The main XOX pool is derived from official appearance history. Transfermarkt also
 publishes a transfers table that reaches careers/periods not always represented
 by the tracked match set. This builder keeps only transfers touching clubs that
-are valid XOX conditions and emits a small player_id -> clubs map.
+are valid XOX conditions and emits a small player_id -> clubs map. Clubs are matched by Transfermarkt
+club ID; links that build_xox_club_evidence.py rejected (signed but never played a senior match: youth,
+reserve and loan-return moves) are left out.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import build_xox_master_pool as xox
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "side-games" / "data" / "master" / "xox-club-supplement.json"
+REJECTIONS = ROOT / "side-games" / "data" / "master" / "xox-club-rejections.json"
 SOURCE_URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/transfers.csv.gz"
 
 
@@ -39,8 +42,10 @@ def canonical_club(raw_id: object, raw_name: object) -> str | None:
         club_id = int(str(raw_id or "").strip())
     except (TypeError, ValueError):
         club_id = None
-    if club_id is not None and club_id in xox.CLUB_ID_MAP:
-        return xox.CLUB_ID_MAP[club_id]
+    if club_id is not None:
+        # A Transfermarkt ID is decisive: "Liverpool FC" with another ID is Liverpool of Montevideo,
+        # "Inter" or "Juventus FC" with another ID a namesake amateur side.
+        return xox.CLUB_ID_MAP.get(club_id)
     return xox.CLUB_INDEX.get(xox.norm(raw_name))
 
 
@@ -58,6 +63,14 @@ def rows(args: argparse.Namespace) -> Iterable[dict[str, str]]:
     request = urllib.request.Request(SOURCE_URL, headers={"User-Agent": "NEON-XI-XOX/1.0"})
     with urllib.request.urlopen(request, timeout=180) as response:
         yield from _rows_from_binary(response, True)
+
+
+def load_rejections(path: Path = REJECTIONS) -> dict[int, set[str]]:
+    """player id → clubs that build_xox_club_evidence.py found he never played a senior match for."""
+    if not path.exists():
+        return {}
+    players = json.loads(path.read_text(encoding="utf-8")).get("players", {})
+    return {int(pid): set(entry.get("clubs", {})) for pid, entry in players.items()}
 
 
 def build(args: argparse.Namespace) -> dict[str, object]:
@@ -79,13 +92,20 @@ def build(args: argparse.Namespace) -> dict[str, object]:
         if matched:
             matched_rows += 1
 
+    rejections = load_rejections()
+    dropped = 0
+    for player_id, clubs in evidence.items():
+        wrong = clubs & rejections.get(player_id, set())
+        dropped += len(wrong)
+        clubs -= wrong
     players = {str(player_id): sorted(clubs) for player_id, clubs in sorted(evidence.items()) if clubs}
     payload: dict[str, object] = {
         "version": 1,
         "source": SOURCE_URL,
-        "policy": "Supplement XOX curated-club history with Transfermarkt senior transfer records; appearance/current-club evidence remains primary.",
+        "policy": "Supplement XOX curated-club history with Transfermarkt senior transfer records; appearance/current-club evidence remains primary. Links in xox-club-rejections.json (no senior match) are left out.",
         "transfer_rows_scanned": transfer_rows,
         "matching_transfer_rows": matched_rows,
+        "rejected_links_dropped": dropped,
         "player_count": len(players),
         "players": players,
     }

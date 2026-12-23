@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = (ROOT / 'index.html').read_text(encoding='utf-8')
+INDEX = (ROOT / 'neon-shell.html').read_text(encoding='utf-8')
 CONSISTENCY = (ROOT / 'social/neon-social-consistency-v1.js').read_text(encoding='utf-8')
 
 

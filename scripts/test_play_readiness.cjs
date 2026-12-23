@@ -12,7 +12,8 @@ const png = (f) => { const b = fs.readFileSync(path.join(root, f)); return [b.re
 assert.deepEqual(png('assets/app/icon-512.png'), [512, 512]); assert.deepEqual(png('assets/app/icon-192.png'), [192, 192]);
 
 const idx = read('index.html');
-assert.ok(idx.includes('rel="manifest"') && idx.includes('APP_TAGS') && idx.includes("register(\"./sw.js\")"), 'index: manifest and service worker');
+const shell = read('neon-shell.html');   // the app document index.html loads into the app frame
+assert.ok(idx.includes('rel="manifest"') && shell.includes('rel="manifest"') && shell.includes('register("./sw.js")'), 'index: manifest and service worker');
 const sw = read('sw.js');
 assert.ok(sw.includes("req.mode !== 'navigate'") && sw.includes('offline.html'), 'service worker: page loads only, offline fallback');
 assert.ok(exists('offline.html'), 'offline page');

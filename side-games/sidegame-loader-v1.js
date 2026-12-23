@@ -2,11 +2,11 @@
    Shown while a side game boots (player data, online services), instead of the plain
    "yükleniyor" cards. It removes itself as soon as the game's menu or board exists.
    Usage: <script src="../sidegame-loader-v1.js" data-title="FUTBOL XOX"></script> as early as possible.
-   If the game is ready within ~140 ms the loader never becomes visible (no flash). */
+   If the game is ready within ~140 ms (data-delay="ms" to change it) the loader never becomes visible (no flash). */
 (()=>{
  'use strict';
  const me=document.currentScript;if(!me||window.NX_SG_LOADER)return;window.NX_SG_LOADER=true;
- const title=me.dataset.title||'NEON XI',instant=me.dataset.instant==='1';
+ const title=me.dataset.title||'NEON XI',instant=me.dataset.instant==='1',delay=Math.max(0,Number(me.dataset.delay)||140);
  const logo=new URL('../assets/ui/logo-neon-xi.svg',me.src).href;
  // Menus, boards and the online screens a party/random match opens straight into (waiting card, scoreboard).
  // The waiting card has a .label row; the games' own old boot card (.card.center with only a spinner) does not,
@@ -43,13 +43,18 @@
  el.innerHTML=`<div class="nx-sgl-box"><img class="nx-sgl-logo" src="${logo}" alt="NEON XI"><div class="nx-sgl-title"></div><div class="nx-sgl-pitch" aria-hidden="true"><span class="nx-sgl-goal l"></span><span class="nx-sgl-ball"></span><span class="nx-sgl-goal r"></span></div><div class="nx-sgl-text">YÜKLENİYOR</div><div class="nx-sgl-bar" aria-hidden="true"></div></div>`;
  el.querySelector('.nx-sgl-title').textContent=title;
  (document.body||document.documentElement).appendChild(el);
+ // Until the game is ready the page under the loader stays hidden, also in the first moments before the loader
+ // fades in: otherwise a half-built page (a title with no menu, an old static screen) flashes and is then covered.
+ // Not with data-instant (the loader covers the page from the first frame; the NEON XI home rewrites its document).
+ const wait=instant?null:document.createElement('style');
+ if(wait){wait.id='nx-sgl-wait';wait.textContent='body>*:not(.nx-sgl){visibility:hidden!important}';(document.head||document.documentElement).appendChild(wait)}
  const started=performance.now();let done=false;
- const showTimer=setTimeout(()=>{if(!done)el.classList.add('show')},instant?0:140);
+ const showTimer=setTimeout(()=>{if(!done)el.classList.add('show')},instant?0:delay);
  if(instant)el.classList.add('show');
- const finish=()=>{if(done)return;done=true;clearTimeout(showTimer);clearInterval(poll);observer?.disconnect();
+ const finish=()=>{if(done)return;done=true;clearTimeout(showTimer);clearInterval(poll);observer?.disconnect();wait?.remove();
    if(!el.classList.contains('show')){el.remove();return}
-   const wait=Math.max(0,450-(performance.now()-started));
-   setTimeout(()=>{el.classList.add('hide');setTimeout(()=>el.remove(),320)},wait)};
+   const hold=Math.max(0,450-(performance.now()-started));
+   setTimeout(()=>{el.classList.add('hide');setTimeout(()=>el.remove(),320)},hold)};
  const ready=()=>READY.some(sel=>{try{const n=document.querySelector(sel);return n&&!el.contains(n)}catch{return false}});
  // The NEON XI home replaces its document (document.open/write) while the loader is up: the window and this
  // script's timers survive, the old head with its <style> does not. Put both back into the new document.
