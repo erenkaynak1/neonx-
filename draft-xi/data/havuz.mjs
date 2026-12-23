@@ -1,5 +1,5 @@
 // ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: draft-xi/data/kaynak-havuz.json (dcaribou/transfermarkt-datasets (2025-26 sonu); değerler: mevcut havuz + NEON XI formül, 2026-11-22),
-// havuz: scripts/build_draft_xi_havuz_v2.py, dönüştürücü: scripts/build_draft_xi_pool.mjs. Ayak ve boy kaynaktan; zayıf ayak her iki ayakla atılan gollerden (veri yoksa tahmini).
+// havuz: eski üretici (2026-12-23'te kaldırıldı), dönüştürücü: scripts/build_draft_xi_pool.mjs. Ayak ve boy kaynaktan; zayıf ayak her iki ayakla atılan gollerden (veri yoksa tahmini).
 // Sırası: [id, ad, mevkiler, ayak, zayıf ayak, boy, ülke, kulüp, lig, eski kulüpler, yaş, özellikler[14], kaleci[4]|null, değer kaynağı, tahmini alanlar]
 export const KEYS = ['fin', 'lon', 'hed', 'posn', 'dri', 'ft', 'sp', 'lp', 'cro', 'vis', 'tac', 'mar', 'pac', 'str'];
 export const GK_KEYS = ['ref', 'gpos', 'ghd', 'one'];
