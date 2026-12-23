@@ -1,10 +1,10 @@
-"""FM özellikleri → Draft XI v2 ölçeği (1–99): ortak dönüşüm (çevirici ve düzeltme betiği bunu kullanır).
+"""Özellik listeleri → Draft XI v2 ölçeği (1–99): ortak dönüşüm (çevirici ve düzeltme betiği bunu kullanır).
 
-Yöntem: mevki grubuna göre eşit yüzdelik eşleme (equipercentile). Her özellik için önce FM alt özelliklerinden bir
+Yöntem: mevki grubuna göre eşit yüzdelik eşleme (equipercentile). Her özellik için önce listedeki alt özelliklerden bir
 bileşik değer kurulur (MAP / GMAP / GK_OUT). Sonra iki havuzda da bulunan oyuncular üzerinden, AYNI MEVKİ GRUBU içinde,
-FM bileşiğinin yüzdeliği eski açık veri havuzunun aynı yüzdelikteki değerine eşlenir:
+Liste bileşiğinin yüzdeliği eski açık veri havuzunun aynı yüzdelikteki değerine eşlenir:
   - Grup (stoper, bek, orta saha, hücum, forvet, kaleci) ayrı ayrı: stoperin bitiriciliği stoperlerle, forvetinki
-    forvetlerle karşılaştırılır. Tek havuzlu eşlemede düşük FM bitiriciliği bütün oyunculara göre yorumlandığı için
+    forvetlerle karşılaştırılır. Tek havuzlu eşlemede listedeki düşük bitiricilik bütün oyunculara göre yorumlandığı için
     stoperlerde şişiyor, top kapma ezilip "top kapma ≤ bitiricilik" çelişkileri çıkıyordu.
   - Uçlar kırpılmaz: eşleme aralığının dışındaki değerler son %15'lik dilimin eğimiyle devam eder (yıldız forvetin
     bitiriciliği 95'te kesilmez).
@@ -36,7 +36,7 @@ def mix(attrs, ws):
 
 
 def bilesik(fm_attrs, gk):
-    """FM composite per v2 key (None when the FM row has none of the inputs). Keepers: 4 keeping keys + 6 outfield."""
+    """List composite per v2 key (None when the list row has none of the inputs). Keepers: 4 keeping keys + 6 outfield."""
     if gk:
         return {**{k: mix(fm_attrs, GMAP[k]) for k in GKK}, **{'g_' + k: mix(fm_attrs, GK_OUT[k]) for k in GKO}}
     return {k: mix(fm_attrs, MAP[k]) for k in K}

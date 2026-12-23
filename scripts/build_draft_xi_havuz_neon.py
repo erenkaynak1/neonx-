@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Önce: python3 scripts/fm_havuz_birlestir.py (partiler → havuz.json); sonra bu betik → draft-xi/data/havuz-fm.mjs.
-Bu dönüştürücü, fm-kaynak/havuz.json dosyasındaki özellikleri Draft XI v2 biçimine eşler
+"""Önce: python3 scripts/ozellik_partileri_birlestir.py (partiler → havuz.json); sonra bu betik → draft-xi/data/havuz-neon.mjs.
+Bu dönüştürücü, ozellik-kaynak/havuz.json dosyasındaki özellikleri Draft XI v2 biçimine eşler
 ve ortak oyuncular üzerinden yüzdelik eşleme ile v2 ölçeğine kalibre eder.
 Aktif Excel tabanlı çıktı için
 scripts/draft_xi_havuz_excel_oku.py kullanılır. Kimlik bilgileri önce v2 havuzundan,
 yoksa Transfermarkt'tan gelir."""
 import json,re,bisect,statistics as st,unicodedata,datetime,pathlib,csv
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-H=ROOT/'draft-xi/data/fm-kaynak'
-src=open(ROOT/'scripts/fm_havuz_birlestir.py',encoding='utf-8').read();ns={};exec(src[:src.index('pool={};log=[]')],ns);norm=ns['norm']
+H=ROOT/'draft-xi/data/ozellik-kaynak'
+src=open(ROOT/'scripts/ozellik_partileri_birlestir.py',encoding='utf-8').read();ns={};exec(src[:src.index('pool={};log=[]')],ns);norm=ns['norm']
 pool=json.load(open(H/'havuz.json',encoding='utf-8'))['oyuncular']
 txt=open(ROOT/'draft-xi/data/havuz.mjs',encoding='utf-8').read();body=txt[txt.index('const RAW = [')+len('const RAW = '):];body=body[:body.index('];')+1]
 V2=json.loads(body);v2={}
@@ -63,7 +63,7 @@ def find_tm(key):
         c=sc if len(sc)==1 else []
     c=[q for q in c if q.get('status')!='legend'] or c
     return max(c,key=lambda q:q.get('recognition_score') or 0) if c else None
-# calibration: per key, sorted FM-derived values and v2 values of overlapping players
+# calibration: per key, sorted list-derived values and v2 values of overlapping players
 pairs={k:([],[]) for k in K+GK+['g_'+k for k in GK_OUT]}
 for p in pool:
     r=find_v2(norm(p['name']))
@@ -77,9 +77,9 @@ for p in pool:
         for i,k in enumerate(K):
             x=mix(p['attrs'],MAP[k]);x is not None and (pairs[k][0].append(x),pairs[k][1].append(r[11][i]))
 for k in pairs:pairs[k]=(sorted(pairs[k][0]),sorted(pairs[k][1]))
-# scale: position-group equipercentile (scripts/draft_xi_fm_olcek.py); the pooled `pairs` above are no longer used
+# scale: position-group equipercentile (scripts/draft_xi_olcek.py); the pooled `pairs` above are no longer used
 import sys as _sys;_sys.path.insert(0,str(ROOT/'scripts'))
-from draft_xi_fm_olcek import Olcek,bilesik,GRP as OGRP
+from draft_xi_olcek import Olcek,bilesik,GRP as OGRP
 _train=[]
 for p in pool:
     r=find_v2(norm(p['name']))
@@ -195,9 +195,9 @@ json.dump([q['name'] for q in eksik],open(H/'kimliksiz.json','w'),ensure_ascii=F
 print('kimlik bilgisi bulunamadığı için dışarıda',len(eksik))
 lines=[]
 for q in rows:
-    d=q['ident'];lines.append('  '+json.dumps([d['id'],q['name'],d['positions'],d['foot'],d['wf'],d['h'],d['nation'],d['club'],d['league'],d['former'],d['age'],q['a'],q['g'],'FM (kullanıcı verisi, v2 ölçeğine kalibre)',sorted(set(q['tah']))],ensure_ascii=False))
-out=f"""// ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: kullanıcının FM özellik listeleri (birleşik havuz, {len(rows)} oyuncu), {TODAY.isoformat()}.
-// Üretici: v2_cevir.py. 14+4 özellik FM özelliklerinden eşlendi ve ortak oyuncular üzerinden v2 ölçeğine kalibre edildi.
+    d=q['ident'];lines.append('  '+json.dumps([d['id'],q['name'],d['positions'],d['foot'],d['wf'],d['h'],d['nation'],d['club'],d['league'],d['former'],d['age'],q['a'],q['g'],'NEON XI',sorted(set(q['tah']))],ensure_ascii=False))
+out=f"""// ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: NEON XI özellik listeleri (birleşik havuz, {len(rows)} oyuncu), {TODAY.isoformat()}.
+// Üretici: v2_cevir.py. 14+4 özellik özellik listelerinden eşlendi ve ortak oyuncular üzerinden v2 ölçeğine kalibre edildi.
 // Kimlik (mevki, ayak, boy, ülke, kulüp, yaş): önce draft-xi/data/havuz.mjs, yoksa Transfermarkt. Tahmini alanlar son sütunda.
 // Sırası: [id, ad, mevkiler, ayak, zayıf ayak, boy, ülke, kulüp, lig, eski kulüpler, yaş, özellikler[14], kaleci[4]|null, değer kaynağı, tahmini alanlar]
 export const KEYS = {json.dumps(K)};
@@ -212,8 +212,8 @@ export const HAVUZ = RAW.map(([id, name, positions, foot, weakFoot, height, nati
 }});
 export const HAVUZ_BY_ID = Object.fromEntries(HAVUZ.map((p) => [p.id, p]));
 """
-open(ROOT/'draft-xi/data/havuz-fm.mjs','w',encoding='utf-8').write(out)
-with open(H/'havuz-fm.csv','w',encoding='utf-8',newline='') as f:
+open(ROOT/'draft-xi/data/havuz-neon.mjs','w',encoding='utf-8').write(out)
+with open(H/'havuz-neon.csv','w',encoding='utf-8',newline='') as f:
     w=csv.writer(f);w.writerow(['id','ad','mevkiler','ayak','zayif_ayak','boy','ulke','kulup','lig','yas']+K+GK+['tahmini'])
     for q in rows:
         d=q['ident'];w.writerow([d['id'],q['name'],'/'.join(d['positions']),d['foot'],d['wf'],d['h'],d['nation'],d['club'],d['league'],d['age']]+q['a']+(q['g'] or ['']*4)+[' '.join(sorted(set(q['tah'])))])

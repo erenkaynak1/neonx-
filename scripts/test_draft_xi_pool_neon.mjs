@@ -1,9 +1,9 @@
-// Draft XI v2 FM-based pool (draft-xi/data/havuz-fm.mjs): same checks as test_draft_xi_pool.mjs.
+// Draft XI v2 attribute-list pool (draft-xi/data/havuz-neon.mjs): same checks as test_draft_xi_pool.mjs.
 // Differences: the per-club goalkeeper rule and the per-player CB/ST rules are reported as warnings, because the
 // goalkeeper list has not been delivered yet and a few source values contradict the position (listed for review).
 const uyarilar = [];
 import assert from 'node:assert/strict';
-import { HAVUZ, KEYS, GK_KEYS } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ, KEYS, GK_KEYS } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
 

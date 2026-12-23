@@ -2,14 +2,14 @@
 // champion, every match has a winner (draws on penalties), the player's match is found each round, and a replay of the
 // same seeds gives the same tournament.
 import assert from 'node:assert/strict';
-import { HAVUZ } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { readFileSync } from 'node:fs';
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
 import { uygun } from '../draft-xi/ui/ortak.mjs';
 import { kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, penaltilar, kadro, macOzeti, motorMaci, golKralligi, turnuvaYildizi,
   izleVerisi, gecerliMi, kuraCek, secimSirasi, dizilisDegis, uygunDizilisler, takimGucu, oyuncular, yol, planAdi, taktik } from '../draft-xi/ui/turnuva-ortak.mjs';
-import { HAVUZ_BY_ID } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ_BY_ID } from '../draft-xi/data/havuz-neon.mjs';
 
 // simple drafted teams: walk the pool and fill each team's 4-3-3 with players who can play the slot
 function teams(n) {
