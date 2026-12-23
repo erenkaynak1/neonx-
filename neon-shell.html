@@ -1227,7 +1227,7 @@ body.nx-reduced-effects #bootHome .neonHomeNoise,body.nx-reduced-effects #bootHo
           <button class="nxSettingToggle" id="nxHapticsToggle" type="button" role="switch" aria-checked="true"><span></span><b>AÇIK</b></button>
         </div>
 
-        <div class="nxSettingsActionRow">
+        <div class="nxSettingsActionRow" id="nxFullscreenRow">
           <span class="nxSettingsLabel"><strong>Tam ekran</strong><small>Tarayıcı destekliyorsa oyunu tam ekrana geçirir.</small></span>
           <button class="nxSettingsButton" id="nxFullscreenBtn" type="button">TAM EKRANA GEÇ</button>
         </div>
@@ -1274,6 +1274,8 @@ body.nx-reduced-effects #bootHome .neonHomeNoise,body.nx-reduced-effects #bootHo
   byId("nxReducedEffectsToggle")?.addEventListener("click",()=>{state.reducedEffects=!state.reducedEffects;save();render();status(state.reducedEffects?"Azaltılmış efekt modu açıldı.":"Tam efekt modu açıldı.");});
   byId("nxHapticsToggle")?.addEventListener("click",()=>{state.haptics=!state.haptics;save();render();status("Dokunsal geri bildirim güncellendi.");});
   byId("nxResetSettingsBtn")?.addEventListener("click",()=>{Object.assign(state,defaults);save();render();status("Ayarlar varsayılan değerlere döndürüldü.");});
+  // iPhone (Safari and the app) has no fullscreen for pages: a button that does nothing is worse than none
+  if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled)){const row=byId("nxFullscreenRow");if(row)row.style.display="none"}
   byId("nxFullscreenBtn")?.addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else return status("Bu cihaz veya tarayıcı tam ekranı desteklemiyor.");status(document.fullscreenElement?"Tam ekran açıldı.":"Tam ekrandan çıkıldı.");}catch(_){status("Tam ekran açılamadı. Tarayıcı izni gerekebilir.");}updateFullscreenLabel();});
   document.addEventListener("fullscreenchange",updateFullscreenLabel);
   document.querySelectorAll("[data-open-neon-settings]").forEach(button=>button.addEventListener("click",open));
@@ -1290,12 +1292,12 @@ body.nx-reduced-effects #bootHome .neonHomeNoise,body.nx-reduced-effects #bootHo
 <script src="./side-games/neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 <script src="./side-games/neon-home-v2.js?v=20261222-misafir"></script>
 <script type="module" src="./social/party-match-broker-v1.js?v=20261222-misafir"></script>
-<script type="module" src="./social/neon-social.js?v=20261222-hareket"></script>
-<script type="module" src="./social/neon-safety-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-social.js?v=20261223-apple"></script>
+<script type="module" src="./social/neon-safety-v1.js?v=20261223-apple"></script>
 <script type="module" src="./social/neon-social-identity-sync-v1.js?v=20261222-misafir"></script>
 <script type="module" src="./social/neon-party-membership-integrity-v2.js?v=20261222-misafir"></script>
 <script type="module" src="./social/neon-social-consistency-v1.js?v=20261222-misafir"></script>
-<script type="module" src="./social/neon-invite-link-v1.js?v=20261222-misafir"></script>
+<script type="module" src="./social/neon-invite-link-v1.js?v=20261223-apple"></script>
 <script src="./side-games/nx-fx-v1.js?v=20261216-cues" data-sounds="invite"></script>
 <script type="module" src="./social/neon-social-safe-v4.js?v=20261222-bekleme"></script>
 <script type="module" src="./social/party-rally-v1.js?v=20261222-misafir"></script>

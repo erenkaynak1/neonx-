@@ -41,7 +41,9 @@ class NXViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // Google sign-in cannot open inside the app yet; hide its buttons instead of showing one that fails.
         s.textContent = 'html.nx-ios-app [data-act="google-login"],html.nx-ios-app [data-act="connect-google"],' +
           'html.nx-ios-app [data-entry-action="google"],html.nx-ios-app .nx-auth-google,' +
-          'html.nx-ios-app .nx-auth-google+.nx-auth-note,html.nx-ios-app .nx-auth-divider{display:none!important}';
+          'html.nx-ios-app .nx-auth-google+.nx-auth-note,html.nx-ios-app .nx-auth-divider{display:none!important}' +
+          // modes and options marked YAKINDA (coming soon): Apple treats visible unfinished features as incomplete
+          'html.nx-ios-app .sgm-mode[disabled],html.nx-ios-app .neonLanguageDisabled{display:none!important}';
         (document.head || root).appendChild(s);
       };
       // The menu page rewrites itself with document.open/write/close: same window and document object, new
