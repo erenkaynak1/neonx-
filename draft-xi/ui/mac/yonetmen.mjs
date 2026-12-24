@@ -10,11 +10,18 @@
 // Several engine events can share one timestamp (cross → header → miss); durations therefore come from the action
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
-import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=10';
+import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
 import { updateTargets, discipline } from './taktik.mjs?v=13';
 import { applyChanges } from './durum.mjs?v=5';
 
-const SPEED = { short: 13.5, long: 18, cross: 19, clear: 22, shot: 26, through: 15 }; // m/s along the path
+// m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
+// 30 m one at ~22 m/s; it used to leave at ~21 m/s whatever the distance); a through ball is played firmer into space.
+const PAS = (d) => clamp(4 + 0.45 * d, 6, 17), ARA = (d) => clamp(6 + 0.4 * d, 9, 18);
+const SPEED = { short: PAS, long: 18, cross: 19, clear: 22, through: ARA };
+const vAt = (v, d) => (typeof v === 'function' ? v(d) : v);
+// shot speed by kind (it used to be 26 m/s for every shot): a header 11–15, a one-on-one placed 16–22, a penalty
+// 20–25, from inside the box 19–27, from distance 24–31 m/s
+const shotSpeed = (type, r) => (type === 'head' ? 11 + 4 * r : type === 'one' ? 16 + 6 * r : type === 'pen' ? 20 + 5 * r : type === 'out' ? 24 + 7 * r : 19 + 8 * r);
 const OUTCOME = new Set(['miss', 'goal', 'save', 'post', 'block']);
 // events where the ball changes sides: the side that had it keeps its shape until the winner actually has the ball
 // (the engine logs the event for the winner, the duel / interception / race is still to be played on the screen)
@@ -143,7 +150,7 @@ export function createDirector(S, W, hooks) {
     // the spot moves towards him until the ball and the man arrive together (the ball's time depends on the spot)
     let p = { ...spot };
     for (let n = 0; n < 3; n++) {
-      const T = Math.max(0.35, metres(W.ball, p) / speed) + 0.25, R = reachIn(b, T, dir) + 1;
+      const dm = metres(W.ball, p), T = Math.max(0.35, dm / vAt(speed, dm)) + 0.25, R = reachIn(b, T, dir) + 1;
       if (d <= R) return n ? p : { ...spot };
       const k = R / d; p = { x: b.x + (spot.x - b.x) * k, y: b.y + (spot.y - b.y) * k };
     }
@@ -211,7 +218,7 @@ export function createDirector(S, W, hooks) {
       // where it goes is decided when it is struck: into the receiver's path (a header duel keeps the delivery spot)
       const dest = typeof destIn === 'function' ? destIn() : rcv && !meet ? into(rcv, destIn, speed) : destIn;
       const dist = metres(W.ball, dest);
-      let dur = plan?.dur ? clamp(plan.dur, 0.3, 3.2) : clamp(dist / speed, kind === 'air' ? 0.7 : 0.35, 2.8);
+      let dur = plan?.dur ? clamp(plan.dur, 0.3, 3.2) : clamp(dist / vAt(speed, dist), kind === 'air' ? 0.7 : 0.35, 2.8);
       // a ball met in the air hangs long enough for the men going for it to get there (an engine delivery at most a
       // second longer than it gave it: the engine already checked who could get there in its time)
       if (meet) for (const m of meet) { const b = m && body(m); if (b) dur = Math.max(dur, Math.min(plan?.dur ? plan.dur + 0.7 : 4.5, metres(b, dest) / (b.top * 0.75) + 0.6)); }   // from a standing start, braking at the end
@@ -569,7 +576,7 @@ export function createDirector(S, W, hooks) {
           hooks.cue({ kind: 'oline', y: fromRel(att, 50, line).y });
           const rr = rel(att, body(actor));   // played into his run, a few metres ahead of where he is now
           globalThis.__offLog?.push({ line: line.toFixed(1), runnerV: rr.v.toFixed(1), who: W.lineup[actor[0]][actor[1]].mevki });
-          const tb = fromRel(att, clamp(rr.u, 6, 94), Math.min(97, rr.v + 6)); kick(W.ball, tb, clamp(metres(W.ball, tb) / SPEED.short, 0.7, 2.4), 'ground');
+          const tb = fromRel(att, clamp(rr.u, 6, 94), Math.min(97, rr.v + 6)); kick(W.ball, tb, clamp(metres(W.ball, tb) / vAt(SPEED.short, metres(W.ball, tb)), 0.7, 2.4), 'ground');
           setState(body(passer), 'kick', 0.25); ctl.holder = null;
           later(whistle, 0.45);
           return 1.5;
@@ -733,8 +740,8 @@ export function createDirector(S, W, hooks) {
     const goalY = att === 0 ? 100 : 0, inY = att === 0 ? 101.6 : -1.6, lineY = att === 0 ? 99.2 : 0.8;
     const head = e.shotType === 'head';
     let tx, ty = goalY, h = head ? 0.25 : 0.6;   // a header starts high (where it was met) and goes down
-    const side = R() < 0.5 ? -1 : 1;
-    const est = clamp(metres(W.ball, { x: 50, y: goalY }) / (head ? 14 : SPEED.shot), 0.25, 1.3);
+    const side = R() < 0.5 ? -1 : 1, vShot = shotSpeed(e.shotType, R());
+    const est = clamp(metres(W.ball, { x: 50, y: goalY }) / vShot, 0.25, 1.3);
     const reachU = (1.4 + 4.2 * est) / MX;                       // how far the keeper can get across in that time
     const kx = g ? g.x : 50;
     if (outcome === 'goal') {
@@ -755,7 +762,7 @@ export function createDirector(S, W, hooks) {
     else { tx = 50 + side * (GOAL_HALF + 1 + R() * 6); ty = att === 0 ? 100.8 : -0.8; h = R() < 0.4 ? 2.6 : 0.8; } // wide or over
     if (outcome === 'save') ty = g ? clamp(g.y, 0.8, 99.2) : lineY;   // met where the keeper stands
     const d = metres(W.ball, { x: tx, y: ty });
-    const fly = clamp(d / (head ? 14 : SPEED.shot), 0.25, 1.3);
+    const fly = clamp(d / vShot, 0.25, 1.6);
     if (shooter) setState(body(shooter), head ? 'jump' : 'kick', 0.35);
     ctl.holder = null;
     const after = S.E[k + (direct ? 1 : 2)];

@@ -7,10 +7,10 @@ import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=10';
-import { esc, planTaktik } from './ortak.mjs?v=6';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=6';
-import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=5';
+} from './turnuva-ortak.mjs?v=11';
+import { esc, planTaktik, kisaAd, kisaAdlar } from './ortak.mjs?v=7';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=7';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=6';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
@@ -95,7 +95,8 @@ function baslat() {
   const turBoy = (k) => N0 / 2 ** k;                       // teams left in round k
   const turAdi = (k) => TUR_ADI[turBoy(k)] || `${turBoy(k)} TAKIM`;
   const ad = (i) => esc(st.teams[i]?.name ?? '—');
-  const kisa = (id) => { const n = HAVUZ_BY_ID[id]?.name || String(id); const p = n.split(' '); return p.length > 1 && n.length > 14 ? p.slice(-1)[0] : n; };
+  const ADLAR = kisaAdlar(st.teams.flatMap((t) => Object.values(t.slots || {}).map((id) => HAVUZ_BY_ID[id])));
+  const kisa = (id) => ADLAR.get(id) || kisaAd(HAVUZ_BY_ID[id]) || String(id);
   const harf = (i) => { const w = String(st.teams[i]?.name || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w[1]?.[0] || w[0]?.[1] || '')).toLocaleUpperCase('tr'); };
   // a shield in the team's colour with its initials (bots are fictional clubs: no real crests)
   const arma = (i, cls = '') => {

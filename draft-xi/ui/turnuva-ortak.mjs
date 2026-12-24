@@ -6,7 +6,7 @@
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { simulateMatch } from '../engine/match.mjs?v=18';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { planTaktik, guc, uygun, PLANLAR } from './ortak.mjs?v=6';
+import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=7';
 
 export const TUR_ADI = { 8: 'ÇEYREK FİNAL', 4: 'YARI FİNAL', 2: 'FİNAL' };
 export const TUR_KISA = { 8: 'ÇEYREK', 4: 'YARI', 2: 'FİNAL' };
@@ -134,21 +134,14 @@ export function oyuncular(t) {
     return p ? { id, ad: p.name, mevki: m, guc: guc(p, m) } : null;
   }).filter(Boolean).sort((x, y) => y.guc - x.guc);
 }
-/** the same eleven in another formation: each player to a slot he can play, the strongest fits first (null when they
- *  do not fit); the squad never changes, only where they stand */
+/** the same eleven in another formation: each player to a slot he can play, the strongest overall placement (an exact
+ *  assignment, ortak.mjs yerlesim; null when they do not fit); the squad never changes, only where they stand */
 export function dizilisDegis(t, f) {
-  const tpl = FORMATIONS[f]; if (!tpl) return null;
-  const ids = Object.values(t.slots), out = {}, used = new Set(), placed = new Set();
-  const pairs = [];
-  for (const id of ids) { const p = HAVUZ_BY_ID[id]; if (!p) return null; for (const [slot, , m] of tpl) if (uygun(p, m)) pairs.push({ id, slot, g: guc(p, m) }); }
-  pairs.sort((x, y) => y.g - x.g);
-  for (const x of pairs) if (!used.has(x.slot) && !placed.has(x.id)) { used.add(x.slot); placed.add(x.id); out[x.slot] = x.id; }
-  if (placed.size === ids.length) return { formation: f, slots: out };
-  // strongest-first left someone without a slot: place the least flexible players first instead
-  const opts = ids.map((id) => ({ id, slots: tpl.filter(([, , m]) => uygun(HAVUZ_BY_ID[id], m)).map(([s]) => s) })).sort((a, b) => a.slots.length - b.slots.length);
-  const used2 = new Set(), out2 = {};
-  for (const o of opts) { const s2 = o.slots.find((x) => !used2.has(x)); if (!s2) return null; used2.add(s2); out2[s2] = o.id; }
-  return { formation: f, slots: out2 };
+  if (!FORMATIONS[f]) return null;
+  const ps = Object.values(t.slots).map((id) => HAVUZ_BY_ID[id]);
+  if (ps.some((p) => !p)) return null;
+  const slots = yerlesim(ps, f);
+  return slots ? { formation: f, slots } : null;
 }
 /** the formations this eleven fits into, each with the team strength there */
 export const uygunDizilisler = (t) => Object.keys(FORMATIONS).map((f) => { const d = f === t.formation ? { formation: f, slots: t.slots } : dizilisDegis(t, f); return d ? { f, guc: takimGucu({ ...t, ...d }) } : null; }).filter(Boolean);

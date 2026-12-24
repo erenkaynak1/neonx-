@@ -3,7 +3,7 @@
 // relevant attributes of our and the opponent's players in the match-up it sets up; the pitch draws what the focused setting changes. Bots keep the plan of their draft style.
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W } from '../engine/formations.mjs?v=2';
-import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD } from './ortak.mjs?v=6';
+import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD, kisaAd } from './ortak.mjs?v=7';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -130,7 +130,7 @@ function render() {
   }).join('') + '</div>';
   ciz();
 }
-const grupHtml = (g) => `<div class="g"><small>${esc(g.ad)}${g.xs.length ? ` · ${g.xs.map((x) => esc(x.p.name.split(' ').slice(-1)[0])).join(', ')}` : ''}</small>
+const grupHtml = (g) => `<div class="g"><small>${esc(g.ad)}${g.xs.length ? ` · ${g.xs.map((x) => esc(kisaAd(x.p))).join(', ')}` : ''}</small>
   <div class="vals">${g.keys.map(([a, n]) => `<span>${ATTR[a]} <b>${n ?? '—'}</b></span>`).join('')}</div></div>`;
 
 // ── pitch: our shape (attacking or defensive depending on the focused setting) and the focused setting's effect ──
@@ -212,7 +212,7 @@ function ciz() {
     el('circle', { cx: X, cy: Yv, r: 25, fill: '#050708', stroke: A, 'stroke-width': 5 }, g);
     const m = el('text', { x: X, y: Yv + 8, 'text-anchor': 'middle', fill: '#f3f6f8', 'font-size': 21, 'font-weight': 800, 'font-family': 'Barlow Condensed, sans-serif', 'letter-spacing': 1 }, g); m.textContent = x.mevki;
     const n = el('text', { x: X, y: Yv + 58, 'text-anchor': 'middle', fill: '#f3f6f8', 'font-size': 23, 'font-weight': 700, 'font-family': 'Barlow, sans-serif', stroke: '#050708', 'stroke-width': 6, 'paint-order': 'stroke' }, g);
-    const sn = x.p.name.split(' ').slice(-1)[0]; n.textContent = sn.length > 9 ? sn.slice(0, 8) + '.' : sn;
+    const sn = kisaAd(x.p); n.textContent = sn.length > 9 ? sn.slice(0, 8) + '.' : sn;
   }
   $('sahaEtiket').textContent = `${s.ad}: ${s.o.find((o) => o[0] === v)[1]} · ${topsuz ? 'top rakipteyken' : 'top bizdeyken'}`;
 }
@@ -319,7 +319,7 @@ function planSaha(xi, id, T, animate) {
     lastPos[x.slot] = [X, yy];
     el('circle', { r: 22, fill: x.mevki === 'GK' ? '#ffd23f' : 'var(--tk)', stroke: '#070b0a', 'stroke-width': 6, style: 'filter:drop-shadow(0 0 10px var(--tk))' }, g);
     const n = el('text', { y: 54, 'text-anchor': 'middle', fill: '#f3f6f8', 'font-size': 24, 'font-weight': 700, stroke: '#070b0a', 'stroke-width': 6, 'paint-order': 'stroke' }, g);
-    const sn = x.p.name.split(' ').slice(-1)[0]; n.textContent = sn.length > 10 ? sn.slice(0, 9) + '.' : sn;
+    const sn = kisaAd(x.p); n.textContent = sn.length > 10 ? sn.slice(0, 9) + '.' : sn;
   }
   // ball: follows the plan's route in a loop (fades in at the start and out at the goal)
   if (anim) cancelAnimationFrame(anim.raf);

@@ -175,8 +175,9 @@ export function stepBall(ball, dt, bodies) {
     const f = ball.flight;
     f.t += dt;
     const u = Math.min(1, f.t / f.dur);
-    // ground: decelerating roll (arrives at 45 % of its start speed); air / shot: straight with height
-    const s = f.kind === 'ground' ? u + 0.55 * u * (1 - u) : f.kind === 'drive' ? u + 0.25 * u * (1 - u) : u;
+    // ground: a rolling ball slows gently (off the foot at 1.3× its average speed, arriving at 0.7×; it used to
+    // leave at 1.55× and arrive at 0.45×, so every pass looked whipped); air / shot: straight with height
+    const s = f.kind === 'ground' ? u + 0.3 * u * (1 - u) : f.kind === 'drive' ? u + 0.25 * u * (1 - u) : u;
     ball.x = f.fx + (f.tx - f.fx) * s; ball.y = f.fy + (f.ty - f.fy) * s;
     const base = f.fz + (f.z1 - f.fz) * u;   // from the height it was struck at to the height it is met at
     // Lateral spin peaks halfway and always converges on the simulated contact point.

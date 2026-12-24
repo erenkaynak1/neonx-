@@ -1,7 +1,9 @@
 // Draft XI — post-match analysis. Reads the engine's own result (stats, event log, both tactics, chemistry) and turns
 // the mechanisms the engine really uses into cause → effect sentences: what each side's plan ran into, what worked
 // and why. Every sentence is backed by numbers from this match; nothing is invented.
+import { KIMYA_BINDE } from './ortak.mjs?v=7';
 const yuzde = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const ondalik = (x) => x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ort = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 /** @returns {{ baslik: string, taraf: Array<Array<{ton:'iyi'|'kotu'|'not', agirlik:number, metin:string}>> }} */
@@ -72,10 +74,17 @@ export function maçAnalizi(r, names, oyuncuAdi = (id) => id) {
     if (kornerGol >= 1) add('iyi', 7, `Duran toplar fark yarattı: ${kornerGol} gol kornerden geldi.`);
     // keeper
     const kurtaris = say(s, (e) => e.type === 'save');
-    if (kurtaris >= 5) add('iyi', 6, `${ad} kalecisi ${kurtaris} kurtarışla takımını maçta tuttu.`);
+    // "kept them in the game" only when it did: not after a defeat by two goals or more
+    const fark = r.score[s] - r.score[o];
+    if (kurtaris >= 5 && fark >= -1) add('iyi', 6, `${ad} kalecisi ${kurtaris} kurtarışla takımını maçta tuttu.`);
+    else if (kurtaris >= 5) add('not', 3, `${ad} kalecisi ${kurtaris} kurtarış yaptı; fark daha da açılabilirdi.`);
     // chemistry
     const kim = ort((r.teams[s].chemistry || []).map((x) => x[1])), kimO = ort((r.teams[o].chemistry || []).map((x) => x[1]));
-    if (kim - kimO >= 1.5) add('iyi', 4, `Takım kimyası (ortalama ${kim.toFixed(1)}, rakip ${kimO.toFixed(1)}) pas ve mücadelelerde küçük ama sürekli bir artı verdi.`);
+    // every attribute of a player × (1 + chemistry × 0.8 %): a gap of 4 points is about 3 % on every duel
+    const kimFark = Math.round((kim - kimO) * KIMYA_BINDE) / 10;
+    if (kim - kimO >= 4) add('iyi', 8, `Kimya fark yarattı: ortalama ${ondalik(kim)}, rakip ${ondalik(kimO)}. Oyuncuların bütün özellikleri rakibe göre yaklaşık %${ondalik(kimFark)} yüksek oynadı.`);
+    else if (kim - kimO >= 1.5) add('iyi', 4, `Takım kimyası (ortalama ${ondalik(kim)}, rakip ${ondalik(kimO)}) bütün mücadelelerde yaklaşık %${ondalik(kimFark)} artı verdi.`);
+    else if (kimO - kim >= 4) add('kotu', 8, `Kimya eksikti: ortalama ${ondalik(kim)}, rakip ${ondalik(kimO)}. ${rakip} bütün özelliklerde yaklaşık %${ondalik(-kimFark)} önde başladı; aynı ülke, kulüp ya da ligden komşu oyuncular kimyayı artırır.`);
     if (r.motm && r.motm.side === s) add('iyi', 3, `Maçın oyuncusu ${oyuncuAdi(r.motm.id)} (${r.motm.rating.toFixed(1)}).`);
     out.sort((a, b) => b.agirlik - a.agirlik);
     taraf[s] = out.slice(0, 5);

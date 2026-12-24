@@ -183,7 +183,7 @@ form(document.getElementById('formA'), 'A', 'A'); form(document.getElementById('
 const squad = (side) => {
   const st = ST8[side];
   if (st.mod === 'hazir') { const k = document.getElementById(`${side}-squad`).value; return { name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) }; }
-  return { name: side === 'A' ? 'Senin takımın' : 'Rakip', formation: st.formation, players: Object.fromEntries(FORMATIONS[st.formation].map(([slot]) => [slot, HAVUZ_BY_ID[st.picks[slot]]])) };
+  return { name: side === 'A' ? 'NEON FC' : 'Rakip', formation: st.formation, players: Object.fromEntries(FORMATIONS[st.formation].map(([slot]) => [slot, HAVUZ_BY_ID[st.picks[slot]]])) };
 };
 const ciftKontrol = (side) => { const st = ST8[side]; if (st.mod !== 'ozel') return true; const ids = Object.values(st.picks); return new Set(ids).size === ids.length; };
 const takimAdlari = () => { const a = squad('A').name, b = squad('B').name; return a === b ? [a + ' (1)', b + ' (2)'] : [a, b]; };
