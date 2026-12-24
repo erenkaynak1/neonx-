@@ -1,10 +1,14 @@
 // Fast CI checks for the Draft XI v2 prototype engine (design doc 10.1): determinism, event log contract, sanity bounds.
 import assert from 'node:assert/strict';
-import { simulateMatch, ENGINE_VERSION } from '../draft-xi/engine/match.mjs';
+import { simulateMatch, ENGINE_VERSION, CHEM_BOOST } from '../draft-xi/engine/match.mjs';
+import { KIMYA_BINDE } from '../draft-xi/ui/ortak.mjs';
 import { SQUADS, BY_ID, PLAYERS } from '../draft-xi/engine/sample-players.mjs';
 import { prob, combineTactics, bForBase, makeRng } from '../draft-xi/engine/core.mjs';
 
 const squad = k => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
+
+// the draft screens show the chemistry boost the engine applies
+assert.equal(KIMYA_BINDE, CHEM_BOOST, 'ortak.mjs KIMYA_BINDE = engine CHEM_BOOST');
 
 // maths core
 assert.equal(prob(800, 800, 85, 0), 5000, 'equal skill, no difficulty = 50 %');

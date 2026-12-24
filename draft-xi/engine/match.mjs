@@ -8,6 +8,8 @@ import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formati
 import { resolveCrossDuel } from './cross-duel.mjs?v=1';
 
 export const ENGINE_VERSION = '0.6.0';   // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
+/** every attribute × (1000 + chemistry × CHEM_BOOST) / 1000 (draft-xi/ui/ortak.mjs KIMYA_BINDE shows the same number) */
+export const CHEM_BOOST = 8;
 const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
@@ -110,7 +112,7 @@ function buildTeam(side, squad, tactic) {
   const chem = chemistry(team);
   players.forEach((p, i) => {
     p.chem = chem[i];
-    const boost = 1000 + chem[i] * 8; // +0.8 % per chemistry point
+    const boost = 1000 + chem[i] * CHEM_BOOST; // +0.8 % per chemistry point
     p.a = {}; for (const [k, v] of Object.entries(p.player.attrs)) p.a[k] = Math.round((v * boost) / 100) / 10; // keep one decimal
   });
   return team;
