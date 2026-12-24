@@ -1,4 +1,4 @@
-// Draft XI — denge ve doğrulama Worker'ı (Cloudflare). HENÜZ KURULMADI: deploy kullanıcının onayıyla yapılır.
+// Draft XI — denge ve doğrulama Worker'ı (Cloudflare: neonxi-draftxi-denge, main'den otomatik kurulur; bkz. wrangler.jsonc).
 //
 // Sınır: maçın kendisi her zaman telefonda oynanır. Motor (engine/match.mjs) tohumlu ve tam sayılıdır; 2B saha 50 fps
 // sabit adımla motorun olaylarını oynatır. Bu Worker tik başına hiçbir şey yapmaz, canlı maçın içine girmez. Yalnızca:
@@ -8,9 +8,9 @@
 //   POST /ab      → { home, away, tacticA, tacticB, n, seed }: aynı iki kadroyla A ve B taktiğini n maçta (en çok 40)
 //                   karşılaştırır. CPU yoğun: yalnızca X-Denge-Key başlığı Worker gizli değişkeni DENGE_KEY ile eşleşirse.
 // Kadro: { name, formation, slots: { slot: oyuncuId } } (turnuva ve oda sonuçlarındaki biçim).
-// Bir maç yaklaşık 0,1 sn CPU: Cloudflare ücretsiz planı (istek başına 10 ms CPU) tek maçı bile kaldırmaz;
-// ücretli planda wrangler.jsonc içindeki limits.cpu_ms ile çalışır. Toplu denge testleri zaten CI'da koşuyor
-// (scripts/draft_xi_cross_harness.mjs), Worker ona ihtiyaç duyulmadan da iş görür.
+// Bir maç yaklaşık 0,1 sn CPU: Cloudflare ücretsiz planı (istek başına 10 ms CPU) tek maçı bile kaldırmaz, orada yalnızca
+// /config çalışır; /verify ve /ab ücretli plan ister. Toplu denge testleri zaten CI'da koşuyor
+// (scripts/draft_xi_cross_harness.mjs).
 // Yerel sınama: node scripts/test_draft_xi_denge_worker.mjs
 import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=18';
 import { CROSS_BALANCE } from '../engine/cross-duel.mjs?v=1';
