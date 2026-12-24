@@ -61,7 +61,7 @@ jobs:
         run: node scripts/test_draft_xi_engine.mjs
       - name: Draft XI cross duel (ability ladders, 100-match balance, telemetry recount, on-screen parity)
         run: node scripts/draft_xi_cross_harness.mjs --quick
-      - name: Draft XI balance / verification Worker (local, not deployed)
+      - name: Draft XI balance / verification Worker (local run of the deployed source)
         run: node scripts/test_draft_xi_denge_worker.mjs
       - name: Draft XI match screen state (stats = engine, goals in the reel)
         run: node scripts/test_draft_xi_mac.mjs && node scripts/test_draft_xi_online.cjs && node scripts/test_draft_xi_turnuva.mjs && node scripts/test_draft_xi_oda.mjs && node scripts/test_draft_xi_akici.mjs && node scripts/test_match_wait.mjs && node scripts/test_hafif_yuk.mjs && node scripts/test_sgm_menus.mjs && node scripts/test_dokunma.mjs && node scripts/test_rtdb_indexes.mjs && node scripts/test_rules_index_sync.cjs && node scripts/test_online_regressions.cjs && node scripts/test_play_readiness.cjs
