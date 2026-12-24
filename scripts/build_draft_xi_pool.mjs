@@ -9,7 +9,7 @@
 // Conversion (first pass, to be refined): the active pool has 7 values per outfield player
 // [pace, passing, shooting, dribbling, defending, heading, iq] (+ crossing for many) and 4 for keepers
 // [reflex, positioning, aerial/catching, distribution]. They are mapped to the v2 engine's 14 attributes with the
-// formulas below. Foot and height come from the source when present (Transfermarkt, via build_draft_xi_havuz_v2.py); weak foot is estimated (`tahmini`).
+// formulas below. Foot and height come from the source when present (Transfermarkt); weak foot is estimated (`tahmini`).
 // Players whose values come from an outside rating source (ratingSource) keep `kaynak` so they can be replaced.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -101,7 +101,7 @@ const src = JSON.parse(fs.readFileSync(SRC, 'utf8'));
 const pool = src.players.map(cevir).filter(Boolean);
 const lines = pool.map((p) => '  ' + JSON.stringify([p.id, p.name, p.positions, p.foot, p.weakFoot, p.height, p.nation, p.club, p.league, p.former, p.age, p.a, p.g, p.kaynak, p.tahmini]));
 const out = `// ÜRETİLMİŞ DOSYA — elle düzenleme. Kaynak: draft-xi/data/kaynak-havuz.json (${src.source || 'aktif NEON XI havuzu'}, ${src.extractedAt}),
-// havuz: scripts/build_draft_xi_havuz_v2.py, dönüştürücü: scripts/build_draft_xi_pool.mjs. Ayak ve boy kaynaktan; zayıf ayak her iki ayakla atılan gollerden (veri yoksa tahmini).
+// havuz: eski üretici (2026-12-23'te kaldırıldı), dönüştürücü: scripts/build_draft_xi_pool.mjs. Ayak ve boy kaynaktan; zayıf ayak her iki ayakla atılan gollerden (veri yoksa tahmini).
 // Sırası: [id, ad, mevkiler, ayak, zayıf ayak, boy, ülke, kulüp, lig, eski kulüpler, yaş, özellikler[14], kaleci[4]|null, değer kaynağı, tahmini alanlar]
 export const KEYS = ['fin', 'lon', 'hed', 'posn', 'dri', 'ft', 'sp', 'lp', 'cro', 'vis', 'tac', 'mar', 'pac', 'str'];
 export const GK_KEYS = ['ref', 'gpos', 'ghd', 'one'];
