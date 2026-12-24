@@ -6,17 +6,17 @@ import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=18';
 import { createSpiker, dakika } from './spiker.mjs?v=4';
-import { PLANLAR, planTaktik, hangiPlan, guc } from './ortak.mjs?v=6';
+import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=6';
-import { maçAnalizi } from './analiz.mjs?v=2';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=7';
+import { maçAnalizi } from './analiz.mjs?v=3';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=5';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=10';
+import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
 import { basePositions } from './mac/taktik.mjs?v=13';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=15';
+import { createDirector } from './mac/yonetmen.mjs?v=16';
 import { createRenderer } from './mac/cizim.mjs?v=9';
-import { macOzeti } from './turnuva-ortak.mjs?v=10';
+import { macOzeti } from './turnuva-ortak.mjs?v=11';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -72,15 +72,18 @@ function bestXI(club) {
   }
   return { name: club, formation: '4-3-3', players };
 }
-// the match-up on the pre-match screen: both teams (initials in their colour), shape, plan, strength and the balance bar
+// the match-up on the pre-match screen: both teams (initials in their colour), shape, plan, strength and the balance bar.
+// Strength includes chemistry (each player's suitability × his chemistry boost, as the engine applies it), and the
+// chemistry itself is shown with its boost: a team of 90 with chemistry 2 is weaker than 88 with chemistry 9.6.
 function eslesme(d) {
-  const T = (sq) => { const tpl = FORMATIONS[sq.formation] || []; const g = tpl.map(([s, , m]) => (sq.players[s] ? guc(sq.players[s], m) : 0)).filter(Boolean); return g.length ? Math.round(g.reduce((a, b) => a + b, 0) / g.length) : 0; };
+  const T = (sq) => Math.round(etkinGuc(sq));
+  const K = (sq) => { const k = takimKimya(sq.formation, sq.players); return `<span class="mo-kim">KİMYA ${k.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${kimyaYuzde(k)}</span>`; };
   const harf = (n) => { const w = String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w[1]?.[0] || w[0]?.[1] || '')).toLocaleUpperCase('tr'); };
   const plan = (t) => { const id = hangiPlan(t || {}); return (PLANLAR.find((x) => x[0] === id) || [null, 'Özel taktik'])[1]; };
   const ga = T(d.home), gb = T(d.away);
-  const taraf = (sq, tac, g, cls) => `<div class="mo-taraf ${cls}"><span class="mo-arma">${esc(harf(sq.name))}</span><b>${esc(sq.name)}</b><small>${esc(sq.formation)} · ${esc(plan(tac))}</small><span class="mo-guc">GÜÇ <b>${g}</b></span></div>`;
+  const taraf = (sq, tac, g, cls) => `<div class="mo-taraf ${cls}"><span class="mo-arma">${esc(harf(sq.name))}</span><b>${esc(sq.name)}</b><small>${esc(sq.formation)} · ${esc(plan(tac))}</small><span class="mo-guc">GÜÇ <b>${g}</b></span>${K(sq)}</div>`;
   return `${taraf(d.home, d.tacA, ga, 'a')}<span class="mo-x" aria-hidden="true">VS</span>${taraf(d.away, d.tacB, gb, 'b')}
-    <div class="mo-bar" role="img" aria-label="Takım gücü ${ga} – ${gb}"><i style="width:${(100 * ga) / (ga + gb || 1)}%"></i></div>`;
+    <div class="mo-bar" role="img" aria-label="Kimya dahil takım gücü ${ga} – ${gb}"><i style="width:${(100 * ga) / (ga + gb || 1)}%"></i></div>`;
 }
 function fromDraft() {
   if (!Q.has('draft')) return null;
@@ -129,7 +132,10 @@ function start(given) {
   const seed = given?.seed || (fixed > 0 ? fixed : (Date.now() % 100000) + 1);   // online: the host's seed, so both phones play the same match
   const r = simulateMatch({ home, away, seed, tacticHome: given?.tacA || planTaktik($('pA').value), tacticAway: given?.tacB || planTaktik($('pB').value), frames: true });
   const S = buildState(r);
-  const short = (id) => { const n = byId(id)?.name || id; const parts = n.split(' '); return parts.length > 1 && n.length > 13 ? parts.slice(-1)[0] : n; };
+  // one short name per player for the whole match (commentary, pitch labels, goals, ratings): van Dijk, De Bruyne,
+  // Vinícius Jr.; two players of this match with the same surname get their initial (R. García / A. García)
+  const ADLAR = kisaAdlar(S.lineup.flat().map((pl) => { const p = byId(pl.id); return p ? { ...p, id: pl.id } : null; }));
+  const short = (id) => ADLAR.get(id) || kisaAd(byId(id)) || String(id);
   // world: one physics body per player, starting from the engine's first positions
   const W = {
     lineup: S.lineup, tactic: S.tactic, time: 0, minute: 0, k: 0,
@@ -469,6 +475,13 @@ $('tekrarOyna').addEventListener('click', () => {
   const d = fromDraft();
   if (d) {
     $('tekrarOyna').textContent = d.turnuva ? 'TURNUVAYA DÖN' : 'YENİ DRAFT';
+    // against the bot or on one phone: the same two XIs again (a new seed), or back to the tactics screen first
+    // (it keeps the tactics just played); online and tournament matches are one-off
+    if (!d.online && !d.turnuva) {
+      $('rovans').hidden = $('taktikDon').hidden = false; $('tekrarOyna').classList.add('ikincil');
+      $('rovans').addEventListener('click', () => { const t = fromDraft(); if (t) start({ ...t, seed: (Date.now() % 100000) + 1 }); });
+      $('taktikDon').addEventListener('click', () => { location.href = './taktik.html'; });
+    }
     // online: both tactics and one seed are agreed through the room first (host decides), then each phone plays the
     // same match from the deterministic engine at its own pace
     let hazir = !d.online, secilen = null;
@@ -501,7 +514,7 @@ $('tekrarOyna').addEventListener('click', () => {
         onLost(t) { if (hazir || gitti) return; gitti = true; durum(`${t} Ana menüden yeniden deneyebilirsin.`); },
       });
       window.addEventListener('pagehide', () => room.close());
-      $('tekrarOyna').textContent = 'ANA MENÜ';
+      $('tekrarOyna').textContent = 'ANA MENÜ'; $('sonLink').hidden = true;
     }
     if (d.turnuva?.oda && !d.turnuva.oda.izle) {
       const o = d.turnuva.oda, info = odaBilgi(), durum = (t) => { $('izlemeDurum').hidden = !t; $('izlemeDurum').textContent = t || ''; };

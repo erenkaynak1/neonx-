@@ -6,7 +6,7 @@ import worker from '../draft-xi/edge/denge-worker.mjs';
 import { simulateMatch, ENGINE_VERSION } from '../draft-xi/engine/match.mjs?v=18';
 import { HAVUZ } from '../draft-xi/data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
-import { planTaktik } from '../draft-xi/ui/ortak.mjs?v=6';
+import { planTaktik } from '../draft-xi/ui/ortak.mjs?v=7';
 
 const clubs = {}; for (const p of HAVUZ) (clubs[p.club] ||= []).push(p);
 const big = Object.keys(clubs).filter((c) => clubs[c].length >= 15).sort();
