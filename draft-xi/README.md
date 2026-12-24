@@ -210,7 +210,7 @@ Plan ekranı: bekler artık dörtlü savunma hattında çizilir (topa sahip dizi
 ## Motor 0.5 · bitirişte çeşitlilik, kornerler, top sürüşü (2026-11-23)
 
 Sorunlar (kullanıcı): şutları hep aynı oyuncu çekiyor; top sürüşü kale ağzına kadar gidip geri dönüyor; topa kimse dokunmadan korner; kornerden kafa golü yok.
-Ölçüm: 400 draft maçı (FM havuzu) + eşit kadro (A–A) korner senaryoları.
+Ölçüm: 400 draft maçı (NEON XI havuzu) + eşit kadro (A–A) korner senaryoları.
 
 | | önce (0.4.1) | sonra (0.5.0) |
 |---|---|---|
@@ -239,18 +239,18 @@ Değişenler: hat yüksekliğinin hücum karşılığı (alçak blok 10 m düşe
 
 ## Oyuncu havuzu: Excel (2026-11-23)
 
-Oyunun kullandığı havuz **`data/eren-oyuncu-havuzu.xlsx`** dosyasıdır; `data/havuz-fm.mjs` ondan üretilir (Draft, Taktik, Maç ve İnceleme ekranları bunu okur).
+Oyunun kullandığı havuz **`data/eren-oyuncu-havuzu.xlsx`** dosyasıdır; `data/havuz-neon.mjs` ondan üretilir (Draft, Taktik, Maç ve İnceleme ekranları bunu okur).
 
 - Düzenleme: Excel'de puan, mevki, kulüp, yaş vb. değiştir, satır ekle/sil, sonra `python3 scripts/draft_xi_havuz_excel_oku.py`. Hatalı hücre (1–99 dışı puan, bilinmeyen mevki, tekrar eden isim) varsa dosya yazılmaz, hatalar listelenir.
-- Kontrol: `python3 scripts/draft_xi_havuz_excel_oku.py --check` (CI'da çalışır) + `node scripts/test_draft_xi_pool_fm.mjs`.
+- Kontrol: `python3 scripts/draft_xi_havuz_excel_oku.py --check` (CI'da çalışır) + `node scripts/test_draft_xi_pool_neon.mjs`.
 - Excel'i havuzdan yeniden üretmek: `python3 scripts/draft_xi_havuz_excel.py`.
-- Mantık hatası düzeltmesi: `python3 scripts/draft_xi_havuz_duzelt.py --database <transfermarkt.duckdb>` (açık veri seti: dcaribou/transfermarkt-datasets). Yaş/boy/ayak, maç kadrolarından mevki (3-5'li savunmada kanat bek), 2025-26'yı bitirdiği kulüp, gollerden zayıf ayak, özellik çelişkileri (mevki grubu tutarlılık modeli + eski açık veri havuzu), kaleci derinliği ve kimliği eşleşen dışarıda kalanlar. Her değişiklik `data/fm-kaynak/duzeltmeler.json`'a ve Excel'in **Düzeltmeler** sayfasına yazılır; ikinci çalıştırmada yeni değişiklik çıkmaz.
-- Değerlerin kaynağı: kullanıcının FM özellik listeleri (`data/fm-kaynak/partiler/*.csv`), `scripts/fm_havuz_birlestir.py` ile birleştirilip `scripts/build_draft_xi_havuz_fm.py` ile 14+4 özelliğe çevrildi. Ölçek dönüşümü `scripts/draft_xi_fm_olcek.py`: mevki grubuna göre eşit yüzdelik eşleme, uçlar kırpılmaz (çapraz doğrulamada eski havuza fark 5,87 → 4,94); düzeltme betiği dönüşümü düzeltilmiş mevkilerle yeniden uygular. Bu dönüştürücü havuzu sıfırdan yazar; Excel'de elle yapılan düzeltmeler üzerine yazılmasın diye yeni FM partisi eklendiğinde yeni oyuncular Excel'e eklenir, sonra Excel okunur.
+- Mantık hatası düzeltmesi: `python3 scripts/draft_xi_havuz_duzelt.py --database <transfermarkt.duckdb>` (açık veri seti: dcaribou/transfermarkt-datasets). Yaş/boy/ayak, maç kadrolarından mevki (3-5'li savunmada kanat bek), 2025-26'yı bitirdiği kulüp, gollerden zayıf ayak, özellik çelişkileri (mevki grubu tutarlılık modeli + eski açık veri havuzu), kaleci derinliği ve kimliği eşleşen dışarıda kalanlar. Her değişiklik `data/ozellik-kaynak/duzeltmeler.json`'a ve Excel'in **Düzeltmeler** sayfasına yazılır; ikinci çalıştırmada yeni değişiklik çıkmaz.
+- Değerlerin kaynağı: NEON XI özellik listeleri (`data/ozellik-kaynak/partiler/*.csv`), `scripts/ozellik_partileri_birlestir.py` ile birleştirilip `scripts/build_draft_xi_havuz_neon.py` ile 14+4 özelliğe çevrildi. Ölçek dönüşümü `scripts/draft_xi_olcek.py`: mevki grubuna göre eşit yüzdelik eşleme, uçlar kırpılmaz (çapraz doğrulamada eski havuza fark 5,87 → 4,94); düzeltme betiği dönüşümü düzeltilmiş mevkilerle yeniden uygular. Bu dönüştürücü havuzu sıfırdan yazar; Excel'de elle yapılan düzeltmeler üzerine yazılmasın diye yeni özellik partisi eklendiğinde yeni oyuncular Excel'e eklenir, sonra Excel okunur.
 
 ## Oyuncu havuzu (ilk geçiş, 2026-11-21)
 
 - `data/havuz.mjs`: aktif NEON XI havuzundan (502 oyuncu) üretildi. Kaynak kopyası `data/kaynak-havuz.json`, dönüştürücü `scripts/build_draft_xi_pool.mjs` (`--extract` canlı oyundan yeniden çeker).
 - Eski 7 değer (hız, pas, şut, dribling, savunma, kafa, oyun zekâsı) + orta açma → v2'nin 14 özelliği formülle; kaleciler 4 değerden. Ayak, zayıf ayak ve boy **tahmini** (mevki ve kafa değerinden).
-- 236 oyuncunun değerleri dış bir kaynaktan (FMInside FM26) türetilmiş; `kaynak` alanında işaretli, kalıcı havuzda kendi değerlerimizle değiştirilecek.
+- İlk havuzun ham arşivi (`data/kaynak-havuz-v1.json`), onu yeniden üreten eski betikler ve formül ağırlıkları 2026-12-23'te depodan kaldırıldı; oyun ve araçlar kullanmıyordu.
 - Bilinen eksik: canlı oyundaki Süper Lig güncellemesi açılışta hata verdiği için havuzda yalnızca 9 Süper Lig oyuncusu vardı; düzeltildi (2026-11-21), şimdi 35.
 - Test: `scripts/test_draft_xi_pool.mjs` (her oyuncu motora uygun; rastgele kadrolarla maçlar hatasız).

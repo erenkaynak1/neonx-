@@ -1,7 +1,7 @@
 import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInAnonymously} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,ref,set,get,update,onValue,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
-import {startMic,stopMic,cancelMic,micMessage,reverseSamples,encodeWav as encodeMicWav,peak as micPeak,SILENCE as MIC_SILENCE,TARGET_RATE as MIC_RATE,isIOS} from './reverse-mic-v1.js?v=2';
+import {startMic,stopMic,cancelMic,micMessage,reverseSamples,encodeWav as encodeMicWav,peak as micPeak,SILENCE as MIC_SILENCE,TARGET_RATE as MIC_RATE,isIOS} from './reverse-mic-v1.js?v=3';
 
 const firebaseConfig={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonxi.firebaseapp.com',databaseURL:'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'neonxi',storageBucket:'neonxi.firebasestorage.app',messagingSenderId:'667191549799',appId:'1:667191549799:web:1e40feacbee09ed7f3d9c2'};
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);

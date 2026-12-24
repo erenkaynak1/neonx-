@@ -7,7 +7,7 @@ import { FORMATIONS } from '../../engine/formations.mjs?v=2';
 
 // who has the ball once the event is over (null: the ball is in flight or dead)
 const HOLDER_AFTER = { possession: 'p', pass: 'to', through: 'to', carry: 'p', dribble: 'p', tackle: 'p', intercept: 'p', press_win: 'p',
-  aerial: 'p', second_ball: 'p', loose_ball: 'p', keeper_rush: 'p', corner: 'p', corner_short: 'p', lost_control: 'by' };
+  aerial: 'p', second_ball: 'p', loose_ball: 'p', keeper_rush: 'p', corner: 'p', corner_short: 'p', lost_control: 'by', claim: 'p' };
 
 export function buildState(r) {
   const E = r.events.filter((e) => e.type !== 'ratings');
@@ -32,7 +32,7 @@ export function buildState(r) {
   E.forEach((e, k) => {
     const key = HOLDER_AFTER[e.type];
     if (key && e[key] && where[e[key]]) h = e[key];
-    else if (['pass_bad', 'clear', 'shot', 'cross', 'cross_bad', 'miss', 'goal', 'post', 'block', 'save', 'foul', 'offside', 'half_time', 'full_time', 'chase_lost', 'cross_block'].includes(e.type)) h = e.type === 'save' && e.kind === 'hold' ? e.p : null;
+    else if (['pass_bad', 'clear', 'shot', 'cross', 'cross_bad', 'miss', 'goal', 'post', 'block', 'save', 'foul', 'offside', 'half_time', 'full_time', 'chase_lost', 'cross_block', 'punch'].includes(e.type)) h = e.type === 'save' && e.kind === 'hold' ? e.p : null;
     if (h) ps = where[h].side; else if (e.team != null) ps = e.type === 'intercept' || e.type === 'tackle' ? e.team : ps;
     holder[k] = h; poss[k] = ps;
   });

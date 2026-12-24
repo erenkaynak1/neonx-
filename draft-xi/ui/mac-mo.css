@@ -45,8 +45,8 @@
   min-height:0;padding:16px 46px 16px 14px;border:0;border-radius:16px;text-align:left;color:#e8f0f8;cursor:pointer;
   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),#0b1a2c;box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.07);
   transition:transform .15s ease,box-shadow .2s ease,background .2s ease}
-.izle-sec .mo-mod:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 0 0 1px rgba(186,255,24,.35)}
-.izle-sec .mo-mod:active{transform:scale(.99)}
+@media (hover:hover) and (pointer:fine){.izle-sec .mo-mod:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 0 0 1px rgba(186,255,24,.35)}}
+.izle-sec .mo-mod:active{transform:scale(.97)}
 .izle-sec .mo-mod:focus-visible{outline:2px solid #baff18;outline-offset:2px}
 .mo-ikon{grid-area:ikon;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:rgba(186,255,24,.1);box-shadow:inset 0 0 0 1px rgba(186,255,24,.25)}
 .mo-ikon svg{width:24px;height:24px;fill:none;stroke:#baff18;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -68,4 +68,4 @@
 .izle-sec .mo-mod[aria-pressed="true"] .mo-tik{background:#baff18 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23071322' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:none}
 .mo .izleme-durum{text-align:left}
 @media (min-width:700px){.mo{padding-top:34px}.mo-arma{width:64px;height:72px;font-size:26px}.mo-taraf>b{font-size:24px}}
-@media (prefers-reduced-motion:reduce){.izle-sec .mo-mod{transition:none}}
+@media (prefers-reduced-motion:reduce){.izle-sec .mo-mod{transition:box-shadow .2s ease,background .2s ease}.izle-sec .mo-mod:active{transform:none}}

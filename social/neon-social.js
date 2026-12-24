@@ -1,18 +1,31 @@
 import {socialIcon, activateDialog, deactivateDialog} from './neon-social-presentation.js';
+import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
 import {initializeApp,getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {GoogleAuthProvider,getAuth,getRedirectResult,linkWithPopup,onAuthStateChanged,signInAnonymously,signInWithCredential,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,limitToLast,onDisconnect,onValue,orderByChild,query,ref,remove,runTransaction,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
 const CONFIG={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonxi.firebaseapp.com',databaseURL:'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'neonxi',storageBucket:'neonxi.firebasestorage.app',messagingSenderId:'667191549799',appId:'1:667191549799:web:1e40feacbee09ed7f3d9c2'};
 // retired from every chooser: the classic Draft XI (the new Draft XI is the game); old links still open
-const RETIRED=new Set(['draft']);
-const MODES={draftxi:{label:'Draft XI',path:'draft-xi/draft.html',code:'numeric4',matchable:true,minParty:2,maxParty:8},draft:{label:'Draft XI (Klasik)',path:'index.html',code:'alpha6',matchable:true},xox:{label:'Futbol XOX',path:'side-games/football-xox/index.html',code:'numeric4',matchable:true},twin:{label:'Career Twin',path:'side-games/career-twin/index.html',code:'numeric4',matchable:true},imposter:{label:'Futbol Imposter',path:'side-games/futbol-imposter.html',code:'alpha5',matchable:true,minParty:3,maxParty:12},reverse:{label:'RE:VERSE',path:'side-games/reverse-xi/index.html',code:'alpha6',matchable:true,minParty:2,maxParty:2},en11:{label:'EN 11',path:'side-games/en11/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2},fethet:{label:'Saha Fethi',path:'side-games/fethet/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:4},auction:{label:'Açık Artırma',path:'side-games/acik-artirma/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2}};
+const RETIRED=new Set(['draft']);   // the classic Draft is gone; a party that still has it selected falls back to Draft XI
+const MODES={draftxi:{label:'Draft XI',path:'draft-xi/draft.html',code:'numeric4',matchable:true,minParty:2,maxParty:8},xox:{label:'Futbol XOX',path:'side-games/football-xox/index.html',code:'numeric4',matchable:true},twin:{label:'Career Twin',path:'side-games/career-twin/index.html',code:'numeric4',matchable:true},imposter:{label:'Futbol Imposter',path:'side-games/futbol-imposter.html',code:'alpha5',matchable:true,minParty:3,maxParty:12},reverse:{label:'RE:VERSE',path:'side-games/reverse-xi/index.html',code:'alpha6',matchable:true,minParty:2,maxParty:2},en11:{label:'EN 11',path:'side-games/en11/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2},fethet:{label:'Saha Fethi',path:'side-games/fethet/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:4},auction:{label:'Açık Artırma',path:'side-games/acik-artirma/index.html',code:'numeric4',matchable:true,minParty:2,maxParty:2}};
 const base=new URL('../',import.meta.url),app=getApps().length?getApp():initializeApp(CONFIG),auth=getAuth(app),db=getDatabase(app);
-const state={user:null,profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',queueOff:null,partyOff:null,userOffs:[],friendOffs:[],presenceOff:null,presenceConnection:null,friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{},launchNonce:'',tab:'play',preferredMode:'draftxi'};
+const state={user:null,profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',queueOff:null,partyOff:null,userOffs:[],friendOffs:[],presenceOff:null,presenceConnection:null,friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{},lbReady:{},launchNonce:'',tab:'play',preferredMode:'draftxi'};
 let statusEl,shade,button;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9_]/g,'').slice(0,20);
 const clean=s=>String(s||'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9_]/g,'').slice(0,20);
+// Objectionable player names are refused before they are reserved (Reports and admin renames handle the rest).
+// The key is already lower-case a-z0-9_; digits used as letters are mapped back and repeats collapsed (orrospu).
+// ANY: refused anywhere in the name. WORD: refused only as a whole part, because inside a longer word they are
+// innocent (nazi → nazif, sik → isik, got → gotik).
+const BAD_ANY=['orospu','orosbu','pezevenk','kahpe','yarrak','yarag','sikerim','sikeyim','sikik','siktir','siktig','amcik','aminako','ananisik','gotveren','kaltak','fahise','gavat','yavsak','serefsiz','ibne','fuck','bitch','cunt','nigger','nigga','whore','faggot','asshole','motherf','porno','hitler','pedofil','tecavuz'];
+const BAD_WORD=['amk','aq','mk','oc','pust','sik','got','nazi','sex','seks','anan','gay','dick','cock','pussy','slut','rape','isis'];
+const badName=key=>{const k=String(key||'').replace(/[0134578]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t',8:'b'})[c]).replace(/(.)\1+/g,'$1');
+  const flat=k.replace(/_/g,''),parts=String(key||'').split('_').map(w=>w.replace(/[0-9]+$/,'').replace(/[0134578]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t',8:'b'})[c]).replace(/(.)\1+/g,'$1')).filter(Boolean);
+  return BAD_ANY.some(w=>flat.includes(w.replace(/(.)\1+/g,'$1')))||parts.some(w=>BAD_WORD.includes(w))};
+const BAD_NAME_MSG='Bu oyuncu adı uygun değil. Başka bir ad dene.';
+// imposter groups of three use their own queue; every two-player game shares social/matchQueues/${mode}
+const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${mode}`;
 const modeUrl=(mode,params={})=>{const u=new URL(MODES[mode].path,base);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
 const codeFor=mode=>MODES[mode].code==='numeric4'?String(Math.floor(1000+Math.random()*9000)):[...Array(MODES[mode].code==='alpha5'?5:6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const emptyStats=()=>({wins:0,losses:0,draws:0,games:0});
@@ -30,7 +43,8 @@ getRedirectResult(auth).catch(()=>null);
 const IN_APP_BROWSER=/FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|TikTok|musical_ly|Snapchat|GSA\/|; wv\)/i.test(navigator.userAgent||'');
 // The Android app (Capacitor WebView): Google does not allow its sign-in page inside app WebViews, so the web popup
 // cannot work there until the app gets a native Google sign-in. Say so plainly instead of "open it in Chrome".
-const IN_NATIVE_APP=!!(window.Capacitor?.isNativePlatform?.())||location.protocol==='capacitor:'||(location.hostname==='localhost'&&!location.port);
+const IN_NATIVE_APP=window.NEON_IN_APP===true||!!(window.Capacitor?.isNativePlatform?.())||location.protocol==='capacitor:'||(location.hostname==='localhost'&&!location.port);
+const WHERE=IN_NATIVE_APP?'bu cihazda':'bu tarayıcıda';
 const authHelp=code=>IN_NATIVE_APP&&code&&code!=='auth/popup-closed-by-user'&&code!=='auth/cancelled-popup-request'
   ?'Uygulamada Google ile giriş henüz çalışmıyor. Şimdilik misafir olarak oynayabilirsin; Google hesabınla neonfootball.com üzerinden girebilirsin.'
   :code==='auth/popup-blocked'
@@ -44,6 +58,8 @@ const authHelp=code=>IN_NATIVE_APP&&code&&code!=='auth/popup-closed-by-user'&&co
   :'';
 
 async function signInGoogle(){
+  // Android app (WebView): Google blocks its sign-in page inside apps, so the web popup cannot work there yet
+  if(window.NEON_IN_APP===true||/; wv\)/.test(navigator.userAgent||'')){message('Uygulamada Google ile giriş yakında geliyor. Şimdilik "Misafir olarak devam et" ile oynayabilirsin.',true);return}
   message('Google hesabı açılıyor…');
   const current=auth.currentUser,guestUid=current?.isAnonymous?current.uid:'';
   try{
@@ -89,7 +105,7 @@ function signedOutMarkup(){return `<div class="nx-auth-welcome">
   <p class="nx-auth-note">Google ile ilerlemen hesabında saklanır.</p>
   <div class="nx-auth-divider"><span>veya</span></div>
   <button type="button" class="nx-social-btn nx-auth-guest" data-act="guest-login">${socialIcon('user')}Misafir olarak devam et</button>
-  <p class="nx-auth-note">Misafir ilerlemesi yalnızca bu tarayıcıda korunur.</p>
+  <p class="nx-auth-note">Misafir ilerlemesi yalnızca ${WHERE} korunur.</p>
 </div>`}
 async function runAuthAction(action){
   if(shade.dataset.authBusy==='true')return;
@@ -128,8 +144,8 @@ const shelfUrl=g=>g.solo?new URL(g.solo,base).href:MODES[g.mode]?modeUrl(g.mode)
 const playWaiting={at:0,counts:{}};
 async function refreshWaiting(){
   if(!state.user||Date.now()-playWaiting.at<20000)return;playWaiting.at=Date.now();
-  const me=state.user.uid,now=Date.now(),count=q=>Object.values(q||{}).filter(x=>x&&x.uid!==me&&x.status==='waiting'&&now-Number(x.joinedAt||0)<120000).length;
-  const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,g.mode==='random'?RANDOM_QUEUE:g.mode==='imposter'?`social/universalQueuesV2/${g.mode}`:`social/matchQueues/${g.mode}`]);
+  const me=state.user.uid,now=Date.now(),count=q=>countOthers(q,me,now);
+  const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,queuePath(g.mode)]);
   await Promise.all(paths.map(([mode,path])=>get(ref(db,path)).then(x=>{playWaiting.counts[mode]=count(x.val())},()=>{})));
   paintWaiting();
 }
@@ -151,7 +167,11 @@ function selectPlay(v,mode,remember=false){
   const open=bar.querySelector('.nx-play-open');if(url){open.href=url;open.hidden=false}else{open.hidden=true;open.removeAttribute('href')}
   const go=bar.querySelector('.nx-play-go');if(url)go.href=url;
 }
+const SKEL=(n,label)=>`<div class="nxm-skel" role="status" aria-label="${label}">${'<i></i>'.repeat(n)}</div>`;
+const profilePending=()=>!state.profile&&!state.profileReady;
 function renderPlay(){
+  if(window.NX_SAFE_SEARCH?.())return;
+  if(state.search){if(!shade.querySelector('[data-view="play"] .nx-social-searching'))renderSearching(state.search.mode);return}
   const v=shade.querySelector('[data-view="play"]');
   const panel=shade.querySelector('.nx-social-panel'),keep=panel?.scrollTop||0;
   const pick=[v.dataset.playSelected,pageGame(),lastPlay(),state.preferredMode].find(m=>m&&PLAY_SHELF.some(g=>g.mode===m))||'draftxi';
@@ -165,17 +185,18 @@ function renderPlay(){
   selectPlay(v,pick);paintWaiting();refreshWaiting();
 }
 function renderFriends(){
-  const v=shade.querySelector('[data-view="friends"]'),guest=state.user.isAnonymous,accountLabel=guest?'MİSAFİR HESABI':'GOOGLE HESABI',accountText=guest?'Yalnızca bu tarayıcıda korunur':(state.user.email||state.user.displayName||'Bağlı'),connect=guest?'<button class="nx-social-btn primary" data-act="connect-google">GOOGLE’A BAĞLA</button>':'';
+  const v=shade.querySelector('[data-view="friends"]'),guest=state.user.isAnonymous,accountLabel=guest?'MİSAFİR HESABI':'GOOGLE HESABI',accountText=guest?`Yalnızca ${WHERE} korunur`:(state.user.email||state.user.displayName||'Bağlı'),connect=guest?'<button class="nx-social-btn primary" data-act="connect-google">GOOGLE’A BAĞLA</button>':'';
+  if(profilePending()){v.innerHTML=SKEL(4,'Profil yükleniyor');v.dataset.skel='1';return}
   if(!state.profile){
     // Listener snapshots re-render this view; keep what the player already typed (and focus) instead of resetting it.
     const prev=v.querySelector('#nxUsername'),typed=prev?prev.value:null,hadFocus=Boolean(prev&&document.activeElement===prev);
     const suggested=typed??clean(state.user.displayName||'').replace(/\s/g,'');
-    v.innerHTML=`<div class="nx-social-card"><span class="nx-social-label">${accountLabel}</span><b>${esc(accountText)}</b>${guest?'<p class="nx-social-muted">Tarayıcı verileri silinirse bu hesaba tekrar ulaşılamaz.</p>':''}${connect}</div>${guest?`<div class="nx-social-card nx-username-gate"><label class="nx-social-label">MİSAFİR ADI</label><p class="nx-social-muted">Misafir hesaplara otomatik bir ad verilir (ör. Misafir4821). Kendine özel, kalıcı bir oyuncu adı almak için Google ile giriş yap.</p><button class="nx-social-btn primary" data-act="claim">MİSAFİR ADIMI AL</button></div>`:`<div class="nx-social-card nx-username-gate"><label class="nx-social-label">OYUN İÇİ KULLANICI ADINI SEÇ</label><div class="nx-social-row"><input class="nx-social-input" id="nxUsername" maxlength="20" value="${esc(suggested)}" placeholder="oyuncu_adi"><button class="nx-social-btn primary" data-act="claim">OLUŞTUR</button></div><div class="nx-social-muted">3–20 karakter; harf, rakam ve alt çizgi. Bu ad arkadaş aramasında ve liderlikte görünecek.</div></div>`}<button class="nx-social-btn nx-social-danger" data-act="logout">ÇIKIŞ YAP</button>`;
+    v.innerHTML=`<div class="nx-social-card"><span class="nx-social-label">${accountLabel}</span><b>${esc(accountText)}</b>${guest?`<p class="nx-social-muted">${IN_NATIVE_APP?'Uygulama silinirse':'Tarayıcı verileri silinirse'} bu hesaba tekrar ulaşılamaz.</p>`:''}${connect}</div>${guest?`<div class="nx-social-card nx-username-gate"><label class="nx-social-label">MİSAFİR ADI</label><p class="nx-social-muted">Misafir hesaplara otomatik bir ad verilir (ör. Misafir4821). Kendine özel, kalıcı bir oyuncu adı almak için Google ile giriş yap.</p><button class="nx-social-btn primary" data-act="claim">MİSAFİR ADIMI AL</button></div>`:`<div class="nx-social-card nx-username-gate"><label class="nx-social-label">OYUN İÇİ KULLANICI ADINI SEÇ</label><div class="nx-social-row"><input class="nx-social-input" id="nxUsername" maxlength="20" value="${esc(suggested)}" placeholder="oyuncu_adi"><button class="nx-social-btn primary" data-act="claim">OLUŞTUR</button></div><div class="nx-social-muted">3–20 karakter; harf, rakam ve alt çizgi. Bu ad arkadaş aramasında ve liderlikte görünecek.</div></div>`}<button class="nx-social-btn nx-social-danger" data-act="logout">ÇIKIŞ YAP</button>`;
     if(hadFocus){const input=v.querySelector('#nxUsername');input.focus();input.setSelectionRange(input.value.length,input.value.length)}
     v.querySelector('[data-act="claim"]').onclick=()=>guest?claimGuestName():claim(v.querySelector('#nxUsername').value);v.querySelector('[data-act="connect-google"]')?.addEventListener('click',()=>signInGoogle().catch(()=>{}));v.querySelector('[data-act="logout"]').onclick=signOutGoogle;if(guest)claimGuestName();return;
   }
   const req=Object.entries(state.requests||{}),friends=Object.entries(state.friends||{});
-  v.innerHTML=`<div class="nx-social-card"><span class="nx-social-label">OYUNCU ADIN</span><b>@${esc(state.profile.username)}</b><br><small class="nx-social-muted">${esc(guest?'Misafir · yalnızca bu tarayıcı':(state.user.email||'Google hesabı'))}</small>${connect}</div><div class="nx-social-card"><label class="nx-social-label">İSİMLE ARKADAŞ ARA</label><div class="nx-social-row"><input class="nx-social-input" id="nxFind" placeholder="tam oyuncu adı"><button class="nx-social-btn" data-act="find">ARA</button></div><div id="nxFindResult"></div></div><div class="nx-social-card"><span class="nx-social-label">İSTEKLER (${req.length})</span><div class="nx-social-list">${req.length?req.map(([uid,x])=>friendItem(uid,x.username,'request')).join(''):'<span class="nx-social-muted">Bekleyen istek yok.</span>'}</div></div><div class="nx-social-card"><span class="nx-social-label">ARKADAŞLAR (${friends.length})</span><div class="nx-social-list">${friends.length?friends.map(([uid,x])=>friendItem(uid,x.username,'friend')).join(''):'<span class="nx-social-muted">Henüz arkadaş eklenmedi.</span>'}</div></div><button class="nx-social-btn nx-social-danger" data-act="logout">ÇIKIŞ YAP</button>`;
+  v.innerHTML=`<div class="nx-social-card"><span class="nx-social-label">OYUNCU ADIN</span><b>@${esc(state.profile.username)}</b><br><small class="nx-social-muted">${esc(guest?'Misafir · yalnızca '+WHERE.replace(/da$|de$/,''):(state.user.email||'Google hesabı'))}</small>${connect}</div><div class="nx-social-card"><label class="nx-social-label">İSİMLE ARKADAŞ ARA</label><div class="nx-social-row"><input class="nx-social-input" id="nxFind" placeholder="tam oyuncu adı"><button class="nx-social-btn" data-act="find">ARA</button></div><div id="nxFindResult"></div></div><div class="nx-social-card"><span class="nx-social-label">İSTEKLER (${req.length})</span><div class="nx-social-list">${req.length?req.map(([uid,x])=>friendItem(uid,x.username,'request')).join(''):'<span class="nx-social-muted">Bekleyen istek yok.</span>'}</div></div><div class="nx-social-card"><span class="nx-social-label">ARKADAŞLAR (${friends.length})</span><div class="nx-social-list">${friends.length?friends.map(([uid,x])=>friendItem(uid,x.username,'friend')).join(''):'<span class="nx-social-muted">Henüz arkadaş eklenmedi.</span>'}</div></div><button class="nx-social-btn nx-social-danger" data-act="logout">ÇIKIŞ YAP</button>`;
   v.querySelector('[data-act="find"]').onclick=()=>findPlayer(v.querySelector('#nxFind').value);v.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>acceptFriend(b.dataset.accept));v.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>remove(ref(db,`social/friendRequests/${state.user.uid}/${b.dataset.reject}`)));v.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>invite(b.dataset.invite));v.querySelector('[data-act="connect-google"]')?.addEventListener('click',()=>signInGoogle().catch(()=>{}));v.querySelector('[data-act="logout"]').onclick=signOutGoogle;
 }
 function friendItem(uid,name,type){
@@ -184,7 +205,7 @@ function friendItem(uid,name,type){
   return `<div class="nx-social-item nx-friend-item"><div class="nx-friend-copy"><b>@${esc(name)}</b><span class="nx-presence ${online?'online':'offline'}"><i aria-hidden="true"></i>${online?'Çevrimiçi':'Çevrimdışı'}</span><small>${statValue(stats,'wins')} G · ${statValue(stats,'losses')} M · %${winRate(stats)} kazanma</small></div><div class="nx-social-actions"><button class="nx-social-btn" data-invite="${esc(uid)}">PARTİYE ÇAĞIR</button></div></div>`;
 }
 function renderParty(){
-  const v=shade.querySelector('[data-view="party"]'),inv=Object.entries(state.invites||{}).filter(([id])=>/^[\w-]{1,64}$/.test(id));if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Parti için önce Arkadaşlar sekmesinden oyuncu adı oluştur.</div>';return}
+  const v=shade.querySelector('[data-view="party"]'),inv=Object.entries(state.invites||{}).filter(([id])=>/^[\w-]{1,64}$/.test(id));if(profilePending()){v.innerHTML=SKEL(3,'Parti yükleniyor');return}if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Parti için önce Arkadaşlar sekmesinden oyuncu adı oluştur.</div>';return}
   if(!state.party){v.innerHTML=`${inv.map(([id,x])=>`<div class="nx-social-card"><b>@${esc(x.fromName)}</b> seni partisine çağırdı.<div class="nx-social-actions"><button class="nx-social-btn primary" data-party-accept="${esc(id)}">KABUL</button><button class="nx-social-btn" data-party-reject="${esc(id)}">RED</button></div></div>`).join('')}<button class="nx-social-btn primary" data-act="create-party">YENİ PARTİ KUR</button>`;v.querySelector('[data-act="create-party"]').onclick=createParty;v.querySelectorAll('[data-party-accept]').forEach(b=>b.onclick=()=>acceptParty(b.dataset.partyAccept).catch(e=>message(e?.message||'Partiye katılınamadı.',true)));v.querySelectorAll('[data-party-reject]').forEach(b=>b.onclick=()=>remove(ref(db,`social/partyInvites/${state.user.uid}/${b.dataset.partyReject}`)));return}
   const members=Object.entries(state.party.members||{}),leader=state.party.leaderUid===state.user.uid;
   v.innerHTML=`<div class="nx-social-card"><span class="nx-social-label">KALICI PARTİ</span><span class="nx-social-pill">${leader?'LİDER':'ÜYE'}</span><div class="nx-social-list">${members.map(([uid,x])=>`<div class="nx-social-item"><b>@${esc(x.username)}</b>${uid===state.party.leaderUid?'<small>Lider</small>':''}</div>`).join('')}</div></div>${leader?`<div class="nx-social-card"><label class="nx-social-label">PARTİYLE MODA GEÇ</label><select class="nx-social-select" id="nxPartyMode">${Object.entries(MODES).filter(([k])=>!RETIRED.has(k)).map(([k,m])=>`<option value="${k}" ${k===(state.party.selectedMode||state.preferredMode)?'selected':''}>${k==='draftxi'?'Draft XI · 1v1 / Turnuva':m.label}</option>`).join('')}</select><small class="nx-social-muted" style="display:block;margin:6px 0 8px">Draft XI: 2 kişi online 1v1 · 3–8 kişi <b style="color:#c9ff3d">arkadaş turnuvası</b> (botlar 4 ya da 8 takıma tamamlar)</small><button class="nx-social-btn primary" data-act="launch-party">OYUNU OTOMATİK BAŞLAT</button></div>`:'<div class="nx-social-card nx-social-muted">Parti lideri oyun seçtiğinde herkes otomatik olarak aynı maça alınır.</div>'}<button class="nx-social-btn" data-act="invite-friends">ARKADAŞ DAVET ET</button><button class="nx-social-btn nx-social-danger" data-act="leave-party">PARTİDEN AYRIL</button>`;
@@ -218,11 +239,17 @@ function leaderboardSummary(tab,rows){
   return `${rows.length>=LB_TOP?`İlk ${LB_TOP} oyuncu`:`${rows.length} oyuncu`}${me?(at<LB_TOP?` · Sen <b>${at+1}.</b> sıradasın`:` · Sen ilk ${LB_TOP} dışındasın`):''}`;
 }
 function renderLeaderboard(){
-  const v=shade.querySelector('[data-view="leaderboard"]');if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik listesini görmek için önce oyuncu adını oluştur.</div>';return}
-  if(!window.NEON_LB){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik tablosu yükleniyor…</div>';ensureLeaderboardView().then(()=>{if(state.tab==='leaderboard')renderLeaderboard()});return}
-  const tab=state.lbTab||'allTime',{rows,unit,empty}=leaderboardData(tab),LB=window.NEON_LB;
+  const v=shade.querySelector('[data-view="leaderboard"]');if(profilePending()){v.innerHTML=`<div class="nx-social-card nx-lb-card">${SKEL(5,'Liderlik tablosu yükleniyor')}</div>`;v.dataset.skel='1';return}if(!state.profile){v.innerHTML='<div class="nx-social-card nx-social-muted">Liderlik listesini görmek için önce oyuncu adını oluştur.</div>';return}
+  const tab=state.lbTab||'allTime',ready=tab==='hl'?(state.lbReady.hlAll||state.lbReady.hlBoard):state.lbReady[tab];
+  // until the board answers, grey placeholder rows hold its place; the real rows then fade in over them
+  if(!window.NEON_LB||!ready){
+    v.innerHTML=`<div class="nx-social-card nx-lb-card" aria-busy="true"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span></div><div class="nxm-skel" role="status" aria-label="Liderlik tablosu yükleniyor">${'<i></i>'.repeat(5)}</div></div>`;
+    v.dataset.skel='1';if(!window.NEON_LB)ensureLeaderboardView().then(()=>{if(state.tab==='leaderboard')renderLeaderboard()});return}
+  const {rows,unit,empty}=leaderboardData(tab),LB=window.NEON_LB;
+  // the first real draw after the placeholders fades in; the boards answer one by one, so keep it for a moment
+  if(v.dataset.skel==='1'){delete v.dataset.skel;v.dataset.handoff=String(Date.now()+700)}const handoff=Number(v.dataset.handoff||0)>Date.now();
   const note=tab==='weekly'?`Pazartesi başlayan haftanın en çok kazananları · Sıfırlanmaya <b>${LB.weekLeft()}</b>`:tab==='allTime'?'Tamamlanan online maçların kalıcı sıralaması.':'Higher or Lower en uzun seriler · tüm sorular tek tabloda.';
-  v.innerHTML=`<div class="nx-social-card nx-lb-card"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span>${rows.length?'<span class="nxlb-live">CANLI</span>':''}</div>
+  v.innerHTML=`<div class="nx-social-card nx-lb-card${handoff?' nxm-handoff':''}"><div class="nx-lb-head"><span class="nx-social-label">LİDERLİK TABLOSU</span>${rows.length?'<span class="nxlb-live">CANLI</span>':''}</div>
     <div class="nx-lb-tabs" role="tablist">${LB_TABS.map(([id,label])=>`<button type="button" role="tab" data-lb-tab="${id}" aria-selected="${id===tab}" class="${id===tab?'on':''}">${label}</button>`).join('')}</div>
     <p class="nx-social-muted nx-lb-note">${note}</p>
     ${LB.html(rows,{id:'social-'+tab,me:state.user?.uid,unit,empty,limit:LB_TOP,top:LB_TOP})}
@@ -296,12 +323,12 @@ function bindFriendNames(){
 const GUEST_PREFIX='misafir';
 async function writeProfile(username,key,extra={}){await update(ref(db),{[`social/profiles/${state.user.uid}`]:{...(state.profile||{}),username,key,accountType:state.user.isAnonymous?'guest':'google',googleEmail:null,displayName:null,updatedAt:serverTimestamp(),...extra}})}
 async function reserve(key){const result=await runTransaction(ref(db,`social/usernames/${key}`),v=>v&&v!==state.user.uid?undefined:state.user.uid,{applyLocally:false});return result.committed}
-async function claim(raw){if(state.user?.isAnonymous)return claimGuestName();const username=clean(raw),key=norm(username);if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');await writeProfile(username,key,{guestAuto:null});message(`@${username} oluşturuldu.`)}catch(e){message(e.message||'Oyuncu adı oluşturulamadı.',true)}}
+async function claim(raw){if(state.user?.isAnonymous)return claimGuestName();const username=clean(raw),key=norm(username);if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(badName(key)){message(BAD_NAME_MSG,true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');await writeProfile(username,key,{guestAuto:null});message(`@${username} oluşturuldu.`)}catch(e){message(e.message||'Oyuncu adı oluşturulamadı.',true)}}
 let guestClaimBusy=false,guestClaimedFor='';
 // Once a guest name is written, the profile listener may lag a moment; never claim a second name for the same account.
 async function claimGuestName(){if(guestClaimBusy||!state.user||state.profile||!state.profileReady||guestClaimedFor===state.user.uid)return;guestClaimBusy=true;message('Misafir adın hazırlanıyor…');try{for(let i=0;i<12;i++){const username='Misafir'+String(Math.floor(1000+Math.random()*9000))+(i>6?String(Math.floor(Math.random()*10)):''),key=norm(username);if(await reserve(key)){await writeProfile(username,key,{guestAuto:true});guestClaimedFor=state.user.uid;message(`@${username} adıyla misafir olarak oynuyorsun.`);return}}throw new Error('Misafir adı oluşturulamadı. Tekrar dene.')}catch(e){message(e.message||'Misafir adı oluşturulamadı.',true)}finally{guestClaimBusy=false}}
 // A guest who links Google keeps the same account and can now pick a permanent custom name.
-async function renameUsername(raw){if(!state.user||!state.profile)return;if(state.user.isAnonymous){message('Oyuncu adını değiştirmek için Google hesabınla giriş yapmalısın.',true);return false}if(state.profile.usernameChangeUsed){message('Tek seferlik oyuncu adı değiştirme hakkını zaten kullandın.',true);return}const username=clean(raw),key=norm(username),oldKey=state.profile.key;if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}if(key===oldKey){message('Yeni oyuncu adı mevcut adınla aynı.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');const tx=await runTransaction(ref(db,`social/profiles/${state.user.uid}`),current=>{if(!current||current.usernameChangeUsed)return;return {...current,username,key,accountType:'google',guestAuto:null,usernameChangeUsed:true,updatedAt:Date.now()}},{applyLocally:false});if(!tx.committed){await runTransaction(ref(db,`social/usernames/${key}`),v=>v===state.user.uid?null:undefined,{applyLocally:false}).catch(()=>{});throw new Error('Tek seferlik değiştirme hakkı daha önce kullanılmış veya profil güncellenememiş.')}if(oldKey)await runTransaction(ref(db,`social/usernames/${oldKey}`),v=>v===state.user.uid?null:undefined,{applyLocally:false}).catch(()=>{});message(`Oyuncu adın @${username} olarak değiştirildi. Bu hakkı tekrar kullanamazsın.`);return true}catch(e){message(e.message||'Oyuncu adı değiştirilemedi.',true);return false}}
+async function renameUsername(raw){if(!state.user||!state.profile)return;if(state.user.isAnonymous){message('Oyuncu adını değiştirmek için Google hesabınla giriş yapmalısın.',true);return false}if(state.profile.usernameChangeUsed){message('Tek seferlik oyuncu adı değiştirme hakkını zaten kullandın.',true);return}const username=clean(raw),key=norm(username),oldKey=state.profile.key;if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(badName(key)){message(BAD_NAME_MSG,true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}if(key===oldKey){message('Yeni oyuncu adı mevcut adınla aynı.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');const tx=await runTransaction(ref(db,`social/profiles/${state.user.uid}`),current=>{if(!current||current.usernameChangeUsed)return;return {...current,username,key,accountType:'google',guestAuto:null,usernameChangeUsed:true,updatedAt:Date.now()}},{applyLocally:false});if(!tx.committed){await runTransaction(ref(db,`social/usernames/${key}`),v=>v===state.user.uid?null:undefined,{applyLocally:false}).catch(()=>{});throw new Error('Tek seferlik değiştirme hakkı daha önce kullanılmış veya profil güncellenememiş.')}if(oldKey)await runTransaction(ref(db,`social/usernames/${oldKey}`),v=>v===state.user.uid?null:undefined,{applyLocally:false}).catch(()=>{});message(`Oyuncu adın @${username} olarak değiştirildi. Bu hakkı tekrar kullanamazsın.`);return true}catch(e){message(e.message||'Oyuncu adı değiştirilemedi.',true);return false}}
 async function findPlayer(raw){const key=norm(raw),box=shade.querySelector('#nxFindResult');if(!key){message('Aranacak oyuncu adını yaz.',true);return}const s=await get(ref(db,`social/usernames/${key}`)),uid=s.val();if(!uid||uid===state.user.uid){box.innerHTML='<div class="nx-social-muted">Oyuncu bulunamadı.</div>';return}const p=(await get(ref(db,`social/profiles/${uid}`))).val();box.innerHTML=`<div class="nx-social-item"><b>@${esc(p?.username||raw)}</b><button class="nx-social-btn primary" data-add="${uid}">EKLE</button></div>`;box.querySelector('[data-add]').onclick=()=>sendFriend(uid,p.username)}
 async function sendFriend(uid,username){await set(ref(db,`social/friendRequests/${uid}/${state.user.uid}`),{username:state.profile.username,createdAt:serverTimestamp()});message(`@${username} arkadaşlık isteği gönderildi.`)}
 async function acceptFriend(uid){const req=state.requests[uid];await update(ref(db),{[`social/friends/${state.user.uid}/${uid}`]:{username:req.username,since:serverTimestamp()},[`social/friends/${uid}/${state.user.uid}`]:{username:state.profile.username,since:serverTimestamp()},[`social/friendRequests/${state.user.uid}/${uid}`]:null});message(`@${req.username} arkadaşlara eklendi.`)}
@@ -318,58 +345,70 @@ async function startMatch(mode){
   const config=MODES[mode];
   if(!config?.matchable){message('Bu mod için çevrimiçi eşleştirme henüz bulunmuyor.',true);return}
   state.preferredMode=mode;
-  const needed=mode==='imposter'?3:2,path=mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${mode}`,uid=state.user.uid,joinedAt=Date.now();
+  const needed=mode==='imposter'?3:2,path=queuePath(mode),uid=state.user.uid,joinedAt=Date.now();
+  stopSearch();
   message(needed===3?'Üç kişilik Imposter rakibi aranıyor…':'Uygun rakip aranıyor…');
   try{
-    await set(ref(db,`${path}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt});
+    await set(ref(db,`${path}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
     onDisconnect(ref(db,`${path}/${uid}`)).remove().catch(()=>{});
-    await runTransaction(ref(db,path),q=>{
+    // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to form a group
+    const attempt=async()=>(await runTransaction(ref(db,path),q=>{
       q=q||{};if(q[uid]?.status!=='waiting')return q;
-      const others=Object.values(q).filter(x=>x&&x.uid!==uid&&x.status==='waiting'&&Math.abs(joinedAt-Number(x.joinedAt||0))<60000).sort((a,b)=>a.joinedAt-b.joinedAt).slice(0,needed-1);
+      const now=Date.now();q[uid]={...q[uid],seenAt:now};
+      const others=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt).slice(0,needed-1);
       if(others.length!==needed-1)return q;
       const group=[...others,q[uid]].sort((a,b)=>a.joinedAt-b.joinedAt);
       const host=group[0].uid,members=group.map(x=>x.uid),matchId=`m_${mode}_${joinedAt}_${host.slice(0,7)}`,roomCode=codeFor(mode);
       for(const p of group)q[p.uid]={...q[p.uid],status:'matched',matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members,opponentUid:group.find(x=>x.uid!==p.uid)?.uid||'',partySize:needed};
       return q;
-    },{applyLocally:false});
+    },{applyLocally:false})).snapshot.val();
+    state.search={mode,path,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${path}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched')return;
-      state.queueOff?.();state.queueOff=null;
+      state.queueOff?.();state.queueOff=null;stopSearch();
       message('Rakip bulundu. Oyun otomatik başlatılıyor…');
       setTimeout(()=>{location.href=modeUrl(mode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPartySize:String(x.partySize||x.members?.length||needed),nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||x.members?.find(member=>member!==uid)||'',nxMatch:x.matchId})},350);
     });
     renderSearching(mode);
-  }catch(e){message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
+  }catch(e){stopSearch();message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
 }
-function renderSearching(mode){const v=shade.querySelector('[data-view="play"]'),label=mode==='random'?'Rastgele oyun':MODES[mode].label,queue=mode==='random'?RANDOM_QUEUE:`social/matchQueues/${mode}`;v.innerHTML=`<div class="nx-social-searching"><b>${esc(label)}</b><div class="nx-search-pitch" aria-hidden="true"><span class="nx-search-goal left"></span><span class="nx-search-ball"></span><span class="nx-search-goal right"></span></div><div>Rakip aranıyor…</div>${mode==='random'?'<small class="nx-search-note">Rakip bulununca oyun rastgele seçilir.</small>':''}<button class="nx-social-btn nx-social-danger" data-act="cancel">ARAMAYI İPTAL ET</button></div>`;v.querySelector('[data-act="cancel"]').onclick=async()=>{state.queueOff?.();state.queueOff=null;await remove(ref(db,`${queue}/${state.user.uid}`));message('Arama iptal edildi.');render('play')}}
+function stopSearch(){state.search?.stop?.();state.search=null}
+async function cancelSearch(){const q=state.search;state.queueOff?.();state.queueOff=null;stopSearch();if(q)await remove(ref(db,`${q.path}/${q.uid}`)).catch(()=>{})}
+function renderSearching(mode){const v=shade.querySelector('[data-view="play"]'),label=mode==='random'?'Rastgele oyun':MODES[mode].label;v.innerHTML=`<div class="nx-social-searching"><b>${esc(label)}</b><div class="nx-search-pitch" aria-hidden="true"><span class="nx-search-goal left"></span><span class="nx-search-ball"></span><span class="nx-search-goal right"></span></div><div>Rakip aranıyor…</div>${mode==='random'?'<small class="nx-search-note">Rakip bulununca oyun rastgele seçilir.</small>':''}<button class="nx-social-btn nx-social-danger" data-act="cancel">ARAMAYI İPTAL ET</button></div>`;v.querySelector('[data-act="cancel"]').onclick=async()=>{await cancelSearch();message('Arama iptal edildi.');render('play')};
+  const sr=state.search;if(sr)sr.panel=waitPanel(v.querySelector('.nx-social-searching'),{mode,gamePath:MODES[mode]?.path,startedAt:sr.startedAt,base,players:mode==='imposter'?3:2,count:sr.count,cancel:cancelSearch})}
 // Random game: players who choose it meet in one shared queue; whoever completes the pair picks
 // the game for both, so they always land in the same game. Two-player matchable modes only.
 const RANDOM_QUEUE='social/universalQueuesV2/random',RANDOM_GAMES=['draftxi','xox','twin','en11','fethet','auction'];
 async function startRandomMatch(){
   state.preferredMode='random';
   const uid=state.user.uid,joinedAt=Date.now();
+  stopSearch();
   message('Rastgele oyun için rakip aranıyor…');
   try{
-    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt});
+    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
     onDisconnect(ref(db,`${RANDOM_QUEUE}/${uid}`)).remove().catch(()=>{});
-    await runTransaction(ref(db,RANDOM_QUEUE),q=>{
+    const attempt=async()=>(await runTransaction(ref(db,RANDOM_QUEUE),q=>{
       q=q||{};if(q[uid]?.status!=='waiting')return q;
-      const other=Object.values(q).filter(x=>x&&x.uid!==uid&&x.status==='waiting'&&Math.abs(joinedAt-Number(x.joinedAt||0))<120000).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
+      const now=Date.now();q[uid]={...q[uid],seenAt:now};
+      const other=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
       if(!other)return q;
       const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,gameMode=RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
       for(const p of [q[uid],other])q[p.uid]={...q[p.uid],status:'matched',gameMode,matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members:[uid,other.uid],opponentUid:p.uid===uid?other.uid:uid,partySize:2};
       return q;
-    },{applyLocally:false});
+    },{applyLocally:false})).snapshot.val();
+    state.search={mode:'random',path:RANDOM_QUEUE,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${RANDOM_QUEUE}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched'||!MODES[x.gameMode])return;
-      state.queueOff?.();state.queueOff=null;
+      state.queueOff?.();state.queueOff=null;stopSearch();
       message(`Rakip bulundu · ${MODES[x.gameMode].label} açılıyor…`);
       setTimeout(()=>{location.href=modeUrl(x.gameMode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPartySize:'2',nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||'',nxMatch:x.matchId})},600);
     });
     renderSearching('random');
-  }catch(e){message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
+  }catch(e){stopSearch();message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
 }
 
 async function chooseMode(mode,choice){
@@ -421,7 +460,7 @@ async function weeklyEntry(result,identity){
   const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
   return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
 }
-function clearUserBindings(){clearFriendNameBindings();state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
+function clearUserBindings(){clearFriendNameBindings();state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
@@ -431,7 +470,7 @@ function bindUser(user){
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   // Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the
   // "your rank" row, so the traffic stays the same however many players there are.
-  const top=(path,child,key)=>state.userOffs.push(onValue(query(ref(db,path),orderByChild(child),limitToLast(LB_TOP)),s=>{state[key]=s.val()||{};if(state.tab==='leaderboard')renderLeaderboard()},()=>{state[key]={}}));
+  const top=(path,child,key)=>state.userOffs.push(onValue(query(ref(db,path),orderByChild(child),limitToLast(LB_TOP)),s=>{state[key]=s.val()||{};state.lbReady[key]=true;if(state.tab==='leaderboard')renderLeaderboard()},()=>{state[key]={};state.lbReady[key]=true;if(state.tab==='leaderboard')renderLeaderboard()}));
   const own=(path,key)=>state.userOffs.push(onValue(ref(db,path),s=>{state.lbMine[key]=s.val();if(state.tab==='leaderboard')renderLeaderboard()},()=>{}));
   top(`social/leaderboards/weekly/${weekKey()}`,'wins','weekly');own(`social/leaderboards/weekly/${weekKey()}/${user.uid}`,'weekly');
   top('social/leaderboards/allTime','wins','allTime');own(`social/leaderboards/allTime/${user.uid}`,'allTime');
@@ -451,7 +490,7 @@ async function showPlayer(uid,name){
   document.querySelector('.nx-pc-shade')?.remove();
   playerCardStyle();
   const el=document.createElement('div');el.className='nx-pc-shade';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`@${name} profili`);
-  el.innerHTML=`<div class="nx-pc"><button type="button" class="nx-pc-x" aria-label="Kapat">✕</button><div class="nx-pc-body"><div class="nx-pc-loading">Profil yükleniyor…</div></div></div>`;
+  el.innerHTML=`<div class="nx-pc"><button type="button" class="nx-pc-x" aria-label="Kapat">✕</button><div class="nx-pc-body"><div class="nx-pc-loading nxm-skel" role="status" aria-label="Profil yükleniyor"><i></i><i></i><i></i></div></div></div>`;
   document.body.appendChild(el);
   const close=()=>{el.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
   el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.nx-pc-x'))close()});document.addEventListener('keydown',esc_);
@@ -491,7 +530,7 @@ function playerCardStyle(){
 .nx-pc{position:relative;width:min(100%,400px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:22px;background:radial-gradient(120% 60% at 50% 0,rgba(186,255,24,.12),transparent 60%),linear-gradient(180deg,#141a20,#0a0e12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 24px 60px rgba(0,0,0,.6);color:#fff;font-family:var(--nxu-body,"Barlow",system-ui,sans-serif);animation:nxpcUp .3s cubic-bezier(.2,.8,.2,1) both}
 .nx-pc-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:#fff;font-size:15px;cursor:pointer}
 .nx-pc-body{display:grid;justify-items:center;gap:10px;padding:26px 18px 18px;text-align:center}
-.nx-pc-loading{padding:40px 0;color:rgba(255,255,255,.6)}
+.nx-pc-loading{padding:8px 0;color:rgba(255,255,255,.6)}
 .nx-pc-av{width:96px!important;height:96px!important;font-size:34px!important;box-shadow:0 0 0 3px #090c10,0 0 0 6px #baff18,0 0 30px rgba(186,255,24,.35)}
 .nx-pc-name{margin:4px 0 0;font:italic 900 30px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.02em;word-break:break-word}
 .nx-pc-tag{color:rgba(255,255,255,.55);font-size:12px}

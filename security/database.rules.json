@@ -199,6 +199,10 @@
       "leaderboards": {
         "allTime": {
           ".read": true,
+          ".indexOn": [
+            "wins",
+            "hlBest"
+          ],
           "$uid": {
             ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid",
             ".validate": "newData.hasChild('username')",
@@ -235,6 +239,10 @@
         "weekly": {
           "$week": {
             ".read": true,
+            ".indexOn": [
+              "wins",
+              "hlBest"
+            ],
             "$uid": {
               ".write": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid",
               ".validate": "newData.hasChild('username')",

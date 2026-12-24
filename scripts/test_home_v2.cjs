@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const js=read('side-games/neon-home-v2.js'),css=read('side-games/neon-home-v2.css'),skin=read('social/neon-social-skin-v2.css'),screens=read('side-games/neon-screens-v2.css'),index=read('index.html');
+const js=read('side-games/neon-home-v2.js'),css=read('side-games/neon-home-v2.css'),skin=read('social/neon-social-skin-v2.css'),screens=read('side-games/neon-screens-v2.css'),index=read('neon-shell.html');   // the menu document index.html loads
 new Function(js);
 
 // Every existing entry point is still wired.
@@ -31,9 +31,9 @@ assert(fs.existsSync(path.join(root,'side-games/how-to-play.html')),'Help page m
 
 // Compatibility hooks other modules and the lab scripts rely on.
 for(const hook of ['nx-approved-home-v1','nx-home nx-approved-canvas','nx-home-map','nx-approved-status','data-action="profile"','data-action="notifications"','data-action="settings"'])assert(js.includes(hook),'Compatibility hook missing: '+hook);
-for(const file of ['neon-arcade-ui-v1.css','neon-home-v2.css','neon-screens-v2.css','neon-arcade-ui-v1.js','neon-home-v2.js'])assert(index.includes('./side-games/'+file+"?v='+VERSION"),'Root must load '+file);
+for(const file of ['neon-arcade-ui-v1.css','neon-home-v2.css','neon-screens-v2.css','neon-arcade-ui-v1.js','neon-home-v2.js'])assert(index.includes('./side-games/'+file+"?v=20"),'Root must load '+file);
 assert(index.indexOf('neon-arcade-ui-v1.js')<index.indexOf('neon-home-v2.js'),'Shared UI must load before the home screen');
-assert(index.includes("./social/neon-social-skin-v2.css?v='+VERSION"),'Root must load the social skin');
+assert(index.includes("./social/neon-social-skin-v2.css?v=20"),'Root must load the social skin');
 
 // Design system rules: palette colours come from tokens, motion can be switched off, no baked screenshot.
 const allowed=new Set(['#fff']);
@@ -48,7 +48,7 @@ assert(skin.includes('grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto'),'
 // Connected screens are restyled by scope only; the settings, bot, room and tournament markup stays in the core.
 for(const hook of ['#bootScreen .bootPrimaryBtn','#bootScreen .botDifficultyCard','.nxSettingsPanel','.nxSettingToggle[aria-checked="true"]','.tournamentHostBar','.nx-social-launch'])assert(screens.includes('html.nx-home-v2 '+hook),'Connected screen not covered: '+hook);
 assert(!/display:none[^}]*\}/.test(screens.replace(/\.bootGlow\{display:none!important\}|-webkit-details-marker\{display:none\}/g,'')),'Connected-screen skin must not hide working controls');
-assert(js.includes('nx-v2-tokens')&&js.includes('frame.contentDocument'),'Tournament hub must receive the shared tokens');
+assert(!js.includes('neonTournamentFrame'),'The classic Draft tournament hub is retired');
 const presentation=read('social/neon-social-presentation.js');
 assert(presentation.includes("document.addEventListener('keydown',stray)")&&presentation.includes("document.removeEventListener('keydown',record.stray)"),'Escape must close a panel after focus is lost');
 const drawer=read('social/neon-social-drawer-v1.js');

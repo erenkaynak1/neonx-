@@ -5,8 +5,9 @@
 // fouls/cards, set pieces, second balls, deterministic seeded RNG and an event log as the only output.
 import { makeRng, prob, bForBase, combineTactics, weighted, hash, pickWeighted } from './core.mjs';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
+import { resolveCrossDuel } from './cross-duel.mjs?v=1';
 
-export const ENGINE_VERSION = '0.5.5';
+export const ENGINE_VERSION = '0.6.0';   // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
 const HOLDER_STEP = 400;   // dm: 0.5.2, the most the man on the ball carries it between two actions (keeps the 0.5.1 balance, club XIs included)
 
 // k: milli-logit per attribute point (14.1)
@@ -128,7 +129,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   const frames = [];
   const stats = teams.map(() => ({ goals: 0, shots: 0, onTarget: 0, xg: 0, passes: 0, passesOk: 0, longPasses: 0, longOk: 0, crosses: 0, crossesOk: 0,
     dribbles: 0, dribblesOk: 0, throughs: 0, throughsOk: 0, offsides: 0, fouls: 0, yellows: 0, reds: 0, corners: 0, possession: 0, headerGoals: 0,
-    aerials: 0, aerialsWon: 0, presses: 0, pressWins: 0, freeKickGoals: 0, penalties: 0, attacks: 0, rightCorridorAttacks: 0, leftCorridorAttacks: 0 }));
+    aerials: 0, aerialsWon: 0, crossCuts: 0, claims: 0, punches: 0, presses: 0, pressWins: 0, freeKickGoals: 0, penalties: 0, attacks: 0, rightCorridorAttacks: 0, leftCorridorAttacks: 0 }));
   // match ratings (16.14): hundredths, start 6.00
   teams.forEach(tm => tm.players.forEach(p => { p.rating = 600; }));
   const rate = (pl, d) => { if (pl) pl.rating += d; };
@@ -155,12 +156,45 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   // candidate offsets (dm, team-relative) an attacker checks when looking for space
   const BOSLUK_ADIM = [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -40], [45, 45], [-45, 45], [40, -30], [-40, -30]];
   // ---------- positioning (4.5, 15.2, 16.5) ----------
+  // 0.6: the ball is wide in the last third, a cross is on: the box fills as the 2D screen draws it (taktik.mjs fillBox) —
+  // near post, far post, penalty spot, cut-back and edge of the box, each by the man whose job it is, held level with the
+  // offside line until the ball is struck. The engine left its strikers on their shape points (the nearest attacker was a
+  // median 21 m from where the cross dropped) while the screen ran them into the box: the duel and the picture disagreed
+  const BOX_DEF = new Set(['CB', 'LB', 'RB', 'LWB', 'RWB']), BOX_WIDE = new Set(['LM', 'RM', 'LW', 'RW']);
+  function boxRuns(team, ballRel) {
+    const s = team.side;
+    if (ballRel.y <= 4 * ROW_L || Math.abs(ballRel.x - PITCH_W / 2) <= COL_W + (COL_W >> 2)) return null;
+    const bs = ballRel.x > PITCH_W / 2 ? 1 : -1;
+    const dl = active(opp(s)).filter((o) => o.cur).map((o) => rel(s, o.cur).y).sort((a, b) => b - a);
+    const lim = Math.min(PITCH_L - 15, (dl[1] ?? PITCH_L) - 8);
+    const spots = [
+      { x: 340 + bs * 45, y: 995, pref: ['ST', 'AM', 'CM'] },
+      { x: 340 - bs * 55, y: 970, pref: ['LW', 'RW', 'LM', 'RM', 'ST', 'AM'], far: true },
+      { x: 340 + bs * 5, y: 935, pref: ['ST', 'AM', 'CM', 'LW', 'RW'], spot: true },
+      { x: 340 + bs * 70, y: 870, pref: ['CM', 'AM', 'DM'] },
+      { x: 340 - bs * 40, y: 840, pref: ['CM', 'AM', 'DM'] },
+    ];
+    const used = new Set([st.holder]), out = new Map();
+    for (const sp of spots) {
+      let best = null, bc = 1e9;
+      for (const p of team.players) {
+        if (p.off || !p.cur || used.has(p) || p.mevki === 'GK' || BOX_DEF.has(p.mevki)) continue;
+        const r = sp.pref.indexOf(p.mevki); if (r < 0) continue;
+        if (BOX_WIDE.has(p.mevki)) { const ballSide = (p.mevki[0] === 'L' ? -1 : 1) === bs; if (ballSide ? sp.far : !(sp.far || sp.spot)) continue; }
+        const c = r * 60 + dist(rel(s, p.cur), sp);
+        if (c < bc) { bc = c; best = p; }
+      }
+      if (best) { used.add(best); out.set(best, { x: sp.x, y: Math.min(sp.y, lim - Math.trunc(((995 - sp.y) * 4) / 10)) }); }
+    }
+    return out;
+  }
   function layout() {
     for (const team of teams) {
       const s = team.side, has = st.poss === s, T = team.tactic;
       const ballRel = rel(s, st.ball);
       const wingBall = ballRel.x < COL_W || ballRel.x > PITCH_W - COL_W;
       const dirSide = dirOf(T);
+      const boxRun = has ? boxRuns(team, ballRel) : null;
       for (const p of team.players) {
         if (p.off) continue;
         const base = { ...(has ? p.homePoss : p.homeDef) };
@@ -187,6 +221,15 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
               f = 35;
             }
             if (Math.abs(dx) > COL_W / 2) base.x += Math.trunc((dirB * COL_W * f) / 100);
+            // 0.6: the block drops into its box when the ball is in its last third, as the 2D screen draws it (taktik.mjs:
+            // line ≤ 3 + 0.55·ball depth, wide and deep ≤ 6 + 0.3·ball depth). The engine kept the back line 20–45 m from
+            // goal there, so a cross's header was contested by whoever was nearest, from wherever he stood
+            if (ballRel.y < 2 * ROW_L) {
+              const wideDeep = Math.abs(ballRel.x - PITCH_W / 2) > COL_W + (COL_W >> 2);
+              const lineCap = wideDeep ? 60 + Math.trunc((ballRel.y * 3) / 10) : 30 + Math.trunc((ballRel.y * 55) / 100);
+              if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(p.mevki)) base.y = Math.min(base.y, Math.max(45, lineCap));
+              else if (['DM', 'CM', 'LM', 'RM'].includes(p.mevki)) base.y = Math.min(base.y, Math.max(110, lineCap + 70));
+            }
           }
         } else if (!has && T.line === 'high') base.y += 50;
         // pull towards the ball (16.5)
@@ -207,6 +250,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
           }
           base.x = best.x; base.y = best.y;
         }
+        const run = boxRun?.get(p);
+        if (run) { base.x = run.x; base.y = run.y; }
         const target = toAbs(s, base);
         if (!p.cur) { p.cur = target; continue; }
         // speed-limited movement: 6–9.5 m/s from Hız (16.5 / 4.5.10)
@@ -375,6 +420,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     // 0.5: a rehearsed set piece: the header is attacked with a run and a clean contact, from close in, hard for the keeper
     const spHead = type === 'head' && st.spHead; st.spHead = false;
     if (spHead) B -= 800;
+    // 0.6: a header is as good as the ball it meets (delivery quality, how cleanly the duel was won); a keeper who came
+    // for the cross and missed it has left his goal
+    const headQ = type === 'head' ? st.headQ || 0 : 0, gkOut = type === 'head' && st.gkOut; st.headQ = 0; st.gkOut = false;
+    S += headQ; if (gkOut) B -= 300;
     if (type === 'out' && tac(ds).line === 'low') B -= 400; // 0.4: a deep block leaves the edge of the box
     if ((type === 'in' || type === 'head') && tac(ds).line === 'low') B += 200;   // 0.5.5: 350 → 200 // 0.5: … but the box itself is packed: less time, bodies in the way
     // 0.5: accuracy against the defence in front of him, not a fixed bar: two equal teams of any level create and
@@ -391,7 +440,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const q = Math.trunc(((pOn - r) * 60) / Math.max(1, pOn)); // 0–6 points
     // 4) keeper
     const gw = type === 'head' ? W.gkHead : type === 'one' ? W.gkOne : type === 'out' ? W.gkFar : d < 110 ? W.gkNear : W.gkFar;
-    const Dk = weighted(gk.a, gw);
+    const Dk = weighted(gk.a, gw) - (gkOut ? 150 : 0);
     let Bg = (type === 'head' ? REF.goalHeadB : type === 'one' ? REF.goalOneB : type === 'out' ? REF.goalOutB : REF.goalB) + Math.max(0, d - 110) * 3 - (spHead ? 400 : 0);
     const pG = prob(S + q, Dk, K.shot, Bg);
     stats[side].xg += Math.trunc((pOn * pG) / 10000);
@@ -456,71 +505,66 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
   const avgAir = side => { const ps = active(side).filter(p => p.mevki !== 'GK').sort((a, b) => b.a.hed - a.a.hed).slice(0, 5); return Math.trunc(ps.reduce((s, p) => s + p.a.hed * 10, 0) / ps.length); };
 
-  // ---------- crosses & aerial duels (5.3, 4.5.9) ----------
-  function boxDuel(side, crosser, spotRel, setPiece) {
-    const ds = opp(side);
-    const spot = toAbs(side, spotRel);
-    // attackers / defenders in the box by aerial ability (4.5.9): set pieces bring the tall centre backs up
-    const atkPool = active(side).filter(p => p !== crosser && p.mevki !== 'GK' && (setPiece || rel(side, p.cur).y > 4 * ROW_L));
-    // 0.5: who attacks the ball is a weighted pick (heading², nearness), not always the best header: the strikers
-    // still win most, but wingers, midfielders arriving and — at set pieces — the centre backs score their share
-    const aw = (p) => { const near = setPiece && p.mevki === 'CB' ? 1 : Math.max(0.15, 1 - dist(p.cur, spot) / 400); return Math.trunc(p.a.hed * p.a.hed * near * (setPiece && p.mevki === 'CB' ? 1.6 : 1)); };
-    const ranked = atkPool.map(p => [p, aw(p)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const atk = ranked.length ? ranked[pickWeighted(rng, ranked.map(x => x[1]))][0] : null;
-    const defs = active(ds).filter(p => p.mevki !== 'GK').sort((a, b) => dist(a.cur, spot) - dist(b.cur, spot));
-    const df = defs[0];
-    if (!atk) { log('clear', ds, df); return secondBall(ds, 'clear', spot, true); }
+  // ---------- crosses (0.6: one opposed contest from the crosser's first touch to the second ball — cross-duel.mjs) ----------
+  const xy = (pt) => [pt.x, pt.y];
+  function setPieceCross(side, taker, kind) { return runCross(side, taker, kind); }
+  function runCross(side, crosser, kind) {
+    const ds = opp(side), open = kind === 'open';
+    if (open) stats[side].crosses++;
+    const plan = resolveCrossDuel({ rng, kind, crosser, weakFootPen: open ? weakFoot(crosser) : 0,
+      attackTactic: tac(side), defenseTactic: tac(ds), defPts: open ? defPoints(ds, crosser.cur, 'cross') : 0,
+      attackers: active(side).filter((p) => p !== crosser && p.mevki !== 'GK'), defenders: active(ds).filter((p) => p.mevki !== 'GK'),
+      gk: active(ds).find((p) => p.mevki === 'GK') || null, rel: (pt) => rel(side, pt) });
+    const A = (pt) => toAbs(side, pt);
+    if (plan.verdict === 'block') { log('cross_block', ds, plan.blocker); return rng.int(2) ? corner(side) : secondBall(side, 'block', crosser.cur); }
+    // the delivery as struck: the 2D director flies exactly this (landing point, height, time in the air, bend)
+    const info = { ...(open ? {} : { kind }), q: plan.q, zone: plan.zone, style: plan.style, aim: xy(A(plan.aim)), land: xy(A(plan.land)),
+      err: plan.err, eta: plan.eta, apex: plan.apex, spin: plan.spin };
+    if (open) advance(durOf(30, 50, 50, side));
+    const landAbs = A(plan.land);
+    const clearTo = (clr, at) => {
+      clr.cur = { ...at }; st.ball = { ...at };
+      log('clear', ds, clr, { dest: xy(A(plan.clear.to)), ...(plan.verdict === 'cut' ? { cut: 1 } : {}) });
+      if (plan.clear.corner) { advance(60); return corner(side); }
+      return secondBallAt(side, A(plan.clear.to));
+    };
+    switch (plan.verdict) {
+      case 'out': log('cross_bad', side, crosser, { ...info, why: 'out' }); st.ball = landAbs; return goalKick(ds);
+      case 'short': case 'nobody': log('cross_bad', side, crosser, { ...info, why: plan.verdict }); return clearTo(plan.clearer, landAbs);
+      case 'cut': {
+        stats[ds].crossCuts++;
+        log('cross_bad', side, crosser, { ...info, why: 'cut', cut: xy(A(plan.cutAt)), cutZ: plan.cutZ, cutEta: plan.cutEta });
+        return clearTo(plan.cutter, A(plan.cutAt));
+      }
+      case 'claim': case 'punch': {
+        const gk = keeper(ds);
+        log('cross_bad', side, crosser, { ...info, why: plan.verdict });
+        gk.cur = { ...landAbs }; st.ball = { ...landAbs };
+        if (plan.verdict === 'claim') { stats[ds].claims++; rate(gk, 15); log('claim', ds, gk, { p: plan.gkP }); return gkBall(ds); }
+        stats[ds].punches++; log('punch', ds, gk, { dest: xy(A(plan.clear.to)), p: plan.gkP, ...(plan.clear.corner ? { out: 1 } : {}) });
+        if (plan.clear.corner) { advance(60); return corner(side); }
+        return secondBallAt(side, A(plan.clear.to));
+      }
+    }
+    // contest / free header: the delivery reached a team-mate
+    if (open) log('cross', side, crosser, info);
+    const atk = plan.atk, df = plan.df;
     stats[side].aerials++;
-    const hDiff = atk.player.height - df.player.height;
-    // 0.5: numbers in the box: every defender more than attackers around the drop zone (20 m) makes the header harder
-    // (a packed low block wins far more crosses; it used to concede 14 headers a match)
-    const nd = defs.filter(p => dist(p.cur, spot) < 200).length, na = atkPool.filter(p => dist(p.cur, spot) < 200).length;
-    const pA = prob(weighted(atk.a, W.airAtk), weighted(df.a, W.air), K.air, -hDiff * 14 + clamp(nd - na, -3, 5) * 650);
-    // 0.5: the duel happens at the delivery spot: both men and the ball are there (the frame used to keep the attacker
-    // wherever he was, and the 2D screen sent the corner to him — into his own half)
-    st.ball = { ...spot }; atk.cur = { ...spot }; df.cur = toAbs(side, { x: rel(side, spot).x + 12, y: Math.min(PITCH_L - 15, rel(side, spot).y + 18) });
-    log('aerial', side, atk, { vs: df.player.id, p: pA });
-    if (rng.roll() < pA) { stats[side].aerialsWon++; duel(atk, df, pA); st.lastPasser = crosser; st.spHead = setPiece; return shoot(side, atk, 'head', { x: spot.x, y: spot.y }); }
-    duel(df, atk, 10000 - pA);
-    log('clear', ds, df);
-    return secondBall(ds, 'clear', spot, true);
-  }
-
-  function setPieceCross(side, taker, kind) {
-    const pAcc = prob(weighted(taker.a, W.cross), REF.crossFixed, K.cross, REF.crossB - 1100);   // 0.5: a dead-ball delivery reaches the box far more often
-    if (rng.roll() >= pAcc) { log('cross_bad', side, taker, { kind }); return gkBall(opp(side)); }
-    const spots = [{ x: 280, y: 990 }, { x: 340, y: 940 }, { x: 410, y: 975 }];
-    return boxDuel(side, taker, spots[rng.int(3)], true);
-  }
-
-  function cross(side, crosser) {
-    const ds = opp(side); stats[side].crosses++;
-    const [bek, bd] = nearest(ds, crosser.cur);
-    if (bek && bd < 20) {
-      const pBl = prob(weighted(bek.a, W.crossBlock), weighted(crosser.a, W.cross), K.duel, REF.crossBlockB);
-      if (rng.roll() < pBl) { log('cross_block', ds, bek); return rng.int(2) ? corner(side) : secondBall(side, 'block', crosser.cur); }
+    st.ball = { ...landAbs }; atk.cur = { ...landAbs };
+    if (df) df.cur = toAbs(side, { x: plan.land.x + 12, y: Math.min(PITCH_L - 15, plan.land.y + 18) });
+    log('aerial', side, atk, { vs: df ? df.player.id : null, p: plan.pA, q: plan.q, ...(plan.won ? { won: 1 } : {}), ...(plan.knock ? { dest: xy(A(plan.knock)) } : {}), ...(open ? {} : info) });
+    if (plan.won) {
+      // 0.6: an accurate cross is one whose first contact is a team-mate's (the usual definition: about one in four).
+      // Before it was any delivery that reached the box duel, whoever won it
+      if (open) stats[side].crossesOk++;
+      stats[side].aerialsWon++; if (df) duel(atk, df, plan.pA);
+      if (!plan.headShot) { st.lastPasser = atk; return secondBallAt(side, A(plan.knock)); }   // knocked down / flicked on
+      st.lastPasser = crosser; st.spHead = !open; st.headQ = plan.headQ; st.gkOut = plan.gkCame;
+      return shoot(side, atk, 'head', { ...landAbs });
     }
-    const press = bd < 20 ? 600 : bd < 50 ? 300 : 0;
-    const crossPts = defPoints(ds, crosser.cur, 'cross');
-    const S = weighted(crosser.a, W.cross) - weakFoot(crosser);
-    // 0.5: an open flank gives the crosser time (half the closed-area effect), it does not make the ball land: a deep
-    // line fills the box, so a cross into it is harder (crosses against the bus were 69 % accurate, 28 % otherwise)
-    const packed = tac(ds).line === 'low' ? 300 : tac(ds).line === 'high' ? -150 : 0;
-    const pAcc = prob(S, REF.crossFixed, K.cross, REF.crossB + press + Math.trunc(crossPts * PT / 2) + packed);
-    const r = rng.roll();
-    advance(durOf(30, 50, 50, side));
-    if (r >= pAcc) {
-      log('cross_bad', side, crosser, { p: pAcc }); const rr = rng.int(10);
-      // 0.5: a corner only comes off a defender: the nearest one in the box heads / turns it behind
-      // 0.5.1: 4 → 2 in 10: corners now also come off blocked shots, keeper saves and headed clearances
-      if (rr < 2) { const [cl] = nearest(ds, toAbs(side, { x: 340, y: 960 })); if (cl) log('clear', ds, cl); return corner(side); }
-      return rr < 7 ? gkBall(ds) : secondBall(ds, 'clear', toAbs(side, { x: 340, y: 950 }));
-    }
-    stats[side].crossesOk++;
-    const near = rel(side, crosser.cur).x < PITCH_W / 2;
-    const spots = [{ x: near ? 290 : 390, y: 990 }, { x: 340, y: 935 }, { x: near ? 400 : 280, y: 975 }];
-    log('cross', side, crosser, { p: pAcc });
-    return boxDuel(side, crosser, spots[rng.int(3)], false);
+    if (!df) return looseBall(side, A(plan.clear.to));   // a free header he mistimed: it drops loose
+    duel(df, atk, 10000 - plan.pA);
+    return clearTo(df, df.cur);
   }
 
   // ---------- restarts ----------
@@ -546,10 +590,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const pA = prob(weighted(target.a, W.air), weighted(df.a, W.air), K.air, -(target.player.height - df.player.height) * 14);
     stats[side].aerials++;
     if (rng.roll() < pA) { stats[side].aerialsWon++; return setPoss(side, target, target.cur, 'goalkick_long'); }
-    return secondBall(opp(side), 'clear', target.cur);
+    return secondBall(opp(side), 'clear', target.cur, false, df);
   }
 
-  function secondBall(lastSide, kind, pt, headed = false) {
+  function secondBall(lastSide, kind, pt, headed = false, clearer = null) {
     // landing distribution (16.8)
     const atkSide = kind === 'clear' ? opp(lastSide) : lastSide; // side that attacked
     const r = rng.roll(); let landRel;
@@ -559,12 +603,20 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (kind === 'parry') { if (r < 4000) { advance(60); return corner(atkSide); } landRel = r < 8500 ? { x: rng.int(2) ? 200 : 480, y: 960 } : { x: 340, y: 820 }; }
     else if (kind === 'block') { if (r < 3000) { advance(60); return corner(atkSide); } landRel = r < 7000 ? { ...rel(atkSide, pt), y: rel(atkSide, pt).y - 40 } : { x: rel(atkSide, pt).x + (rng.int(2) ? 140 : -140), y: rel(atkSide, pt).y - 20 }; }
     else if (kind === 'post') landRel = { x: 340 + (rng.int(2) ? 80 : -80), y: 960 };
-    else { // headed clearance: better headers clear further
-      const dfAir = 700; landRel = { x: 120 + rng.int(440), y: 820 - Math.trunc((dfAir - 600) / 2) - rng.int(150) };
+    else {
+      // 0.6: a headed clearance goes away from the clearer's goal, from where he heads it, as far as his heading and
+      // strength send it (15–35 m). Before, it always landed 65–82 m up the attacking side's pitch whoever headed it
+      // and wherever: an aerial lost at midfield sent the ball back towards the defender's own goal 73 % of the time
+      const from = rel(atkSide, pt), power = clearer ? weighted(clearer.a, { hed: 70, str: 30 }) : 600;
+      const len = clamp(150 + Math.trunc(power / 5) - rng.int(60), 120, 380);
+      landRel = { x: from.x + (from.x < PITCH_W / 2 ? -1 : 1) * rng.int(Math.trunc(len / 2) + 1), y: from.y - len };
     }
     landRel.x = clamp(landRel.x, 10, PITCH_W - 10); landRel.y = clamp(landRel.y, 10, PITCH_L - 10);
-    const land = toAbs(atkSide, landRel);
-    st.ball = land; advance(30); layout();
+    return secondBallAt(atkSide, toAbs(atkSide, landRel));
+  }
+  /** a ball dropping at `land` (absolute): the nearest man of each side goes for it */
+  function secondBallAt(atkSide, land) {
+    st.ball = { ...land }; advance(30); layout();
     const [a, da] = nearest(atkSide, land); const [d, dd] = nearest(opp(atkSide), land);
     const pA = prob(weighted(a.a, W.runner), weighted(d.a, W.chaser), K.duel, (da - dd) * 15);
     if (rng.roll() < pA) { log('second_ball', atkSide, a); return setPoss(atkSide, a, land, 'second'); }
@@ -612,6 +664,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (wing && inverted && (n === 'shotOut' || n === 'shotIn' || n === 'through')) v = Math.trunc(v * 13 / 10);
       if (wing && inverted && n === 'cross') v = Math.trunc(v * 8 / 10);
       if (wing && !inverted && n === 'cross') v = Math.trunc(v * 12 / 10);
+      // 0.6: an instruction to cross is still played by the man: a poor crosser crosses less (×0.6 at 20) and a fine one more
+      // (×1.2 at 95); closed down within 2.5 m he cannot set himself for it (×0.75). A crossing 20 winger used to cross 19
+      // times a match, 90 % of them wasted, as often as a crossing 95 one
+      if (n === 'cross') v = Math.trunc((v * (40 + Math.trunc((h.a.cro * 85) / 99))) / 100 * (pres === 'yakin' ? 0.75 : 1));
       // Patch 1 — pressure on the ball: a man closed down (≤ 2.5 m) cannot run with it or set himself for a shot, he
       // plays it or takes his man on; a man with time (≥ 8 m free) carries into the space and shoots from distance
       if (pres === 'yakin') v = Math.trunc(v * ({ carry: 0.55, shotOut: 0.7, shotIn: 0.85, dribble: 1.3, through: 1.1 }[n] ?? 1));
@@ -725,7 +781,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (df && dd < 40) {
         const pA = prob(weighted(m.a, W.air), weighted(df.a, W.air), K.air, -(m.player.height - df.player.height) * 14);
         stats[side].aerials++;
-        if (rng.roll() >= pA) { log('aerial', opp(side), df, { vs: m.player.id }); return secondBall(opp(side), 'clear', m.cur); }
+        if (rng.roll() >= pA) { log('aerial', opp(side), df, { vs: m.player.id }); return secondBall(opp(side), 'clear', m.cur, false, df); }
         stats[side].aerialsWon++;
       }
     }
@@ -899,7 +955,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     switch (action) {
       case 'short': case 'long': pass(side, h, action); break;
       case 'carry': case 'dribble': dribbleOrCarry(side, h, action); break;
-      case 'cross': cross(side, h); break;
+      case 'cross': runCross(side, h, 'open'); break;
       case 'through': throughBall(side, h); break;
       case 'shotIn': {
         advance(durOf(20, 40, 50, side));
