@@ -48,6 +48,13 @@ export const OLAY = {
     '{o} ortaladı, savunma uzaklaştırdı.',
     '{o} ortayı yaptı ama hedef yok, top uzaklaştırıldı.',
   ],
+  // 0.6: an engine cross says why it failed (cross-duel.mjs)
+  orta_kesildi: ['{o} ortayı yaptı, {r} araya girip kafayla kesti.', '{r} ortanın yolunu okudu, top ceza sahasına ulaşmadı.'],
+  orta_kisa: ['{o} ortayı kısa vurdu, ilk adam uzaklaştırdı.', '{o} ilk direğe vurdu, savunma ilk temasta kesti.'],
+  orta_bos: ['{o} ortaladı ama ceza sahasında koşu yoktu.', '{o} içeri gönderdi, topa kimse yetişemedi.'],
+  orta_dis: ['{o} ortayı uzun vurdu, top auta gitti.', '{o} ortası arka direğin de ötesine gitti.'],
+  kaleci_aldi: ['{o} çıktı, ortayı havada tuttu.', '{o} kalabalığın üstünden topu iki eliyle aldı.'],
+  kaleci_yumruk: ['{o} yumrukla uzaklaştırdı.', '{o} kalabalıkta yumruğuyla topu çeldi.'],
   korner: ['{t} korner kazandı.', 'Korner {t} takımının.'],
   faul: ['{o} faul yaptı, {r} yerde.', '{o} geç kaldı, {r} düştü, düdük çaldı.'],
   sari: ['{o} sarı kartı gördü, {r} oyuncusuna yaptığı müdahale cezasız kalmadı.', 'Sarı kart! {o} {r} karşısında sert girdi.'],

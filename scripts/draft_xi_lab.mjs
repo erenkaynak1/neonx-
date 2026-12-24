@@ -47,7 +47,7 @@ const rows = [
   ['Pas isabeti', pct(base.tot.passesOk / base.tot.passes), '~%80–90'],
   ['Uzun pas isabeti', pct(base.tot.longOk / Math.max(1, base.tot.longPasses)), '~%50–60'],
   ['Orta / takım', f1(base.perTeam('crosses')), '~15–20'],
-  ['Orta isabeti', pct(base.tot.crossesOk / Math.max(1, base.tot.crosses)), '~%25–35'],
+  ['Orta isabeti (ilk temas takım arkadaşı)', pct(base.tot.crossesOk / Math.max(1, base.tot.crosses)), '~%20–25'],
   ['Çalım başarısı', pct(base.tot.dribblesOk / Math.max(1, base.tot.dribbles)), '~%50–60'],
   ['Faul / takım', f1(base.perTeam('fouls')), '~10–12'],
   ['Sarı kart / takım', f1(base.perTeam('yellows')), '~2'],
