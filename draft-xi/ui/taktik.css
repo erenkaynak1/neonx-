@@ -98,7 +98,7 @@ h2::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--tk
   .sayi{grid-template-columns:1fr;gap:8px}
   .yan.rakip{text-align:left}.yan.rakip .vals{justify-content:flex-start}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition-property:opacity,color,background-color,border-color,box-shadow!important}}
 
 /* ── İNCE AYAR (fine tuning) — same language as the plan screen ── */
 #ince .planlar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
@@ -116,7 +116,7 @@ h2::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--tk
 #ince .ayar.odak .ayar-ust b{color:var(--tk)}
 #ince .cipler{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(5,7,8,.55)}
 #ince .cip{flex:1 1 auto;justify-content:center;min-height:38px;padding:0 10px;border:0;border-radius:9px;background:transparent;font-size:13.5px}
-#ince .cip:hover{color:var(--fg)}
+@media (hover:hover) and (pointer:fine){#ince .cip:hover{color:var(--fg)}}
 #ince .cip[aria-pressed="true"]{background:var(--tk);color:#0b1005;box-shadow:0 0 14px color-mix(in srgb,var(--tk) 28%,transparent)}
 #ince .etki{margin-top:9px;font-size:12.5px;line-height:1.4}
 #ince .sayi{margin-top:auto;padding-top:10px}

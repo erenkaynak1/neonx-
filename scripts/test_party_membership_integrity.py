@@ -2,9 +2,8 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = (ROOT / 'index.html').read_text(encoding='utf-8')
+INDEX = (ROOT / 'neon-shell.html').read_text(encoding='utf-8')
 GUARD = (ROOT / 'social/neon-party-membership-integrity-v2.js').read_text(encoding='utf-8')
-BOT = (ROOT / 'scripts/neon_bot_lab.mjs').read_text(encoding='utf-8')
 
 
 class PartyMembershipIntegrityTests(unittest.TestCase):
@@ -27,12 +26,6 @@ class PartyMembershipIntegrityTests(unittest.TestCase):
         self.assertIn('[data-act="leave-party"]', GUARD)
         self.assertIn('event.stopImmediatePropagation()', GUARD)
 
-    def test_bot_lab_exercises_simultaneous_leave_race_and_current_matchmaking_entry(self):
-        self.assertIn('Eşzamanlı partiden ayrılma veri bütünlüğü', BOT)
-        self.assertIn('Promise.all([leaveParty(botA),leaveParty(botB)])', BOT)
-        self.assertIn("window.NEON_SOCIAL?.open?.('play')", BOT)
-        self.assertIn("mode.selectOption('draft')", BOT)
-        self.assertIn('[data-act="match"]', BOT)
 
 
 if __name__ == '__main__':

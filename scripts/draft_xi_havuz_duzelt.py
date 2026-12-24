@@ -5,9 +5,9 @@ Kullanım: python3 scripts/draft_xi_havuz_duzelt.py --database tm.duckdb [--dry]
   --database  Transfermarkt açık veri seti (dcaribou/transfermarkt-datasets, duckdb)
   --dry       hiçbir dosyaya yazmaz, yalnızca özet
 
-Sıra: havuz-fm.mjs (Excel'in birebir kopyası) okunur → düzeltilir → havuz-fm.mjs yazılır → Excel yeniden üretilir
+Sıra: havuz-neon.mjs (Excel'in birebir kopyası) okunur → düzeltilir → havuz-neon.mjs yazılır → Excel yeniden üretilir
 (scripts/draft_xi_havuz_excel.py, "Düzeltmeler" sayfası dahil) → Excel tekrar okunur (draft_xi_havuz_excel_oku.py).
-Kayıt: draft-xi/data/fm-kaynak/duzeltmeler.json (birikimli; aynı oyuncu + alan için son değişiklik tutulur).
+Kayıt: draft-xi/data/ozellik-kaynak/duzeltmeler.json (birikimli; aynı oyuncu + alan için son değişiklik tutulur).
 
 Düzeltmeler (kaynak, kural):
  1. Yaş, boy, ayak: Transfermarkt kaydı (doğum tarihi → bugünkü yaş; boy 2 cm'den fazla farklıysa).
@@ -16,14 +16,14 @@ Düzeltmeler (kaynak, kural):
  3. Kulüp ve lig: eski havuzda olmayan oyuncularda 2025-26 sezonunu bitirdiği kulüp (son kulüp maçı, araya giren
     kış transferi) ya da Wikidata yaz 2026 listesi. Veri setindeki 30 Haziran kiralık dönüşleri sayılmaz.
  4. Zayıf ayak: iki ayakla attığı goller (≥8 ayak golü; zayıf ayak payı <%8 → 2, <%18 → 3, <%35 → 4, üstü → 5).
- 4b. Ölçek: FM'den gelen her satırın değerleri, düzeltilmiş mevkiyle, mevki gruplu dönüşümle yeniden hesaplanır
-    (scripts/draft_xi_fm_olcek.py). Bu hücre hücre kaydedilmez; yöntem Açıklama sayfasında.
+ 4b. Ölçek: Listeden gelen her satırın değerleri, düzeltilmiş mevkiyle, mevki gruplu dönüşümle yeniden hesaplanır
+    (scripts/draft_xi_olcek.py). Bu hücre hücre kaydedilmez; yöntem Açıklama sayfasında.
  5. Özellik çelişkisi: her özellik, aynı mevki grubundaki oyunculardan öğrenilen modelle oyuncunun diğer 13
     özelliğinden tahmin edilir. Sapma ≥3,5 σ ise ikinci kaynağa (eski açık veri havuzu) bakılır: o da tahmini
-    destekliyorsa değer ikisinin ortalaması olur; FM değerini destekliyorsa dokunulmaz; ikinci kaynak yoksa
+    destekliyorsa değer ikisinin ortalaması olur; liste değerini destekliyorsa dokunulmaz; ikinci kaynak yoksa
     sapma ≥4 σ ise değer tahmine çekilir (%70 tahmin + %30 eski değer).
- 0. Kimliksiz oyuncular: FM listesinde olup kimliği bulunamadığı için dışarıda kalanlardan adı açıkça eşleşenler
-    (ALIAS listesi, elle doğrulandı) Transfermarkt kimliğiyle havuza geri alınır; değerleri FM dönüştürücüsünden gelir.
+ 0. Kimliksiz oyuncular: özellik listesinde olup kimliği bulunamadığı için dışarıda kalanlardan adı açıkça eşleşenler
+    (ALIAS listesi, elle doğrulandı) Transfermarkt kimliğiyle havuza geri alınır; değerleri liste dönüştürücüsünden gelir.
  6. Kaleci derinliği: havuzda ≥11 oyuncusu olup 2'den az kalecisi olan kulübe, Transfermarkt'ta o kulübün sıradaki
     kalecisi (2025-26 dakikası, sonra piyasa değeri) eklenir; değerleri havuzdaki kalecilerden öğrenilen piyasa
     değeri / yaş modeliyle tahmin edilir ve "tahmini" işaretlenir.
@@ -32,8 +32,8 @@ import argparse, collections, datetime, json, math, pathlib, re, subprocess, sys
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-MJS = ROOT / 'draft-xi/data/havuz-fm.mjs'
-LOG = ROOT / 'draft-xi/data/fm-kaynak/duzeltmeler.json'
+MJS = ROOT / 'draft-xi/data/havuz-neon.mjs'
+LOG = ROOT / 'draft-xi/data/ozellik-kaynak/duzeltmeler.json'
 TODAY = datetime.date(2026, 11, 23)
 SEASON = ('2025-07-01', '2026-06-30')
 K = ['fin', 'lon', 'hed', 'posn', 'dri', 'ft', 'sp', 'lp', 'cro', 'vis', 'tac', 'mar', 'pac', 'str']
@@ -46,7 +46,7 @@ SUB_POS = {'Goalkeeper': 'GK', 'Centre-Back': 'CB', 'Left-Back': 'LB', 'Right-Ba
            'Left Winger': 'LW', 'Right Winger': 'RW', 'Centre-Forward': 'ST', 'Second Striker': 'ST'}
 GRP = {'CB': 'CB', 'LB': 'FB', 'RB': 'FB', 'LWB': 'FB', 'RWB': 'FB', 'DM': 'M', 'CM': 'M', 'AM': 'A', 'LM': 'A', 'RM': 'A',
        'LW': 'A', 'RW': 'A', 'ST': 'ST'}
-# v2 keys sharing FM inputs (Passing/Vision/Technique/Decisions; Positioning/Anticipation)
+# v2 keys sharing list inputs (Passing/Vision/Technique/Decisions; Positioning/Anticipation)
 SHARED = {'sp': {'lp', 'vis'}, 'lp': {'sp', 'vis'}, 'vis': {'sp', 'lp'}, 'posn': {'mar'}, 'mar': {'posn'}}
 CLUB_NAMES = json.loads((ROOT / 'draft-xi/data/kulup-adlari.json').read_text())['adlar']
 _LEGAL = re.compile(r"(\b(Football Club|Futbol Club|Fußballclub|Fútbol Club|Futebol Clube|Calcio|S\.p\.A\.|A\.F\.C\.|F\.C\.|S\.K\.|J\.K\.|FC|CF|AFC|SC|SK|FK|AC|SV|CD|UD|SD|SFC)\b\.?)", re.I)
@@ -75,7 +75,7 @@ def age_of(dob):
     return TODAY.year - d.year - ((TODAY.month, TODAY.day) < (d.month, d.day))
 
 
-# FM name → Transfermarkt id, checked by hand (same player: club, age, position). Ambiguous names (Igor, Rafa, Ruan,
+# List name → Transfermarkt id, checked by hand (same player: club, age, position). Ambiguous names (Igor, Rafa, Ruan,
 # Nacho, Joaquín, Pedro Mendes) and players missing from the data set (young Süper Lig players) stay out.
 ALIAS = {"Evan N'Dicka": 371149, 'Albert Guðmundsson': 305947, 'Juanlu': 676042, 'Yehor Yarmoliuk': 717411, 'Pepê': 520662,
          'Pote': 426620, 'Ez Abde': 724520, 'Nəriman Axundzadə': 865793, 'Husniddin Aliqulov': 581429,
@@ -84,10 +84,10 @@ ALIAS = {"Evan N'Dicka": 371149, 'Albert Guðmundsson': 305947, 'Juanlu': 676042
 
 
 def fm_rows_for(names):
-    """Converted 14+4 values of FM players (runs the merge + converter up to its identity filter, writes nothing)."""
-    subprocess.check_call([sys.executable, str(ROOT / 'scripts/fm_havuz_birlestir.py')], cwd=ROOT / 'draft-xi/data/fm-kaynak',
+    """Converted 14+4 values of list players (runs the merge + converter up to its identity filter, writes nothing)."""
+    subprocess.check_call([sys.executable, str(ROOT / 'scripts/ozellik_partileri_birlestir.py')], cwd=ROOT / 'draft-xi/data/ozellik-kaynak',
                           stdout=subprocess.DEVNULL)
-    path = ROOT / 'scripts/build_draft_xi_havuz_fm.py'
+    path = ROOT / 'scripts/build_draft_xi_havuz_neon.py'
     src = path.read_text(encoding='utf-8')
     ns = {'__file__': str(path), '__name__': 'fm_conv'}
     exec(compile(src[:src.index('eksik=[q for q in rows')], str(path), 'exec'), ns)
@@ -142,7 +142,7 @@ def main():
         if cand:
             tmid[row[0]] = max(cand, key=lambda r: (r[6] or 0, r[7]))[0]
     # ── 0. bring back players left out for missing identity ──
-    kim_path = ROOT / 'draft-xi/data/fm-kaynak/kimliksiz.json'
+    kim_path = ROOT / 'draft-xi/data/ozellik-kaynak/kimliksiz.json'
     kimliksiz = json.loads(kim_path.read_text(encoding='utf-8'))
     want = [n for n in kimliksiz if n in ALIAS and ALIAS[n] in TM and f'tm{ALIAS[n]}' not in {r[0] for r in RAW}]
     back = fm_rows_for(set(want)) if want else {}
@@ -167,8 +167,8 @@ def main():
         RAW.append(row)
         tmid[row[0]] = t[0]
         restored.append(n)
-        note(row, 'Yeni oyuncu', '', f'{row[7]} ({"/".join(pos)})', 'FM listesinde vardı, kimliği bulunamadığı için dışarıda kalmıştı; '
-             f'Transfermarkt\'ta eşleşti ({t[1]})', 'Transfermarkt + FM listesi')
+        note(row, 'Yeni oyuncu', '', f'{row[7]} ({"/".join(pos)})', 'özellik listesinde vardı, kimliği bulunamadığı için dışarıda kalmıştı; '
+             f'Transfermarkt\'ta eşleşti ({t[1]})', 'Transfermarkt + özellik listesi')
     ids = list(set(tmid.values()))
     print(f'Transfermarkt eşleşmesi: {len(tmid)}/{len(RAW)} · geri alınan: {len(restored)}')
 
@@ -306,15 +306,15 @@ def main():
         if 'weakFoot' in row[14]:
             row[14] = [x for x in row[14] if x != 'weakFoot']
 
-    # ── 4b. scale: FM values → v2 with the position-group conversion (uses the corrected positions) ──
+    # ── 4b. scale: list values → v2 with the position-group conversion (uses the corrected positions) ──
     sys.path.insert(0, str(ROOT / 'scripts'))
-    from draft_xi_fm_olcek import Olcek, bilesik, GRP as OGRP, GKO
-    subprocess.check_call([sys.executable, str(ROOT / 'scripts/fm_havuz_birlestir.py')], cwd=ROOT / 'draft-xi/data/fm-kaynak',
+    from draft_xi_olcek import Olcek, bilesik, GRP as OGRP, GKO
+    subprocess.check_call([sys.executable, str(ROOT / 'scripts/ozellik_partileri_birlestir.py')], cwd=ROOT / 'draft-xi/data/ozellik-kaynak',
                           stdout=subprocess.DEVNULL)
-    msrc = (ROOT / 'scripts/fm_havuz_birlestir.py').read_text(encoding='utf-8')
-    mns = {'__file__': str(ROOT / 'scripts/fm_havuz_birlestir.py')}
-    exec(compile(msrc[:msrc.index('pool={};log=[]')], 'fm_havuz_birlestir', 'exec'), mns)
-    fmn = {mns['norm'](p['name']): p for p in json.loads((ROOT / 'draft-xi/data/fm-kaynak/havuz.json').read_text(encoding='utf-8'))['oyuncular']}
+    msrc = (ROOT / 'scripts/ozellik_partileri_birlestir.py').read_text(encoding='utf-8')
+    mns = {'__file__': str(ROOT / 'scripts/ozellik_partileri_birlestir.py')}
+    exec(compile(msrc[:msrc.index('pool={};log=[]')], 'ozellik_partileri_birlestir', 'exec'), mns)
+    fmn = {mns['norm'](p['name']): p for p in json.loads((ROOT / 'draft-xi/data/ozellik-kaynak/havuz.json').read_text(encoding='utf-8'))['oyuncular']}
     fm_of = {}
     for row in RAW:
         p = fmn.get(mns['norm'](row[1]))
@@ -347,7 +347,7 @@ def main():
                 v = sc.convert(row[2][0], k, x[k])
                 if v is not None:
                     row[11][i] = v
-    print(f'ölçek: {len(fm_of)} FM satırı mevki gruplu dönüşümle yeniden hesaplandı ({len(train)} ortak oyuncuyla)')
+    print(f'ölçek: {len(fm_of)} liste satırı mevki gruplu dönüşümle yeniden hesaplandı ({len(train)} ortak oyuncuyla)')
 
     # ── 5. attribute contradictions (repeated until nothing changes, so a second run finds nothing new) ──
     for _round in range(8):
@@ -357,7 +357,7 @@ def main():
             X = np.array([row[11] for row in R], dtype=float)
             changes = []
             for j, k in enumerate(K):
-                # leave out keys built from the same FM inputs (they would predict the target almost exactly)
+                # leave out keys built from the same list inputs (they would predict the target almost exactly)
                 others = [i for i in range(len(K)) if i != j and not (SHARED.get(k, set()) & {K[i]})]
                 A = np.c_[X[:, others], np.ones(len(X))]
                 y = X[:, j]
@@ -377,7 +377,7 @@ def main():
                     fm, p = int(y[i]), float(pred[i])
                     if ov is not None:
                         if abs(ov - p) >= abs(ov - fm):
-                            continue  # the second source agrees with the FM value
+                            continue  # the second source agrees with the list value
                         new = round((p + ov) / 2)
                         why = f'mevki grubuna göre beklenen {round(p)}, sapma {abs(z):.1f}σ; eski açık veri havuzu {ov} → ortalama'
                         src = 'tutarlılık modeli + eski açık veri havuzu'
@@ -467,7 +467,7 @@ def main():
     prev = [x for x in prev if x['alan'] not in LABEL.values() or any(y['id'] == x['id'] and y['alan'] == x['alan'] for y in log)]
     keyed = {(x['id'], x['alan']): x for x in prev}
     stamp = TODAY.isoformat()
-    for x in log:  # a field corrected again later keeps its very first (FM) value as "eski"
+    for x in log:  # a field corrected again later keeps its very first (list) value as "eski"
         first = keyed.get((x['id'], x['alan']))
         keep_first = first and x['alan'] not in LABEL.values()  # attributes: "eski" is the value on the current scale
         keyed[(x['id'], x['alan'])] = {**x, 'eski': first['eski'] if keep_first else x['eski'], 'tarih': stamp}

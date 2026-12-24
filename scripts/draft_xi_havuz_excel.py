@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draft XI havuzunu (draft-xi/data/havuz-fm.mjs) okunur Excel dosyasına yazar.
+"""Draft XI havuzunu (draft-xi/data/havuz-neon.mjs) okunur Excel dosyasına yazar.
 Kullanım: python3 scripts/draft_xi_havuz_excel.py   → draft-xi/data/eren-oyuncu-havuzu.xlsx
 Excel'de düzeltme yapıldıktan sonra oyuna geri almak için: scripts/draft_xi_havuz_excel_oku.py"""
 import json, collections, pathlib, subprocess, sys
@@ -11,10 +11,10 @@ from openpyxl.comments import Comment
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUTFILE = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'draft-xi/data/eren-oyuncu-havuzu.xlsx'
-P = json.loads(subprocess.check_output(['node', '-e', "import('./draft-xi/data/havuz-fm.mjs').then(m=>process.stdout.write(JSON.stringify(m.HAVUZ)))"], cwd=ROOT))
+P = json.loads(subprocess.check_output(['node', '-e', "import('./draft-xi/data/havuz-neon.mjs').then(m=>process.stdout.write(JSON.stringify(m.HAVUZ)))"], cwd=ROOT))
 for i, p in enumerate(P):
     p['_sira'] = i
-DIS = json.load(open(ROOT / 'draft-xi/data/fm-kaynak/kimliksiz.json', encoding='utf-8'))
+DIS = json.load(open(ROOT / 'draft-xi/data/ozellik-kaynak/kimliksiz.json', encoding='utf-8'))
 GK_HIDDEN = ['fin', 'lon', 'hed', 'posn', 'dri', 'cro', 'tac', 'mar']  # oyunda kalecinin saha değerleri (sabit, düşük)
 
 FONT = 'Arial'
@@ -34,7 +34,7 @@ GRUP = {'GK': 'Kaleci', 'CB': 'Defans', 'LB': 'Defans', 'RB': 'Defans', 'LWB': '
 GORDER = {'Kaleci': 0, 'Defans': 1, 'Orta saha': 2, 'Forvet': 3}
 AYAK = {'R': 'Sağ', 'L': 'Sol', 'B': 'İki ayak'}
 
-# attribute groups: (group title, [(key, label, FM source)])
+# attribute groups: (group title, [(key, label, list source)])
 OUT = [
     ('HÜCUM', [('fin', 'Bitiricilik', 'Finishing'), ('lon', 'Uzaktan Şut', 'Long Shots'),
                ('hed', 'Kafa', 'Heading %60 + Jumping Reach %40'), ('posn', 'Pozisyon Alma', 'Off the Ball %70 + Anticipation %30')]),
@@ -97,7 +97,7 @@ def sheet(wb, title, players, groups, avg_label, avg_keys, avg_note, hidden_attr
         x.fill = HDR_FILL; x.font = F(bold=True, color='FFFFFF')
         x.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
     for i, (_, k, src) in enumerate(attr, n_id + 1):
-        ws.cell(2, i).comment = Comment(f'FM kaynağı: {src}', 'NEON XI')
+        ws.cell(2, i).comment = Comment(f'Kaynak özellikler: {src}', 'NEON XI')
     ws.cell(2, ncol).comment = Comment(avg_note, 'NEON XI')
     ws.cell(1, t0, 'DİĞER')
     for j, h in enumerate(tech):
@@ -199,8 +199,8 @@ for r, n in enumerate(DIS, 2):
         ds.cell(r, c, v).font = F()
 ds.column_dimensions['A'].width = 5; ds.column_dimensions['B'].width = 26; ds.column_dimensions['C'].width = 58
 
-# corrections log (scripts/draft_xi_havuz_duzelt.py): every change made on top of the FM lists, with the reason
-DUZ_PATH = ROOT / 'draft-xi/data/fm-kaynak/duzeltmeler.json'
+# corrections log (scripts/draft_xi_havuz_duzelt.py): every change made on top of the attribute lists, with the reason
+DUZ_PATH = ROOT / 'draft-xi/data/ozellik-kaynak/duzeltmeler.json'
 DUZ = json.load(open(DUZ_PATH, encoding='utf-8')) if DUZ_PATH.exists() else []
 if DUZ:
     dz = wb.create_sheet('Düzeltmeler')
@@ -220,7 +220,7 @@ info.sheet_view.showGridLines = False
 info.column_dimensions['A'].width = 2; info.column_dimensions['B'].width = 22; info.column_dimensions['C'].width = 26; info.column_dimensions['D'].width = 52
 r = 2
 info.cell(r, 2, 'NEON XI · DRAFT XI OYUNCU HAVUZU').font = Font(name=FONT, size=16, bold=True); r += 1
-info.cell(r, 2, 'Gönderdiğin FM özellik listelerinden oyunun kendi 1–99 ölçeğine çevrildi.').font = F(color='595959'); r += 2
+info.cell(r, 2, 'Hazırladığın özellik listelerinden oyunun kendi 1–99 ölçeğine çevrildi.').font = F(color='595959'); r += 2
 rows = [('Toplam oyuncu', f"=COUNTA({SO}!B3:B{last1})+COUNTA({KL}!B3:B{last2})"),
         ('Saha oyuncusu', f"=COUNTA({SO}!B3:B{last1})"), ('Kaleci', f"=COUNTA({KL}!B3:B{last2})"),
         ('Kulüp', f"=COUNTA(Kulüpler!A2:A{len(clubs) + 1})"), ('Dışarıda kalan', f"=COUNTA('Dışarıda Kalanlar'!B2:B{len(DIS) + 1})")]
@@ -235,7 +235,7 @@ for fill, txt in ((PatternFill('solid', start_color='63BE7B'), '85+ çok iyi'), 
     info.cell(r, 2).fill = fill; info.cell(r, 3, txt).font = F(); r += 1
 r += 1
 info.cell(r, 2, 'Özellikler (saha)').font = Font(name=FONT, size=12, bold=True); r += 1
-for c, h in enumerate(['Grup', 'Özellik', 'FM kaynağı'], 2):
+for c, h in enumerate(['Grup', 'Özellik', 'Kaynak özellikler'], 2):
     x = info.cell(r, c, h); x.fill = HDR_FILL; x.font = F(bold=True, color='FFFFFF')
 r += 1
 for gt, g in OUT + GKA[:1]:
@@ -247,12 +247,12 @@ for k, v in MEVKI.items():
     info.cell(r, 2, k).font = F(bold=True); info.cell(r, 3, v).font = F(); r += 1
 r += 1
 for t in ('Notlar',
-          '• Değerler FM 5–100 ölçeğinden oyunun 1–99 ölçeğine mevki grubuna göre çevrildi: her özellik, iki havuzda da olan oyuncular üzerinden',
-          '  aynı gruptaki (stoper, bek, orta saha, hücum, forvet, kaleci) yüzdelik sırasına göre eşlenir; uçlar kırpılmaz (scripts/draft_xi_fm_olcek.py).',
+          '• Değerler listelerdeki 5–100 ölçeğinden oyunun 1–99 ölçeğine mevki grubuna göre çevrildi: her özellik, iki havuzda da olan oyuncular üzerinden',
+          '  aynı gruptaki (stoper, bek, orta saha, hücum, forvet, kaleci) yüzdelik sırasına göre eşlenir; uçlar kırpılmaz (scripts/draft_xi_olcek.py).',
           '• Kulüp, yaş, boy, ülke: Transfermarkt ana verisi ve mevcut havuzdan.',
           '• Mantık hataları açık verilerle ve tutarlılık kurallarıyla düzeltildi; her değişiklik ve nedeni "Düzeltmeler" sayfasında.',
           '• Kalecilerin saha özellikleri (bitiricilik vb.) oyunda kullanılmadığı için bu tabloda yok.',
-          '• Bir sütun başlığının üzerine gelince hangi FM özelliğinden geldiğini gösteren not çıkar.',
+          '• Bir sütun başlığının üzerine gelince hangi listedeki özellikten geldiğini gösteren not çıkar.',
           '',
           'Düzenleme',
           '• Bu dosya oyunun oyuncu havuzudur. Puan, mevki, kulüp, yaş vb. değiştirebilir; satır ekleyip silebilirsin.',

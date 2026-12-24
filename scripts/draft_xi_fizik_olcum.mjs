@@ -7,7 +7,7 @@
 //   • stuck: gates that time out (a beat waiting for a man who never gets to the ball)
 // Usage: node scripts/draft_xi_fizik_olcum.mjs [matches=6] [mode=onemli|uzun] [--json]
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
-import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { planTaktik, PLANLAR } from '../draft-xi/ui/ortak.mjs';
 import { buildState, highlights } from '../draft-xi/ui/mac/durum.mjs';

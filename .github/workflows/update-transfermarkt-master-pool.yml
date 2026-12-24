@@ -12,6 +12,8 @@ on:
       - 'scripts/build_en11_pool.mjs'
       - 'scripts/build_higher_lower_pool.py'
       - 'scripts/build_superlig_apps.py'
+      - 'scripts/apply_current_club_updates.py'
+      - 'side-games/data/master/current-club-updates.json'
       - 'scripts/build_xox_master_pool.py'
       - 'scripts/build_career_twin_pool.py'
       - 'scripts/validate_side_game_pools.py'
@@ -59,6 +61,10 @@ jobs:
         run: python scripts/merge_wikidata_master.py
       - name: Add Süper Lig appearances
         run: python scripts/build_superlig_apps.py
+      # The dataset stops at its last snapshot; re-apply the confirmed post-snapshot moves
+      # (current-club-updates.json), or each weekly refresh would drop them again.
+      - name: Apply confirmed post-dataset club moves
+        run: python scripts/apply_current_club_updates.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

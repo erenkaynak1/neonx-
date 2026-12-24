@@ -1,13 +1,13 @@
 // Draft XI — draft screen (design doc 16.12): snake order, 11 rounds, whole pool visible with position filter and
 // search, every pick must fit an empty position (2.4), formation changeable during the draft, auto pick, bot
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
+import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=6';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=8';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=3';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=3';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=9';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=5';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=4';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -301,11 +301,18 @@ function kartAc(id) {
     <div class="kart-alt">${b ? `<p class="kart-yer">Takımına <b>${b.mevki}</b> olarak girer</p>` : `<p class="kart-yer yok">Takımında bu oyuncuya uyan boş yer yok.</p>`}
       ${bag.length ? `<p class="kart-bag">Kimya bağı: ${bag.map(({ o, ortak }) => `<b>${esc(o.name.split(' ').slice(-1)[0])}</b> (${ortak.join(', ')})`).join(' · ')}</p>` : ''}
       <button type="button" class="kart-al" data-al="${esc(p.id)}" ${b && benim ? '' : 'disabled'}>${benim ? 'KADROYA AL' : NET.on || OT.on ? 'SIRA RAKİPTE' : 'SIRA BOTTA'}</button></div></div>`;
+  clearTimeout(kartZaman); kartZaman = 0;
   $('kart').hidden = false;
   requestAnimationFrame(() => $('kart').classList.add('acik'));
   $('kart').querySelector('.kart-al:not(:disabled), .kart-x')?.focus({ preventScroll: true });
 }
-function kartKapat() { const k = $('kart'); if (!k || k.hidden) return; k.classList.remove('acik'); k.hidden = true; }
+// closing slides the card out (200 ms) before hiding it; reopening during that time cancels the hide
+let kartZaman = 0;
+function kartKapat() {
+  const k = $('kart'); if (!k || k.hidden || !k.classList.contains('acik')) return;
+  k.classList.remove('acik'); clearTimeout(kartZaman);
+  kartZaman = setTimeout(() => { kartZaman = 0; if (!k.classList.contains('acik')) k.hidden = true; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+}
 
 // ── pick banner: who went where (slides in, team colour) ──
 let bildirimH = null;
@@ -459,7 +466,7 @@ document.addEventListener('change', (e) => {
   if (NET.on) NET.send({ c: 'form', t, f: sel.value });
   S.last = null; render();
 });
-$('cipler').addEventListener('click', (e) => { const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; S.listeAnim = true; render(); });
+$('cipler').addEventListener('click', (e) => { const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; render(); });
 $('ara').addEventListener('input', (e) => { S.query = e.target.value; $('liste').innerHTML = poolList(); });
 document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.sekme; render(); }));
 $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) return; const c = choose(t, 'orta'); if (c) sec(t, c.p.id, c.slot); });
@@ -676,3 +683,6 @@ async function odaGiris(info) {
     NET.send = (m) => NET.room.send(m);
   }
 }
+
+// first screen is set: show the page (see the dx-hazir guard in the page's <head>)
+document.documentElement.classList.add('dx-hazir');

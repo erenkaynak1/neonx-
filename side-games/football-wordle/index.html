@@ -55,17 +55,18 @@ h1{font:900 clamp(18px,5.7vw,28px) 'Orbitron',sans-serif;letter-spacing:.035em;l
 @media(max-width:370px){body{padding-inline:8px}.boardWrap{padding-inline:5px}.guessRow{gap:3px}.keyRow{gap:3px}.keyboard{gap:4px;padding-inline:3px}.key{height:42px}.top{grid-template-columns:62px minmax(0,1fr) 62px;gap:4px}.back,.new{padding:0 7px;font-size:9px}.eyebrow{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.tile,.key,.back,.new{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261120-genel-ux1">
-<link rel="stylesheet" href="../sidegame-skin-v2.css?v=20261120-genel-ux1">
+<link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261222-dokunma">
+<link rel="stylesheet" href="../sidegame-skin-v2.css?v=20261222-dokunma">
 <link rel="stylesheet" href="../nx-fx-v1.css?v=3">
 <link rel="stylesheet" href="./wd-sahne-v1.css?v=1">
 <link rel="prefetch" href="./assets/wd-kure-yesil-v1.webp"><link rel="prefetch" href="./assets/wd-kure-altin-v1.webp"><link rel="prefetch" href="./assets/wd-kure-gri-v1.webp">
 </head>
 <body class="sg-skin sg-wordle">
-<script src="../sidegame-loader-v1.js?v=20261216-stil" data-title="FOOTBALL WORDLE"></script>
+<script src="../sidegame-loader-v1.js?v=20261222-gecikme" data-title="FOOTBALL WORDLE"></script>
+<div id="wdMenuHost"></div>
 <main class="app">
   <header class="top">
-    <a class="back" href="../index.html" aria-label="Yan oyunlara dön">← GERİ</a>
+    <button class="back" id="backBtn" type="button" aria-label="Menüye dön">← MENÜ</button>
     <div class="brand"><div class="eyebrow">NEON XI · YAN OYUN</div><h1>FOOTBALL <span>WORDLE</span></h1></div>
     <button class="new" id="newBtn" type="button">YENİ</button>
   </header>
@@ -126,15 +127,46 @@ function updateKey(letter,state){const old=keyStates.get(letter);if(old&&rank[ol
 function submit(){if(current.length!==target.answer.length){showMessage(`${target.answer.length} harf doldurmalısın`,'warn');const el=cells[row]?.[0]?.parentElement;if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}return}const guess=current.join('');const states=evaluate(guess,target.answer);states.forEach((state,i)=>{const tile=cells[row][i];tile.className=`tile ${state} reveal`;tile.style.animationDelay=`${i*55}ms`;updateKey(guess[i],state)});if(guess===target.answer){window.setTimeout(()=>finish(true),Math.min(750,target.answer.length*55+350));return}row++;current=[];if(row>=MAX_GUESSES){window.setTimeout(()=>finish(false),Math.min(750,target.answer.length*55+350))}else{showMessage(`${MAX_GUESSES-row} hak kaldı`)}}
 function finish(win){ended=true;showMessage(win?'Bildin!':'Hakların bitti',win?'good':'warn');resultPlayer.textContent=target.name;resultAnswer.textContent=target.answer;result.classList.add('show');const F=window.NXFX;if(win)F?.winnerSound(cells);if(F){F.roll(resultAnswer,target.answer,{dur:750,letters:true});if(win){(cells[row]||[]).forEach((t,i)=>setTimeout(()=>F.pop(t),i*60));F.burst(board,{tone:'lime',size:320,delay:150});F.burst(resultPlayer,{tone:'gold',size:240,delay:550});F.vibrate([30,40,60])}else F.shake(board.closest('.boardWrap'))}result.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
 function newGame(){target=randomItem(pool);if(!target){showMessage('Oyuncu havuzu yüklenemedi','warn');return}row=0;current=[];ended=false;document.documentElement.dataset.nxMusic='game';keyStates.clear();result.classList.remove('show');showMessage(`${target.answer.length} harfli futbolcuyu bul`);buildBoard();buildKeyboard()}
+/* Standard side-game menu (side-games/sidegame-skin-v2.css .sgm), like the other games. */
+const menuHost=document.getElementById('wdMenuHost');
+const SGM_ICONS={phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/>',friends:'<circle cx="9" cy="8.5" r="3.1"/><path d="M3.5 20v-2c0-3.5 2.3-5.4 5.5-5.4s5.5 1.9 5.5 5.4v2M17 6a3 3 0 0 1 0 5.8m1.2 2c2 .6 3 2.2 3 4.6V20"/>',search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5m-2.5-2.5v5"/>',arrow:'<path d="m9 6 6 6-6 6"/>'};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sgmIcon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+SGM_ICONS[n]+'</svg>';
+const sgmMode=(view,label,detail,icon,disabled)=>'<button type="button" class="sgm-mode"'+(disabled?' disabled':' data-view="'+view+'"')+' aria-label="'+esc(label+'. '+detail)+'"><span class="sgm-mode-icon">'+sgmIcon(icon)+'</span><span class="sgm-mode-copy"><strong>'+esc(label)+'</strong><small>'+esc(detail)+'</small></span>'+(disabled?'<span class="sgm-soon">YAKINDA</span>':'<span class="sgm-mode-arrow">'+sgmIcon('arrow')+'</span>')+'</button>';
+const sgmFrame=inner=>'<div class="sgm"><a class="sgm-logo" href="../index.html" aria-label="Yan oyunlara dön"><img src="../../assets/ui/logo-neon-xi.svg" alt="NEON XI"><span>YAN OYUNLAR</span></a>'+
+  '<div class="sgm-hero"><h1>FOOTBALL<br><span>WORDLE</span></h1><p>Gizli futbolcunun adını altı denemede bul.</p></div>'+
+  '<img class="sgm-emblem" src="../assets/wordle-emblem-v1.svg" alt="" aria-hidden="true" decoding="async" draggable="false">'+inner+'</div>';
+function menu(view){document.documentElement.dataset.nxMusic='menu';
+  let inner;
+  if(view==='local'){
+    inner='<section class="sgm-panel" aria-label="Tek telefon"><h2 class="sgm-heading">TEK TELEFON<button type="button" class="sgm-back" id="wdMenuBack">← GERİ</button></h2><div class="sgm-sheet">'+
+      '<button type="button" class="sgm-btn primary" id="wdPlay">OYUNU BAŞLAT</button>'+
+      '<p class="sgm-note">Havuzda '+pool.length+' futbolcu var. Her oyunda yeni bir gizli futbolcu gelir; 6 tahmin hakkın var.</p></div></section>';
+  }else{
+    inner='<section class="sgm-panel" aria-label="Oyun modu seç"><h2 class="sgm-heading">OYUN MODUNU SEÇ</h2><div class="sgm-grid">'+
+      sgmMode('local','TEK TELEFON','Tek başına gizli futbolcuyu bul','phone')+
+      sgmMode('friends','ARKADAŞLARINLA OYNA','Partini kur, arkadaşını davet et','friends',true)+
+      sgmMode('match','RAKİP ARA','Çevrimiçi bir rakiple eşleş','search',true)+
+      '</div></section>'+
+      '<section class="sgm-how" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Kutucuk sayısı kadar harf yaz, ENTER\'a bas. Yeşil: harf doğru yerde. Altın: isimde var ama başka yerde. Gri: isimde yok. Altı denemede soyadını bul.</p></div></section>';
+  }
+  menuHost.innerHTML=sgmFrame(inner);
+  menuHost.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>menu(b.dataset.view));
+  const back=document.getElementById('wdMenuBack');if(back)back.onclick=()=>menu();
+  const play=document.getElementById('wdPlay');if(play)play.onclick=()=>{menuHost.replaceChildren();newGame();window.scrollTo(0,0)};
+  window.scrollTo(0,0);
+}
+document.getElementById('backBtn').addEventListener('click',()=>menu());
 document.getElementById('newBtn').addEventListener('click',newGame);document.getElementById('againBtn').addEventListener('click',newGame);
-document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('button,a,input,textarea,select,.nx-arcade-footer,.nx-social-shade,.nx-arcade-choice-shade'))return;if(e.key==='Enter'){e.preventDefault();handleKey('ENTER');return}if(e.key==='Backspace'){e.preventDefault();handleKey('⌫');return}if(e.key.length===1){const n=normalize(e.key);if(n.length===1&&/[A-Z]/.test(n)){e.preventDefault();handleKey(n)}}});
-newGame();
+document.addEventListener('keydown',e=>{if(menuHost.firstChild)return;if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('button,a,input,textarea,select,.nx-arcade-footer,.nx-social-shade,.nx-arcade-choice-shade'))return;if(e.key==='Enter'){e.preventDefault();handleKey('ENTER');return}if(e.key==='Backspace'){e.preventDefault();handleKey('⌫');return}if(e.key.length===1){const n=normalize(e.key);if(n.length===1&&/[A-Z]/.test(n)){e.preventDefault();handleKey(n)}}});
+// online.html (a seeded two-player round) goes straight into the game
+if(document.documentElement.dataset.nxOnlineWordle==='1')newGame();else menu();
 })();
 </script>
-<script type="module" src="../../social/neon-social.js?v=20261218-uygulama"></script>
-<script type="module" src="../../social/neon-safety-v1.js?v=20261129"></script>
+<script type="module" src="../../social/neon-social.js?v=20261223-apple"></script>
+<script type="module" src="../../social/neon-safety-v1.js?v=20261223-apple"></script>
 <script type="module" src="../../social/party-ready-notify-v1.js?v=20261116-fx-online"></script>
-<script src="../neon-arcade-ui-v1.js?v=20261120-genel-ux1"></script>
+<script src="../neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 <script type="module" src="../../social/neon-social-consistency-v1.js?v=20261128-presence"></script>
 </body>
 </html>

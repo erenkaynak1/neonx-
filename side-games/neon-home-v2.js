@@ -13,7 +13,7 @@
 
   /* Draft XI entry modes and the quiz shelf. `href` is relative to ./side-games/.
      The live Draft XI is the new game in ./draft-xi/ (draft → tactics → 2D match → tournament, online). The classic
-     game (neon-xi-core) is retired: no entry point offers it (the page still hosts the shared layers it loads). */
+     game is removed; the root page loads the small menu document (neon-shell.html). */
   const DRAFT="./draft-xi/draft.html";
   const MODES=[
     {action:"bot",label:"BOTA KARŞI",name:"Bota karşı",icon:"bot"},
@@ -32,28 +32,6 @@
     {href:"futbol-imposter.html",name:"Futbol Imposter",label:"FUTBOL IMPOSTER",tag:"SOSYAL TAHMİN",art:"thumb-imposter.webp"},
     {href:"football-wordle/index.html",name:"Football Wordle",label:"FOOTBALL WORDLE",tag:"HARF TAHMİNİ",art:"thumb-wordle.webp"}
   ];
-
-  /* The tournament hub is an embedded document: hand it the shared tokens so it matches the app.
-     Colour and type only; its layout, logic and messaging are untouched. */
-  const TOURNAMENT_SKIN=`:root{--bg:#050708;--panel:#10151A;--panel2:#171D23;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--text:#F3F6F8;--muted:#AAB6C0;--green:#BAFF18;--green2:#31FF76;--purple:#9ADFFF;--gold:#DCFF72;--blue:#3DCFFF;--shadow:0 16px 44px rgba(0,0,0,.45);--r:12px;--r2:8px}
-@font-face{font-family:"Barlow";font-weight:500;src:url("${new URL("./assets/ui/fonts/Barlow-Medium.woff",document.baseURI).href}") format("woff")}
-@font-face{font-family:"Barlow";font-weight:600 900;src:url("${new URL("./assets/ui/fonts/Barlow-SemiBold.woff",document.baseURI).href}") format("woff")}
-@font-face{font-family:"Barlow Condensed";font-weight:600 900;src:url("${new URL("./assets/ui/fonts/BarlowCondensed-Bold.woff",document.baseURI).href}") format("woff")}
-html,body{font-family:"Barlow",system-ui,sans-serif}body{background:#050708}.app:before{display:none}
-.topbar{background:#0A0D10;backdrop-filter:none}.logo{border-radius:8px;border-color:rgba(255,255,255,.16);background:#171D23;box-shadow:none}
-.card{background:#10151A;box-shadow:none}.pill{border-radius:4px}
-.eyebrow,.brand strong,.btn{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif;letter-spacing:.12em}
-.eyebrow{font-size:12px}.screenHead h1{font-family:"Barlow Condensed","Barlow",system-ui,sans-serif;font-style:italic;font-weight:800;letter-spacing:.01em;text-transform:uppercase}
-.btn{border-radius:8px;background:transparent;box-shadow:none;font-size:15px}.btn:hover{transform:none;border-color:rgba(255,255,255,.3)}
-.btn.primary{background:#BAFF18;color:#0B1005;box-shadow:none}.btn.primary:hover{background:#DCFF72}
-.btn.purple{background:#171D23;border-color:rgba(154,223,255,.5);color:#F3F6F8}
-.modeCard:before{display:none}.modeCard.tournament,.sizeChoice.active{background:#171D23;box-shadow:inset 3px 0 0 #BAFF18}.newTag{border-radius:4px;color:#0B1005}
-input,select{border-radius:8px!important}`;
-  function skinTournament(){
-    const frame=document.getElementById("neonTournamentFrame");if(!frame||frame.dataset.nxSkin)return;frame.dataset.nxSkin="1";
-    const paint=()=>{try{const doc=frame.contentDocument;if(!doc?.head||doc.getElementById("nx-v2-tokens"))return;const style=doc.createElement("style");style.id="nx-v2-tokens";style.textContent=TOURNAMENT_SKIN;doc.head.append(style)}catch{}};
-    frame.addEventListener("load",paint);paint();
-  }
 
   const norm=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -221,7 +199,6 @@ input,select{border-radius:8px!important}`;
     home.classList.remove("nx-coded-home-v1","nx-coded-home-v2","nx-coded-home-v3","nx-raster-home-v2","nx-raster-home-v3");
     home.classList.add(HOME_CLASS);home.dataset.nxApprovedHome=VERSION;
     document.documentElement.classList.add("nx-home-v2");
-    skinTournament();
 
     // Help stays reachable from Settings as before.
     const settingsBody=document.querySelector("#nxSettingsOverlay .nxSettingsBody");
@@ -243,8 +220,10 @@ input,select{border-radius:8px!important}`;
     const syncIdentity=()=>{
       const name=window.NEON_SOCIAL?.profile?.username||"";
       const signedIn=Boolean(name)||document.querySelector(".nx-social-launch")?.textContent==="SOSYAL";
-      const key=`${name}|${signedIn}`;if(key===lastIdentity)return;lastIdentity=key;
-      profile.classList.toggle("is-signed",Boolean(name));
+      // until the saved session is known the chip stays blank, so a returning player never sees "Misafir" first
+      const entry=window.NEON_XI_ENTRY,pending=!name&&Boolean(entry)&&(!entry.authChecked||(entry.user&&!signedIn));
+      const key=`${name}|${signedIn}|${pending}`;if(key===lastIdentity)return;lastIdentity=key;
+      profile.classList.toggle("is-signed",Boolean(name));profile.classList.toggle("is-pending",pending);
       if(name){avatar.textContent=name.trim()[0]||"N";nameEl.textContent=name;subEl.textContent="Profilim";profile.setAttribute("aria-label",`${name}, profilim`)}
       else{avatar.innerHTML=icon("single");nameEl.textContent=signedIn?"Oyuncu":"Misafir";subEl.textContent=signedIn?"Oyuncu adını seç":"Giriş yap";profile.setAttribute("aria-label","Profil ve giriş")}
     };
@@ -272,6 +251,8 @@ input,select{border-radius:8px!important}`;
     sync();
     if(UI?.watchSocialCount)UI.watchSocialCount(syncCount);
     setInterval(()=>{if(home.classList.contains("active")&&!document.hidden)sync()},1000);
+    // the session check answers within a second or two: follow it closely so the chip fills in at once
+    let fast=0;const quick=setInterval(()=>{sync();if(++fast>=40||!profile.classList.contains("is-pending"))clearInterval(quick)},150);
   }
 
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initialize,{once:true});else initialize();

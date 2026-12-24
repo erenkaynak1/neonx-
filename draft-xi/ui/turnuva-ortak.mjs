@@ -3,7 +3,7 @@
 // deterministic engine. A draw goes to penalties, decided by the takers' finishing and composure against the keeper.
 // Every played match keeps a short summary (scorers, a few numbers, the man of the match) for the match sheet, the top
 // scorers and the champion's story; a played match can be watched again on the match screen (same seed, same tactics).
-import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
+import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { simulateMatch } from '../engine/match.mjs?v=17';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { planTaktik, guc, uygun, PLANLAR } from './ortak.mjs?v=6';

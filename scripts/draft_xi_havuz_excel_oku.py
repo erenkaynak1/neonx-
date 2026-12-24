@@ -3,9 +3,9 @@
 
 Kullanım: python3 scripts/draft_xi_havuz_excel_oku.py [excel] [--check]
   excel    varsayılan draft-xi/data/eren-oyuncu-havuzu.xlsx
-  --check  dosya yazmaz; havuz-fm.mjs Excel ile aynı değilse hata verir
+  --check  dosya yazmaz; havuz-neon.mjs Excel ile aynı değilse hata verir
 
-Çıktı: draft-xi/data/havuz-fm.mjs (oyunun okuduğu havuz) ve draft-xi/data/fm-kaynak/havuz-fm.csv
+Çıktı: draft-xi/data/havuz-neon.mjs (oyunun okuduğu havuz) ve draft-xi/data/ozellik-kaynak/havuz-neon.csv
 """
 import csv, datetime, json, pathlib, re, sys
 from openpyxl import load_workbook
@@ -14,8 +14,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 CHECK = '--check' in sys.argv
 SRC = pathlib.Path(args[0]) if args else ROOT / 'draft-xi/data/eren-oyuncu-havuzu.xlsx'
-MJS = ROOT / 'draft-xi/data/havuz-fm.mjs'
-CSV = ROOT / 'draft-xi/data/fm-kaynak/havuz-fm.csv'
+MJS = ROOT / 'draft-xi/data/havuz-neon.mjs'
+CSV = ROOT / 'draft-xi/data/ozellik-kaynak/havuz-neon.csv'
 
 K = ['fin', 'lon', 'hed', 'posn', 'dri', 'ft', 'sp', 'lp', 'cro', 'vis', 'tac', 'mar', 'pac', 'str']
 GK = ['ref', 'gpos', 'ghd', 'one']
@@ -27,7 +27,7 @@ LABEL = {'fin': 'Bitiricilik', 'lon': 'Uzaktan Şut', 'hed': 'Kafa', 'posn': 'Po
 GK_DEFAULT = {'fin': 20, 'lon': 20, 'hed': 30, 'posn': 20, 'dri': 25, 'cro': 20, 'tac': 25, 'mar': 25}
 POS = {'GK', 'CB', 'LB', 'RB', 'LWB', 'RWB', 'DM', 'CM', 'AM', 'LM', 'RM', 'LW', 'RW', 'ST'}
 AYAK = {'sağ': 'R', 'sag': 'R', 'r': 'R', 'sol': 'L', 'l': 'L', 'iki ayak': 'B', 'ikisi': 'B', 'b': 'B'}
-KAYNAK = 'FM (kullanıcı verisi, v2 ölçeğine kalibre)'
+KAYNAK = 'NEON XI'
 
 wb = load_workbook(SRC, data_only=True)
 errors, rows, seen_id, seen_name = [], [], {}, {}
@@ -129,7 +129,7 @@ export const HAVUZ_BY_ID = Object.fromEntries(HAVUZ.map((p) => [p.id, p]));
 body = lambda t: t[t.index('export const KEYS'):]
 if CHECK:
     if body(MJS.read_text(encoding='utf-8')) != body(out):
-        sys.exit('havuz-fm.mjs Excel ile aynı değil: python3 scripts/draft_xi_havuz_excel_oku.py çalıştır')
+        sys.exit('havuz-neon.mjs Excel ile aynı değil: python3 scripts/draft_xi_havuz_excel_oku.py çalıştır')
     print(f'Draft XI havuzu Excel ile aynı ✓ ({len(rows)} oyuncu)')
     sys.exit(0)
 MJS.write_text(out, encoding='utf-8')
@@ -139,4 +139,4 @@ with open(CSV, 'w', encoding='utf-8', newline='') as f:
     for q in rows:
         w.writerow([q['id'], q['name'], '/'.join(q['positions']), q['foot'], q['wf'], q['h'], q['nation'], q['club'], q['league'], q['age']]
                    + q['a'] + (q['g'] or [''] * 4) + [' '.join(q['tah'])])
-print(f'havuz-fm.mjs yazıldı: {len(rows)} oyuncu ({sum(1 for q in rows if q["g"])} kaleci)')
+print(f'havuz-neon.mjs yazıldı: {len(rows)} oyuncu ({sum(1 for q in rows if q["g"])} kaleci)')

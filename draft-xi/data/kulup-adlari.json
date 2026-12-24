@@ -1,5 +1,5 @@
 {
- "_aciklama": "Draft XI kulüp adları: veri setindeki (Transfermarkt / Wikidata) yazım → oyunda görünen kısa Türkçe ad. Listede olmayanlar scripts/build_draft_xi_havuz_v2.py içindeki genel temizleyiciden geçer.",
+ "_aciklama": "Draft XI kulüp adları: veri setindeki (Transfermarkt / Wikidata) yazım → oyunda görünen kısa Türkçe ad.",
  "adlar": {
   "Galatasaray": "Galatasaray",
   "Galatasaray S.K.": "Galatasaray",

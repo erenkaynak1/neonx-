@@ -3,14 +3,14 @@
 // again), the round's results revealed one by one, top scorers, the teams, and the champion's story.
 // Your match → tactics screen → match screen → back here; every other match is played here by the same engine.
 // The tournament is kept on the device (localStorage), so closing the app does not lose it.
-import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
+import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=8';
+} from './turnuva-ortak.mjs?v=9';
 import { esc, planTaktik } from './ortak.mjs?v=6';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=3';
-import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=3';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=5';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=4';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
@@ -333,3 +333,6 @@ function baslat() {
   render();
   return { yenile() { son = odaSon(); render(); } };
 }
+
+// first screen is set: show the page (see the dx-hazir guard in the page's <head>)
+document.documentElement.classList.add('dx-hazir');

@@ -14,6 +14,11 @@ da bu masterdan kurallara uyan alanları ayıklayıp tüm eşleşen oyuncuları 
 - `scripts/build_transfermarkt_master_pool.py` canonical master havuzu üretir.
 - `scripts/build_xox_master_pool.py` mevcut `xox-rules.json` kurallarını master
   havuza uygular.
+- `scripts/build_xox_club_evidence.py` yalnızca kadro kaydı ya da transferle
+  gelen XOX kulüp bağlantılarını Wikipedia bilgi kutusu, Wikidata maç sayısı ve
+  Transfermarkt transfer tarihleriyle kontrol eder; A takımda hiç maça çıkmadığı
+  kulüpleri `xox-club-rejections.json` dosyasına yazar. Sıra: bu betik →
+  `build_xox_transfer_supplement.py` → `build_xox_master_pool.py`.
 - Career Twin master JSON'u doğrudan okur ve kaynakta bulunmayan parametreleri
   tur listesinden çıkarır.
 - Kilo ve kupa alanları başka bir doğrulanmış kaynak bağlanana kadar `null`
