@@ -1,4 +1,4 @@
-import { matchSoundLevels, playMatchSound, unlockMatchSounds } from './mac/ses.mjs?v=1';
+import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unlockMatchSounds } from './mac/ses.mjs?v=2';
 // Draft XI — match screen. Layers (see ui/mac/): durum (game state + stats + highlight reel), taktik (tactical engine),
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
@@ -103,21 +103,12 @@ const NUM = { GK: 1, RB: 2, RWB: 2, LB: 3, LWB: 3, RCB: 4, CB: 5, LCB: 5, DM: 6,
 let M = null;
 const TWIN = '~2';
 const byId = (id) => HAVUZ_BY_ID[String(id).replace(TWIN, '')];
-let crowdAudio;
+// the stands: a crowd loop while the match plays (paused, hidden or over: silent)
 function syncCrowdAudio() {
-  if (!M?.playing || document.hidden || $('mac').hidden) {
-    crowdAudio?.pause();
-    return;
-  }
-  if (!crowdAudio) {
-    crowdAudio = new Audio(new URL('../../side-games/audio/mac_sesi_1.ogg', import.meta.url).href);
-    crowdAudio.loop = true;
-  }
-  crowdAudio.volume = 0.18 * matchSoundLevels().master;
-  if (crowdAudio.paused) crowdAudio.play().catch(() => {});
+  setCrowdBed(!!M?.playing && !document.hidden && !$('mac').hidden, matchSoundLevels().master);
 }
 document.addEventListener('visibilitychange', syncCrowdAudio);
-window.addEventListener('pagehide', () => crowdAudio?.pause());
+window.addEventListener('pagehide', () => setCrowdBed(false));
 window.addEventListener('pageshow', syncCrowdAudio);
 
 function start(given) {
@@ -165,7 +156,6 @@ function start(given) {
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
   tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
   $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
-  if (crowdAudio) crowdAudio.currentTime = 0;
   syncCrowdAudio();
   $('oynat').textContent = '❚❚'; $('hiz').textContent = '1x';
   window.__draftMac = M; // inspection aid for tests
@@ -248,6 +238,7 @@ function onEvent(k, silent) {
           window.NXFX.playSound(sound, { key: M.seed + '|' + j });
           if (ev.type === 'foul' && ev.card) playMatchSound({ type: ev.card });
         } else if (ev.type !== 'save' && ev.type !== 'full_time') playMatchSound(ev);
+        playCrowdReaction(ev.type === 'foul' && ev.card ? { type: ev.card } : ev);   // the stands answer
       }
       if (['pass', 'through', 'cross', 'pass_bad', 'clear'].includes(ev.type)) {
         const a = M.S.F[j].b, b = (M.S.F[j + 1] || M.S.F[j]).b;
@@ -449,6 +440,7 @@ function finish() {
   const whistle = fx?.hasSound('finish')
     ? fx.playSound('finish', { key: 'full-time|' + M.seed + '|' + M.names.join('|') })
     : (playMatchSound({ type: 'full_time' }), Promise.resolve(0.76));
+  playCrowdReaction({ type: 'full_time' });
   if (r.score[0] !== r.score[1] && fx) {
     whistle.then((duration) => {
       setTimeout(() => {
