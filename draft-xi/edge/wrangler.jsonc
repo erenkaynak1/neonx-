@@ -1,0 +1,12 @@
+// Draft XI denge / doğrulama Worker'ı. Kurulu DEĞİL: Workers Builds bu dosyayı okumaz (kök wrangler.jsonc yalnızca
+// hakem Worker'ını kurar). Kurmak için Cloudflare'da ayrı bir proje, Path = draft-xi/edge. Ücretli plan gerekir:
+// bir maç ~0,1 sn CPU, ücretsiz planın sınırı istek başına 10 ms. DENGE_KEY panelde Secret olarak eklenir.
+{
+  "name": "neonxi-draftxi-denge",
+  "main": "denge-worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "limits": { "cpu_ms": 30000 },
+  "observability": { "enabled": true }
+}

@@ -24,7 +24,8 @@ export function maçAnalizi(r, names, oyuncuAdi = (id) => id) {
     if (st.crosses >= 10) {
       const acc = yuzde(st.crossesOk, st.crosses), air = yuzde(st.aerialsWon, st.aerials);
       if (st.headerGoals >= 1) add('iyi', 9, `Kanat ortaları sonuç verdi: ${st.headerGoals} kafa golü. Hava topu kazanma oranı: %${air}.`);
-      else if (O.line === 'low' && acc < 40) add('kotu', 7, `${ad} ${st.crosses} orta yaptı ama ${rakip} geride ceza sahasını doldurduğu için ortalar adama ulaşmadı (isabet %${acc}).`);
+      // 0.6: accuracy = first contact a team-mate's (about one in four on average)
+      else if (O.line === 'low' && acc < 15) add('kotu', 7, `${ad} ${st.crosses} orta yaptı ama ${rakip} geride ceza sahasını doldurduğu için ortalar adama ulaşmadı (isabet %${acc}).`);
       else if (st.aerials >= 6 && air < 40) add('kotu', 6, `${ad} ortalarla ceza sahasına girdi ama hava toplarında etkisiz kaldı (kazanma oranı %${air}).`);
     }
     // press against the opponent's build-up

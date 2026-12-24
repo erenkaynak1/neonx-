@@ -13,8 +13,8 @@
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { uygun } from './ortak.mjs?v=6';
-import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=9';
-import { simulateMatch } from '../engine/match.mjs?v=17';
+import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=10';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=18';
 
 export const PICK_SURE = 45;            // seconds a human has for a pick before the duty phone picks for him
 export const TAKTIK_SURE = 150;         // seconds for a round's tactics before the duty phone uses the default plan
@@ -116,7 +116,7 @@ export function macOyna(st, tak, j) {
   if (!tA || !tB) return null;
   const A = macTakimi(st.teams, tak, st.tur, m.a), B = macTakimi(st.teams, tak, st.tur, m.b);
   const r = simulateMatch({ home: kadro(A), away: kadro(B), seed: m.seed, tacticHome: tA, tacticAway: tB });
-  return { skor: r.score, ozet: macOzeti(r), tak: [tA, tB], diz: [{ formation: A.formation, slots: A.slots }, { formation: B.formation, slots: B.slots }] };
+  return { skor: r.score, ozet: macOzeti(r), tak: [tA, tB], diz: [{ formation: A.formation, slots: A.slots }, { formation: B.formation, slots: B.slots }], v: ENGINE_VERSION };
 }
 
 /** humans of the current round's open matches who have not set up yet (room numbering) */

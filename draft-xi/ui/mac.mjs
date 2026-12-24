@@ -4,19 +4,19 @@ import { matchSoundLevels, playMatchSound, unlockMatchSounds } from './mac/ses.m
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch } from '../engine/match.mjs?v=17';
-import { createSpiker, dakika } from './spiker.mjs?v=3';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=18';
+import { createSpiker, dakika } from './spiker.mjs?v=4';
 import { PLANLAR, planTaktik, hangiPlan, guc } from './ortak.mjs?v=6';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=5';
-import { maçAnalizi } from './analiz.mjs?v=1';
-import { buildState, createStats, highlights } from './mac/durum.mjs?v=4';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=9';
-import { basePositions } from './mac/taktik.mjs?v=12';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=6';
+import { maçAnalizi } from './analiz.mjs?v=2';
+import { buildState, createStats, highlights } from './mac/durum.mjs?v=5';
+import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=10';
+import { basePositions } from './mac/taktik.mjs?v=13';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=14';
+import { createDirector } from './mac/yonetmen.mjs?v=15';
 import { createRenderer } from './mac/cizim.mjs?v=9';
-import { macOzeti } from './turnuva-ortak.mjs?v=9';
+import { macOzeti } from './turnuva-ortak.mjs?v=10';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -261,7 +261,7 @@ function onEvent(k, silent) {
   if (k % 6 === 0 || silent || M.mode === 'text') renderStats();   // commentary only: the stats are on screen, keep them live
 }
 // camera: zoom in on the goalmouth while a cross, corner, header or shot is on, and for the goal celebration
-const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush']);
+const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush', 'claim', 'punch']);
 function camFocus() {
   if (!M || M.mode !== 'play' || reduced()) return null;
   const E = M.S.E, k = M.W.k;
@@ -477,15 +477,21 @@ $('tekrarOyna').addEventListener('click', () => {
       const o = d.online, me = o.me, myTac = me === 0 ? d.tacA : d.tacB;
       const durum = (t) => { $('izlemeDurum').hidden = !t; $('izlemeDurum').textContent = t || ''; };
       durum('Rakibin taktiğini bitirmesi bekleniyor…');
-      let other = null, gitti = false;
+      let other = null, gitti = false, farkli = false;
       const room = connectRoom(o, {
-        onOpen() { if (me === 1) { const yolla = () => { if (hazir) return; room.send({ c: 'tac', tac: myTac }); setTimeout(yolla, 3000); }; yolla(); } },
+        onOpen() { if (me === 1) { const yolla = () => { if (hazir || farkli) return; room.send({ c: 'tac', tac: myTac, v: ENGINE_VERSION }); setTimeout(yolla, 3000); }; yolla(); } },
         onData(m) {
+          // 0.6: both phones play the match from the same seed with their own engine: a phone still on a cached older
+          // engine would play a different match. Each message carries the engine version; a mismatch stops the start
+          if ((m.c === 'tac' || m.c === 'go' || m.c === 'ver') && m.v !== ENGINE_VERSION) {
+            if (!farkli) { farkli = true; durum('Rakibin oyunu farklı bir sürümde. İkiniz de sayfayı yenileyip yeniden eşleşin.'); room.send({ c: 'ver', v: ENGINE_VERSION }); }
+            return;
+          }
           if (me === 0 && m.c === 'tac' && m.tac && typeof m.tac === 'object') {
             other = m.tac;
             if (!d.seed) d.seed = (Date.now() % 100000) + 1;
             d.tacB = other;
-            room.send({ c: 'go', seed: d.seed, tacA: d.tacA, tacB: d.tacB });
+            room.send({ c: 'go', seed: d.seed, tacA: d.tacA, tacB: d.tacB, v: ENGINE_VERSION });
             hazir = true; durum(''); basla();
           } else if (me === 1 && m.c === 'go' && Number(m.seed) > 0 && !hazir) {
             d.seed = Number(m.seed); d.tacA = m.tacA; d.tacB = m.tacB;
@@ -518,6 +524,8 @@ $('tekrarOyna').addEventListener('click', () => {
           if (!r || hazir || !raw) return;
           d.home = sq(raw.home, r.diz?.[0]); d.away = sq(raw.away, r.diz?.[1]);
           if (Array.isArray(r.tak)) { d.tacA = r.tak[0]; d.tacB = r.tak[1]; }
+          // the result was played on another phone: with another engine version this replay would be another match
+          if (r.v && r.v !== ENGINE_VERSION) { durum('Bu maç oyunun başka bir sürümüyle oynandı. Sayfayı yenileyip turnuvaya dön.'); api.kapat(); return; }
           hazir = true; durum(''); api.kapat(); basla();
         });
       })().catch((e) => durum(`${e?.message || 'Turnuva odasına bağlanılamadı.'} Turnuvaya dönüp yeniden dene.`));

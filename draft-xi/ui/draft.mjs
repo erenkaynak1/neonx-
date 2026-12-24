@@ -5,9 +5,9 @@ import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=6';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=9';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=5';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=4';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=10';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=6';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=5';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan

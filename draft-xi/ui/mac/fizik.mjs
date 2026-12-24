@@ -158,9 +158,11 @@ export function makeBall() {
  * kind: 'ground' (passes along the floor, slowing down), 'air' (lofted: long ball, cross, clearance), 'shot', 'drive'.
  */
 // z1: height the ball is at when the flight ends (a cross met by a head); the flight starts at the ball's own height
-export function kick(ball, to, dur, kind = 'ground', h = 0, onEnd = null, z1 = 0) {
+/** `bend` (metres, signed): the delivery's own swing (the engine's spin) — the lateral offset at the middle of the flight,
+ *  back to zero where it lands, so the ball still arrives exactly where the engine put it. Left out: the automatic bend. */
+export function kick(ball, to, dur, kind = 'ground', h = 0, onEnd = null, z1 = 0, bend = null) {
   globalThis.__kickLog?.push({ x: ball.x, y: ball.y, z: ball.z, kind, state: ball.state }); // test aid (touch audit)
-  ball.flight = { fx: ball.x, fy: ball.y, fz: ball.z || 0, z1, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.15, dur), kind, h, onEnd };
+  ball.flight = { fx: ball.x, fy: ball.y, fz: ball.z || 0, z1, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.15, dur), kind, h, onEnd, bend };
   ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.hop = null; ball.dv = null; ball.pin = false;
 }
 export function stepBall(ball, dt, bodies) {
@@ -178,11 +180,11 @@ export function stepBall(ball, dt, bodies) {
     ball.x = f.fx + (f.tx - f.fx) * s; ball.y = f.fy + (f.ty - f.fy) * s;
     const base = f.fz + (f.z1 - f.fz) * u;   // from the height it was struck at to the height it is met at
     // Lateral spin peaks halfway and always converges on the simulated contact point.
-    if (f.kind === 'air' && f.h > 0) {
+    if (f.kind === 'air' && (f.h > 0 || f.bend)) {
       const dx = (f.tx - f.fx) * MX, dy = (f.ty - f.fy) * MY;
       const length = Math.hypot(dx, dy);
       if (length > 1) {
-        const bend = Math.sign(dx) * Math.min(length * 0.05, f.h * 0.32) * 4 * u * (1 - u);
+        const bend = (f.bend != null ? f.bend : Math.sign(dx) * Math.min(length * 0.05, f.h * 0.32)) * 4 * u * (1 - u);
         ball.x -= dy / length * bend / MX;
         ball.y += dx / length * bend / MY;
       }

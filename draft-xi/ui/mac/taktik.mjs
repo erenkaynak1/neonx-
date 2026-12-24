@@ -95,7 +95,13 @@ export function updateTargets(W, P) {
     const out = W.bodies[side].map(() => null);
     const open = P.set && OPEN_SET.has(P.set.kind);
     if (P.celebrate) celebration(W, P, side, out);
-    else if (P.set && !open) setPiece(W, P, side, out, C.ball);
+    else if (P.set && !open) {
+      setPiece(W, P, side, out, C.ball);
+      // 0.6: the man the engine has winning the header of a corner / box free kick takes his place where it will drop
+      // before it is struck (he was left on his set-piece spot and arrived metres after the ball)
+      const sh = P.setHeader;
+      if ((P.set.kind === 'corner' || P.set.kind === 'fk_box') && sh && sh[0] === side && W.bodies[side][sh[1]]) out[sh[1]] = { ...sh.at, mode: metres(W.bodies[side][sh[1]], sh.at) > 15 ? 'sprint' : 'run', free: true };
+    }
     else if (has) attack(W, P, side, out, C);
     else defend(W, P, side, out, C);
     // a throw-in or a free kick out on the pitch is taken in the shape of open play: only the taker goes to the ball
@@ -609,6 +615,14 @@ function fillBox(W, P, side, out, C, S) {
   ];
   const used = new Set([holderI]);
   if (P.receiver && P.receiver.side === side) used.add(P.receiver.i);
+  // 0.6: the man the engine has meeting the cross attacks the spot where it will drop (level with the last defender
+  // until it is struck), whatever his usual box job — he used to be sent to his own spot and arrive after the ball
+  const aer = (P.next || []).find((n) => n && n.type === 'aerial' && n.key && n.key[0] === side && n.at && n.key[1] !== holderI);
+  if (aer && bodies[aer.key[1]] && !used.has(aer.key[1])) {
+    const i = aer.key[1], e = tf(side, aer.at), d = dM(tf(side, bodies[i]), e);
+    used.add(i);
+    out[i] = { ...pf(side, clamp(e.X, 2, PW - 2), Math.min(e.Y, lim)), mode: d > 10 ? 'sprint' : 'run', run: 1 };
+  }
   for (const s of spots) {
     let best = -1, bc = 1e9;
     L.forEach((pl, i) => {
