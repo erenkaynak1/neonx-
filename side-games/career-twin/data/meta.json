@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T01:24:42.332224+00:00",
+  "generated_at": "2026-12-22T18:08:49.895421+00:00",
   "master_pool": "side-games/data/master/transfermarkt-players.json",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
-  "player_count": 75440,
+  "player_count": 75434,
   "target_eligible_count": 27866,
   "metric_minimum_players": 100,
   "active_metrics": [
@@ -21,10 +21,10 @@
     "peak_market_value_eur"
   ],
   "metric_coverage": {
-    "height_cm": 63179,
+    "height_cm": 63174,
     "weight_kg": 0,
-    "birth_date": 75407,
-    "club_count": 62629,
+    "birth_date": 75401,
+    "club_count": 62624,
     "trophies": 0,
     "career_goals": 38298,
     "career_assists": 28487,
@@ -35,5 +35,5 @@
   "physical_data_policy": "weight_kg is intentionally null until a separate physical dataset is supplied; no value is estimated.",
   "fallback_policy": "Missing values remain null; Career Twin skips unavailable rounds.",
   "runtime_pool": "side-games/career-twin/data/players.json",
-  "runtime_player_count": 75431
+  "runtime_player_count": 75425
 }
