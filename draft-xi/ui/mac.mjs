@@ -338,6 +338,7 @@ function onCue(c) {
 function toast(text, tone = '') {
   if (reduced()) return;
   const t = $('anlik');
+  $('ozet').hidden = true;   // the big minute of the cut and the banner never stand on top of each other
   t.textContent = text; t.className = 'anlik ' + tone; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 1200 / FAST);
 }
