@@ -68,6 +68,8 @@ export const OLAY = {
   santra: ['{t} santrayı yaptı.', 'Hakem düdüğü çaldı, {t} başlıyor.'],
   devre: ['İlk yarı sona erdi.', 'Hakem ilk yarıyı bitirdi.'],
   bitis: ['Maç sona erdi.', 'Son düdük çaldı!'],
+  uzatma: ['Dördüncü hakem {n} dakika uzatma gösterdi.', 'Levhada {n} yazıyor: {n} dakika uzatma.', 'Uzatma {n} dakika.'],
+  kk: ['Kendi kalesine! {o} topu ağlara gönderdi, {t} için gol!', 'Talihsiz an: {o} uzaklaştırmak isterken topu kendi kalesine attı, {t} golü buldu.', 'Kendi kalesine gol! {o} için kötü bir an, {t} sevinçli.'],
 };
 
 // ── sebep cümleleri (anlamlı anlarda, olay kaydındaki gerçek bilgilerden) ──
@@ -96,11 +98,12 @@ export const SEBEP = {
 
 // ── taktik gözlemleri (her ~10 dakikada bir; aynı gözlem 15 dakika içinde tekrar etmez) ──
 export const GOZLEM = {
-  topa_sahip: ['{t} topu çok iyi saklıyor: son bölümde topa sahip olma %{n}.', 'Oyunun kontrolü {t} takımında, topa sahip olma %{n}.'],
-  sut_farki: ['{t} {n} şutla daha istekli taraf.', 'Şut sayısında {t} önde: {n}.'],
-  kanat: ['{t} kanatları zorluyor: {n} orta denendi.', 'Ataklar kanattan geliyor; {t} {n} kez ortaladı.'],
-  ara_pasi: ['{t} savunmanın arkasını kolluyor: {n} ara pası denemesi.'],
-  pres: ['{t} önde basıyor, {n} kez topu rakip yarı alanda kazandı.'],
+  // son ~10 dakikanın sayıları (spiker.mjs win): metin bunu söylemeli, yoksa maçın geneliyle çelişir ("şutta önde" 7'ye 30 geride iken)
+  topa_sahip: ['{t} topu çok iyi saklıyor: son bölümde topa sahip olma %{n}.', 'Son dakikalarda oyunun kontrolü {t} takımında, topa sahip olma %{n}.'],
+  sut_farki: ['Son dakikalarda {t} {n} şutla daha istekli taraf.', 'Son bölümde şut sayısında {t} önde: {n}.'],
+  kanat: ['{t} kanatları zorluyor: son bölümde {n} orta denendi.', 'Ataklar kanattan geliyor; {t} son dakikalarda {n} kez ortaladı.'],
+  ara_pasi: ['{t} savunmanın arkasını kolluyor: son bölümde {n} ara pası denemesi.'],
+  pres: ['{t} önde basıyor, son dakikalarda {n} kez topu rakip yarı alanda kazandı.'],
   sakin: ['Oyun orta sahada sıkıştı, iki takım da risk almıyor.', 'Tempo düştü; iki takım da birbirini kolluyor.'],
 };
 

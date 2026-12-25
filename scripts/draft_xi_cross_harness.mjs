@@ -9,7 +9,8 @@
 //   2. balance           100 matches of mixed teams and plans: goals, shots, corners, cross accuracy, header share,
 //                        keeper claims, all inside real-football bands (asserted)
 //   3. telemetry         every counter the engine reports is recounted from its own event log (asserted equal), the
-//                        same seed gives the same digest, the clock never runs past 90:00 by more than stoppage time
+//                        same seed gives the same digest, each half is played to the stoppage time shown and no further
+//                        than the action under way
 //   4. visual parity     the highlights are played through the page's director + tactics + physics: every engine
 //                        delivery is flown to the engine's landing point (or cut-out point), in the engine's time,
 //                        at the engine's height; the man who meets it is there; nobody moves faster than a sprinter;
@@ -128,8 +129,16 @@ for (let m = 0; m < NB; m++) {
     };
     for (const [k, v] of Object.entries(recount)) if (v !== s[k]) B.mism.push(`maç ${m} takım ${side} ${k}: sayaç ${s[k]} ≠ olay ${v}`);
   }
+  // 0.7: stoppage time. Each half shows whole minutes at 45:00 / 90:00 (first 1–4, second 2–7) and is played to them; the
+  // action under way may run on a little. The second half's clock starts at the half-time whistle
   const lastT = Math.max(...E.filter((x) => !['full_time', 'ratings'].includes(x.type)).map((x) => x.t));
-  if (lastT > 54000) { B.late++; B.maxLate = Math.max(B.maxLate, lastT - 54000); }
+  const ht = E.find((x) => x.type === 'half_time')?.t, adds = E.filter((x) => x.type === 'added_time').map((x) => x.min);
+  if (ht == null || adds.length !== 2 || !(adds[0] >= 1 && adds[0] <= 4) || !(adds[1] >= 2 && adds[1] <= 7)) B.mism.push(`maç ${m}: uzatma ${JSON.stringify(adds)}, devre ${ht}`);
+  else {
+    const over = [ht - 27000 - adds[0] * 600, lastT - ht - 27000 - adds[1] * 600];   // played beyond the shown minutes, ds
+    if (Math.min(...over) < 0) B.mism.push(`maç ${m}: yarı gösterilen uzatmadan önce bitti (${over})`);
+    B.maxLate = Math.max(B.maxLate, ...over);
+  }
 }
 const per = (x) => x / NB;
 out.balance = { goals: per(B.goals), shotsPerTeam: per(B.shots) / 2, cornersPerTeam: per(B.corners) / 2, crossesPerTeam: per(B.crosses) / 2, crossAcc: B.ok / B.crosses,
@@ -143,7 +152,8 @@ band('corners per team', bb.cornersPerTeam, 2.5, 7.5);
 band('cross accuracy (first contact a team-mate)', bb.crossAcc, 0.14, 0.32);
 band('header share of goals', bb.headerShare, 0.08, 0.38);
 band('keeper claims + punches per match', bb.claims, 1, 6.5);
-assert.ok(bb.stoppageMax <= 300, `stoppage time at most 5 minutes (${bb.stoppageMax} s)`);
+// one more corner after the shown time and the play from it: a goal there (its celebration and kick-off ~50 s) still counts
+assert.ok(bb.stoppageMax <= 120, `a half runs at most 120 s past its stoppage time (${bb.stoppageMax} s)`);
 assert.deepEqual(B.mism, [], 'every engine counter equals its recount from the event log');
 // determinism: same seed → same digest; another seed → another match
 const d1 = simulateMatch(matchOf(3)).digest, d2 = simulateMatch(matchOf(3)).digest, d3 = simulateMatch(matchOf(3, 12345)).digest;

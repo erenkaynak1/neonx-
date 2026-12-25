@@ -104,7 +104,8 @@ export function createStats(S) {
       case 'cross_bad': T[s].losses++; pl(p).losses++; break;
       case 'shot': T[s].shots++; pl(p).shots++; break;
       case 'miss': if (e.shotType === 'fk') { T[s].shots++; pl(p).shots++; } break;   // direct free kicks have no 'shot' event
-      case 'goal': if (e.shotType === 'fk' || e.shotType === 'pen') { T[s].shots++; pl(p).shots++; }
+      case 'goal': if (e.own) { T[s].goals++; pl(p).ownGoals = (pl(p).ownGoals || 0) + 1; break; }   // 0.7: own goal (p: the defender)
+        if (e.shotType === 'fk' || e.shotType === 'pen') { T[s].shots++; pl(p).shots++; }
         T[s].goals++; T[s].onTarget++; pl(p).goals++; pl(p).onTarget++; if (e.assist && sideOf(e.assist) === s) pl(e.assist).assists++; break;
       case 'save': T[s].saves++; pl(p).saves++;
         if (e.kind === 'fk') { T[1 - s].shots++; T[1 - s].onTarget++; }                      // direct free kick

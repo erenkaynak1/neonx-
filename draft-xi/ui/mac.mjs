@@ -4,19 +4,19 @@ import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unloc
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=18';
-import { createSpiker, dakika } from './spiker.mjs?v=4';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=19';
+import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
 import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=7';
-import { maçAnalizi } from './analiz.mjs?v=3';
-import { buildState, createStats, highlights } from './mac/durum.mjs?v=5';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=8';
+import { maçAnalizi } from './analiz.mjs?v=4';
+import { buildState, createStats, highlights } from './mac/durum.mjs?v=6';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
 import { basePositions } from './mac/taktik.mjs?v=13';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=16';
+import { createDirector } from './mac/yonetmen.mjs?v=17';
 import { createRenderer } from './mac/cizim.mjs?v=9';
-import { macOzeti } from './turnuva-ortak.mjs?v=11';
+import { macOzeti } from './turnuva-ortak.mjs?v=12';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -142,7 +142,7 @@ function start(given) {
   const komik = $('komik').checked;
   try { localStorage.setItem('nxDraftKomik', komik ? '1' : '0'); } catch { /* ignore */ }
   document.documentElement.dataset.nxMusic = 'game';
-  M = { r, S, W, seed, short, names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
+  M = { r, S, W, seed, short, ht: devreAni(S.E), names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
     view: izle, reel: izle === 'spiker' ? [] : highlights(S, { budget: MODES[izle].budget, lead: MODES[izle].lead }), hi: -1, tt: 0, mode: 'cut', cutT: 0, cutFrom: 0, playing: true, speed: 1, score: [0, 0],
     acc: 0, last: performance.now(), dim: 0, recent: [], shown: -1, online: given?.online || null, turnuva: given?.turnuva || null, reported: false };
   M.render = createRenderer($('saha'), W, {
@@ -221,7 +221,7 @@ function onEvent(k, silent) {
     M.stats.add(j);
     if (ev.type === 'half_time') { M.flip = true; $('yari').textContent = 'DEVRE'; }   // teams change ends
     else if (ev.type === 'full_time') { $('yari').textContent = 'MAÇ SONU'; $('tabela').classList.add('bitti'); }
-    else if (ev.t > 27000 && $('yari').textContent !== '2. YARI' && $('yari').textContent !== 'MAÇ SONU') $('yari').textContent = '2. YARI';
+    else if (ev.t > M.ht && $('yari').textContent !== '2. YARI' && $('yari').textContent !== 'MAÇ SONU') $('yari').textContent = '2. YARI';
     if (ev.type === 'foul' && ev.card) $(ev.team === 0 ? 'krA' : 'krB').insertAdjacentHTML('beforeend', `<i class="${ev.card === 'red' ? 'k' : ''}" title="${ev.card === 'red' ? 'Kırmızı kart' : 'Sarı kart'}"></i>`);
     if (ev.team != null) { M.recent.push(M.S.poss[j]); if (M.recent.length > 40) M.recent.shift(); }
     const lines = M.spiker(ev, j).reverse();
@@ -252,12 +252,16 @@ function onEvent(k, silent) {
   M.shown = k;
   const ev = M.S.E[k];
   $('dk').textContent = dakika(ev.t);
-  M.W.minute = ev.t / 600;
+  M.W.minute = saat(ev.t, M.ht) / 600;
   const sh = M.recent.length ? M.recent.filter((x) => x === 0).length / M.recent.length : 0.5;
   $('baski').style.width = `${Math.round(sh * 100)}%`;
   if (k % 6 === 0 || silent || M.mode === 'text') renderStats();   // commentary only: the stats are on screen, keep them live
 }
 // camera: zoom in on the goalmouth while a cross, corner, header or shot is on, and for the goal celebration
+// match minute with this match's half-time whistle (0.7: stoppage time 45+2', 90+4')
+const dakika = (t) => dakikaT(t, M?.ht ?? 27000);
+/** goal list suffix: penalty (P), own goal (K.K.) */
+const golEk = (ev) => (ev.own ? ' (K.K.)' : ev.shotType === 'pen' ? ' (P)' : '');
 const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush', 'claim', 'punch']);
 function camFocus() {
   if (!M || M.mode !== 'play' || reduced()) return null;
@@ -281,7 +285,7 @@ function scoreGoal(ev) {
   // the scorer goes under his team's name; the board sweeps in his team's colour and a ribbon drops under it
   const gl = $(ev.team === 0 ? 'glA' : 'glB');
   gl.querySelectorAll('i.yeni').forEach((x) => x.classList.remove('yeni'));
-  gl.insertAdjacentHTML('beforeend', `${gl.children.length ? ' · ' : ''}<i class="yeni">${esc(M.short(ev.p))} ${dakika(ev.t)}${ev.shotType === 'pen' ? ' (P)' : ''}</i>`);
+  gl.insertAdjacentHTML('beforeend', `${gl.children.length ? ' · ' : ''}<i class="yeni">${esc(M.short(ev.p))} ${dakika(ev.t)}${golEk(ev)}</i>`);
   const tb = $('tabela');
   tb.classList.remove('gol-a', 'gol-b'); void tb.offsetWidth; tb.classList.add(ev.team === 0 ? 'gol-a' : 'gol-b');
   clearTimeout(scoreGoal.h); scoreGoal.h = setTimeout(() => tb.classList.remove('gol-a', 'gol-b'), 1700);
@@ -290,7 +294,7 @@ function scoreGoal(ev) {
     const sr = $('golSerit'), wait = reduced() ? 900 : 2300 / FAST;
     clearTimeout(scoreGoal.s); clearTimeout(scoreGoal.s2); sr.hidden = true;
     scoreGoal.s2 = setTimeout(() => {
-      $('golSeritAd').textContent = `${M.short(ev.p)} ${dakika(ev.t)}${ev.shotType === 'pen' ? ' (P)' : ''} · ${M.score[0]} – ${M.score[1]}`;
+      $('golSeritAd').textContent = `${M.short(ev.p)} ${dakika(ev.t)}${golEk(ev)} · ${M.score[0]} – ${M.score[1]}`;
       sr.className = 'gol-serit' + (ev.team === 1 ? ' b' : ''); sr.hidden = false;
       scoreGoal.s = setTimeout(() => { sr.classList.add('cik'); setTimeout(() => { sr.hidden = true; }, 420); }, reduced() ? 1800 : 3200 / FAST);
     }, wait);

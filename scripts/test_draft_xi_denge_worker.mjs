@@ -3,7 +3,7 @@
 // bozuk istekler 400; /ab anahtarsız 403, anahtarla iki taktiği aynı tohumlarla karşılaştırır.
 import assert from 'node:assert/strict';
 import worker from '../draft-xi/edge/denge-worker.mjs';
-import { simulateMatch, ENGINE_VERSION } from '../draft-xi/engine/match.mjs?v=18';
+import { simulateMatch, ENGINE_VERSION } from '../draft-xi/engine/match.mjs?v=19';
 import { HAVUZ } from '../draft-xi/data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { planTaktik } from '../draft-xi/ui/ortak.mjs?v=7';
