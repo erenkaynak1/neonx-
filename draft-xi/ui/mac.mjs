@@ -12,9 +12,9 @@ import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=8';
 import { maçAnalizi } from './analiz.mjs?v=4';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=6';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
-import { basePositions } from './mac/taktik.mjs?v=13';
+import { basePositions } from './mac/taktik.mjs?v=14';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=17';
+import { createDirector } from './mac/yonetmen.mjs?v=18';
 import { createRenderer } from './mac/cizim.mjs?v=9';
 import { macOzeti } from './turnuva-ortak.mjs?v=12';
 
@@ -28,8 +28,8 @@ const TEXT_RATE = { 1: 60, 2: 120 };                 // commentary only: match s
 // viewing modes: commentary only, key moments, long highlights
 const MODES = {
   spiker: { ad: 'SADECE SPİKER', alt: 'Saha yok: dakika dakika anlatım ve canlı istatistik.', sure: '≈ 1,5 dk' },
-  onemli: { ad: 'ÖNEMLİ ANLAR', alt: 'Goller, pozisyonlar ve kritik anlar sahada oynanır.', sure: '≈ 4–5 dk', budget: 640, lead: 6 },
-  uzun: { ad: 'UZUN ÖZET', alt: 'Daha çok pozisyon, her atak kuruluşundan itibaren.', sure: '≈ 7 dk', budget: 1250, lead: 10 },
+  onemli: { ad: 'ÖNEMLİ ANLAR', alt: 'Goller, pozisyonlar ve kritik anlar sahada oynanır.', sure: '≈ 6 dk', budget: 640, lead: 6 },
+  uzun: { ad: 'UZUN ÖZET', alt: 'Daha çok pozisyon, her atak kuruluşundan itibaren.', sure: '≈ 11 dk', budget: 1250, lead: 10 },
 };
 let izle = 'onemli';
 try { if (MODES[localStorage.getItem('nxDraftIzle')]) izle = localStorage.getItem('nxDraftIzle'); } catch { /* default */ }
@@ -41,10 +41,10 @@ const MOD_IKON = {
   onemli: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   uzun: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>',
 };
-const MOD_DK = { spiker: 1.5, onemli: 4.5, uzun: 7 };
+const MOD_DK = { spiker: 1.5, onemli: 6, uzun: 11 };   // measured at 1x in the browser: 5.9 and 11.1 min (2x: about half)
 const modKartlari = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}" class="mo-mod ${id}">
   <i class="mo-ikon">${MOD_IKON[id] || ''}</i><span class="mo-metin"><b>${m.ad}</b><span>${m.alt}</span></span>
-  <span class="mo-sure"><small>${m.sure}</small><i style="--w:${Math.round((100 * MOD_DK[id]) / 7)}%"></i></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
+  <span class="mo-sure"><small>${m.sure}</small><i style="--w:${Math.round((100 * MOD_DK[id]) / MOD_DK.uzun)}%"></i></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
 function drawModes() { $('izleSec').innerHTML = modeButtons(izle); }
 drawModes();
 $('izleSec').addEventListener('click', (e) => { const b = e.target.closest('[data-izle]'); if (!b) return; izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ } drawModes(); });

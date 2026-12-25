@@ -30,7 +30,9 @@ import { fromRel, fromEngine, MX, MY } from '../draft-xi/ui/mac/saha.mjs';
 import { createDirector } from '../draft-xi/ui/mac/yonetmen.mjs';
 
 const QUICK = process.argv.includes('--quick'), JSON_OUT = process.argv.includes('--json');
-const N = QUICK ? 50 : 150, NB = 100, NV = QUICK ? 2 : 5;
+// the crossing 20 ↔ 95 look is compared over more matches: two gave 9 / 18 open-play crosses, and the medians moved
+// by a metre a second with where the men stood (17.1 / 17.1 m/s; over six 16.7 / 17.9)
+const N = QUICK ? 50 : 150, NB = 100, NV = QUICK ? 2 : 5, NVC = QUICK ? 6 : 8;
 const out = { engine: ENGINE_VERSION, ladders: {}, balance: {}, telemetry: {}, visual: {} };
 const say = (...a) => { if (!JSON_OUT) console.log(...a); };
 
@@ -225,7 +227,7 @@ function playVisual(m, tweakHome) {
 const vis = { all: [], fastest: 0, fastAt: null, errors: [] }, byCro = { 20: [], 95: [] };
 for (let m = 0; m < NV; m++) { const V = playVisual(m); vis.all.push(...V.flights); if (V.fastest > vis.fastest) { vis.fastest = V.fastest; vis.fastAt = V.fastAt; } vis.errors.push(...V.errors); }
 if (process.env.CROSS_DEBUG) { console.log('fastest', vis.fastest.toFixed(1), JSON.stringify(vis.fastAt)); for (const x of vis.all) if (x.meetGap > 2.5 || x.dur - x.engEta > 0.5) console.log(JSON.stringify({ m: x.m, k: x.k, why: x.why, next: x.next, mevki: x.mevki, gap: x.meetGap?.toFixed(1), dur: x.dur.toFixed(2), eta: x.engEta, q: x.q })); }
-for (const c of [20, 95]) for (let m = 0; m < NV; m++) byCro[c].push(...playVisual(m, outfield({ cro: c })).flights);
+for (const c of [20, 95]) for (let m = 0; m < NVC; m++) byCro[c].push(...playVisual(m, outfield({ cro: c })).flights);
 const med = (a) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const p90 = (a) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * 0.9))]; };
 const F = vis.all;
