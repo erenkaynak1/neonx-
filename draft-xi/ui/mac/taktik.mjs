@@ -108,6 +108,8 @@ export function updateTargets(W, P) {
     if (open && P.set.taker?.[0] === side && W.bodies[side][P.set.taker[1]] && !same(P.holder, P.set.taker)) out[P.set.taker[1]] = { ...P.set.at, mode: 'run', free: true };
     if (!P.celebrate && !(P.set && !open)) individual(W, P, side, out, C.ball, C);
     spacing(W, side, out, P);
+    // a corner: the defender picks up his man from a step away, not on top of him (their markers hid each other)
+    if (P.set && P.set.kind === 'corner' && P.set.side !== side && W.ball.state !== 'flight') apart(W, side, out, 2.2);
     // a free kick: the other side gives the ball 9.15 m until it is taken
     if (P.set && FK.has(P.set.kind) && P.set.side !== side) keepOff(W, side, out, P.set.at, 9.15);
     const calm = !!P.dead;
@@ -704,6 +706,10 @@ function fillBox(W, P, side, out, C, S) {
 function setPiece(W, P, side, out, ball) {
   const s = P.set, L = W.lineup[side], bodies = W.bodies[side], B = W.base[side];
   const att = s.side === side;
+  // a corner: each man in the box has a spot of his own (they were dealt by shirt order, i % 6 / i % 7, and two men
+  // shared a spot: five pairs of markers within 2 m in every frame of the set-up)
+  const inBox = (m) => (att ? (DEF.has(m) && !FULL.has(m)) || m === 'ST' || m === 'AM' || m === 'CM' : DEF.has(m) || MID.has(m) || m === 'ST');
+  const boxRank = s.kind === 'corner' ? L.map((pl, i) => (bodies[i] && pl.mevki !== 'GK' && inBox(pl.mevki) ? i : -1)).filter((i) => i >= 0) : [];
   L.forEach((pl, i) => {
     if (!bodies[i]) return;
     const m = pl.mevki, base = B[i].def;
@@ -726,13 +732,15 @@ function setPiece(W, P, side, out, ball) {
     } else if (s.kind === 'corner') {
       if (m === 'GK') p = att ? fromRel(side, 50, 40) : fromRel(side, 50, 1.5);
       else if (att) {
-        const n = i % 6;
-        const spots = [[44, 93], [53, 94], [58, 91], [47, 88], [50, 82], [61, 85]];
-        p = (DEF.has(m) && !FULL.has(m)) || m === 'ST' || m === 'AM' || m === 'CM' ? fromRel(side, spots[n][0], spots[n][1]) : fromRel(side, base.u, clamp(base.v, 40, 62));
+        // near post, far post, the middle of the six-yard box, the penalty spot, arriving late, the edge of the box
+        const spots = [[44, 94.5], [57, 94], [50, 92], [47, 87.5], [55, 88], [61, 85], [50, 81.5], [41, 86]];
+        const k = boxRank.indexOf(i);
+        p = k >= 0 ? fromRel(side, spots[k % spots.length][0], spots[k % spots.length][1] - 3 * Math.floor(k / spots.length)) : fromRel(side, base.u, clamp(base.v, 40, 62));
       } else {
-        const n = i % 7;
-        const zone = [[44, 4], [50, 4.5], [56, 4], [47, 9], [53, 9], [45, 13], [55, 13]];
-        p = DEF.has(m) || MID.has(m) || m === 'ST' ? fromRel(side, zone[n][0], zone[n][1]) : fromRel(side, base.u, 30);
+        // a zone across the six-yard box, a second line in front of it, one on the edge (≥ 2.7 m apart)
+        const zone = [[44, 3], [50, 4], [56, 3], [47, 8], [53, 8], [44, 12.5], [50, 12], [56, 12.5], [50, 17]];
+        const k = boxRank.indexOf(i);
+        p = k >= 0 ? fromRel(side, zone[k % zone.length][0], zone[k % zone.length][1] + 3 * Math.floor(k / zone.length)) : fromRel(side, base.u, 30);
       }
     } else if (s.kind === 'penalty') {
       if (m === 'GK') p = att ? fromRel(side, 50, 40) : fromRel(side, 50, 0.8);
@@ -818,7 +826,9 @@ function keepOff(W, side, out, at, r) {
 // keep team-mates from standing on top of each other (≈ 4 m apart; opponents are kept apart by the physics)
 function spacing(W, side, out, P) {
   const pts = out.map((o, i) => (o && W.bodies[side][i] ? { o, fixed: !!o.free } : null)).filter(Boolean);
-  const min = P.set || P.celebrate ? 1.6 : 4;
+  // 0.7.1 screen: at a corner 2.2 m (markers of ~1.5 m radius stood on top of each other: 5 pairs within 2 m in every
+  // frame of the set-up); a wall and a celebration stay tight
+  const min = P.set && P.set.kind === 'corner' ? 2.2 : P.set || P.celebrate ? 1.6 : 4;
   for (let pass = 0; pass < 3; pass++) for (let a = 0; a < pts.length; a++) for (let c = a + 1; c < pts.length; c++) {
     const A = pts[a], B2 = pts[c];
     const dx = (B2.o.x - A.o.x) * MX, dy = (B2.o.y - A.o.y) * MY, d = Math.hypot(dx, dy) || 0.01;
@@ -827,6 +837,21 @@ function spacing(W, side, out, P) {
     if (!A.fixed) { A.o.x -= (nx * push * (B2.fixed ? 2 : 1)) / MX; A.o.y -= (ny * push * (B2.fixed ? 2 : 1)) / MY; }
     if (!B2.fixed) { B2.o.x += (nx * push * (A.fixed ? 2 : 1)) / MX; B2.o.y += (ny * push * (A.fixed ? 2 : 1)) / MY; }
   }
+}
+
+// keeps this side's spots at least `min` metres from every opponent (a marker stands off his man, on his side)
+function apart(W, side, out, min) {
+  const opp = W.bodies[1 - side].filter(Boolean);
+  for (let pass = 0; pass < 3; pass++) out.forEach((o, i) => {
+    if (!o || o.free || o.press || !W.bodies[side][i] || W.lineup[side][i].mevki === 'GK') return;   // (the man going for the ball goes for it)
+    for (const q of opp) {
+      let dx = (o.x - q.x) * MX, dy = (o.y - q.y) * MY, d = Math.hypot(dx, dy);
+      if (d >= min) continue;
+      if (d < 0.05) { dx = 0; dy = side === 0 ? -1 : 1; d = 1; }   // exactly on him: a step towards our goal
+      const push = min - d;
+      o.x = clamp(o.x + (dx / d) * push / MX, 1, 99); o.y = clamp(o.y + (dy / d) * push / MY, 0.6, 99.4);
+    }
+  });
 }
 
 // ── individual decisions on top of the team shape ──

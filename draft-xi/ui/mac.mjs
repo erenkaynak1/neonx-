@@ -12,9 +12,9 @@ import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=9';
 import { maçAnalizi } from './analiz.mjs?v=4';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=6';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
-import { basePositions } from './mac/taktik.mjs?v=14';
+import { basePositions } from './mac/taktik.mjs?v=15';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=18';
+import { createDirector } from './mac/yonetmen.mjs?v=19';
 import { createRenderer } from './mac/cizim.mjs?v=9';
 import { macOzeti } from './turnuva-ortak.mjs?v=13';
 
