@@ -4,7 +4,7 @@
 // Every played match keeps a short summary (scorers, a few numbers, the man of the match) for the match sheet, the top
 // scorers and the champion's story; a played match can be watched again on the match screen (same seed, same tactics).
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { simulateMatch } from '../engine/match.mjs?v=19';
+import { simulateMatch } from '../engine/match.mjs?v=20';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=7';
 

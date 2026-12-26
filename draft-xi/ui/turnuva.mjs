@@ -7,10 +7,10 @@ import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=12';
+} from './turnuva-ortak.mjs?v=13';
 import { esc, planTaktik, kisaAd, kisaAdlar } from './ortak.mjs?v=7';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=8';
-import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=7';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=9';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=8';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
