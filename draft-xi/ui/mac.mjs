@@ -15,7 +15,7 @@ import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizi
 import { basePositions } from './mac/taktik.mjs?v=15';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=19';
-import { createRenderer } from './mac/cizim.mjs?v=9';
+import { createRenderer } from './mac/cizim.mjs?v=10';
 import { macOzeti } from './turnuva-ortak.mjs?v=13';
 
 const $ = (id) => document.getElementById(id);
