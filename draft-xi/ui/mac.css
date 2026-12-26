@@ -251,3 +251,78 @@ body:has(#mac:not([hidden])) .nx-social-launch{display:none}
 .go.ikincil{background:transparent;color:var(--a);box-shadow:inset 0 0 0 2px var(--a)}
 @media (min-width:560px){.son-tuslar{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}}
 /* the event banner (KURTARIŞ!, OFSAYT …) sits above the centre so it never covers the minute shown between highlights */
+
+/* ══ 2026-12-26: calm pass, mobile first. The NEON XI faces (Barlow / Barlow Condensed) on the board, the panels and the
+   controls; on a phone the pitch gets the full width and the stats share the lower panel with the commentary (the
+   İSTATİSTİK button switches them) instead of a 9px column beside the pitch. The pitch canvas itself is unchanged. ══ */
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/Barlow-Medium.woff") format("woff")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/Barlow-SemiBold.woff") format("woff")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/BarlowCondensed-Bold.woff") format("woff")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/BarlowCondensed-ExtraBold.woff") format("woff")}
+:root{--disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{font-family:var(--body)}
+.mac{height:100vh;height:100dvh}
+/* board */
+.tabela{padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(186,255,24,.07),var(--s1) 32%,var(--s1) 68%,rgba(47,224,255,.07))}
+.tk .ad{font:700 18px/1.1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
+.tk .ad::before,.tk.b .ad::after{width:8px;height:8px;box-shadow:none}
+.tk .golcu{font:500 12px/1.25 var(--body)}
+.skor{font:800 34px/1 var(--disp);box-shadow:none}
+.skor small{font:700 13px/1 var(--disp);letter-spacing:.06em}
+.saat em{font-size:11px;letter-spacing:.08em}
+.canli-nokta{box-shadow:none}
+.baski{height:3px}
+.baski b{box-shadow:none}
+/* panels */
+.panel-baslik{font:700 13px/1 var(--disp);letter-spacing:.12em}
+.panel-baslik i{box-shadow:none}
+#spiker li{font-size:15px;line-height:1.45}
+#spiker li time{font:700 13px/1.6 var(--disp)}
+#spiker li.build{font-size:14px}
+#spiker li.reason,#spiker li.obs{font-size:14px}
+.st{font-size:14px}
+.st em{font-size:13px}
+/* controls */
+.kontrol{padding:8px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.kontrol button{min-height:48px;font:700 15px/1 var(--disp);letter-spacing:.1em;transition:background-color .15s,border-color .15s,transform .16s cubic-bezier(.2,.8,.2,1)}
+.kontrol button:active{transform:scale(.97)}
+#istAc[aria-expanded="true"]{border-color:var(--a);color:var(--a)}
+.gol-serit{font:700 15px/1 var(--body)}
+.gol-serit b{font:800 14px/1 var(--disp)}
+.kutlama b{font-family:var(--disp)}
+.anlik{font-family:var(--disp);font-weight:800}
+.tekrar{font:700 12px/1 var(--disp)}
+
+@media (max-width:899px){
+  .tk .ad{font-size:16px}
+  .tk .golcu{font-size:11px}
+  .skor{font-size:30px}
+  .paneller{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+  .saha-panel{grid-column:1;grid-row:1;justify-self:center;width:auto;height:min(58dvh,calc((100vw - 16px) * 105 / 68));max-height:none;aspect-ratio:68/105}
+  .ist-panel,.spiker-panel{grid-column:1;grid-row:2;max-height:none;align-self:stretch}
+  .ist-panel:not(.acik){display:none}
+  .paneller:has(.ist-panel.acik) .spiker-panel{display:none}
+  .ist-panel{padding:0 12px 8px}
+  .ist-panel .panel-baslik{font-size:13px;letter-spacing:.12em;padding:10px 0 8px}
+  .ist-panel .st{grid-template-columns:3ch minmax(0,1fr) 3ch;gap:8px;font-size:14px;margin-bottom:8px}
+  .ist-panel .st em{font-size:13px;line-height:1.2}
+  .ist-panel .st em .uzun{display:inline}.ist-panel .st em .kisa{display:none}
+  .ist-panel .st .bar{height:4px;margin-top:-4px}
+  #istAc{display:block}
+  #spiker li{font-size:14.5px}
+}
+@media (max-width:899px) and (max-height:720px){.saha-panel{height:min(50dvh,calc((100vw - 16px) * 105 / 68));max-height:none}}
+/* full time: same faces, no italics or glows, nothing under 11px */
+.son h2{font:700 15px/1 var(--disp);letter-spacing:.12em}
+.son-analiz h3{font-weight:700;letter-spacing:.12em}
+.son-analiz h3::before{width:3px;box-shadow:none}
+.an-taraf > b{font-style:normal;font-weight:700}
+.motm-kart .etiket{font:700 12px/1 var(--disp);letter-spacing:.12em}
+.motm-kart .ad{font:700 24px/1.1 var(--disp);letter-spacing:.02em}
+.motm-kart strong{font:800 34px/1 var(--disp)}
+.pt h3{font:700 14px/1.2 var(--disp);letter-spacing:.04em}
+.pt .mv{font:700 11px/1 var(--disp)}
+.pt b{font:700 14px/1 var(--disp)}
+.pt details small{font-size:12.5px}
+.go{font:700 19px/1 var(--disp)}
+.son-linkler{font-family:var(--disp);font-size:15px}
