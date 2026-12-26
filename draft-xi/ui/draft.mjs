@@ -269,6 +269,21 @@ function teamPanel(t) {
     <div class="saha ${cls}" data-takim="${t}">${SAHA_SVG}${slots}</div></div>`;
 }
 
+// phone: the squad you are picking for, above the pool (the pitch is on another tab there). A free position is a
+// button that filters the pool to its group.
+function serit() {
+  const st = S.mod === 'iki' ? cur() : NET.on ? NET.me : 0, tm = S.teams[st];
+  if (!tm) return '';
+  const sira = { KL: 0, DEF: 1, OS: 2, FOR: 3 };
+  const yerler = FORMATIONS[tm.formation].slice().sort((u, v) => (sira[MEVKI_GRUP[u[2]]] ?? 9) - (sira[MEVKI_GRUP[v[2]]] ?? 9) || zonePoint(u[3]).x - zonePoint(v[3]).x);
+  const n = Object.keys(tm.slots).length;
+  return `<p class="serit-bas ${st === 0 ? 'a' : 'b'}"><b>${esc(tm.name)}</b><span>${n}/11 · ${tm.formation}</span></p><div class="serit-yer">${yerler.map(([slot, label, m]) => {
+    const p = tm.slots[slot] && HAVUZ_BY_ID[tm.slots[slot]];
+    return p ? `<span class="dolu" title="${esc(label)}: ${esc(p.name)}"><b>${m}</b><small>${esc(kisaAd(p))}</small></span>`
+      : `<button type="button" data-serit="${MEVKI_GRUP[m] || 'Tümü'}" aria-pressed="${S.filter === MEVKI_GRUP[m]}" aria-label="Boş ${esc(label)}: havuzu ${m} oyuncularına göre süz"><b>${m}</b><small>boş</small></button>`;
+  }).join('')}</div>`;
+}
+
 const FILTERS = ['Tümü', 'KL', 'DEF', 'OS', 'FOR', 'Uygun'];
 // list order: each player against the average of his own main position (keepers' values sit on a higher scale)
 const POS_MEAN = (() => { const s = {}; for (const p of HAVUZ) { const m = p.positions[0]; (s[m] ||= []).push(guc(p)); }
@@ -291,7 +306,7 @@ function poolList() {
   return ps.map(({ p, fit, k }) => `<li class="oy${fit ? '' : ' uymaz'}${S.selected === p.id ? ' secili' : ''}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${!fit}"${surukle && fit ? ' draggable="true" title="Sahaya sürükleyebilirsin"' : ''}>
     <span class="g gr-${MEVKI_GRUP[p.positions[0]]}">${p.positions[0]}</span><span class="n"><b>${esc(p.name)}</b><small>${k > 0 ? `<em class="kim-art" aria-label="Kimyana ${kimyaArti(k)}">${kimyaArti(k)} KİMYA</em>` : ''}${esc(p.club)} · ${p.age} · ${p.foot === 'L' ? 'Sol' : 'Sağ'} ayak</small>
     <span class="oz">${(ANA_OZELLIK[p.positions[0]] || []).map((k) => `<span class="${seviye(p.attrs[k])}"><em>${ATTR_KISA[k]}</em>${p.attrs[k]}</span>`).join('')}</span></span>
-    <span class="m">${p.positions.map((m) => `<i>${m}</i>`).join('')}</span></li>`).join('') + (fazla > 0 ? `<li class="bos">${fazla} oyuncu daha var; aradığın oyuncuyu adıyla ya da kulübüyle ara.</li>` : '');
+    ${p.positions.length > 1 ? `<span class="m" aria-label="Diğer mevkileri">${p.positions.slice(1).map((m) => `<i>${m}</i>`).join('')}</span>` : '<span class="m"></span>'}</li>`).join('') + (fazla > 0 ? `<li class="bos">${fazla} oyuncu daha var; aradığın oyuncuyu adıyla ya da kulübüyle ara.</li>` : '');
 }
 
 const seviye = (v) => (v >= 85 ? 'v1' : v >= 75 ? 'v2' : v >= 65 ? 'v3' : 'v4');
@@ -359,6 +374,13 @@ function render() {
   $('sira').innerHTML = done() ? 'Draft tamam' : (isBot(t) || !mine(t)) ? `${esc(who)} seçiyor<span class="dusun" aria-hidden="true"><i></i><i></i><i></i></span><small>${NET.on ? `Rakibin seçiyor<span id="saatEl">${saatYazi()}</span>` : OT.on ? `Sıradaki seçimin: ${siradaki()}<span id="saatEl">${saatYazi()}</span>` : S.mod === 'turnuva' ? `Sıradaki seçimin: ${siradaki()}` : 'Bot düşünüyor'}</small>`
     : `Sıra: ${NET.on || OT.on ? 'SENDE' : esc(who)}<small>${S.bekliyor ? 'Seçimin iletiliyor…' : S.selected ? 'Sahada parlayan yere dokun ya da listeden başka oyuncu seç' : 'Bir oyuncu seç: en uygun boş yere yerleşir'}<span id="saatEl">${saatYazi()}</span></small>`;
   $('turNo').textContent = `Tur ${Math.min(11, round() + 1)}/11`;
+  // the draft clock: 11 rounds, the current one in the colour of the team on the clock
+  const tur = Math.min(11, round());
+  $('ilerleme').className = 'ilerleme ' + (t === 0 ? 'a' : 'b');
+  $('ilerleme').setAttribute('aria-valuenow', String(tur));
+  $('ilerleme').setAttribute('aria-valuetext', done() ? 'Draft tamam' : `Tur ${tur + 1}/11`);
+  $('ilerleme').innerHTML = Array.from({ length: 11 }, (_, i) => `<i class="${i < tur || done() ? 'ok' : i === tur ? 'simdi' : ''}"></i>`).join('');
+  $('serit').innerHTML = serit();
   $('otomatik').disabled = done() || isBot(t) || !mine(t) || !!S.bekliyor;
   $('panelA').innerHTML = teamPanel(0);
   $('panelB').innerHTML = teamPanel(ikinci());
@@ -493,6 +515,10 @@ document.addEventListener('change', (e) => {
 $('cipler').addEventListener('click', (e) => {
   if (e.target.closest('[data-sirala]')) { S.sirala = S.sirala === 'kimya' ? 'guc' : 'kimya'; S.listeAnim = true; render(); return; }
   const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; render();
+});
+$('serit').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-serit]'); if (!b || !S) return;
+  S.filter = S.filter === b.dataset.serit ? 'Tümü' : b.dataset.serit; S.listeAnim = true; render();
 });
 $('ara').addEventListener('input', (e) => { S.query = e.target.value; $('liste').innerHTML = poolList(); });
 document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.sekme; render(); }));
