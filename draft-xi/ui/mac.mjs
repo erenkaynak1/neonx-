@@ -4,11 +4,11 @@ import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unloc
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=19';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=20';
 import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
 import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=8';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=9';
 import { maçAnalizi } from './analiz.mjs?v=4';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=6';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
@@ -16,7 +16,7 @@ import { basePositions } from './mac/taktik.mjs?v=14';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=18';
 import { createRenderer } from './mac/cizim.mjs?v=9';
-import { macOzeti } from './turnuva-ortak.mjs?v=12';
+import { macOzeti } from './turnuva-ortak.mjs?v=13';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
