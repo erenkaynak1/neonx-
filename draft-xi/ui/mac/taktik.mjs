@@ -839,9 +839,11 @@ function spacing(W, side, out, P) {
   }
 }
 
-// keeps this side's spots at least `min` metres from every opponent (a marker stands off his man, on his side)
+// keeps this side's spots at least `min` metres from every opponent (a marker stands off his man, on his side): from
+// where he is and from where he is going (in the set-up they are still running to their spots)
 function apart(W, side, out, min) {
-  const opp = W.bodies[1 - side].filter(Boolean);
+  const opp = [];
+  for (const q of W.bodies[1 - side]) if (q) { opp.push(q); if (q.tx !== undefined) opp.push({ x: q.tx, y: q.ty }); }
   for (let pass = 0; pass < 3; pass++) out.forEach((o, i) => {
     if (!o || o.free || o.press || !W.bodies[side][i] || W.lineup[side][i].mevki === 'GK') return;   // (the man going for the ball goes for it)
     for (const q of opp) {
