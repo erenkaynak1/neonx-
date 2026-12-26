@@ -1,0 +1,13 @@
+# GitHub Pages (Jekyll) yapılandırması.
+# Aşağıdakiler oyunun çalışırken yüklediği dosyalar değil: ham veri kaynakları,
+# veri üretim betikleri ve geliştirme belgeleri. Depoda kalırlar ama
+# neonfootball.com üzerinden indirilemezler.
+exclude:
+  - scripts/
+  - docs/
+  - draft-xi/data/ozellik-kaynak/
+  - draft-xi/data/eren-oyuncu-havuzu.xlsx
+  - draft-xi/data/kaynak-havuz.json
+  - draft-xi/data/havuz.mjs
+  - draft-xi/data/kulup-adlari.json
+  - draft-xi/data/yaz-2026-transferleri.json
