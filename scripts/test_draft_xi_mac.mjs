@@ -7,6 +7,7 @@ import { buildState, createStats, highlights } from '../draft-xi/ui/mac/durum.mj
 import { maçAnalizi } from '../draft-xi/ui/analiz.mjs';
 import { PLANLAR, planTaktik } from '../draft-xi/ui/ortak.mjs';
 import { discipline, decideIndividually } from '../draft-xi/ui/mac/taktik.mjs';
+import { nameSpot } from '../draft-xi/ui/mac/cizim.mjs';
 
 const squad = (k) => ({ name: SQUADS[k].name, formation: SQUADS[k].formation, players: Object.fromEntries(Object.entries(SQUADS[k].slots).map(([s, id]) => [s, BY_ID[id]])) });
 const pairs = [['A', 'B'], ['C', 'D'], ['A', 'D'], ['B', 'C']];
@@ -100,6 +101,18 @@ for (let seed = 1; seed <= 24; seed++) {
   const att = [{ x: 50, y: 5 }, { x: 52, y: 82 }, { x: 48, y: 62 }];
   decideIndividually(W, P, 0, att, W.ball);
   assert.ok(att[1].y < 84, `the striker stays onside (${att[1].y.toFixed(1)})`);
+}
+// the name of the man on the ball is never cut by the edge of the pitch view (a corner taker's name was, on phones)
+{
+  const view = { l: 0, r: 200, b: 300 }, r = 10, w = 70, h = 12;
+  const mid = nameSpot(100, 150, r, w, h, view);
+  assert.deepEqual([mid.x, mid.y, mid.up], [100, 172, false], 'out on the pitch: centred under him');
+  for (const [x, y] of [[0, 300], [200, 300], [0, 0], [200, 0], [3, 280], [100, 296]]) {
+    const n = nameSpot(x, y, r, w, h, view);
+    assert.ok(n.x - w / 2 >= view.l && n.x + w / 2 <= view.r && n.y + h / 2 <= view.b && n.y - h / 2 >= 0, `name inside the view at ${x},${y}: ${JSON.stringify(n)}`);
+    assert.ok(Math.abs(n.y - y) >= r * 2, 'clear of his marker');
+  }
+  assert.equal(nameSpot(100, 270, r, w, h, view, false).up, false); assert.equal(nameSpot(100, 270, r, w, h, view, true).up, true, 'no flicker along the edge');
 }
 const avg = reelSecs / 24;
 assert.ok(avg > 250 && avg < 800, `reel length in budget: ${avg.toFixed(0)}`);

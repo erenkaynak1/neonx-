@@ -10,10 +10,21 @@ import { MX, MY, GOAL_HALF, BOX } from './saha.mjs?v=2';
 
 const COL = ['#baff18', '#2fe0ff'], KEEPER = ['#ffd34d', '#ff8ad8'], DARK = '#070b0a';
 
+// Where the name of the man on the ball goes: under him, or over him when it would run off the bottom of the view (the
+// taker of a corner, a keeper on his line), and moved in from the sides so it is never cut. All in the same pixels:
+// `x, y` the man, `r` his marker, `w, h` the text, `view` the part of the pitch on screen. `up`: it is over him now, and
+// it stays there until there is clear room again (no flicker while he moves along the edge).
+export function nameSpot(x, y, r, w, h, view, up = false) {
+  const over = y + r * 2.2 + h / 2 + (up ? r * 0.6 : 0) > view.b;
+  const lo = view.l + w / 2, hi = view.r - w / 2;
+  return { x: lo > hi ? (view.l + view.r) / 2 : Math.min(hi, Math.max(lo, x)), y: y + (over ? -2.2 : 2.2) * r, up: over };
+}
+
 export function createRenderer(canvas, W, info) {
   const ctx = canvas.getContext('2d');
   let dpr = 1, cw = 0, ch = 0, pitch = null, box = { x: 0, y: 0, w: 1, h: 1 };
   const cues = [];   // short-lived drawings: pass lines, net ripple, flashes
+  let nameUp = null;  // whose name is drawn over him (see nameSpot)
   // broadcast camera: the whole pitch while the ball is played about; a measured zoom towards the goal for crosses,
   // corners, shots and goals. It eases in and out (never jumps) and only changes the view, never a position.
   const cam = { x: 50, y: 50, z: 1 };
@@ -288,10 +299,14 @@ export function createRenderer(canvas, W, info) {
     // name of the man on the ball
     const owner = ball.owner && W.bodies[ball.owner[0]][ball.owner[1]];
     if (owner) {
-      const x = sx(owner.px + (owner.x - owner.px) * alpha), y = sy(owner.py + (owner.y - owner.py) * alpha) + r * 2.2;
-      ctx.font = `700 ${Math.max(10, Math.round(r * 1.05))}px system-ui,sans-serif`; ctx.textAlign = 'center';
-      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(7,11,10,.9)'; ctx.strokeText(info.name(ball.owner), x, y);
-      ctx.fillStyle = '#fff'; ctx.fillText(info.name(ball.owner), x, y);
+      const name = info.name(ball.owner), fs = Math.max(10, Math.round(r * 1.05)), id = ball.owner[0] * 100 + ball.owner[1];
+      ctx.font = `700 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'center';
+      const gap = 5 / V.z, view = { l: -V.ox / V.z + gap, r: (cw - V.ox) / V.z - gap, b: (ch - V.oy) / V.z - gap };
+      const at = nameSpot(sx(owner.px + (owner.x - owner.px) * alpha), sy(owner.py + (owner.y - owner.py) * alpha), r, ctx.measureText(name).width, fs, view, nameUp === id);
+      nameUp = at.up ? id : null;
+      ctx.lineWidth = 3.5; ctx.lineJoin = 'round';   // (sharp joins left black spikes under a w or a v)
+      ctx.strokeStyle = 'rgba(7,11,10,.9)'; ctx.strokeText(name, at.x, at.y); ctx.lineJoin = 'miter';
+      ctx.fillStyle = '#fff'; ctx.fillText(name, at.x, at.y);
     }
     // dimming during a cut between highlights
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
