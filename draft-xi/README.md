@@ -67,6 +67,13 @@ Denetim raporunun kalan motor bulguları. 800 maçlık pano (kulüp kadroları, 
 - Taraf simetrisi: aynı kadro iki tarafta, 800 maç %34,9 / %36,0; kulüp başına 60 kulüp × 24 maç ev/deplasman farkı gürültü düzeyinde (eski motorla aynı).
 - Kalan: şut sayısı hâlâ gerçeğin biraz altında (11,2), en çok şut atanın payı ve hat-trick yüksek, +8 güç farkı %82.
 
+## Maç ekranı: korner yerleşimi, kanat planının eni (2026-12-26)
+
+- **Korner**: ceza sahasındaki her oyuncunun kendi noktası var (forma sırasıyla `i % 6` / `i % 7` dağıtılıyordu, iki oyuncu aynı noktaya düşüyordu). Hücum: ön direk, arka direk, altı pas ortası, penaltı noktası, geç gelen, ceza sahası ağzı. Savunma: altı pas çizgisinde bölge, önünde ikinci hat, ağızda bir kişi. Savunmacı adamını bir adım öteden tutar (rakibinin durduğu yere ve koştuğu noktaya en az 2,2 m; topa giden ve kaleci hariç, top havadayken değil); takım arkadaşları arasında en az 2,2 m (barajda ve gol sevincinde 1,6 m kalır).
+  - 12 maçlık uzun özet, korner kurulumunun her karesi: 2 m içindeki oyuncu çifti 5,3 → 1,1; 1,5 m içindeki 3,0 → 0,6.
+  - 8 maçlık ekran ölçümü (`draft_xi_fizik_olcum.mjs 8 uzun`, önce → sonra): itişme adımı 20 494 → 16 889, zaman aşımı 5 → 5, sahipsiz top sıçraması 4 → 0, ışınlanma 0 → 0, izleme süresi 10,7 → 10,8 dk. Orta düellosu görsel eşleşmesi aynı (iniş farkı p90 0,00 m, karşılayanın topa uzaklığı medyan 0,05 → 0,04 m).
+- **Kanat planının orta sahada dar görünmesi bir ölçüm yanılgısıydı**: top aynı yerdeyken kanat planı dengeli kadar geniş (top kenardayken 46,2 m / 44,7 m, ortadayken 48,7 m / 51,4 m). Kanat planı topu daha sık kenarda tutuyor (2060 / 1395 kare) ve top kenardayken uzak taraf doğal olarak daralıyor; ortalamayı düşüren bu. Kod değişmedi.
+
 ## Maç ekranı: top hızı, bekleyişler, yürüyüş, destek (2026-12-25)
 
 Denetim raporunun 4. paketi. Sadece görsel katman değişti (`ui/mac/taktik.mjs`, `ui/mac/yonetmen.mjs`); motor, sonuçlar, olasılıklar aynı. Ölçüm: 24 maçlık uzun özet, ekrandaki 22 oyuncu ve top (önce → sonra):
