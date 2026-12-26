@@ -54,5 +54,16 @@ try{
  assert.equal((await get(ref(player,'social/usernames/other'))).val(),null);
  assert.equal((await get(ref(player,'social/profiles/other/username'))).val(),'Misafir4821');
  assert.equal((await get(ref(player,'social/profiles/other/accountType'))).val(),'guest');
+ // Parties: only the leader or a member may change a party; anyone signed in may still join by writing their own member entry.
+ const lead=db('lead'),mem=db('mem'),out=db('out');
+ await assertSucceeds(update(ref(lead),{'social/parties/p1':{leaderUid:'lead',createdAt:serverTimestamp(),members:{lead:{username:'Lead',joinedAt:serverTimestamp()}}}}));
+ await assertSucceeds(set(ref(mem,'social/parties/p1/members/mem'),{username:'Mem',joinedAt:serverTimestamp()}));
+ await assertFails(set(ref(out,'social/parties/p1'),{leaderUid:'out',members:{out:{username:'Out'}}}));
+ await assertFails(set(ref(out,'social/parties/p1'),null));
+ await assertFails(set(ref(out,'social/parties/p1/leaderUid'),'out'));
+ await assertFails(set(ref(out,'social/parties/p1/members/mem'),null));
+ await assertSucceeds(set(ref(mem,'social/parties/p1/launch'),{status:'ready'}));
+ await assertSucceeds(update(ref(lead),{'social/parties/p1/members/lead':null,'social/parties/p1/leaderUid':'mem'}));
+ assert.equal((await get(ref(mem,'social/parties/p1/leaderUid'))).val(),'mem');
  console.log('Moderation emulator authorization tests passed');
 }finally{await env.cleanup();}
