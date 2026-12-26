@@ -165,6 +165,10 @@ body.sg-skin .sgm-sheet .sgm-field+.sgm-field{margin-top:14px}
 /* position groups: the badge text only */
 .gr-KL{color:#ffd34d}.gr-DEF{color:#9adfff}.gr-OS{color:#dcff72}.gr-FOR{color:#ff9aa7}
 :is(.dx-seg button,.kucuk,.cipler button,.sekmeler button,.serit button):active:not(:disabled),.oy:not(.uymaz):active{transform:scale(.97)}
+.bos.daha{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px 22px}
+.daha-btn{min-height:44px;padding:0 20px;border-radius:12px;border:1px solid rgba(186,255,24,.45);background:transparent;color:var(--a);font:700 15px/1 var(--disp);letter-spacing:.06em;cursor:pointer;transition:background-color .15s,transform .16s var(--ease)}
+.daha-btn:active{transform:scale(.97)}
+.bos.daha small{font-size:13px;color:var(--mut)}
 
 /* ── phone: one panel at a time; the pool tab carries a strip of your squad ── */
 @media (max-width:899px){

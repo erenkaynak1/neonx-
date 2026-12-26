@@ -7,10 +7,10 @@ import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=11';
+} from './turnuva-ortak.mjs?v=12';
 import { esc, planTaktik, kisaAd, kisaAdlar } from './ortak.mjs?v=7';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=7';
-import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=6';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=8';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=7';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
@@ -210,7 +210,7 @@ function baslat() {
   const golcu = (m) => {
     const g = m.ozet?.goller || [];
     if (!g.length) return '';
-    const yan = (s) => g.filter((x) => x.s === s).map((x) => `${esc(kisa(x.id))} ${x.dk}'${x.tip === 'pen' ? ' (P)' : ''}`).join(', ');
+    const yan = (s) => g.filter((x) => x.s === s).map((x) => `${esc(kisa(x.id))} ${x.dk}'${x.tip === 'pen' ? ' (P)' : x.tip === 'own' ? ' (K.K.)' : ''}`).join(', ');
     return `<p class="tv-golcu"><span>${yan(0) || '—'}</span><span>${yan(1) || '—'}</span></p>`;
   };
   function penSira(m) {

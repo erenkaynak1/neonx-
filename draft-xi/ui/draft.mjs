@@ -5,9 +5,9 @@ import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=7';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=11';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=7';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=6';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=12';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=8';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=7';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -300,13 +300,14 @@ function poolList() {
   const etiket = !isBot(t) && mine(t), base = etiket ? kimyaSum(kimya(S.teams[t].formation, kadroOf(t))) : 0;
   ps = ps.map((p) => { const b = bestSlot(t, p); return { p, g: guc(p), r: rankOf(p), fit: !!b, k: etiket && b ? chemGain(t, p, b.slot, base) : 0 }; })
     .sort((a, b) => (b.fit - a.fit) || (S.sirala === 'kimya' && b.k - a.k) || (b.r - a.r));
-  const fazla = ps.length - 150; ps = ps.slice(0, 150);
+  // the list shows 150 at a time (all 1947 rows slowed the phone); the rest load on request
+  const lim = S.listeLimit || 150, fazla = ps.length - lim; ps = ps.slice(0, lim);
   if (!ps.length) return '<li class="bos">Oyuncu yok.</li>';
   const surukle = FINE && !isBot(t) && mine(t);
   return ps.map(({ p, fit, k }) => `<li class="oy${fit ? '' : ' uymaz'}${S.selected === p.id ? ' secili' : ''}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${!fit}"${surukle && fit ? ' draggable="true" title="Sahaya sürükleyebilirsin"' : ''}>
     <span class="g gr-${MEVKI_GRUP[p.positions[0]]}">${p.positions[0]}</span><span class="n"><b>${esc(p.name)}</b><small>${k > 0 ? `<em class="kim-art" aria-label="Kimyana ${kimyaArti(k)}">${kimyaArti(k)} KİMYA</em>` : ''}${esc(p.club)} · ${p.age} · ${p.foot === 'L' ? 'Sol' : 'Sağ'} ayak</small>
     <span class="oz">${(ANA_OZELLIK[p.positions[0]] || []).map((k) => `<span class="${seviye(p.attrs[k])}"><em>${ATTR_KISA[k]}</em>${p.attrs[k]}</span>`).join('')}</span></span>
-    ${p.positions.length > 1 ? `<span class="m" aria-label="Diğer mevkileri">${p.positions.slice(1).map((m) => `<i>${m}</i>`).join('')}</span>` : '<span class="m"></span>'}</li>`).join('') + (fazla > 0 ? `<li class="bos">${fazla} oyuncu daha var; aradığın oyuncuyu adıyla ya da kulübüyle ara.</li>` : '');
+    ${p.positions.length > 1 ? `<span class="m" aria-label="Diğer mevkileri">${p.positions.slice(1).map((m) => `<i>${m}</i>`).join('')}</span>` : '<span class="m"></span>'}</li>`).join('') + (fazla > 0 ? `<li class="bos daha"><button type="button" class="daha-btn" data-daha>${Math.min(150, fazla)} oyuncu daha göster</button><small>Toplam ${fazla} oyuncu daha var; adıyla ya da kulübüyle de arayabilirsin.</small></li>` : '');
 }
 
 const seviye = (v) => (v >= 85 ? 'v1' : v >= 75 ? 'v2' : v >= 65 ? 'v3' : 'v4');
@@ -400,6 +401,7 @@ function render() {
 
 // ── interaction ──
 $('liste').addEventListener('click', (e) => {
+  if (e.target.closest('[data-daha]') && S) { S.listeLimit = (S.listeLimit || 150) + 150; $('liste').innerHTML = poolList(); return; }
   const li = e.target.closest('.oy'); if (!li || !S) return;
   kartAc(li.dataset.id);
 });
@@ -514,13 +516,13 @@ document.addEventListener('change', (e) => {
 });
 $('cipler').addEventListener('click', (e) => {
   if (e.target.closest('[data-sirala]')) { S.sirala = S.sirala === 'kimya' ? 'guc' : 'kimya'; S.listeAnim = true; render(); return; }
-  const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; render();
+  const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; S.listeLimit = 150; render();
 });
 $('serit').addEventListener('click', (e) => {
   const b = e.target.closest('[data-serit]'); if (!b || !S) return;
-  S.filter = S.filter === b.dataset.serit ? 'Tümü' : b.dataset.serit; S.listeAnim = true; render();
+  S.filter = S.filter === b.dataset.serit ? 'Tümü' : b.dataset.serit; S.listeLimit = 150; S.listeAnim = true; render();
 });
-$('ara').addEventListener('input', (e) => { S.query = e.target.value; $('liste').innerHTML = poolList(); });
+$('ara').addEventListener('input', (e) => { S.query = e.target.value; S.listeLimit = 150; $('liste').innerHTML = poolList(); });
 document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.sekme; render(); }));
 $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) return; const c = choose(t, 'orta'); if (c) sec(t, c.p.id, c.slot); });
 

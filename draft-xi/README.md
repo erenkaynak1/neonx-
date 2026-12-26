@@ -39,6 +39,30 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Maç ekranı: top hızı, bekleyişler, yürüyüş, destek (2026-12-25)
+
+Denetim raporunun 4. paketi. Sadece görsel katman değişti (`ui/mac/taktik.mjs`, `ui/mac/yonetmen.mjs`); motor, sonuçlar, olasılıklar aynı. Ölçüm: 24 maçlık uzun özet, ekrandaki 22 oyuncu ve top (önce → sonra):
+
+| | önce | sonra |
+|---|---|---|
+| top 40 m/sn'yi aşan adım | 1802 | 5 |
+| 35 m+ havadan topun en yüksek hızı (ort.) | 23,3 m/sn | 20,3 m/sn |
+| zaman aşımına düşen bekleyiş (serbest vuruş, aut, ikinci top…) | 69 | 17–21 |
+| topa 30 m+ uzaktaki oyuncunun yürüdüğü süre | %32 | %58 |
+| topu tutanın 15 m içinde 2+ takım arkadaşı | %49 | %60 |
+| kontra planı savunurken orta sahada top taşıyana en yakın oyuncu | 11,6 m | 8,8 m |
+| kanat planı son üçte birde hücum eni (dengeli) | 50,2 m (50,3) | 52,0 m (49,9) |
+| savunma hattının düzlüğü (std, medyan / p90) | 1,72 / 7,89 m | 1,79 / 8,18 m |
+
+- **Top hızı**: havadan top yerden en fazla ortalama 26 m/sn, yerden top 22 m/sn gider. Motor duran top ortasının süresini köşe bayrağından değil kullananın durduğu yerden ölçüyor; 40 m'lik korner 0,6 sn'de (70 m/sn) uçuyordu. Kaleciden, direkten, bloktan seken top en fazla 24 m/sn, sekip yuvarlanan 18 m/sn.
+- **Bekleyişler**: serbest vuruşta 9,15 m içindeki oyuncu topun tam tersine, koşarak çıkar (eskiden çemberin içinden yerine yürüyordu); kale vuruşunda rakip ceza sahasından koşarak çıkar, bekleme 4 sn; ikinci topa varış süresi oyuncunun gerçek hızıyla (durmadan kalkıp topta yavaşlayarak) hesaplanır, duran topa bir adım öteden uzanılır.
+- **Yürüyüş**: topa 30 m+ uzaktaki oyuncunun yeri en fazla 1,6 m/sn kayar (15–30 m: 5,5 m/sn); geri dönmesi gerekiyorsa koşar. Kanat planında topa sahip takımın kanat oyuncuları hızını korur (genişlik onların işi).
+- **Destek**: topu tutanın yanında üç (kısa pas planında dört) seçenek: içeride yan yana, arkasında, önünde koridorunda. Pas yoldayken başlarlar; stoperler yalnızca oyun kuruluşunda, kontrada yalnızca orta sahacılar gelir.
+- **Kontra / alçak blok**: alçak blok topa kendi yarı sahasından önce, orta blok kadar erken çıkar (eskiden yalnızca kendi yarısında, 11 m içindekine).
+- **Kanat planı**: uzak kanattaki kanat oyuncusunun ve bekin yeri çizgiye yakın, kanat oyuncusunun arkaya koşusu kendi koridorunda kalır. Son üçte birde dengeliden ~2 m geniş (önce aynıydı); orta üçte birde hâlâ dengeliden dar (45,8 m / 49,8 m), kalan iş.
+- Kalan (motor): duran top ortasındaki düello kullananın konumundan ölçülüyor; köşe bayrağından ölçmek kafa gollerini artırdı (deneme, geri alındı).
+- Özet süreleri ölçüldü (1x): önemli anlar 5,9 dk, uzun özet 11,1 dk (etiketlerde ≈ 4–5 ve ≈ 7 dk yazıyordu); mod seçimindeki etiketler ve süre çubukları buna göre.
+
 ## Maç ekranı: takım bir bütün, akıcı hareket (2026-12-17)
 
 Sorun (kullanıcı, Codex önerisiyle): takımlar bir bütün olarak hareket etmiyor, savunma dağınık, gerçek futbolda görülmeyen hareketler var (FM 2D gibi akıcı değil). Sadece görsel katman değişti; **motor (`engine/`), sonuçlar ve olasılıklar, oyuncu güçleri, kimya, taktiklerin motora etkisi, draft, online eşleme, saha ve tribün, renkler aynı** (`git diff draft-xi/engine` boş).

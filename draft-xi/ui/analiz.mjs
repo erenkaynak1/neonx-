@@ -35,8 +35,10 @@ export function maçAnalizi(r, names, oyuncuAdi = (id) => id) {
       const win = yuzde(st.pressWins, st.presses);
       if (O.passing === 'short' && win >= 25) add('iyi', 8, `Yüksek pres, kısa pasla geriden çıkmaya çalışan ${rakip} takımını kendi yarı alanında yakaladı: ${st.pressWins} top kapma.`);
       else if (O.passing === 'long') add('not', 5, `${rakip} topu erken uzun oynayarak presi atladı; ${ad} ${st.presses} kez bastı, yalnızca ${st.pressWins} top kazandı.`);
-      const gecGol = E.filter((e) => e.type === 'goal' && e.team === o && e.t > 39000).length;
-      if (gecGol >= 1) add('kotu', 7, `Yüksek pres 65. dakikadan sonra düştü ve ${ad} son bölümde ${gecGol} gol yedi.`);
+      // the engine's high press tires from the 75th minute (0.5.5); the second half's clock starts at 45:00 (0.7: stoppage time)
+      const ht = E.find((e) => e.type === 'half_time')?.t ?? 27000;
+      const gecGol = E.filter((e) => e.type === 'goal' && e.team === o && e.t > ht && 27000 + e.t - ht > 45000).length;
+      if (gecGol >= 1) add('kotu', 7, `Yüksek pres 75. dakikadan sonra düştü ve ${ad} son bölümde ${gecGol} gol yedi.`);
     }
     if (T.tackling === 'hard' && (st.yellows + st.reds * 2 >= 3 || st.fouls >= 17)) add('kotu', 6, `Sert müdahale ${st.fouls} faul ve ${st.yellows + st.reds} kart getirdi; ${rakip} duran toplar kazandı.`);
     // through balls, offside trap

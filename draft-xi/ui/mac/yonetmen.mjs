@@ -11,8 +11,8 @@
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
 import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
-import { updateTargets, discipline } from './taktik.mjs?v=13';
-import { applyChanges } from './durum.mjs?v=5';
+import { updateTargets, discipline } from './taktik.mjs?v=14';
+import { applyChanges } from './durum.mjs?v=6';
 
 // m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
 // 30 m one at ~22 m/s; it used to leave at ~21 m/s whatever the distance); a through ball is played firmer into space.
@@ -218,7 +218,11 @@ export function createDirector(S, W, hooks) {
       // where it goes is decided when it is struck: into the receiver's path (a header duel keeps the delivery spot)
       const dest = typeof destIn === 'function' ? destIn() : rcv && !meet ? into(rcv, destIn, speed) : destIn;
       const dist = metres(W.ball, dest);
-      let dur = plan?.dur ? clamp(plan.dur, 0.3, 3.2) : clamp(dist / vAt(speed, dist), kind === 'air' ? 0.7 : 0.35, 2.8);
+      let dur = plan?.dur ? clamp(plan.dur, 0.3, 3.2) : clamp(dist / vAt(speed, dist), kind === 'air' ? 0.7 : 0.35, 4);
+      // a ball in the air averages at most 26 m/s over the ground (a driven corner), a ground ball 22 m/s (it leaves the
+      // foot at 1.3×). The engine times a set-piece delivery from where the taker stood, not from the flag, and a long ball
+      // was capped at 2.8 s: a 40 m corner flew 0.6 s at 70 m/s, a 70 m roll at 36 m/s
+      dur = Math.max(dur, dist / (kind === 'air' ? 26 : 22));
       // a ball met in the air hangs long enough for the men going for it to get there (an engine delivery at most a
       // second longer than it gave it: the engine already checked who could get there in its time)
       if (meet) for (const m of meet) { const b = m && body(m); if (b) dur = Math.max(dur, Math.min(plan?.dur ? plan.dur + 0.7 : 4.5, metres(b, dest) / (b.top * 0.75) + 0.6)); }   // from a standing start, braking at the end
@@ -302,7 +306,7 @@ export function createDirector(S, W, hooks) {
           ctl.set = { kind: 'goalkick', side: e.team, at, taker: actor };
           // the kick waits (a little) for the other side to leave the penalty area
           const boxClear = () => W.bodies[1 - e.team].every((b, i) => { if (!b || W.lineup[1 - e.team][i].mevki === 'GK') return true; const r = rel(e.team, b); return r.v * MY > 17 || Math.abs(r.u - 50) * MX > 20.6; });
-          dur = restart(actor, at, 1.0, () => (boxClear() ? 1.0 : waitUntil(boxClear, () => 0.5, null, 3)));
+          dur = restart(actor, at, 1.0, () => (boxClear() ? 1.0 : waitUntil(boxClear, () => 0.5, null, 4)));   // 3 s ran out with the last man a stride from the line
         } else {
           dur = 0.3;
           if (actor && body(actor) && W.ball.state !== 'flight') claim(actor);
@@ -393,7 +397,7 @@ export function createDirector(S, W, hooks) {
           const c = ctl.contest; ctl.contest = null;
           if (c && body(c) && metres(body(c), W.ball) < 3.2) { setState(body(c), 'lunge', 0.4); hooks.cue({ kind: 'duel', team: actor[0] }); }
           return 0.3;
-        }, actor, Math.max(3.5, metres(body(actor), W.ball.state === 'flight' && W.ball.flight ? { x: W.ball.flight.tx, y: W.ball.flight.ty } : W.ball) / (body(actor).top * 0.8) + 1.5)) : 0.6;   // time to get there
+        }, actor, Math.max(3.5, metres(body(actor), W.ball.state === 'flight' && W.ball.flight ? { x: W.ball.flight.tx, y: W.ball.flight.ty } : W.ball) / (body(actor).top * 0.65) + 2.2)) : 0.6;   // time to get there (from a standing start, braking at the ball: at 80 % of his top speed the wait ran out a stride from it)
         break;
       }
       case 'aerial': {
@@ -602,6 +606,7 @@ export function createDirector(S, W, hooks) {
         break;
       }
       case 'goal': case 'miss': case 'save': case 'post': case 'block':
+        if (e.type === 'goal' && e.own) { const df = id2(e.p); dur = touch(df, () => shot(k, 'goal', true)); break; }   // 0.7: off the defender into his own net
         // a direct free kick or penalty (no 'shot' event before it)
         if (e.type === 'goal' || e.shotType === 'fk' || e.kind === 'fk' || e.kind === 'penalty') {
           const taker = id2(e.type === 'save' ? e.by : e.p);
@@ -714,6 +719,8 @@ export function createDirector(S, W, hooks) {
   }
 
   // the ball is never handed to a player far from it: he runs to it and takes it when he gets there
+  // a ball that has stopped is taken from a stride away (the foot reaches for it); a moving one when he is on it
+  const reach = () => (W.ball.state === 'dead' ? 1.7 : 1.4);
   function claim(key) {
     const b = body(key);
     if (!b) return;
@@ -724,7 +731,7 @@ export function createDirector(S, W, hooks) {
       resetBall(spot, true);
       if (metres(b, spot) > CUT_FAR) setUpUnderCut(key, spot);
     }
-    if (metres(b, W.ball) < 1.4 && W.ball.state !== 'flight') take(key);
+    if (metres(b, W.ball) < reach() && W.ball.state !== 'flight') take(key);
     else { ctl.claim = key; ctl.receiver = { side: key[0], i: key[1], at: { x: W.ball.x, y: W.ball.y } }; }
   }
   const rel = (side, p) => (side === 0 ? { u: p.x, v: p.y } : { u: 100 - p.x, v: 100 - p.y });
@@ -767,15 +774,17 @@ export function createDirector(S, W, hooks) {
     ctl.holder = null;
     const after = S.E[k + (direct ? 1 : 2)];
     const toCorner = after?.type === 'corner';
+    // what comes off the keeper, the post or the blocker flies at most 24 m/s, a deflection rolls at most 18 m/s (their
+    // times were capped at 1.3–1.5 s: a long shot blocked out for a corner 67 m away crossed the pitch at 60 m/s)
     kick(W.ball, { x: tx, y: ty }, fly, 'shot', h, () => {
       if (outcome === 'goal') { hooks.cue({ kind: 'net' }); W.ball.state = 'dead'; W.ball.vx = W.ball.vy = 0; }
       else if (outcome === 'save') {
         hooks.cue({ kind: 'save' });
         if (e.kind === 'hold' && gk) { claim(gk); return; }
         const rb = toCorner ? { x: 50 + side * (GOAL_HALF + 2 + R() * 3), y: att === 0 ? 101.8 : -1.8 } : landing(direct ? k : k + 1, { x: tx + side * 6, y: att === 0 ? 92 : 8 });
-        kick(W.ball, rb, clamp(metres(W.ball, rb) / 16, 0.45, 1.3), 'air', toCorner ? 2.2 : 1.2);   // parried (round the post for a corner)
-      } else if (outcome === 'post') { hooks.cue({ kind: 'post' }); const rb = landing(direct ? k : k + 1, { x: 50, y: att === 0 ? 90 : 10 }); kick(W.ball, rb, clamp(metres(W.ball, rb) / 15, 0.5, 1.4), 'air', 1.0); }
-      else if (outcome === 'block') { hooks.cue({ kind: 'block' }); const rb = toCorner ? outBehind(att, tx) : landing(direct ? k : k + 1, { x: W.ball.x, y: W.ball.y }); kick(W.ball, rb, clamp(metres(W.ball, rb) / 14, 0.45, 1.5), 'ground'); }   // a deflection loses pace
+        kick(W.ball, rb, Math.max(clamp(metres(W.ball, rb) / 16, 0.45, 1.3), metres(W.ball, rb) / 24), 'air', toCorner ? 2.2 : 1.2);   // parried (round the post for a corner)
+      } else if (outcome === 'post') { hooks.cue({ kind: 'post' }); const rb = landing(direct ? k : k + 1, { x: 50, y: att === 0 ? 90 : 10 }); kick(W.ball, rb, Math.max(clamp(metres(W.ball, rb) / 15, 0.5, 1.4), metres(W.ball, rb) / 24), 'air', 1.0); }
+      else if (outcome === 'block') { hooks.cue({ kind: 'block' }); const rb = toCorner ? outBehind(att, tx) : landing(direct ? k : k + 1, { x: W.ball.x, y: W.ball.y }); kick(W.ball, rb, Math.max(clamp(metres(W.ball, rb) / 14, 0.45, 1.5), metres(W.ball, rb) / 18), 'ground'); }   // a deflection loses pace
       else W.ball.state = 'dead';
     });
     // the keeper reads the shot: moves along his line towards it and dives when it is close
@@ -815,7 +824,7 @@ export function createDirector(S, W, hooks) {
     if (ctl.claim) {
       const b = body(ctl.claim);
       if (!b) ctl.claim = null;
-      else if (W.ball.state !== 'flight' && metres(b, W.ball) < 1.4) { take(ctl.claim); ctl.receiver = null; }
+      else if (W.ball.state !== 'flight' && metres(b, W.ball) < reach()) { take(ctl.claim); ctl.receiver = null; }
     }
     keepLive();
     if (tick >= 0.2) { tick = 0; retarget(); }

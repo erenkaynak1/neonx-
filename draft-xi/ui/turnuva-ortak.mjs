@@ -4,7 +4,7 @@
 // Every played match keeps a short summary (scorers, a few numbers, the man of the match) for the match sheet, the top
 // scorers and the champion's story; a played match can be watched again on the match screen (same seed, same tactics).
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { simulateMatch } from '../engine/match.mjs?v=18';
+import { simulateMatch } from '../engine/match.mjs?v=19';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=7';
 
@@ -74,7 +74,10 @@ export function penaltilar(home, away, seed) {
 
 /** a match's short summary from an engine result: scorers (side 0 = home), a few numbers, the man of the match */
 export function macOzeti(r) {
-  const goller = (r.events || []).filter((e) => e.type === 'goal').map((e) => ({ s: e.team, id: e.p, dk: Math.min(90, Math.floor(e.t / 600) + 1), tip: e.shotType || null }));
+  // dk: the minute as shown, "45+2" in stoppage time (0.7); tip 'own' is an own goal (id: the defender, s: the side it counts for)
+  const ht = (r.events || []).find((e) => e.type === 'half_time')?.t ?? 27000;
+  const dk = (t) => { const m = Math.floor((t <= ht ? t : 27000 + t - ht) / 600) + 1, cap = t <= ht ? 45 : 90; return m > cap ? `${cap}+${m - cap}` : String(m); };   // as spiker.mjs dakika
+  const goller = (r.events || []).filter((e) => e.type === 'goal').map((e) => ({ s: e.team, id: e.p, dk: dk(e.t), tip: e.shotType || null }));
   const S = r.stats || [{}, {}], top = (S[0].possession || 0) + (S[1].possession || 0) || 1;
   const ist = {
     sut: [S[0].shots || 0, S[1].shots || 0], isabet: [S[0].onTarget || 0, S[1].onTarget || 0],
@@ -157,7 +160,8 @@ export function golKralligi(st) {
   const g = {};
   st.turlar.forEach((tur) => tur.forEach((m) => {
     if (!m.ozet) return;
-    m.ozet.goller.forEach((x) => { const takim = x.s === 0 ? m.a : m.b; const k = g[x.id] || (g[x.id] = { id: x.id, takim, gol: 0 }); k.gol++; });
+    // an own goal is not the scorer's
+    m.ozet.goller.forEach((x) => { if (x.tip === 'own') return; const takim = x.s === 0 ? m.a : m.b; const k = g[x.id] || (g[x.id] = { id: x.id, takim, gol: 0 }); k.gol++; });
   }));
   return Object.values(g).sort((x, y) => y.gol - x.gol || String(x.id).localeCompare(String(y.id)));
 }

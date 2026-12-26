@@ -59,7 +59,12 @@ assert.ok(w / 400 > 0.7, `strong side wins shootouts ${w}/400`);
     assert.equal(m.ozet.goller.length, m.skor[0] + m.skor[1], 'one scorer per goal');
     assert.equal(m.ozet.goller.filter((g) => g.s === 0).length, m.skor[0], 'home scorers = home goals');
     assert.equal(m.ozet.ist.top[0] + m.ozet.ist.top[1], 100, 'possession adds up');
-    m.ozet.goller.forEach((g) => { assert.ok(g.dk >= 1 && g.dk <= 90); assert.ok(Object.values(st.teams[g.s === 0 ? m.a : m.b].slots).includes(g.id), 'the scorer plays for his side'); });
+    // 0.7: the minute as shown: 1–45, 45+N in first-half stoppage time, 46–90, 90+N; an own goal's man plays for the other side
+    m.ozet.goller.forEach((g) => {
+      const mm = /^(\d+)(?:\+(\d+))?$/.exec(g.dk); assert.ok(mm, `minute ${g.dk}`);
+      assert.ok(mm[2] ? (mm[1] === '45' || mm[1] === '90') && +mm[2] >= 1 && +mm[2] <= 9 : +mm[1] >= 1 && +mm[1] <= 90, `minute ${g.dk}`);
+      assert.ok(Object.values(st.teams[(g.s === 0) === (g.tip !== 'own') ? m.a : m.b].slots).includes(g.id), 'the scorer plays for his side');
+    });
     goals += m.skor[0] + m.skor[1];
     // the match screen plays the same match: same squads, seed and tactics (it asks for frames, here none)
     const ekran = simulateMatch({ home: kadro(st.teams[m.a]), away: kadro(st.teams[m.b]), seed: m.seed, tacticHome: taktik(st.teams[m.a]), tacticAway: taktik(st.teams[m.b]), frames: true });

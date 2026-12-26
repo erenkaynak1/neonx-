@@ -129,19 +129,25 @@ export function updateTargets(W, P) {
       // a man holding his place in the shape: the place moves at the pace a team shifts at (≤ 6.5 m/s; 8 on a recovery
       // run), so a change of phase, a switch of play or a turnover never makes it jump — he runs where the shape is
       // going, at a pace chosen by how far that is. Coming back from an action (a press, a run) it starts from where he is.
-      if (!P.set && !P.celebrate && !o.free && !o.press && !o.run && !o.mark && W.lineup[side][i].mevki !== 'GK') {
+      if (!P.set && !P.celebrate && !o.free && !o.press && !o.run && !o.mark && !o.sup && W.lineup[side][i].mevki !== 'GK') {
         let sm = ts.sm[i];
         if (!sm || dt === 0) sm = ts.sm[i] = { x: goal.x, y: goal.y, t: now };
         else if (now - sm.t > 0.5) sm = ts.sm[i] = { x: b.x, y: b.y, t: now };
-        const ex = (goal.x - sm.x) * MX, ey = (goal.y - sm.y) * MY, e = Math.hypot(ex, ey), lim = (o.urg ? 8 : 6.5) * dt;
+        // unless he is needed back a man lets his place drift at a pace by his distance from the ball: 15–30 m away at
+        // 5.5 m/s, 30 m+ at a walk. The block's every shift used to move them all at up to 6.5 m/s: the men far from the
+        // ball walked 32 % of the time (real ~60 %; now 58 %, the back line as straight as before: 1.75 m / 1.72 m)
+        // (on the wings plan the wingers of the side with the ball keep their pace: holding the width is their job)
+        const holdW = has && C.T.direction === 'wings' && WIDE.has(W.lineup[side][i].mevki);
+        const bd = metres(b, C.ball), lim = (o.urg ? 8 : bd > 30 && !holdW ? 1.6 : bd > 15 ? 5.5 : 6.5) * dt;
+        const ex = (goal.x - sm.x) * MX, ey = (goal.y - sm.y) * MY, e = Math.hypot(ex, ey);
         if (e <= lim) { sm.x = goal.x; sm.y = goal.y; } else { sm.x += (ex / e) * lim / MX; sm.y += (ey / e) * lim / MY; }
         sm.t = now;
         p = { x: sm.x, y: sm.y };
       } else ts.sm[i] = null;
       b.tx = p.x; b.ty = p.y;
-      let mode = o.mode || paceFor(b, goal, o.urg || 0, metres(b, C.ball) > 35);
+      let mode = o.mode || paceFor(b, goal, o.urg || 0, metres(b, C.ball) > 30);
       if (calm && !o.free && (mode === 'sprint' || mode === 'run') && !o.mode) mode = 'jog';
-      const why = o.press ? 'press' + o.press : o.run ? 'run' : o.mark ? 'mark' : o.free ? 'free' : o.urg ? 'recover' : 'shape';
+      const why = o.press ? 'press' + o.press : o.run ? 'run' : o.mark ? 'mark' : o.free ? 'free' : o.sup ? 'support' : o.urg ? 'recover' : 'shape';
       if (why !== b.why) b.paceT = -9;   // a new job sets its own pace at once (his legs still slow down over a few strides)
       b.mode = holdPace(b, mode, now);
       b.urgent = !!(o.free || o.press);
@@ -191,10 +197,11 @@ function holdPace(b, want, t) {
 // pace from the distance to cover: a man in shape walks and jogs and runs when the block has to shift — he does not
 // sprint to a place in the shape. Urgency 1 (caught ahead of the ball while it comes at our half) means a sprint back;
 // ½ (back towards the block, the ball still far) a run sooner. Hysteresis at the thresholds, so the pace does not flicker.
-// A man far from the ball (> 35 m) is in less of a hurry: he jogs further before he runs.
+// A man far from the ball (> 30 m) is in less of a hurry: he walks a few metres behind his place and jogs further
+// before he runs (they jogged and ran as much as the men round the ball: 32 % of their time under 2 m/s, real ~60 %).
 function paceFor(b, p, urg = 0, far = false) {
   const d = Math.hypot((p.x - b.x) * MX, (p.y - b.y) * MY);
-  const th = urg >= 1 ? [1.5, 4.5, 11] : urg > 0 ? [1.8, 6, Infinity] : [2.2, far ? 12 : 8, Infinity];
+  const th = urg >= 1 ? [1.5, 4.5, 11] : urg > 0 ? [1.8, 6, Infinity] : far ? [6, 15, Infinity] : [2.2, 9, Infinity];
   const want = d > th[2] ? 'sprint' : d > th[1] ? 'run' : d > th[0] ? 'jog' : 'walk';
   const cur = b.mode in LV ? b.mode : 'jog';
   if (Math.abs(LV[want] - LV[cur]) !== 1) return want;
@@ -294,8 +301,11 @@ function defend(W, P, side, out, C) {
   let pos = place(new Set());
   // ── pressing: first defender to the ball, second covering behind him, third in the most dangerous lane ──
   const engaged = new Set();
-  const R1 = pressMode === 'high' ? 24 : pressMode === 'low' ? 11 : 17;
-  const zoneOK = pressMode === 'high' ? true : pressMode === 'mid' ? raw.Y < 72 : raw.Y < 52;
+  // a low block still steps out to the ball once it comes towards it: the nearest midfielder engages a man carrying it
+  // up to our half, as far as a mid block would (it had R1 11 and only in our half: on the counter plan nobody went
+  // within 12 m of a carrier in midfield; now ~9 m, the other plans 4–5 m)
+  const R1 = pressMode === 'high' ? 24 : 17;
+  const zoneOK = pressMode === 'high' ? true : pressMode === 'mid' ? raw.Y < 72 : raw.Y < 57;
   const own3 = raw.Y < 35;
   const cpWin = now - ts.lostAt < (pressMode === 'high' ? 3.2 : pressMode === 'low' ? 1.2 : 2.2);
   const forced = P.presser && P.presser[0] === side && bodies[P.presser[1]] ? P.presser[1] : -1;   // the engine's ball winner goes to the ball
@@ -440,7 +450,7 @@ function attack(W, P, side, out, C) {
         if (onBall) { X = touch; Y = ref.Y + (usesFlank(side1) ? 4 : -4) + (wb ? 5 : 0); }
         else { X = wb ? touch + side1 * -1 : 34 + side1 * 17; Y = ref.Y - (wb ? 4 : 11); }
       } else if (onBall) { X = touch + side1 * -1; Y = ref.Y - 7 + (wb ? 4 : 0); }
-      else { X = 34 + side1 * (wb ? 22 : 16); Y = Math.max(38, ref.Y - (wb ? 14 : 22)); }
+      else { X = 34 + side1 * (wb ? (usesFlank(side1) ? 28 : 22) : 16); Y = Math.max(38, ref.Y - (wb ? 14 : 22)); }
       if (counter && !onBall) Y = Math.min(Y, ref.Y - 8);
       set(i, X, onside(Y), {});
       return;
@@ -483,7 +493,7 @@ function attack(W, P, side, out, C) {
         if (onBall) { X = overlapping(s1) || narrowFlank(s1) ? inside : touch; Y = clamp(ref.Y + 10 - deep, 40, offY - 1.2); }
         else { X = narrowFlank(s1) ? 34 + s1 * 15 : touch + s1 * -1.5; Y = clamp(offY - 2 - deep, 45, 95); }   // far side: high and wide, ready for the switch
       } else if (onBall) { X = overlapping(s1) ? inside : touch + s1 * -2.5; Y = clamp(ref.Y + 3, 60, offY - 1); }
-      else { X = 34 + s1 * 20; Y = clamp(offY - 1.5, 70, 96); }   // far side: holds the width on the far side (the box fills for a cross)
+      else { X = 34 + s1 * (usesFlank(s1) ? 29 : 20); Y = clamp(offY - 1.5, 70, 96); }   // far side: holds the width on the far side (the box fills for a cross); on the wings plan out by the touchline, for the switch
       set(i, X, onside(Y), extra);
       return;
     }
@@ -500,6 +510,10 @@ function attack(W, P, side, out, C) {
   // the box fills for a cross: near post, far post, penalty spot, the cut-back, the edge of the box
   const crossNext = (P.next || []).some((n) => n && (n.type === 'cross' || n.type === 'cross_bad') && n.key && n.key[0] === side);
   if ((phase === 'final' && Math.abs(ref.X - 34) > 17 && ref.Y > 74) || crossNext) fillBox(W, P, side, out, C, { offY, bs, holderI });
+  // (while a pass is on its way they move to where it will be received: the ball is seldom held long enough to wait)
+  const recvI = W.ball.state === 'flight' && W.ball.flight && P.receiver && P.receiver.side === side && bodies[P.receiver.i] ? P.receiver.i : -1;
+  if (recvI >= 0) support(side, out, C, { holderI: recvI, at: { x: W.ball.flight.tx, y: W.ball.flight.ty }, onside, phase, counter });
+  else if (holderI >= 0 && bodies[holderI]) support(side, out, C, { holderI, onside, phase, counter });
   // the man on the ball: without an action of his own he keeps it, shielding, or eases forward into space
   if (holderI >= 0 && bodies[holderI]) {
     const h = tf(side, bodies[holderI]);
@@ -527,6 +541,48 @@ function attack(W, P, side, out, C) {
     out[P.receiver.i] = { ...P.receiver.at, mode: need > 5 || d > 16 ? 'sprint' : need > 3 ? 'run' : 'jog', free: true };
   }
   if (P.runner && P.runner[0] === side && P.runner.at && bodies[P.runner[1]]) out[P.runner[1]] = { ...P.runner.at, mode: 'sprint', free: true };
+}
+
+// support: the man on the ball has three team-mates within a short pass (four on a short-passing plan): square on the
+// inside, behind him (the way back) and ahead in his lane. The shape alone left him one or none within 15 m half the
+// time (51 %, now 39 %; two or more 49 % → 60 %). The nearest men not on a run come, from at most 26 m away, and set off
+// while the pass to him is still travelling; centre-backs only in the build-up, on a break only the midfielders (the
+// forwards keep running). Where the ball is held for a second, few get there in time: that is the engine's tempo.
+function support(side, out, C, S) {
+  const { L, bodies, T, ts } = C;
+  const h = tf(side, S.at || bodies[S.holderI]), want = T.passing === 'short' ? 4 : 3;
+  const prev = ts.sup && ts.sup.h === S.holderI ? ts.sup.men : [];
+  const at = (i) => (out[i] ? tf(side, out[i]) : tf(side, bodies[i]));
+  let have = 0;
+  const cand = [];
+  L.forEach((pl, i) => {
+    if (!bodies[i] || i === S.holderI || pl.mevki === 'GK') return;
+    if (dM(tf(side, bodies[i]), h) < 13 && dM(at(i), h) < 15) { have++; return; }
+    const o = out[i];
+    if (o && (o.run || o.free)) return;
+    if ((pl.mevki === 'CB' && S.phase !== 'build') || (S.counter && !MID.has(pl.mevki))) return;
+    const d = dM(tf(side, bodies[i]), h);
+    if (d <= 26) cand.push(i);
+  });
+  if (have >= want || !cand.length) { ts.sup = null; return; }
+  const inside = h.X < 34 ? 1 : -1;
+  const spots = [
+    { X: h.X + inside * 10, Y: h.Y - 1.5 },
+    { X: h.X + inside * 4, Y: h.Y - 9 },
+    { X: h.X + inside * 3, Y: S.onside(h.Y + 10) },
+  ].map((p) => ({ X: clamp(p.X, 3, PW - 3), Y: clamp(p.Y, 3, 102) }));
+  const men = [];
+  for (let n = have; n < want && cand.length; n++) {
+    let best = null;
+    // the man already on his way keeps the job (a 5 m edge), so nobody turns back and forth between two places
+    for (const i of cand) spots.forEach((p, k) => { if (!p) return; const d = dM(tf(side, bodies[i]), p) - (prev.includes(i) ? 5 : 0); if (!best || d < best.d) best = { i, k, d }; });
+    if (!best) break;
+    const p = spots[best.k];
+    spots[best.k] = null; cand.splice(cand.indexOf(best.i), 1);
+    out[best.i] = { ...pf(side, p.X, p.Y), mode: best.d > 10 ? 'run' : 'jog', sup: 1 };
+    men.push(best.i);
+  }
+  ts.sup = { h: S.holderI, men };
 }
 
 // timed runs off the ball. A run starts when its moment comes (a winger on the ball on the flank, a midfielder on it
@@ -574,7 +630,8 @@ function runs(W, P, side, out, C, S) {
       const pB = T.finishing === 'through' || T.tempo === 'fast' || S.counter ? 0.55 : T.passing === 'long' ? 0.42 : 0.26;
       const cand = L.map((pl, i) => (free(i) && (pl.mevki === 'ST' || ((pl.mevki === 'LW' || pl.mevki === 'RW') && fl(i) !== bs)) ? i : -1)).filter((i) => i >= 0);
       const r = cand.find((i) => roll(i, pB));
-      if (r != null) ts.runs[r] = { kind: 'behind', until: now + 2.6, t0: now, X0: tf(side, bodies[r]).X };
+      // on the wings plan a winger runs in behind down his own lane, along the line (cutting inside narrowed the attack)
+      if (r != null) ts.runs[r] = { kind: 'behind', until: now + 2.6, t0: now, X0: tf(side, bodies[r]).X, lane: flankPlan === 'flank' && WIDE.has(L[r].mevki) };
     }
     // the striker comes short to the ball (and takes a centre-back with him)
     if (phase === 'mid' && (MID.has(hm) || DEF.has(hm))) {
@@ -591,7 +648,7 @@ function runs(W, P, side, out, C, S) {
     if (r.kind === 'go') { X = r.at.X; Y = S.onside(r.at.Y); mode = u < 1.2 ? 'sprint' : 'run'; }
     else if (r.kind === 'overlap') { X = r.f < 0 ? 3.5 : PW - 3.5; Y = S.onside(Math.max(ref.Y + 12, tf(side, bodies[i]).Y + 4)); mode = u < 1.8 ? 'sprint' : 'run'; }
     else if (r.kind === 'underlap') { X = 34 + r.f * 17.5; Y = S.onside(ref.Y + 11); mode = u < 1.5 ? 'sprint' : 'run'; }
-    else if (r.kind === 'behind') { X = lerp(r.X0, 34 + (r.X0 < 34 ? -9 : 9), Math.min(1, u / 2)); Y = offY - 0.8; mode = 'run'; }
+    else if (r.kind === 'behind') { X = r.lane ? r.X0 : lerp(r.X0, 34 + (r.X0 < 34 ? -9 : 9), Math.min(1, u / 2)); Y = offY - 0.8; mode = 'run'; }
     else if (r.kind === 'check') { const b = tf(side, bodies[i]); X = lerp(b.X, ref.X, 0.35); Y = clamp(ref.Y + 12, 30, offY - 6); mode = u < 1 ? 'sprint' : 'run'; }
     else continue;
     out[i] = { ...pf(side, clamp(X, 2, PW - 2), clamp(Y, 2, 103)), mode, run: 1 };
@@ -662,6 +719,8 @@ function setPiece(W, P, side, out, ball) {
       const r = att ? (m === 'GK' ? { u: 50, v: 5 } : m === 'CB' ? { u: base.u < 50 ? 30 : 70, v: 15 } : { u: base.u, v: clamp(base.v + 6, 18, 66) })
         : { u: base.u, v: clamp(base.v * 0.9 + 8, 20, 72) };
       p = fromRel(side, r.u, r.v);
+      // the other side leaves the penalty area at a run: jogging out of it made the kick wait its 3 s
+      if (!att) { const q = toRel(s.side, bodies[i]); if (q.v * MY < 18 && Math.abs(q.u - 50) * MX < 21.5) p.mode = 'run'; }
     } else if (s.kind === 'fk_box') {
       p = boxFreeKick(W, side, i, att, m, base, s);
     } else if (s.kind === 'corner') {
@@ -742,10 +801,17 @@ function celebration(W, P, side, out) {
 function keepOff(W, side, out, at, r) {
   out.forEach((o, i) => {
     if (!o || W.lineup[side][i].mevki === 'GK') return;
-    const dx = (o.x - at.x) * MX, dy = (o.y - at.y) * MY, d = Math.hypot(dx, dy);
+    const b = W.bodies[side][i];
+    const bd = b ? Math.hypot((b.x - at.x) * MX, (b.y - at.y) * MY) : r;
+    // a man inside the circle leaves it the shortest way, straight away from the ball (sent to his place on the far
+    // side of it he ran through the circle and the kick waited for him)
+    const from = b && bd < r ? b : o;
+    const dx = (from.x - at.x) * MX, dy = (from.y - at.y) * MY, d = Math.hypot(dx, dy);
     if (d >= r) return;
     const ux = d > 0.1 ? dx / d : 0, uy = d > 0.1 ? dy / d : (side === 0 ? -1 : 1);
     o.x = at.x + (ux * (r + 0.4)) / MX; o.y = at.y + (uy * (r + 0.4)) / MY;
+    // he gets back at a run (walking back from the ball made the kick wait 2.5 s in 37 of 69 timed-out waits)
+    o.mode = 'run'; o.urg = 1;
   });
 }
 

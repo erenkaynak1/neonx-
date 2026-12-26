@@ -22,22 +22,25 @@
 // The resolver is pure: integer maths and the match's own seeded RNG, in a fixed draw order, so both phones of an online
 // match get the same result. It returns a plan; match.mjs logs the events (with the delivery's numbers, which the 2D
 // director then flies exactly) and moves the match on.
-import { prob, weighted } from './core.mjs';
+import { prob, weightedC as weighted } from './core.mjs?v=2';
 import { PITCH_W, PITCH_L } from './formations.mjs';
 
+// 0.7: cut, claim and aerial bars re-centred for contests decided on values pulled halfway to 72 (core.mjs weightedC) and
+// the better deliveries (baseDiff 120): keepers took 2.5 % of crosses (0.6: 15 %), defenders cut out 28 % (16 %) and the
+// first contact was a team-mate's 12 % of the time (18 %)
 /** balance coefficients of the cross duel (versioned with the engine; the balance Worker only reads / proposes them) */
 export const CROSS_BALANCE = Object.freeze({
   blockB: -1386,        // = bForBase(2500): a defender within 2 m gets a body in front of the cross (unchanged from 0.5)
-  baseDiff: 250,        // crossing a moving ball on the run is hard: q starts this far below the crosser's rating
+  baseDiff: 120,        // crossing a moving ball on the run is hard: q starts this far below the crosser's rating (0.7: 250 → 120, the crosser's rating is pulled towards 72 now)
   pressureK: 35,        // % of pressure taken off the execution quality
   setPieceQ: 60,        // a dead ball is struck unhurried
   noise: 80,            // ± contact noise on q
   errBase: 30, errK: 180,  // error radius at 30 m, dm: (errBase·10 + (1000 − q)·errK/100) / 10 — q 950 → 3.9 m, 750 → 7.5 m, 400 → 13.8 m
-  cutB: 400,            // milli-logit: reading a whipped ball on its way past
-  claimB: 1700,         // keeper claim difficulty
+  cutB: 1300,           // milli-logit: reading a whipped ball on its way past (0.7: 400 → 1300, see above)
+  claimB: 100,          // keeper claim difficulty (0.7: 1700 → 100, see above)
   comeSix: 6000,        // he comes for a six-yard-box ball he expects to take this often (/10 000)…
   comeOut: 8000,        // …and further out only when he is clearly the master of it
-  aerialB: 2050,        // attacker header vs his marker
+  aerialB: 1450,        // attacker header vs his marker (0.7: 2050 → 1450, see above)
   freeB: 500,           // a free header (nobody got to him): he still has to meet it cleanly
   qHeader: 30,          // % of (q − 500) added to the attacker in the duel
 });
