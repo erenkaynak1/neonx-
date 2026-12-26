@@ -10,7 +10,7 @@ let sdk = null;
 const firebase = () => (sdk ||= Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-database.js'].map((f) => import(FB + f)))
   .then(([a, b, c]) => ({ ...a, ...b, ...c }))
   .catch((e) => { sdk = null; throw new Error('Online bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', { cause: e }); }));
-import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=7';
+import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=8';
 
 const CONFIG = { apiKey: 'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY', authDomain: 'neonxi.firebaseapp.com', databaseURL: 'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'neonxi', storageBucket: 'neonxi.firebasestorage.app', messagingSenderId: '667191549799', appId: '1:667191549799:web:1e40feacbee09ed7f3d9c2' };
 const KEY = 'draftxi-oda';

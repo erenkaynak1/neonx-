@@ -234,7 +234,8 @@ export function resolveCrossDuel(c) {
     // down or flick it on (the second ball drops in the box) — the better the ball and the closer to goal, the more
     // often it is a real attempt
     const dGoal = d2(land, { x: GOAL_X, y: PITCH_L });
-    const pShot = clamp(9500 - Math.max(0, dGoal - 70) * 45 - Math.max(0, Math.abs(land.x - GOAL_X) - 90) * 25 + (q - 600) * 5 + (plan.gkCame ? 2000 : 0), 2000, 9600);
+    // (0.7.1: 9500 → 7500, at most 9000: headers were 26 % of all shots and 25 % of the goals, real ~15 %)
+    const pShot = clamp(7500 - Math.max(0, dGoal - 70) * 45 - Math.max(0, Math.abs(land.x - GOAL_X) - 90) * 25 + (q - 600) * 5 + (plan.gkCame ? 2000 : 0), 2000, 9000);
     plan.headShot = rng.roll() < pShot;
     if (!plan.headShot) {
       const [kx, ky] = DIR16[[4, 3, 5, 12][rng.int(4)]];

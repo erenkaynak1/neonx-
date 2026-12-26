@@ -12,8 +12,8 @@
 // /config çalışır; /verify ve /ab ücretli plan ister. Toplu denge testleri zaten CI'da koşuyor
 // (scripts/draft_xi_cross_harness.mjs).
 // Yerel sınama: node scripts/test_draft_xi_denge_worker.mjs
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=19';
-import { CROSS_BALANCE } from '../engine/cross-duel.mjs?v=2';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=20';
+import { CROSS_BALANCE } from '../engine/cross-duel.mjs?v=3';
 import { FORMATIONS } from '../engine/formations.mjs';
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 

@@ -13,8 +13,8 @@
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { uygun } from './ortak.mjs?v=7';
-import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=12';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=19';
+import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=13';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=20';
 
 export const PICK_SURE = 45;            // seconds a human has for a pick before the duty phone picks for him
 export const TAKTIK_SURE = 150;         // seconds for a round's tactics before the duty phone uses the default plan

@@ -39,6 +39,34 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Motor 0.7.1 · bire bir, ceza sahası şutları, ofsayt, duran top, xG (2026-12-25)
+
+Denetim raporunun kalan motor bulguları. 800 maçlık pano (kulüp kadroları, karışık planlar; önce 0.7.0 → sonra 0.7.1):
+
+| | önce | sonra | gerçek |
+|---|---|---|---|
+| gol / maç | 2,96 | 2,78 | ~2,7 |
+| şut / takım | 10,8 | 11,2 | 12–14 |
+| şut türleri: ceza sahası / uzak / kafa / bire bir | %32 / %26 / %26 / %16 | %42 / %27 / %21 / %9 | ~%50 / %33 / %15 / %7 |
+| gol türleri: bire bir / ceza sahası / kafa | %33 / %25 / %23 | %22 / %35 / %23 | ~%15 bire bir |
+| penaltı / maç | 0,22 | 0,28 | ~0,3 |
+| ofsayt / maç | 2,97 | 2,43 | ~2 |
+| en çok şut atanın takım şutlarındaki payı (medyan) | %42 | %40 | %25–35 |
+| hat-trick / maç | 0,086 | 0,074 | ~0,035 |
+| xG / takım (gol / takım) | 0,73 (1,40) | 1,42 (1,39) | xG ≈ gol |
+| +8 güç farkıyla galibiyet | %83 | %82 | %75–80 |
+
+- **Bire bir**: kazanılan her ara pası koşusu kaleciyle yalnız kalmak demekti. Artık yarışı açık farkla kazanan (yarısı) yalnız kalır; ötekinde rakip omzundadır: çoğunlukla baskı altında ceza sahasından vurur (bloklanabilir), yoksa oyun sürer.
+- **Ceza sahası şutları**: ceza sahasında boştaki oyuncu daha sık vurur (17/12 → 30/21), ceza sahası dışından şut ağırlığı 19 → 23. Sık şut atan oyuncunun sonraki şutu biraz daha zor (her şut −%15, en az %25), pas da ona biraz daha az gider.
+- **Ofsayt**: orta ve alçak blokta ofsayt toleransı 4/6 (önce 2/4); ara pası iki katına çıktığı için ofsayt 3'e yükselmişti.
+- **Penaltı**: ceza sahası içindeki faul payı %12 → %15.
+- **Duran top**: korner köşe bayrağından, ceza sahası yakınındaki serbest vuruş ortası faulün yerinden kullanılır (önce düello kullananın durduğu yerden ölçülüyordu). Kafa topu kazanan her zaman kaleye vurmaz: uzaktan, dar açıdan, kötü toptan indirir ya da uzatır (temel olasılık %95 → %75, en çok %90). Kafa şutu payı %26 → %21, kafa golü payı %23'te kaldı.
+- **Yerleşme (posn)**: ceza sahası şutunda bitiricilik 70, yerleşme 15, ilk dokunuş 15 (önce 80/0/20); rakip yarı sahada yerleşmesi iyi oyuncu pas seçiminde ±1,5 m daha boş sayılır. Ayna testinde ±15 yerleşme: galibiyet %29/%33 → %32/%38.
+- **xG**: her şut için (bloklanan ve dışarı giden dahil), zarı atmadan önce, ortalama vuruşla hesaplanır; penaltının xG'si de sayılır. Önce yalnızca isabetli şutlarda ekleniyordu, bu yüzden golün yarısıydı. Zar sırası değişmedi.
+- Ekran: ara pasının peşindeki rakibin faulü artık pastan sonra kaydedilir (önce pastan önceydi: top hâlâ pasörün ayağındayken serbest vuruş oradan, 60–90 m öteden kullanılıyordu; 8 maçlık ölçümde topun 40 m/sn'yi aştığı adım 139 → 4, eski motorda 2).
+- Taraf simetrisi: aynı kadro iki tarafta, 800 maç %34,9 / %36,0; kulüp başına 60 kulüp × 24 maç ev/deplasman farkı gürültü düzeyinde (eski motorla aynı).
+- Kalan: şut sayısı hâlâ gerçeğin biraz altında (11,2), en çok şut atanın payı ve hat-trick yüksek, +8 güç farkı %82.
+
 ## Maç ekranı: top hızı, bekleyişler, yürüyüş, destek (2026-12-25)
 
 Denetim raporunun 4. paketi. Sadece görsel katman değişti (`ui/mac/taktik.mjs`, `ui/mac/yonetmen.mjs`); motor, sonuçlar, olasılıklar aynı. Ölçüm: 24 maçlık uzun özet, ekrandaki 22 oyuncu ve top (önce → sonra):
@@ -60,7 +88,7 @@ Denetim raporunun 4. paketi. Sadece görsel katman değişti (`ui/mac/taktik.mjs
 - **Destek**: topu tutanın yanında üç (kısa pas planında dört) seçenek: içeride yan yana, arkasında, önünde koridorunda. Pas yoldayken başlarlar; stoperler yalnızca oyun kuruluşunda, kontrada yalnızca orta sahacılar gelir.
 - **Kontra / alçak blok**: alçak blok topa kendi yarı sahasından önce, orta blok kadar erken çıkar (eskiden yalnızca kendi yarısında, 11 m içindekine).
 - **Kanat planı**: uzak kanattaki kanat oyuncusunun ve bekin yeri çizgiye yakın, kanat oyuncusunun arkaya koşusu kendi koridorunda kalır. Son üçte birde dengeliden ~2 m geniş (önce aynıydı); orta üçte birde hâlâ dengeliden dar (45,8 m / 49,8 m), kalan iş.
-- Kalan (motor): duran top ortasındaki düello kullananın konumundan ölçülüyor; köşe bayrağından ölçmek kafa gollerini artırdı (deneme, geri alındı).
+- Motor tarafı (duran top ortasının köşe bayrağından ölçülmesi) 0.7.1'de yapıldı; kafa şutu sayısı da birlikte azaltıldı.
 - Özet süreleri ölçüldü (1x): önemli anlar 5,9 dk, uzun özet 11,1 dk (etiketlerde ≈ 4–5 ve ≈ 7 dk yazıyordu); mod seçimindeki etiketler ve süre çubukları buna göre.
 
 ## Maç ekranı: takım bir bütün, akıcı hareket (2026-12-17)

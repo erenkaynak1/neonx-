@@ -5,9 +5,9 @@
 // fouls/cards, set pieces, second balls, deterministic seeded RNG and an event log as the only output.
 import { makeRng, prob, bForBase, combineTactics, weightedC as weighted, hash, pickWeighted } from './core.mjs?v=2';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
-import { resolveCrossDuel } from './cross-duel.mjs?v=2';
+import { resolveCrossDuel } from './cross-duel.mjs?v=3';
 
-export const ENGINE_VERSION = '0.7.0';   // 0.7: ratings by difficulty, stoppage time, set-piece / discipline rates, own goals, attribute and plan balance, side symmetry, cross duel re-centred
+export const ENGINE_VERSION = '0.7.1';   // 0.7.1: xG of every shot, fewer clean 1v1s, box shots, offside trap, box fouls, set pieces from the flag, fewer header attempts. 0.7: ratings by difficulty, stoppage time, set-piece / discipline rates, own goals, attribute and plan balance, side symmetry, cross duel re-centred
 // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
 /** every attribute × (1000 + chemistry × CHEM_BOOST) / 1000 (draft-xi/ui/ortak.mjs KIMYA_BINDE shows the same number) */
 export const CHEM_BOOST = 8;
@@ -60,7 +60,7 @@ const W = {
   crossBlock: { mar: 60, pac: 40 },
   air: { hed: 70, str: 30 },
   airAtk: { hed: 60, str: 25, posn: 15 },
-  shotIn: { fin: 80, ft: 20 },
+  shotIn: { fin: 70, posn: 15, ft: 15 },   // 0.7.1: posn 15 — he has found the yard of space to shoot from (positioning barely moved a result)
   shotOut: { lon: 100 },
   head: { hed: 70, fin: 30 },
   fk: { lon: 70, cro: 30 },
@@ -390,7 +390,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const p = Math.trunc((2000 * sert * lowTac) / 10000);
     const z = zoneOf(st.poss, pt);
     const inOwnBox = z.row === 6 && z.col >= 1 && z.col <= 3;
-    let pf = Math.trunc((p * (inOwnBox ? 12 : 100) * (kind === 'race' ? 30 : 100)) / 10000);
+    let pf = Math.trunc((p * (inOwnBox ? 15 : 100) * (kind === 'race' ? 30 : 100)) / 10000);   // 0.7.1: 12 → 15 % in the box (penalties 0.22 a match, real ~0.3)
     if (def.yellow) pf = Math.trunc((pf * 20) / 100); // a booked player plays carefully
     if (!force && rng.roll() >= pf) return false;
     const ds = opp(st.poss); stats[ds].fouls++;
@@ -450,20 +450,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const d = dist(fromPt, goal); const z = zoneOf(side, fromPt);
     stats[side].shots++; shooter.shotsN = (shooter.shotsN || 0) + 1;
     log('shot', side, shooter, { shotType: type, row: z.row, col: z.col, dm: Math.trunc(d / 10) });
-    // 1) block
-    if (type !== 'pen' && type !== 'one' && type !== 'head') {   // 0.5: a header is not blocked like a shot from the ground
-      // 0.5.1: the man nearest the shot's line throws himself in front of it (the engine's spread positions put nobody
-      // within 3 m of a shot, so blocks never happened). How often a body gets there: a shot from outside the box far more
-      // than one inside it, more against a deep block; his marking against the shooter's shooting shifts it
-      let blocker = null, bd = 1e9; for (const p of active(ds)) { if (p.mevki === 'GK') continue; const sd = segDist(p.cur, fromPt, goal); if (sd < bd) { bd = sd; blocker = p; } }
-      if (blocker) {
-        const Sb = weighted(blocker.a, W.block), Ss = weighted(shooter.a, type === 'out' ? W.shotOut : W.shotIn);
-        const deep = tac(ds).line === 'low' ? 112 : tac(ds).line === 'high' ? 85 : 100;
-        const pB = Math.min(6000, Math.trunc((((type === 'out' ? BLOCK_OUT : BLOCK_IN) * deep) / 100) * prob(Sb, Ss, K.duel, 0) / 5000));
-        if (rng.roll() < pB) { rate(blocker, 60); rate(shooter, -10); log('block', ds, blocker, { by: shooter.player.id }); return secondBall(side, 'block', fromPt); }
-      }
-    }
-    // 2) accuracy
+    // 1) accuracy and the keeper's chance (no dice yet: the xG of the chance)
     const Wt = type === 'out' ? W.shotOut : type === 'head' ? W.head : W.shotIn;
     let S = weighted(shooter.a, Wt) - (type === 'head' ? 0 : weakFoot(shooter));
     const angle = Math.abs(rel(side, fromPt).x - PITCH_W / 2);
@@ -486,7 +473,27 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if ((type === 'in' || type === 'head') && tac(ds).line === 'low') B += 200;   // 0.5.5: 350 → 200 // 0.5: … but the box itself is packed: less time, bodies in the way
     // 0.5: accuracy against the defence in front of him, not a fixed bar: two equal teams of any level create and
     // finish chances at a similar rate (average clubs scored half as much as star teams before)
-    const pOn = prob(S, REF.shotFixed + Math.trunc((defQ(ds) - 850) * 9 / 10), K.shot, B); const r = rng.roll();
+    const pOn = prob(S, REF.shotFixed + Math.trunc((defQ(ds) - 850) * 9 / 10), K.shot, B);
+    const gw = type === 'head' ? W.gkHead : type === 'one' ? W.gkOne : type === 'out' ? W.gkFar : d < 110 ? W.gkNear : W.gkFar;
+    const Dk = weighted(gk.a, gw) - (gkOut ? 150 : 0);
+    let Bg = (type === 'head' ? REF.goalHeadB : type === 'one' ? REF.goalOneB : type === 'out' ? REF.goalOutB : REF.goalB) + Math.max(0, d - 110) * 3 - (spHead ? 400 : 0);
+    // 0.7.1: xG is the chance as it was taken, for every shot (a blocked or missed one too) at an average strike
+    // (q 3 of 0–6); it used to be added only for shots on target, after the roll
+    stats[side].xg += Math.trunc((pOn * prob(S + 3, Dk, K.shot, Bg - tiredB)) / 10000);
+    // 2) block
+    if (type !== 'pen' && type !== 'one' && type !== 'head') {   // 0.5: a header is not blocked like a shot from the ground
+      // 0.5.1: the man nearest the shot's line throws himself in front of it (the engine's spread positions put nobody
+      // within 3 m of a shot, so blocks never happened). How often a body gets there: a shot from outside the box far more
+      // than one inside it, more against a deep block; his marking against the shooter's shooting shifts it
+      let blocker = null, bd = 1e9; for (const p of active(ds)) { if (p.mevki === 'GK') continue; const sd = segDist(p.cur, fromPt, goal); if (sd < bd) { bd = sd; blocker = p; } }
+      if (blocker) {
+        const Sb = weighted(blocker.a, W.block), Ss = weighted(shooter.a, type === 'out' ? W.shotOut : W.shotIn);
+        const deep = tac(ds).line === 'low' ? 112 : tac(ds).line === 'high' ? 85 : 100;
+        const pB = Math.min(6000, Math.trunc((((type === 'out' ? BLOCK_OUT : BLOCK_IN) * deep) / 100) * prob(Sb, Ss, K.duel, 0) / 5000));
+        if (rng.roll() < pB) { rate(blocker, 60); rate(shooter, -10); log('block', ds, blocker, { by: shooter.player.id }); return secondBall(side, 'block', fromPt); }
+      }
+    }
+    const r = rng.roll();
     if (r >= pOn) {
       const post = r < pOn + 180;
       rate(shooter, post ? 10 : -30);
@@ -498,11 +505,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     // 3) quality = how far inside the accuracy window (0–20 points)
     const q = Math.trunc(((pOn - r) * 60) / Math.max(1, pOn)); // 0–6 points
     // 4) keeper
-    const gw = type === 'head' ? W.gkHead : type === 'one' ? W.gkOne : type === 'out' ? W.gkFar : d < 110 ? W.gkNear : W.gkFar;
-    const Dk = weighted(gk.a, gw) - (gkOut ? 150 : 0);
-    let Bg = (type === 'head' ? REF.goalHeadB : type === 'one' ? REF.goalOneB : type === 'out' ? REF.goalOutB : REF.goalB) + Math.max(0, d - 110) * 3 - (spHead ? 400 : 0);
     const pG = prob(S + q, Dk, K.shot, Bg - tiredB);   // … and the keeper is beaten more cleanly
-    stats[side].xg += Math.trunc((pOn * pG) / 10000);
     const r2 = rng.roll();
     if (r2 < pG) {
       stats[side].goals++; if (type === 'head') stats[side].headerGoals++; shooter.goalsN = (shooter.goalsN || 0) + 1;
@@ -525,7 +528,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const gk = keeper(opp(side));
     const pG = prob(weighted(taker.a, W.pen), weighted(gk.a, W.gkPen), K.duel, REF.penB);
     advance(400);
-    stats[side].shots++; stats[side].onTarget++;
+    stats[side].shots++; stats[side].onTarget++; stats[side].xg += pG;
     if (rng.roll() < pG) { stats[side].goals++; rate(taker, 700); conceded(opp(side), pG, true); log('goal', side, taker, { shotType: 'pen', pG }); return kickoff(opp(side)); }
     rate(gk, 600); rate(taker, -400);
     log('save', opp(side), gk, { kind: 'penalty', by: taker.player.id });
@@ -552,7 +555,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     }
     // 0.7: a free kick into the box is delivered by the best crosser; anywhere else the nearest man takes it quickly (the
     // side's best long shooter used to run up to 60 m to take every free kick, in his own half too)
-    if (r.y > 4 * ROW_L) return setPieceCross(side, outfield.sort((a, b) => b.a.cro - a.a.cro)[0], 'fk');
+    if (r.y > 4 * ROW_L) { const fk = outfield.sort((a, b) => b.a.cro - a.a.cro)[0]; fk.cur = { ...pt }; return setPieceCross(side, fk, 'fk'); }   // 0.7.1: from the spot of the foul
     taker = outfield.sort((a, b) => dist(a.cur, pt) - dist(b.cur, pt))[0];
     setPoss(side, taker, pt, 'freekick');
   }
@@ -572,6 +575,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     st.ball = cornerPt;
     if (rng.roll() < shortP) { log('corner_short', side, taker); return setPoss(side, taker, cornerPt, 'corner'); }
     log('corner', side, taker);
+    // 0.7.1: the corner is struck from the flag (the duel measured the delivery from wherever the taker stood: a 40 m
+    // ball took 0.6 s and nobody was there to close it down)
+    taker.cur = { ...cornerPt };
     return setPieceCross(side, taker, 'corner');
   }
   const avgAir = side => { const ps = active(side).filter(p => p.mevki !== 'GK').sort((a, b) => b.a.hed - a.a.hed).slice(0, 5); return Math.trunc(ps.reduce((s, p) => s + p.a.hed * 10, 0) / ps.length); };
@@ -719,10 +725,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (z.row <= 3) opts = [['short', 70], ['long', 14], ['carry', 13], ['dribble', 3]];   // 0.5: more passing, fewer take-ons (passes ~330 → real ~450 a team)
     else if (z.row === 4) opts = [['short', 68], ['long', 5], ['through', 3], ['carry', 15], ['dribble', 4], ['shotOut', 4]];
     // 0.5: through on goal around the penalty spot (a run stops there now): he shoots rather than walking it in
-    else if (box) opts = dist(h.cur, goalPt(side)) < 130 ? [['shotIn', 17], ['short', 75], ['dribble', 12]] : [['shotIn', 12], ['short', 79], ['dribble', 12]];   // 0.5: shot weights ×0.75 (shots were ~14.5 a team, real ~12.5)
+    else if (box) opts = dist(h.cur, goalPt(side)) < 130 ? [['shotIn', 30], ['short', 75], ['dribble', 12]] : [['shotIn', 21], ['short', 79], ['dribble', 12]];   // 0.7.1: 17/12 → 30/21 (shots from inside the box were 35 % of all, real ~50 %; a team shot 10.5 times, real 12–14)   // 0.5: shot weights ×0.75 (shots were ~14.5 a team, real ~12.5)
     else if (wing) opts = [['short', 52], ['dribble', 9], ['cross', 32], [z.row === 6 ? 'shotIn' : 'shotOut', z.row === 6 ? 15 : 10], ['carry', 10]];   // 0.5: wide men cut in and shoot; fewer automatic crosses. 0.7: or carry it inside (a carry heads for goal)
     // 0.5: the edge of the box: shots from distance are a real share of football (~35 % of shots), through balls rarer
-    else opts = [['short', 60], ['dribble', 9], ['shotOut', 19], ['through', 6], ['carry', 12]];   // 0.7: shots 40 → 19 (with the ability and distance terms below; in the box 10/7 → 17/12), or drive at the box (long shots were 45 % of all, real ~33 %)
+    else opts = [['short', 60], ['dribble', 9], ['shotOut', 23], ['through', 6], ['carry', 12]];   // 0.7.1: shotOut 19 → 23   // 0.7: shots 40 → 19 (with the ability and distance terms below; in the box 10/7 → 17/12), or drive at the box (long shots were 45 % of all, real ~33 %)
     // 0.7: the space behind a defence: from his own half or midfield a man looks for the ball over the top (a forward runs in
     // behind) when the back line (its second-deepest outfield man) stands more than 33 m off its goal line, on a break from
     // his own half from 21 m and four times as often. With the attack connected to the ball (LEAD) nothing stretched a high
@@ -775,7 +781,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (wing && n === 'carry') v = Math.trunc((v * (inverted ? 24 : 8) * (50 + h.a.dri)) / 1000 / 1.2);   // 0.7: the inverted winger cuts inside
       // 0.7: the defence adjusts to the danger man: each shot he has had makes the next a little harder to get away (one
       // striker took 55 % of his team's shots, 8+ shots in 17 % of his matches and a hat-trick every fifth match)
-      if ((n === 'shotIn' || n === 'shotOut') && h.shotsN) v = Math.trunc((v * Math.max(30, 100 - 12 * heat(h))) / 100);
+      if ((n === 'shotIn' || n === 'shotOut') && h.shotsN) v = Math.trunc((v * Math.max(25, 100 - 15 * heat(h))) / 100);   // 0.7.1: 12 → 15 a shot (the top shooter still took 42 % of his team's shots, real 25–35 %)
       if (wing && !inverted && n === 'cross') v = Math.trunc(v * 12 / 10);
       // 0.6: an instruction to cross is still played by the man: a poor crosser crosses less (×0.6 at 20) and a fine one more
       // (×1.2 at 95); closed down within 2.5 m he cannot set himself for it (×0.75). A crossing 20 winger used to cross 19
@@ -807,13 +813,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const laneF = lane < 15 ? 0.4 : lane < 30 ? 0.7 : lane < 50 ? 0.9 : 1;
       if (m.mevki === 'GK' && hr.y > PITCH_L / 2) continue;
       const [, od] = nearest(opp(side), m.cur);
-      const open = clamp(od, 0, 100);
+      // 0.7.1: in the other half a man with good positioning has found space between the lines (±15 posn ≈ ±1.5 m free)
+      const open = clamp(od + (mr.y > PITCH_L / 2 ? m.a.posn - 70 : 0), 0, 100);
       let fwd = mr.y - hr.y; fwd = T.tempo === 'patient' ? Math.trunc((fwd * 3) / 4) : T.tempo === 'fast' ? fwd * 2 : fwd;
       // creativity: free play values forward runs over free space (riskier passes), disciplined play the opposite
       const openW = cre > 0 ? 2 : cre < 0 ? 4 : 3;
       const fwdW = cre > 0 ? Math.trunc(fwd * 3 / 2) : cre < 0 ? Math.trunc(fwd / 2) : fwd;
       let w = 100 + open * openW + clamp(fwdW, -150, 300);
-      if (m.shotsN && mr.y > 4 * ROW_L) w = Math.trunc((w * Math.max(45, 100 - 7 * heat(m))) / 100);   // 0.7: marked tighter
+      if (m.shotsN && mr.y > 4 * ROW_L) w = Math.trunc((w * Math.max(35, 100 - 10 * heat(m))) / 100);   // 0.7: marked tighter (0.7.1: 7 → 10 a shot, at least 35 %)
       // 0.7: the final ball: from within ~32 m of goal the passer looks for the man in a shooting position (free, ≤ 24 m
       // out), a cut-back or a square ball included, not only for the man furthest forward
       if (kind === 'short' && hr.y > 4 * ROW_L + 30) { const gd = dist(mr, { x: PITCH_W / 2, y: PITCH_L }); if (gd < 240 && open >= 30) w += Math.trunc(((240 - gd) * 3) / 2); }
@@ -965,6 +972,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     setPoss(ds, d, h.cur, 'tackle');
   }
 
+  const CLEAN_THROUGH = 50;   // % of the won races that leave the runner clean through (0.7.1)
   function throughBall(side, h) {
     const ds = opp(side); stats[side].throughs++;
     const hr = rel(side, h.cur);
@@ -985,7 +993,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const mag = clamp(15 - Math.trunc((timing * 135) / 9900), 1, 15); // 99 → 1.5 dm … 1 → 15 dm
       const e = rng.int(4 * mag + 1) - 2 * mag; // early (+) or late (−)
       // 0.5: the trap: a high line catches runners who are only a little early, a deep line hardly ever plays offside
-      const late = tac(ds).line === 'high' ? 0 : tac(ds).line === 'low' ? 4 : 2;   // 0.7: 6 / 3 → 4 / 2 (offsides 1.2 a team, real ~2)
+      const late = tac(ds).line === 'high' ? 0 : tac(ds).line === 'low' ? 6 : 4;   // 0.7: 6 / 3 → 4 / 2 (offsides 1.2 a team, real ~2); 0.7.1: → 6 / 4 (with twice the balls in behind they were 3.0)
       if (e > late) { stats[side].offsides++; log('offside', side, run, { by: e }); st.ball = toAbs(side, { x: runRel.x, y: lineY }); return freeKickRestart(ds); }
     }
     const S = weighted(h.a, { vis: 50, ...(dist(run.cur, h.cur) > 250 ? { lp: 50 } : { sp: 50 }) });
@@ -1003,16 +1011,30 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const [chaser] = nearest(ds, target);
     const linePts = combineTactics([dT.line === 'high' ? 15 : dT.line === 'low' ? -15 : 0]);
     const pR = prob(weighted(run.a, W.runner), weighted(chaser.a, W.chaser), K.duel, -linePts * PT);
-    if (rng.roll() < pR) {
+    const rr = rng.roll();
+    if (rr < pR) {
       duel(run, chaser, pR);
-      if (foulCheck(chaser, run, target, 'race')) return;
+      // 0.7.1: the ball is played first, then the chaser brings him down where he collects it (the foul used to be logged
+      // before the pass: on screen the ball was still at the passer's feet and the free kick was shot from there)
       stats[side].throughsOk++; run.cur = target; st.ball = { ...target }; st.lastPasser = h;
       log('through', side, h, { to: run.player.id, p: pR });
+      if (foulCheck(chaser, run, target, 'race')) return;
       // 0.5: clean through he runs on into the box before he shoots (behind a high line the ball is collected 35–40 m
       // out; shooting from there made a through ball against a high line almost worthless)
       const tr = rel(side, target);
       const at = tr.y < PITCH_L - 150 ? toAbs(side, { x: tr.x + Math.trunc(((PITCH_W / 2 - tr.x) * 40) / 100), y: PITCH_L - 130 - rng.int(40) }) : target;
       if (at !== target) { advance(durOf(20, 40, 50, side)); run.cur = at; st.ball = { ...at }; }
+      // 0.7.1: only a race won by a distance leaves him alone with the keeper; otherwise the chaser is at his shoulder and
+      // he has to make something of it in the box (shoot under pressure, lay it off, take him on). Every through ball
+      // that came off was a 1v1: they were 16 % of all shots and a third of the goals (real ~7 % / ~15 %)
+      if (rr >= Math.trunc((pR * CLEAN_THROUGH) / 100)) {
+        const ar = rel(side, at);
+        chaser.cur = toAbs(side, { x: ar.x + (ar.x < PITCH_W / 2 ? 12 : -12), y: Math.min(PITCH_L - 20, ar.y + 12) });
+        // most of the time he gets the shot away with the man on him (blocked more often, harder to place); otherwise play goes on
+        if (rng.int(10) < 6) return shoot(side, run, 'in', at);
+        st.holder = run; st.restart = null;
+        return;
+      }
       return shoot(side, run, 'one', at);
     }
     duel(chaser, run, 10000 - pR);
