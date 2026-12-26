@@ -41,6 +41,10 @@ jobs:
           node-version: '22'
       - name: Install pool test dependencies
         run: pip install --disable-pip-version-check duckdb requests
+      - name: HTML içindeki betiklerin sözdizimi
+        run: python scripts/test_inline_scripts.py
+      - name: Draft XI kısa denge testi
+        run: node scripts/test_draft_xi_kisa_denge.mjs
       - name: Runtime hygiene regressions
         run: python scripts/test_runtime_hygiene.py
       - name: Shared navigation and single-menu contracts
