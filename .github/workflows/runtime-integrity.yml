@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - paket-1/rehber-olcum-ses-1280ba6
     paths:
       - 'index.html'
       - 'neon-shell.html'
@@ -122,3 +123,39 @@ jobs:
           name: football-xox-data-audit
           path: artifacts/xox-data-audit/
           if-no-files-found: ignore
+
+  package-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1280ba66eb08ec6c48accce38a3b5c5ad87e8e4c
+          fetch-depth: 0
+      - name: Taslak değişikliklerini yalıtılmış kopyada dene
+        run: |
+          git fetch origin refs/pull/246/head
+          test "$(git rev-parse FETCH_HEAD)" = "687dd5b1993e924991db5b33352e97eae21fd576"
+          git diff "$(git merge-base HEAD FETCH_HEAD)" FETCH_HEAD -- _config.yml android-app/stage-web.mjs > /tmp/stage.patch
+          git apply --check /tmp/stage.patch
+          node android-app/stage-web.mjs
+          mv android-app/www /tmp/before
+          git apply /tmp/stage.patch
+          node android-app/stage-web.mjs
+          diff -qr /tmp/before android-app/www > /tmp/differences || test $? = 1
+          cat /tmp/differences
+          cmp /tmp/before/draft-xi/data/havuz-neon.mjs android-app/www/draft-xi/data/havuz-neon.mjs
+          find android-app/www/draft-xi/data -type f
+          rm -rf android-app/www
+          git ls-files 'draft-xi/data/*' | wc -l
+          git ls-files 'side-games/data/master/*'
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Yayın dosyalarını denetle
+        run: |
+          cmp draft-xi/data/havuz-neon.mjs _site/draft-xi/data/havuz-neon.mjs
+          test ! -e _site/scripts
+          test ! -e _site/docs
+          find _site/draft-xi/data -type f
+          if test -e _site/side-games/data/master/transfermarkt-players.json; then echo "Yan oyun ana verisi Web çıktısında"; fi
