@@ -24,6 +24,7 @@ Afterwards rebuild the derived pools:
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,16 +32,29 @@ MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 UPDATES = ROOT / "side-games" / "data" / "master" / "current-club-updates.json"
 
 
+def eligible(player, move, cutoff, today):
+    start = date.fromisoformat(move["start"])
+    previous = max(cutoff, player.get("current_club_checked") or "",
+                   player.get("current_club_since") or "", player.get("last_appearance") or "")
+    return start <= today and move["start"] > previous
+
+
 def main() -> None:
     master = json.loads(MASTER.read_text(encoding="utf-8"))
     doc = json.loads(UPDATES.read_text(encoding="utf-8"))
     by_id = {int(p["id"]): p for p in master}
-    applied = missing = 0
+    cutoff = json.loads(MASTER.with_name("transfermarkt-meta.json").read_text())["dataset_last_appearance"]
+    today = date.today()
+    applied = missing = skipped = 0
     for u in doc["updates"]:
         p = by_id.get(int(u["id"]))
         if p is None:
             missing += 1
             continue
+        if not eligible(p, u, cutoff, today):
+            skipped += 1
+            continue
+        p.pop("current_club_checked", None)
         p["current_club"] = u["to"]
         p["current_league"] = u.get("league")
         clubs = list(p.get("clubs") or [])
@@ -56,7 +70,7 @@ def main() -> None:
         p["current_club_loan"] = bool(u.get("loan"))
         applied += 1
     MASTER.write_text(json.dumps(master, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"applied {applied}, missing {missing}")
+    print(f"applied {applied}, missing {missing}, skipped by date {skipped}")
 
 
 if __name__ == "__main__":
