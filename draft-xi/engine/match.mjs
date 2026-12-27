@@ -897,12 +897,16 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (dist(h.cur, goal) < 130) return null;
     const opposition = active(opp(side));
     const defenders = opposition.filter(p => p.mevki !== 'GK' && rel(side, p.cur).y > at.y);
-    // A packed penalty area or a defender directly in the firing line.
-    const packed = defenders.filter(p => {
-      const r = rel(side, p.cur);
-      return r.y >= PITCH_L - 165 && Math.abs(r.x - PITCH_W / 2) <= 202;
+    // A crowded box alone does not close a shot. Check the actual cone
+    // between the posts (7.32 m), allowing half a metre for the blocker.
+    if (defenders.length < 5) return null;
+    const depth = PITCH_L - at.y;
+    const blocked = defenders.some(p => {
+      const r = rel(side, p.cur), forward = r.y - at.y;
+      const offset = Math.abs((r.x - at.x) * depth - (PITCH_W / 2 - at.x) * forward);
+      return offset * 10 <= 366 * forward + 50 * depth;
     });
-    if (defenders.length < 5 || (packed.length < 5 && !defenders.some(p => segDist(p.cur, h.cur, goal) < 30))) return null;
+    if (!blocked) return null;
     // Support depends on the available passing lanes, not the team's line setting.
     const outlets = passTargets(side, h, 'short').filter(([m]) =>
       rel(side, m.cur).y <= at.y && nearest(opp(side), m.cur)[1] >= 35 &&
