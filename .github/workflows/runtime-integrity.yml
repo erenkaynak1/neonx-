@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - paket-4/yan-oyunlar-0c0f8ae
     paths:
       - 'index.html'
       - 'neon-shell.html'
