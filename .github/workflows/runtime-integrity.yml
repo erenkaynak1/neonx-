@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - tasarim/draft-xi-tribun-led
     paths:
       - 'index.html'
       - 'neon-shell.html'
