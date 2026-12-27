@@ -49,7 +49,10 @@ def has_metric(player: dict[str, Any], key: str) -> bool:
     if value is None or value == "":
         return False
     if key == "birth_date":
-        return isinstance(value, str) and len(value) >= 10
+        try:
+            return datetime.strptime(str(value), '%Y-%m-%d').date().isoformat() == value
+        except ValueError:
+            return False
     try:
         float(value)
         return True

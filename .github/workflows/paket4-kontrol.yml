@@ -1,20 +1,22 @@
 name: Paket 4
 on:
   push:
+    paths: ['.github/workflows/paket4-kontrol.yml']
     branches: ['paket-4/yan-oyunlar-0c0f8ae']
 permissions:
-  contents: read
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python - <<'PY'
-          import json
-          P=json.load(open('side-games/data/master/transfermarkt-players.json'))
-          for x in P:
-           if x['id'] in [433177,340329,392765,340324,1043003] or x.get('current_club')=='Vorskla Poltava' and len(x.get('clubs',[]))==1:
-            print('ROW',x['id'],x['name'],x.get('club_ids'),x.get('club_count'), x.get('clubs'),x.get('leagues'),x.get('international_caps'),x.get('career_stats_source'))
-          print('IDS',set.intersection(*(set(p['club_ids']) for p in P if p['id'] in [433177,340329,392765,340324])))
-          PY
+          python scripts/player_integrity.py
+          python scripts/build_career_twin_pool.py
+          node scripts/build_en11_pool.mjs
+          python scripts/build_side_slim.py
+          python scripts/test_player_integrity.py
+          git add -- side-games/data/master/transfermarkt-players.json side-games/data/master/xox-players.slim.json side-games/career-twin/data/{meta,players,players.slim}.json side-games/en11/data/{meta,players-attack,players-defender,players-goalkeeper,players-midfield}.json
+          git diff --cached --stat
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Doğrulanan oyuncu verilerini ve ince oyun havuzlarını üret"
+          git push origin HEAD:refs/heads/paket-4/yan-oyunlar-0c0f8ae
