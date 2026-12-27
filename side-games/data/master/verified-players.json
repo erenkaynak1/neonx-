@@ -1,0 +1,337 @@
+{
+  "checked": "2026-12-27",
+  "sources": {
+    "Galatasaray": [
+      "https://www.galatasaray.org/pl/futbol-takim-kadrosu/9"
+    ],
+    "Beşiktaş Jimnastik Kulübü": [
+      "https://bjk.com.tr/tr/takim/1/"
+    ],
+    "Trabzonspor": [
+      "https://www.trabzonspor.org.tr/tr/branslar/futbol/a-team-5?tab=player"
+    ],
+    "Fenerbahce": [
+      "https://www.uefa.com/uefachampionsleague/clubs/52692--fenerbahce/squad/"
+    ],
+    "England": [
+      "https://www.englandfootball.com/england/mens-senior-team/squad"
+    ],
+    "Türkiye": [
+      "https://www.tff.org/default.aspx?ftxtID=51843&pageID=687",
+      "https://www.tff.org/Default.aspx?ftxtId=51904&pageId=200",
+      "https://www.tff.org/Default.aspx?ftxtId=51957&pageId=200"
+    ]
+  },
+  "players": [
+    {
+      "id": 51894,
+      "name": "Mert Günok",
+      "birth_date": "1989-03-01",
+      "previous_club": "Beşiktaş Jimnastik Kulübü",
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 53622,
+      "name": "İlkay Gündoğan",
+      "birth_date": "1990-10-24",
+      "previous_club": "Manchester City",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 216603,
+      "name": "İrfan Can Kahveci",
+      "birth_date": "1995-07-15",
+      "previous_club": "Kasimpasa",
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 238223,
+      "name": "Ederson",
+      "birth_date": "1993-08-17",
+      "previous_club": "Manchester City",
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 275683,
+      "name": "Melih Kabasakal",
+      "birth_date": "1996-02-18",
+      "previous_club": "Gaziantep FK",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 292199,
+      "name": "Uğurcan Çakır",
+      "birth_date": "1996-04-05",
+      "previous_club": "Trabzonspor",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 294100,
+      "name": "Metehan Mimaroğlu",
+      "birth_date": "1994-07-07",
+      "previous_club": "Gençlerbirliği Spor Kulübü",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 295024,
+      "name": "Samet Akaydin",
+      "birth_date": "1994-03-13",
+      "previous_club": "Caykur Rizespor",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 354482,
+      "name": "Amir Murillo",
+      "birth_date": "1996-02-11",
+      "previous_club": "Olympique Marseille",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 357498,
+      "name": "Dušan Vlahović",
+      "birth_date": "2000-01-28",
+      "previous_club": "Juventus FC",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 395234,
+      "name": "Batista Mendy",
+      "birth_date": "2000-01-12",
+      "previous_club": "Sevilla FC",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 465830,
+      "name": "Mattéo Guendouzi",
+      "birth_date": "1999-04-14",
+      "previous_club": "Società Sportiva Lazio S.p.A.",
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 514887,
+      "name": "Aral Şimşir",
+      "birth_date": "2002-06-19",
+      "previous_club": "FC Midtjylland",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 576033,
+      "name": "Doğan Alemdar",
+      "birth_date": "2002-10-29",
+      "previous_club": "Stade Rennais FC",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 583917,
+      "name": "Ernest Muci",
+      "birth_date": "2001-03-19",
+      "previous_club": "Beşiktaş Jimnastik Kulübü",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 605110,
+      "name": "Eyüp Aydın",
+      "birth_date": "2004-08-02",
+      "previous_club": "Kasimpasa",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 611793,
+      "name": "James Hill",
+      "birth_date": "2002-01-10",
+      "previous_senior": [
+        1,
+        0
+      ],
+      "senior": [
+        0,
+        0
+      ],
+      "country": "England"
+    },
+    {
+      "id": 611855,
+      "name": "Sidny Lopes Cabral",
+      "birth_date": "2002-09-18",
+      "previous_club": "CF Estrela Amadora",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 655895,
+      "name": "Bartuğ Elmaz",
+      "birth_date": "2003-02-19",
+      "previous_club": "Fatih Karagümrük",
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 671591,
+      "name": "Dorgeles Nene",
+      "birth_date": "2002-12-23",
+      "previous_club": "Fußballclub Red Bull Salzburg",
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 671669,
+      "name": "Noah Saviolo",
+      "birth_date": "2004-03-07",
+      "previous_club": "Vitória Guimarães SC",
+      "club": "Trabzonspor"
+    },
+    {
+      "id": 697149,
+      "name": "Kazımcan Karataş",
+      "birth_date": "2003-01-16",
+      "previous_club": "Basaksehir FK",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 701057,
+      "name": "Rico Lewis",
+      "birth_date": "2004-11-21",
+      "previous_senior": [
+        13,
+        2
+      ],
+      "senior": [
+        5,
+        0
+      ],
+      "country": "England"
+    },
+    {
+      "id": 711999,
+      "name": "Lesley Ugochukwu",
+      "birth_date": "2004-03-26",
+      "previous_club": "Burnley FC",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 718303,
+      "name": "Ernest Poku",
+      "birth_date": "2004-01-28",
+      "previous_club": "AZ Alkmaar",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 720286,
+      "name": "Aleksey Batrakov",
+      "birth_date": "2005-06-09",
+      "previous_club": "Футбольный клуб \"Локомотив\" Москва",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 722650,
+      "name": "Serhat Öztaşdelen",
+      "birth_date": "2004-12-09",
+      "previous_senior": [
+        3,
+        0
+      ],
+      "senior": [
+        0,
+        0
+      ],
+      "country": "Türkiye"
+    },
+    {
+      "id": 727077,
+      "name": "Jankat Yılmaz",
+      "birth_date": "2004-08-16",
+      "previous_club": "Eyüpspor",
+      "club": "Galatasaray"
+    },
+    {
+      "id": 796297,
+      "name": "Jobe Bellingham",
+      "birth_date": "2005-09-23",
+      "previous_senior": [
+        11,
+        1
+      ],
+      "senior": [
+        0,
+        0
+      ],
+      "country": "England"
+    },
+    {
+      "id": 851551,
+      "name": "Ognjen Mimović",
+      "birth_date": "2004-08-17",
+      "previous_club": null,
+      "club": "Fenerbahce"
+    },
+    {
+      "id": 947360,
+      "name": "Kassoum Ouattara",
+      "birth_date": "2004-10-14",
+      "previous_club": "AS Monaco",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 958647,
+      "name": "Ümit Akdağ",
+      "birth_date": "2003-10-06",
+      "previous_club": "Alanyaspor",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 1011131,
+      "name": "Josh King",
+      "birth_date": "2007-01-03",
+      "previous_senior": [
+        6,
+        1
+      ],
+      "senior": [
+        0,
+        0
+      ],
+      "country": "England"
+    },
+    {
+      "id": 1043003,
+      "name": "Yasin Özcan",
+      "birth_date": "2006-04-20",
+      "previous_club": "RSC Anderlecht",
+      "club": "Beşiktaş Jimnastik Kulübü"
+    },
+    {
+      "id": 1047101,
+      "name": "Ilhan Fakili",
+      "birth_date": "2006-01-20",
+      "previous_club": "Clermont Foot 63",
+      "club": "Beşiktaş Jimnastik Kulübü",
+      "previous_senior": [
+        null,
+        null
+      ],
+      "senior": [
+        2,
+        0
+      ],
+      "country": "Türkiye"
+    },
+    {
+      "id": 1108466,
+      "name": "Rio Ngumoha",
+      "birth_date": "2008-08-29",
+      "previous_senior": [
+        11,
+        1
+      ],
+      "senior": [
+        4,
+        0
+      ],
+      "country": "England"
+    },
+    {
+      "id": 1113451,
+      "name": "Kojo Peprah Oppong",
+      "birth_date": "2004-06-04",
+      "previous_club": "OGC Nice",
+      "club": "Fenerbahce"
+    }
+  ]
+}
