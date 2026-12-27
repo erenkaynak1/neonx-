@@ -269,6 +269,8 @@ const golEk = (ev) => (ev.own ? ' (K.K.)' : ev.shotType === 'pen' ? ' (P)' : '')
 const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush', 'claim', 'punch']);
 function camFocus() {
   if (!M || M.mode !== 'play' || reduced()) return null;
+  // Keep the close-up through the finish, then let the crowd enter the shot during the celebration.
+  if (M.dir?.ctl?.celebrate && M.W.time - M.goalViewStart >= 1.25) return null;
   const E = M.S.E, k = M.W.k;
   let on = false, close = !!M.dir?.ctl?.celebrate;
   for (let j = Math.max(0, k - 1); j <= Math.min(E.length - 1, k + 2); j++) {
@@ -321,6 +323,7 @@ function onGoal(k) {
   onEvent(k, false);
   const ev = M.S.E[k];
   scoreGoal(ev);
+  M.goalViewStart = M.W.time;
   M.render.react(ev.team, true);
   renderStats();
   $('kutlamaAd').textContent = `${M.short(ev.p)} · ${M.names[ev.team]}`;
