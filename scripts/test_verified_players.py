@@ -45,6 +45,8 @@ class EvidenceTests(unittest.TestCase):
     def test_transfer_dates(self):
         move = dict(start="2027-01-01")
         day = date(2027, 1, 1)
+        self.assertTrue(eligible(dict(last_appearance="2026-06-09"), dict(start="2026-06-01"),
+                                 "2026-06-28", day, "2026-12-20"))
         self.assertFalse(eligible({}, move, "", date(2026, 12, 31)))
         self.assertTrue(eligible({}, move, "", day))
         self.assertFalse(eligible({}, move, "2027-01-02", day))

@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - veri/oyuncu-dogrulama-20261227
     paths:
       - 'index.html'
       - 'neon-shell.html'

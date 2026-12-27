@@ -32,11 +32,13 @@ MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 UPDATES = ROOT / "side-games" / "data" / "master" / "current-club-updates.json"
 
 
-def eligible(player, move, cutoff, today):
+def eligible(player, move, cutoff, today, verified=""):
     start = date.fromisoformat(move["start"])
-    previous = max(cutoff, player.get("current_club_checked") or "",
-                   player.get("current_club_since") or "", player.get("last_appearance") or "")
-    return start <= today and move["start"] > previous
+    # The December review also confirms 14 May/June moves before the snapshot.
+    evidence = max(move["start"], verified)
+    return (start <= today and evidence >= max(cutoff, player.get("last_appearance") or "")
+            and move["start"] > (player.get("current_club_since") or "")
+            and evidence > (player.get("current_club_checked") or ""))
 
 
 def main() -> None:
@@ -51,7 +53,7 @@ def main() -> None:
         if p is None:
             missing += 1
             continue
-        if not eligible(p, u, cutoff, today):
+        if not eligible(p, u, cutoff, today, doc["generated_at"]):
             skipped += 1
             continue
         p.pop("current_club_checked", None)
