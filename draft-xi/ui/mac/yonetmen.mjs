@@ -12,7 +12,7 @@
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
 import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
 import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=16';
-import { applyChanges } from './durum.mjs?v=6';
+import { applyChanges } from './durum.mjs?v=7';
 
 // m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
 // 30 m one at ~22 m/s; it used to leave at ~21 m/s whatever the distance); a through ball is played firmer into space.
@@ -656,7 +656,7 @@ export function createDirector(S, W, hooks) {
       case 'goal': case 'miss': case 'save': case 'post': case 'block':
         if (e.type === 'goal' && e.own) { const df = id2(e.p); dur = touch(df, () => shot(k, 'goal', true)); break; }   // 0.7: off the defender into his own net
         // a direct free kick or penalty (no 'shot' event before it)
-        if (e.type === 'goal' || e.shotType === 'fk' || e.kind === 'fk' || e.kind === 'penalty') {
+        if (e.type === 'goal' || e.shotType === 'pen' || e.shotType === 'fk' || e.kind === 'fk' || e.kind === 'penalty') {
           let taker = id2(e.type === 'save' ? e.by : e.p);
           // Engine 0.7.1 omits the taker on a saved free kick. Mirror its long-shot ranking.
           if (!taker && e.kind === 'fk') {
@@ -864,7 +864,7 @@ export function createDirector(S, W, hooks) {
       if (outcome === 'goal') { hooks.cue({ kind: 'net' }); W.ball.state = 'dead'; W.ball.vx = W.ball.vy = 0; }
       else if (outcome === 'save') {
         hooks.cue({ kind: 'save' });
-        if (e.kind === 'hold' && gk) { claim(gk); return; }
+        if ((e.kind === 'hold' || (e.kind === 'penalty' && !e.parry)) && gk) { claim(gk); return; }
         const rb = toCorner ? { x: 50 + side * (GOAL_HALF + 2 + R() * 3), y: att === 0 ? 101.8 : -1.8 } : landing(direct ? k : k + 1, { x: tx + side * 6, y: att === 0 ? 92 : 8 });
         kick(W.ball, rb, Math.max(clamp(metres(W.ball, rb) / 16, 0.45, 1.3), metres(W.ball, rb) / 24), 'air', toCorner ? 2.2 : 1.2);   // parried (round the post for a corner)
       } else if (outcome === 'post') { hooks.cue({ kind: 'post' }); const rb = landing(direct ? k : k + 1, { x: 50, y: att === 0 ? 90 : 10 }); kick(W.ball, rb, Math.max(clamp(metres(W.ball, rb) / 15, 0.5, 1.4), metres(W.ball, rb) / 24), 'air', 1.0); }

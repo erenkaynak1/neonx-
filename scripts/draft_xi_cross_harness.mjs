@@ -164,9 +164,14 @@ out.telemetry = { recountMismatches: B.mism.length, digestStable: d1 === d2, bal
 say(`[telemetri] ${NB * 2} takım sayacı olay kaydından yeniden sayıldı: ${B.mism.length} fark · aynı tohum aynı özet (${d1.slice(0, 8)}) · motor ${ENGINE_VERSION}`);
 
 // ── 4. visual parity: the page's director + tactics + physics, headless ──
-function playVisual(m, tweakHome) {
+function playVisual(m, tweak) {
   const spec = matchOf(m, 2000 + m * 7919);
-  if (tweakHome) spec.home = { ...spec.home, players: Object.fromEntries(Object.entries(spec.home.players).map(([s, p]) => [s, tweakHome(p)])) };
+  // look() measures both teams' deliveries. Apply the crossing level to
+  // both XIs so the untreated opponent cannot dominate either sample.
+  if (tweak) for (const side of ['home', 'away']) {
+    const team = spec[side];
+    spec[side] = { ...team, players: Object.fromEntries(Object.entries(team.players).map(([s, p]) => [s, tweak(p)])) };
+  }
   const r = simulateMatch({ ...spec, frames: true });
   const S = buildState(r);
   const byId = (id) => HAVUZ_BY_ID[String(id)];

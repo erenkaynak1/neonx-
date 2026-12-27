@@ -53,7 +53,8 @@ assert.ok(w / 400 > 0.7, `strong side wins shootouts ${w}/400`);
 {
   const st = kur(teams(8), 404);
   while (st.sampiyon == null) { for (const x of st.turlar[st.tur]) if (x.kazanan == null) oyna(st, x); ilerle(st); }
-  let goals = 0;
+  let goals = 0, own = 0;
+  const expected = new Map();
   st.turlar.flat().forEach((m) => {
     assert.ok(m.ozet, 'every played match keeps a summary');
     assert.equal(m.ozet.goller.length, m.skor[0] + m.skor[1], 'one scorer per goal');
@@ -68,6 +69,13 @@ assert.ok(w / 400 > 0.7, `strong side wins shootouts ${w}/400`);
     goals += m.skor[0] + m.skor[1];
     // the match screen plays the same match: same squads, seed and tactics (it asks for frames, here none)
     const ekran = simulateMatch({ home: kadro(st.teams[m.a]), away: kadro(st.teams[m.b]), seed: m.seed, tacticHome: taktik(st.teams[m.a]), tacticAway: taktik(st.teams[m.b]), frames: true });
+    // Count own goals independently from the engine log. They must be on
+    // the scoresheet, and must never give a defender a top-scorer credit.
+    for (const e of ekran.events) {
+      if (e.type !== 'goal') continue;
+      if (e.own) own++;
+      else expected.set(e.p, (expected.get(e.p) || 0) + 1);
+    }
     assert.deepEqual(ekran.score, m.skor, 'bracket result = match screen result');
     // watching it again replays the same score
     const iz = izleVerisi(st, m);
@@ -76,7 +84,8 @@ assert.ok(w / 400 > 0.7, `strong side wins shootouts ${w}/400`);
     assert.deepEqual(tekrar.score, m.skor, 'replay = recorded result');
   });
   const kr = golKralligi(st);
-  assert.equal(kr.reduce((n, x) => n + x.gol, 0), goals, 'top scorers count every goal');
+  assert.deepEqual(new Map(kr.map(x => [x.id, x.gol])), expected, 'every scorer matches the engine');
+  assert.equal(kr.reduce((n, x) => n + x.gol, 0) + own, goals, 'all goals accounted for including own goals');
   for (let i = 1; i < kr.length; i++) assert.ok(kr[i - 1].gol >= kr[i].gol, 'top scorers sorted');
   const yz = turnuvaYildizi(st);
   assert.ok(yz && HAVUZ_BY_ID[yz.id] && yz.ort > 0, 'a player of the tournament');
