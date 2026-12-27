@@ -1,0 +1,26 @@
+name: Oyuncu kontrolü
+on:
+  push:
+    branches: ['veri/oyuncu-dogrulama-20261227']
+    paths: ['.github/workflows/oyuncu-olcum.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json,zlib,base64,struct
+          r=json.load(open('side-games/data/master/transfermarkt-players.json'))
+          a=0;b=b''
+          for x in sorted(r,key=lambda x:x['id']):
+           k=x['id']
+           if k<0:continue
+           b+=struct.pack('<IHH',k-a,*[x.get(i) if x.get(i)!=None else 65535 for i in ('international_caps','international_goals')]);a=k
+           if x.get('nationality') in ('Spain','England','Turkey','Türkiye','Portugal','France','Argentina','Brazil') and (x.get('status')=='active' and x.get('recognition_score',0)>230):
+            print('PLAYER',k,x['name'],x.get('international_caps'),x.get('international_goals'),x.get('current_club'))
+          s=base64.b64encode(zlib.compress(b,9)).decode()
+          for i in range(0,len(s),2000):print('DATA',s[i:i+2000])
+          PY
