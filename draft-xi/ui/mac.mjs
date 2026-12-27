@@ -15,7 +15,7 @@ import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizi
 import { basePositions } from './mac/taktik.mjs?v=16';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=21';
-import { createRenderer } from './mac/cizim.mjs?v=10';
+import { createRenderer } from './mac/cizim.mjs?v=11';
 import { macOzeti } from './turnuva-ortak.mjs?v=14';
 
 const $ = (id) => document.getElementById(id);
@@ -142,10 +142,12 @@ function start(given) {
   const komik = $('komik').checked;
   try { localStorage.setItem('nxDraftKomik', komik ? '1' : '0'); } catch { /* ignore */ }
   document.documentElement.dataset.nxMusic = 'game';
+  M?.render?.dispose();
   M = { r, S, W, seed, short, ht: devreAni(S.E), names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
     view: izle, reel: izle === 'spiker' ? [] : highlights(S, { budget: MODES[izle].budget, lead: MODES[izle].lead }), hi: -1, tt: 0, mode: 'cut', cutT: 0, cutFrom: 0, playing: true, speed: 1, score: [0, 0],
     acc: 0, last: performance.now(), dim: 0, recent: [], shown: -1, online: given?.online || null, turnuva: given?.turnuva || null, reported: false };
   M.render = createRenderer($('saha'), W, {
+    score: M.score,
     number: (s, i) => String(NUM[S.lineup[s][i].slot] ?? ''),
     name: ([s, i]) => short(S.lineup[s][i].id),
     get dim() { return M.dim; },
@@ -244,6 +246,8 @@ function onEvent(k, silent) {
         const a = M.S.F[j].b, b = (M.S.F[j + 1] || M.S.F[j]).b;
         M.render.cue({ kind: 'line', a, b, color: ev.team === 0 ? 'rgba(186,255,24,.9)' : 'rgba(47,224,255,.9)', dash: ev.type === 'pass_bad', life: 1.1 });
       }
+      if (ev.type === 'miss' || ev.type === 'post' || ev.type === 'save')
+        M.render.react(ev.type === 'save' ? 1 - ev.team : ev.team, false);
       if (ev.type === 'aerial') M.render.cue({ kind: 'ring', x: M.W.ball.x, y: M.W.ball.y, color: ev.team === 0 ? '#baff18' : '#2fe0ff', life: 0.6 });
       if (ev.type === 'foul' && ev.card === 'red') toast('KIRMIZI KART', 'red');
       else if (ev.type === 'foul' && ev.card === 'yellow') toast('SARI KART', 'yel');
@@ -265,6 +269,8 @@ const golEk = (ev) => (ev.own ? ' (K.K.)' : ev.shotType === 'pen' ? ' (P)' : '')
 const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush', 'claim', 'punch']);
 function camFocus() {
   if (!M || M.mode !== 'play' || reduced()) return null;
+  // Keep the close-up through the finish, then let the crowd enter the shot during the celebration.
+  if (M.dir?.ctl?.celebrate && M.W.time - M.goalViewStart >= 1.25) return null;
   const E = M.S.E, k = M.W.k;
   let on = false, close = !!M.dir?.ctl?.celebrate;
   for (let j = Math.max(0, k - 1); j <= Math.min(E.length - 1, k + 2); j++) {
@@ -317,6 +323,8 @@ function onGoal(k) {
   onEvent(k, false);
   const ev = M.S.E[k];
   scoreGoal(ev);
+  M.goalViewStart = M.W.time;
+  M.render.react(ev.team, true);
   renderStats();
   $('kutlamaAd').textContent = `${M.short(ev.p)} · ${M.names[ev.team]}`;
   $('kutlama').className = 'kutlama' + (ev.team === 1 ? ' b' : '');
@@ -465,6 +473,7 @@ $('atla').addEventListener('click', finish);
 $('istAc').addEventListener('click', () => { const open = $('istPanel').classList.toggle('acik'); $('istAc').setAttribute('aria-expanded', String(open)); renderStats(); });
 $('tekrarOyna').addEventListener('click', () => {
   if (Q.has('draft')) { location.href = M?.turnuva?.oda ? './turnuva.html?oda=1' : M?.turnuva ? './turnuva.html' : M?.online ? '../index.html' : './draft.html'; return; }
+  M?.render?.dispose();
   $('son').hidden = true; $('kur').hidden = false; M = null;
 });
 // coming from the draft: ask how to watch, then kick off

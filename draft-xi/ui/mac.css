@@ -326,3 +326,10 @@ body{font-family:var(--body)}
 .pt details small{font-size:12.5px}
 .go{font:700 19px/1 var(--disp)}
 .son-linkler{font-family:var(--disp);font-size:15px}
+
+/* Keep the original mobile pitch height. The end boards use the two 8px grid gutters. */
+.paneller .saha-panel{border-radius:5px;min-width:0}
+@media (max-width:899px){
+  .paneller .saha-panel{width:100%;aspect-ratio:auto;box-sizing:content-box;padding-block:7px;margin-block:-7px}
+  #saha{position:absolute;inset:0}
+}

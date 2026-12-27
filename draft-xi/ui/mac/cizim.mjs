@@ -1,12 +1,14 @@
 // Draft XI 2D — rendering (prompt §1 Rendering Engine, §9 animations, §11 performance).
 // Canvas renderer, independent of the simulation: it reads body and ball state and interpolates between the last
 // two physics steps (alpha), so motion stays smooth at any frame rate. The pitch is drawn once into an offscreen
-// canvas and reused; each frame draws 22 players and the ball only. Coordinates come in 0–100 pitch units.
+// canvas and reused; the stands update separately at 16 Hz. Coordinates come in 0–100 pitch units.
 // The glowing player discs are drawn once into small sprites and stamped each frame (2026-12): a canvas glow
 // (shadowBlur) on 22 discs every frame was the most expensive thing on a phone. Each man shows which way he faces
 // (a chevron), his stride and lean grow with his speed and a sprinter leaves a short streak — so a run in behind or a
 // recovery sprint reads at a glance.
 import { MX, MY, GOAL_HALF, BOX } from './saha.mjs?v=2';
+
+import { stadiumLayout, stadium, turf } from './stadyum.mjs?v=1';
 
 const COL = ['#baff18', '#2fe0ff'], KEEPER = ['#ffd34d', '#ff8ad8'], DARK = '#070b0a';
 
@@ -35,11 +37,8 @@ export function createRenderer(canvas, W, info) {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     cw = Math.max(200, r.width); ch = Math.max(240, r.height);
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    // fit a 68 × 105 pitch (plus a margin for the goals) into the canvas
-    const m = cw < 330 ? 6 : 14, aspect = 68 / 105;   // small pitch panels (phones) waste less space
-    let h = ch - m * 2, w = h * aspect;
-    if (w > cw - m * 2) { w = cw - m * 2; h = w / aspect; }
-    box = { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+    box = stadiumLayout(cw, ch, matchMedia('(max-width:899px)').matches);
+    arena = stadium(box, dpr, matchMedia('(prefers-reduced-motion: reduce)'));
     pitch = drawPitch();
     sprites = [];
   }
@@ -49,12 +48,12 @@ export function createRenderer(canvas, W, info) {
     const key = s * 2 + (keeper ? 1 : 0), k = dpr * 2;
     const hit = sprites[key];
     if (hit && hit.r === r && hit.k === k) return hit;
-    const col = COL[s], lw = Math.max(1.8, r * 0.28), half = r + lw / 2 + 4 + 12 / dpr;
+    const col = COL[s], lw = Math.max(1.8, r * 0.21), half = r + lw / 2 + 4 + 12 / dpr;
     const c = document.createElement('canvas');
     c.width = c.height = Math.ceil(half * 2 * k);
     const g = c.getContext('2d');
     g.setTransform(k, 0, 0, k, c.width / 2, c.height / 2);
-    g.shadowColor = col; g.shadowBlur = (8 * k) / dpr;   // the same glow as before, in sprite pixels
+    g.shadowColor = col; g.shadowBlur = (3 * k) / dpr;
     g.fillStyle = keeper ? KEEPER[s] : DARK; g.strokeStyle = col; g.lineWidth = lw;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
     return (sprites[key] = { c, r, k, half: c.width / k / 2 });
@@ -66,10 +65,10 @@ export function createRenderer(canvas, W, info) {
   const sx0 = (x) => box.x + (x / 100) * box.w, sy0 = (y) => box.y + ((100 - y) / 100) * box.h; // the pitch itself (symmetric)
   const unit = () => box.w / 68;                            // pixels per metre
 
-  // NEON XI pitch: dark turf with soft mowing bands and a light pool in the middle, every line drawn twice — a lime
-  // glow under a bright core — so the markings read as neon tubes
-  let logo = null;
-  { const im = new Image(); im.onload = () => { logo = im; pitch = drawPitch(); }; im.src = new URL('../../../assets/ui/logo-neon-xi.svg', import.meta.url).href; }
+  let arena;
+  function react(team, goal) {
+    arena?.react(team, goal, W.minute, info.score[0] - info.score[1]);
+  }
   function drawPitch() {
     const sx = sx0, sy = sy0, u = unit();
     const c = document.createElement('canvas');
@@ -77,22 +76,7 @@ export function createRenderer(canvas, W, info) {
     const g = c.getContext('2d');
     g.scale(dpr, dpr);
     g.clearRect(0, 0, cw, ch);
-    // turf
-    g.save();
-    g.shadowColor = 'rgba(220,245,255,.22)'; g.shadowBlur = 24; g.fillStyle = '#071a10'; g.fillRect(box.x, box.y, box.w, box.h); g.shadowBlur = 0;
-    g.beginPath(); g.rect(box.x, box.y, box.w, box.h); g.clip();
-    const pool = g.createRadialGradient(sx(50), sy(50), 0, sx(50), sy(50), box.h * 0.62);
-    pool.addColorStop(0, '#11402a'); pool.addColorStop(0.55, '#0b2c1a'); pool.addColorStop(1, '#051309');
-    g.fillStyle = pool; g.fillRect(box.x, box.y, box.w, box.h);
-    for (let i = 0; i < 14; i++) if (i % 2) { g.fillStyle = 'rgba(186,255,24,.035)'; g.fillRect(box.x, box.y + (i * box.h) / 14, box.w, box.h / 14 + 0.5); }
-    g.strokeStyle = 'rgba(255,255,255,.018)'; g.lineWidth = 1;                    // fine turf grain
-    for (let x = box.x; x < box.x + box.w; x += Math.max(3, u * 0.9)) { g.beginPath(); g.moveTo(x, box.y); g.lineTo(x, box.y + box.h); g.stroke(); }
-    if (logo) { const lw = box.w * 0.34, lh = lw * (logo.height / logo.width || 0.22); g.globalAlpha = 0.07; g.drawImage(logo, sx(50) - lw / 2, sy(50) - lh / 2, lw, lh); g.globalAlpha = 1; }
-    const vig = g.createRadialGradient(sx(50), sy(50), box.h * 0.35, sx(50), sy(50), box.h * 0.75);
-    vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.35)');
-    g.fillStyle = vig; g.fillRect(box.x, box.y, box.w, box.h);
-    g.restore();
-    // markings as one path, stroked twice
+    turf(g, box);
     const lines = () => {
       g.beginPath();
       g.rect(box.x, box.y, box.w, box.h);
@@ -111,20 +95,19 @@ export function createRenderer(canvas, W, info) {
       for (const [x, y, a0] of [[0, 0, -Math.PI / 2], [100, 0, Math.PI], [0, 100, 0], [100, 100, Math.PI / 2]]) { g.moveTo(sx(x) + Math.cos(a0) * u, sy(y) + Math.sin(a0) * u); g.arc(sx(x), sy(y), u, a0, a0 + Math.PI / 2); }
     };
     const w = Math.max(1.2, u * 0.15);
-    // neon white tubes: a soft white halo under a bright white core
-    lines(); g.strokeStyle = 'rgba(225,245,255,.42)'; g.lineWidth = w * 2.8; g.shadowColor = 'rgba(235,250,255,.95)'; g.shadowBlur = 14; g.stroke();
-    lines(); g.shadowBlur = 4; g.shadowColor = 'rgba(255,255,255,.9)'; g.strokeStyle = '#ffffff'; g.lineWidth = w; g.stroke(); g.shadowBlur = 0;
+    lines(); g.strokeStyle = '#eef4e8'; g.lineWidth = w; g.stroke();
     const spot = (x, y, r) => { g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(235,250,255,.95)'; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; };
     spot(sx(50), sy(50), u * 0.38);
     for (const end of [0, 100]) {
       const s = end === 0 ? 1 : -1;
       spot(sx(50), sy(end + s * BOX.spot), u * 0.32);
-      // goal and net (cyan frame, so the goals stand apart from the lines)
+      // goal and net (white frame, so the goals stand apart from the lines)
       const gx = sx(50 - GOAL_HALF), gw = (2 * GOAL_HALF / 100) * box.w, depth = 2 * u, gy = end === 0 ? sy(0) : sy(100) - depth;
-      g.fillStyle = 'rgba(0,234,255,.10)'; g.fillRect(gx, gy, gw, depth);
-      g.strokeStyle = 'rgba(0,234,255,.22)'; g.lineWidth = 1;
+      g.fillStyle = 'rgba(228,245,246,.16)'; g.fillRect(gx, gy, gw, depth);
+      g.strokeStyle = 'rgba(232,249,255,.44)'; g.lineWidth = 1;
       for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(gx + (gw * i) / 8, gy); g.lineTo(gx + (gw * i) / 8, gy + depth); g.stroke(); }
-      g.strokeStyle = '#bff8ff'; g.lineWidth = w * 1.3; g.shadowColor = 'rgba(0,234,255,.95)'; g.shadowBlur = 10; g.strokeRect(gx, gy, gw, depth); g.shadowBlur = 0;
+      for (let i = 1; i < 4; i++) g.strokeRect(gx, gy, gw, depth*i/4);
+      g.strokeStyle = '#ffffff'; g.lineWidth = w * 1.3; g.shadowColor = '#080b0a'; g.shadowBlur = 3; g.strokeRect(gx, gy, gw, depth); g.shadowBlur = 0;
     }
     return c;
   }
@@ -156,6 +139,7 @@ export function createRenderer(canvas, W, info) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr * V.z, 0, 0, dpr * V.z, dpr * V.ox, dpr * V.oy);
     ctx.drawImage(pitch, 0, 0, cw, ch);
+    arena.draw(ctx, now, W.ball.y, W.minute, info.score);
     // short-lived cues under the players
     for (let n = cues.length - 1; n >= 0; n--) {
       const c = cues[n], age = (now - c.t0) / 1000;
@@ -312,6 +296,7 @@ export function createRenderer(canvas, W, info) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (info.dim > 0) { ctx.fillStyle = `rgba(7,11,10,${info.dim})`; ctx.fillRect(0, 0, cw, ch); }
   }
-  new ResizeObserver(() => resize()).observe(canvas);
-  return { draw, cue, resize, toScreen: (p) => ({ x: sx(p.x), y: sy(p.y) }), get zoom() { return cam.z; }, get cam() { return { ...cam }; } };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  return { draw, cue, resize, react, dispose: () => observer.disconnect(), toScreen: (p) => ({ x: sx(p.x), y: sy(p.y) }), get zoom() { return cam.z; }, get cam() { return { ...cam }; } };
 }
