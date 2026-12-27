@@ -1,0 +1,23 @@
+name: Paket 4
+on:
+  push:
+    branches: ['paket-4/yan-oyunlar-0c0f8ae']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json,glob,os
+          for p in ['side-games/data/master/transfermarkt-players.json','side-games/data/master/xox-players.json','side-games/career-twin/data/players.json',*glob.glob('side-games/en11/data/players-*.json')]:
+           r=json.load(open(p))
+           print('AUD',p,len(r),os.stat(p).st_size,list(r[0]))
+           for x in r:
+            if x.get('name','') in ['Ove Kindvall','Agustín Delgado','Yasin Özcan','Bukayo Saka','Emile Smith Rowe','Eddie Nketiah','Joe Willock'] or str(x.get('birth_date',x.get('birthDate',''))).startswith('http'):
+             print('AUD',str({k:x[k] for k in ['id','name','position','sub_position','birth_date','birthDate','international_caps','internationalCaps','national_team','clubs','club_names'] if k in x})[:550])
+          for p in glob.glob('side-games/data/master/*json'):
+           print('FILE',p,os.stat(p).st_size)
+          PY
