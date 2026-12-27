@@ -13,9 +13,12 @@ jobs:
       - run: |
           python - <<'PY'
           import json
-          r=json.load(open('side-games/data/master/transfermarkt-players.json'))
-          ids=set([51894, 53622, 61651, 73564, 95424, 96341, 107010, 114422, 119031, 126414, 130164, 132098, 134270, 137616, 144028, 148455, 170934, 177476, 177907, 186590, 192565, 195778, 199316, 202886, 203460, 204069, 207877, 216603, 225083, 231572, 234509, 236471, 238223, 242063, 244940, 248271, 251075, 251106, 256267, 258889, 258923, 272855, 274839, 275683, 286170, 291739, 292199, 294100, 295024, 296622, 306024, 314353, 318077, 332798, 335721, 340879, 341429, 346314, 353922, 354482, 357164, 357498, 357662, 361256, 361260, 369316, 382528, 388820, 390379, 392770, 395234, 396908, 398065, 401923, 406635, 413403, 420465, 427568, 429014, 433177, 433188, 454567, 461951, 465830, 472423, 477930, 479999, 483348, 488362, 500091, 503733, 503743, 503977, 503981, 503987, 505219, 514887, 531332, 532826, 541537, 553469, 563749, 566799, 567576, 568177, 571607, 576033, 581329, 581678, 583917, 605110, 611793, 611855, 613725, 614258, 615350, 616894, 632349, 639246, 648779, 655895, 661053, 662131, 665048, 670858, 671591, 671669, 674241, 683895, 697149, 701057, 711999, 718303, 720286, 722650, 727077, 743376, 743413, 744149, 783094, 787912, 796297, 810100, 816585, 820374, 851551, 855256, 861410, 875334, 889136, 890721, 900938, 929090, 947360, 958647, 985825, 1011131, 1043003, 1047101, 1048118, 1054214, 1063292, 1070983, 1071252, 1072017, 1076666, 1076981, 1105505, 1108466, 1113451, 1152080, 1178926, 1223334, 1236117, 1311982, 1396595])
-          for x in r:
-           if x['id'] in ids:
-            print('ROW',json.dumps([x.get(f) for f in 'id name birth_date current_club status current_club_since international_caps international_goals national_team current_league'.split()],ensure_ascii=False))
+          for p in json.load(open('side-games/data/master/transfermarkt-players.json')):
+           if p['id'] in [646670,1047101,1043003,796297,851551]:
+            print('INFO',str({k:v for k,v in p.items() if k in ('id','name','clubs','club_ids','current_club','current_club_since','status','current_league','international_caps','international_goals','last_appearance','national_team','birth_date')})[:620])
           PY
+          node scripts/build_en11_pool.mjs > /dev/null
+          python scripts/build_xox_master_pool.py >/dev/null
+          python scripts/build_higher_lower_pool.py >/dev/null
+          python scripts/build_side_slim.py >/dev/null
+          git diff --stat
