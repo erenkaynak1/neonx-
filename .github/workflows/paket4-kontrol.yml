@@ -11,13 +11,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python - <<'PY'
-          import json,glob,os
-          for p in ['side-games/data/master/transfermarkt-players.json','side-games/data/master/xox-players.json','side-games/career-twin/data/players.json',*glob.glob('side-games/en11/data/players-*.json')]:
-           r=json.load(open(p))
-           print('AUD',p,len(r),os.stat(p).st_size,list(r[0]))
-           for x in r:
-            if x.get('name','') in ['Ove Kindvall','Agustín Delgado','Yasin Özcan','Bukayo Saka','Emile Smith Rowe','Eddie Nketiah','Joe Willock'] or str(x.get('birth_date',x.get('birthDate',''))).startswith('http'):
-             print('AUD',str({k:x[k] for k in ['id','name','position','sub_position','birth_date','birthDate','international_caps','internationalCaps','national_team','clubs','club_names'] if k in x})[:550])
-          for p in glob.glob('side-games/data/master/*json'):
-           print('FILE',p,os.stat(p).st_size)
+          import json
+          P=json.load(open('side-games/data/master/transfermarkt-players.json'))
+          for x in P:
+           if x['id'] in [433177,340329,392765,340324,1043003] or x.get('current_club')=='Vorskla Poltava' and len(x.get('clubs',[]))==1:
+            print('ROW',x['id'],x['name'],x.get('club_ids'),x.get('club_count'), x.get('clubs'),x.get('leagues'),x.get('international_caps'),x.get('career_stats_source'))
+          print('IDS',set.intersection(*(set(p['club_ids']) for p in P if p['id'] in [433177,340329,392765,340324])))
           PY
