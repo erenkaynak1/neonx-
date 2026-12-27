@@ -114,6 +114,7 @@ jobs:
       - name: Yan oyun verileri ve çevrimdışı erişim önerisi
         run: |
           python scripts/test_player_integrity.py
+          python scripts/test_verified_players.py
           python scripts/build_side_slim.py --check
           node scripts/test_side_slim.mjs
           node scripts/test_party_proposal.cjs
