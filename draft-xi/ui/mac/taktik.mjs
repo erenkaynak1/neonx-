@@ -56,7 +56,7 @@ function dice(a, b, c) {
 // depth in a side's frame (0 own goal … 100 opponent goal), pitch units
 const depth = (side, p) => (side === 0 ? p.y : 100 - p.y);
 /** the attacking side's offside line in its own frame (pitch units): second-last opponent (keeper included) or the ball */
-function offsideLine(W, att, ballV) {
+export function offsideLine(W, att, ballV) {
   const vs = W.bodies[1 - att].map((o) => (o ? depth(att, o) : null)).filter((v) => v != null).sort((x, y) => y - x);
   return Math.max(vs[1] ?? 100, ballV);
 }
@@ -111,7 +111,8 @@ export function updateTargets(W, P) {
     // a corner: the defender picks up his man from a step away, not on top of him (their markers hid each other)
     if (P.set && P.set.kind === 'corner' && P.set.side !== side && W.ball.state !== 'flight') apart(W, side, out, 2.2);
     // a free kick: the other side gives the ball 9.15 m until it is taken
-    if (P.set && FK.has(P.set.kind) && P.set.side !== side) keepOff(W, side, out, P.set.at, 9.15);
+    if (P.set && FK.has(P.set.kind) && P.set.side !== side) keepOff(W, side, out, P.set.at, P.set.kind === 'fk_wall' ? 9.45 : 9.15);
+    if (P.set?.kind === 'fk_wall' && P.set.side === side) apart(W, side, out, 1.6);
     const calm = !!P.dead;
     W.bodies[side].forEach((b, i) => {
       const o = out[i];
@@ -533,7 +534,7 @@ function attack(W, P, side, out, C) {
       out[i] = { ...pf(side, X, onside(Y)), mode: dM(tf(side, bodies[i]), { X, Y }) > 6 ? 'run' : 'jog', run: 1 };
     } else if (n.type === 'through' && n.at) {
       const e = tf(side, n.at);
-      out[i] = { ...pf(side, lerp(cur.X, e.X, 0.5), offY - 0.8), mode: 'run', run: 1 };
+      out[i] = { ...pf(side, lerp(cur.X, e.X, 0.5), offY - 4.5), mode: 'run', run: 1 };
     }
     break;
   }
@@ -710,6 +711,16 @@ function setPiece(W, P, side, out, ball) {
   // shared a spot: five pairs of markers within 2 m in every frame of the set-up)
   const inBox = (m) => (att ? (DEF.has(m) && !FULL.has(m)) || m === 'ST' || m === 'AM' || m === 'CM' : DEF.has(m) || MID.has(m) || m === 'ST');
   const boxRank = s.kind === 'corner' ? L.map((pl, i) => (bodies[i] && pl.mevki !== 'GK' && inBox(pl.mevki) ? i : -1)).filter((i) => i >= 0) : [];
+  const outfield = s.kind === 'penalty' || s.kind === 'fk_wall'
+    ? L.map((pl,i) => i).filter(i => bodies[i] && L[i].mevki !== 'GK' && !(att && s.taker?.[1] === i)) : [];
+  // Keep the selection stable while the players move. Leave centre backs to mark.
+  if (s.kind === 'fk_wall' && !att && !s.wall) {
+    const goal = fromRel(side, 50, 0), d = metres(goal, s.at);
+    const count = d < 21 ? 5 : d < 26 ? 4 : 3;
+    const rank = i => metres(bodies[i], s.at) + (DEF.has(L[i].mevki) ? 5 : 0);
+    s.wall = outfield.sort((a,b) => rank(a) - rank(b)).slice(0,count)
+      .sort((a,b) => bodies[a].x - bodies[b].x);
+  }
   L.forEach((pl, i) => {
     if (!bodies[i]) return;
     const m = pl.mevki, base = B[i].def;
@@ -744,17 +755,28 @@ function setPiece(W, P, side, out, ball) {
       }
     } else if (s.kind === 'penalty') {
       if (m === 'GK') p = att ? fromRel(side, 50, 40) : fromRel(side, 50, 0.8);
-      else { const n = i % 8; p = fromRel(side, 34 + n * 4.5, att ? 80 : 19.5); }
+      else {
+        // Alternate the two teams across the edge of the box and around the D.
+        const j = outfield.indexOf(i);
+        if (j < 0) p = s.at;
+        else {
+          const x = (j - 4.5) * 4.1 + (att ? -1 : 1);
+          const depth = Math.max(17.4, 11 + Math.sqrt(Math.max(0, 10 ** 2 - x ** 2)));
+          p = { ...fromRel(s.side, 50 + x / MX, 100 - depth / MY), free: true, mode: 'run' };
+        }
+      }
     } else if (s.kind === 'fk_wall') {
-      // defending wall 9.15 m from the ball on the line to goal; attackers on the edge of the box
       if (att) p = m === 'GK' ? fromRel(side, 50, 30) : fromRel(side, base.u, clamp(base.v + 10, 45, 84));
       else if (m === 'GK') p = fromRel(side, 50, 1.2);
       else {
         const goal = fromRel(side, 50, 0);
         const g = norm({ x: (goal.x - s.at.x) * MX, y: (goal.y - s.at.y) * MY });
-        const w = { x: s.at.x + (g.x * 9.15) / MX, y: s.at.y + (g.y * 9.15) / MY };
-        const n = i % 4, perp = { x: -g.y, y: g.x };
-        p = DEF.has(m) && n < 4 && i % 3 === 0 ? { x: w.x + (perp.x * (n - 1.5) * 0.7) / MX, y: w.y + (perp.y * (n - 1.5) * 0.7) / MY } : fromRel(side, base.u, clamp(base.v, 8, 30));
+        const n = s.wall.indexOf(i);
+        if (n >= 0) {
+          const offset = (n - (s.wall.length - 1) / 2) * 1.14;
+          p = { x: s.at.x + (g.x * 9.55 - g.y * offset) / MX,
+            y: s.at.y + (g.y * 9.55 + g.x * offset) / MY, free: true, wall: true, mode: 'run' };
+        } else p = fromRel(side, base.u, clamp(base.v, 8, 30));
       }
     } else {
       p = fromRel(side, base.u, base.v);
@@ -813,13 +835,15 @@ function keepOff(W, side, out, at, r) {
     const bd = b ? Math.hypot((b.x - at.x) * MX, (b.y - at.y) * MY) : r;
     // a man inside the circle leaves it the shortest way, straight away from the ball (sent to his place on the far
     // side of it he ran through the circle and the kick waited for him)
-    const from = b && bd < r ? b : o;
+    // A retreating player must also clear the circle when his former job was
+    // to press the ball. Only the assigned wall has fixed legal positions.
+    const from = b && bd < r && !o.wall ? b : o;
     const dx = (from.x - at.x) * MX, dy = (from.y - at.y) * MY, d = Math.hypot(dx, dy);
     if (d >= r) return;
     const ux = d > 0.1 ? dx / d : 0, uy = d > 0.1 ? dy / d : (side === 0 ? -1 : 1);
     o.x = at.x + (ux * (r + 0.4)) / MX; o.y = at.y + (uy * (r + 0.4)) / MY;
     // he gets back at a run (walking back from the ball made the kick wait 2.5 s in 37 of 69 timed-out waits)
-    o.mode = 'run'; o.urg = 1;
+    o.mode = bd < r - 2 ? 'sprint' : 'run'; o.urg = 1; o.free = true;
   });
 }
 
@@ -938,6 +962,38 @@ function segD(p, a, b) {
   return Math.hypot(p.X - a.X - t * dx, p.Y - a.Y - t * dy);
 }
 
+// Resolve converging runs before the physics has to separate team-mates.
+// Keep the first presser, action participants and keeper on their assignments.
+// The supporting man covers the adjacent lane without stepping up the line.
+function coverLane(W, side, busy) {
+  const team = W.bodies[side];
+  const priority = team.map((b,i) => !b || busy.has(side + ':' + i) ||
+    W.lineup[side][i].mevki === 'GK' || b.why === 'press1');
+  const covered = new Set();
+  for (let i=0; i<team.length; i++) for (let j=0; j<i; j++) {
+    const a = team[i], b = team[j];
+    if (!a || !b || priority[i] && priority[j]) continue;
+    const dx = (a.x-b.x)*MX, dy = (a.y-b.y)*MY;
+    if (Math.abs(dx)>10 || Math.abs(dy)>10) continue;
+    const vx = ((a.vx ?? 0) - (b.vx ?? 0)) * MX, vy = ((a.vy ?? 0) - (b.vy ?? 0)) * MY;
+    const t = clamp(-(dx*vx+dy*vy)/(vx*vx+vy*vy+0.01),0,0.8);
+    const shared = Math.hypot((a.tx-b.tx)*MX,(a.ty-b.ty)*MY) < 2.1;
+    if (!shared && Math.hypot(dx+vx*t,dy+vy*t)>1.35) continue;
+    const distance = p => Math.hypot((p.tx-p.x)*MX,(p.ty-p.y)*MY);
+    const second = priority[i] || (!priority[j] && distance(a)<distance(b)) ? b : a;
+    if (covered.has(second)) continue;
+    covered.add(second);
+    const first = second === a ? b : a;
+    const dir = second.x < first.x ? -1 : 1;
+    const x = shared ? first.tx : first.x + (first.vx ?? 0) * t;
+    second.tx = clamp(x + dir*2.8/MX,1,99);
+    const back = side ? 1 : -1;
+    if (shared) second.ty = clamp(first.ty + back*2.4/MY,1,99);
+    else second.ty = lerp(second.y,second.ty,0.35);
+    second.urgent = true;
+  }
+}
+
 /**
  * Line discipline on the final targets, for everybody without a job in the action (`busy`: "side:i" keys of the
  * holder, receiver, runner, presser …):
@@ -950,6 +1006,7 @@ function segD(p, a, b) {
 export function discipline(W, P, busy) {
   if (P.set || P.celebrate || P.poss == null || P.dead) return;
   const att = P.poss, def = 1 - att;
+  if (!P.trap) for (const side of [0, 1]) coverLane(W, side, busy);
   const free = (s, i) => W.bodies[s][i] && !busy.has(s + ':' + i) && W.lineup[s][i].mevki !== 'GK';
   // attackers: only while the ball is at a player's feet or rolling (a ball in flight was played when they were onside)
   if (W.ball.state !== 'flight') {
