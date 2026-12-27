@@ -26,7 +26,7 @@ jobs:
            page=b.new_page(viewport={'width':1920,'height':1000})
            page.route('**/*',local)
            errors=[]
- page.on('pageerror',lambda e:errors.append(str(e)[:120]))
+           page.on('pageerror',lambda e:errors.append(str(e)[:120]))
            page.goto('http://localhost/draft-xi/mac.html?seed=7')
            page.locator('#basla').click(timeout=3500)
            page.wait_for_timeout(2500)
@@ -37,15 +37,15 @@ jobs:
             assert page.evaluate("!!window.__draftMac && Array.from(performance.getEntriesByType('resource')).some(r=>r.name.includes('tribun.webp'))")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert page.evaluate("""()=>{
-            let m=window.__draftMac, r=m.render;
-            const before=JSON.stringify(m.W);
-            const a=r.toScreen({x:0,y:0}),b=r.toScreen({x:100,y:100});
-            const ratio=Math.abs((b.x-a.x)/(b.y-a.y));
-            r.react(0,true);
-            r.draw(1);
-            return Math.abs(ratio-68/105)<1e-7 && before===JSON.stringify(m.W);
-          }""")
- assert not errors,errors
- b.close()
+              let m=window.__draftMac, r=m.render;
+              const before=JSON.stringify(m.W);
+              const a=r.toScreen({x:0,y:0}),b=r.toScreen({x:100,y:100});
+              const ratio=Math.abs((b.x-a.x)/(b.y-a.y));
+              r.react(0,true);
+              r.draw(1);
+              return Math.abs(ratio-68/105)<1e-7 && before===JSON.stringify(m.W);
+            }""")
+           assert not errors,errors
+           b.close()
           
           PY
