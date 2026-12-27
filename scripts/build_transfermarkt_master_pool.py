@@ -79,7 +79,10 @@ def iso(value: Any) -> str | None:
     if isinstance(value, (date, datetime)):
         return value.isoformat()[:10]
     text = str(value).strip()
-    return text[:10] or None
+    try:
+        return date.fromisoformat(text[:10]).isoformat()
+    except ValueError:
+        return None
 
 
 def integer(value: Any) -> int | None:
@@ -287,6 +290,9 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
         record["recognition_score"] = recognition_score(profile, history, latest_season)
         records.append(record)
 
+    from player_integrity import clean_player
+    for player in records:
+        clean_player(player)
     records.sort(key=lambda row: (-float(row["recognition_score"]), row["name"], row["id"]))
     if args.max_players > 0:
         records = records[: args.max_players]

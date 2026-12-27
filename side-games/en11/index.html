@@ -225,6 +225,9 @@
       }).catch(function(e){delete S.poolLoads[role];throw e});
       return S.poolLoads[role];
     }
+    function prepareRoles(){
+      return Promise.all(Object.keys(ROLE_POOL_FILE).map(loadRolePool));
+    }
     function metricReady(m){if(m.enabled===false)return false;return ['Goalkeeper','Defender','Midfield','Attack'].every(function(pos){return availableCount(m,pos)>=minRequired(pos)})}
     function escName(p){return esc(p&&p.name||'')}
     function shell(){
@@ -270,7 +273,7 @@
           '<section class="sgm-how" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Maç başında bir parametre rastgele belirlenir. 1 kaleci, 2 defans, 2 orta saha ve 2 forvet seçin; her oyuncunun değeri sahada belirir. Parametrede daha iyi kadro kazanır.</p></div></section>';
       }
       app.innerHTML=sgmFrame(inner);
-      app.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){const v=b.dataset.view;if(v==='friends'||v==='match'){goOnline(v);return}S.menuView=v;S.error='';render()}});
+      app.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){const v=b.dataset.view;if(v==='friends'||v==='match'){goOnline(v);return}S.menuView=v;S.error='';render();if(v==='local')prepareRoles().catch(function(){/* retry at start */})}});
       const mb=document.getElementById('menuBack');if(mb)mb.onclick=function(){S.menuView='modes';S.error='';render()};
       const ls=document.getElementById('localStart');if(ls)ls.onclick=function(){startLocal()};
     }
@@ -294,7 +297,15 @@
       const start=Math.random()<.5?0:1;
       return{metric:metricId,direction:direction,target:direction==='target'&&typeof target==='number'?target:null,mode:metric(metricId).mode,teams:names.map(function(n){return{name:n,squad:emptySquad()}}),turns:createTurns(start),turnIndex:0,used:[],phase:'draft',reveal:null,winner:null};
     }
-    function startLocal(){
+    async function startLocal(){
+      const button=document.getElementById('localStart');
+      if(!button||button.disabled)return;
+      button.disabled=true;button.textContent='OYUNCULAR HAZIRLANIYOR…';
+      try{await prepareRoles()}catch(e){
+        if(button.isConnected){S.error='Oyuncular yüklenemedi. Tekrar dene.';render()}
+        return;
+      }
+      if(!button.isConnected)return;
       S.name=document.getElementById('playerName').value.trim()||'Oyuncu 1';
       S.otherName=document.getElementById('otherName').value.trim()||'Oyuncu 2';
       pickRandomMetric();
@@ -549,7 +560,7 @@
     }
     function init(){
       app.innerHTML=shell()+hero('Veri kaynağı hazırlanıyor…')+'<section class=\"panel\"><div class=\"status\">Oyuncu ve mevki bilgisi yükleniyor.</div></section>';
-      fetch('./data/meta.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('meta');return r.json()}).then(function(meta){if(!meta||!meta.metric_coverage||!meta.player_count)throw new Error('invalid meta');S.poolMeta=meta;pickRandomMetric();S.screen='menu';render();if(AUTO){if(AUTO.role==='host')createRoom();else joinRoom(AUTO.code,AUTO.name)}}).catch(function(){S.error='Oyuncu veri bilgisi yüklenemedi. Sayfayı yeniden açıp tekrar dene.';S.screen='menu';render()});
+      fetch('./data/meta.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('meta');return r.json()}).then(async function(meta){if(!meta||!meta.metric_coverage||!meta.player_count)throw new Error('invalid meta');S.poolMeta=meta;pickRandomMetric();if(AUTO){await prepareRoles();if(AUTO.role==='host')createRoom();else joinRoom(AUTO.code,AUTO.name)}else{S.screen='menu';render()}}).catch(function(){S.error='Oyuncu veri bilgisi yüklenemedi. Sayfayı yeniden açıp tekrar dene.';S.screen='menu';render()});
     }
     window.addEventListener('beforeunload',cleanup);
     init();

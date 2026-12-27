@@ -111,6 +111,12 @@ jobs:
         run: node --check side-games/football-xox/xox-data-integrity-v1.js
       - name: XOX browser lab JavaScript syntax
         run: node --check scripts/xox_ui_lab.mjs
+      - name: Yan oyun verileri ve çevrimdışı erişim önerisi
+        run: |
+          python scripts/test_player_integrity.py
+          python scripts/build_side_slim.py --check
+          node scripts/test_side_slim.mjs
+          node scripts/test_party_proposal.cjs
       - name: Validate committed player pools
         run: python scripts/validate_side_game_pools.py
       - name: Generate report-only Football XOX data audit
