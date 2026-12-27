@@ -29,8 +29,14 @@ for (const [i,a] of plans.entries()) for (const b of plans.slice(i+1)) {
       }
       shots[side ^ swap] += team.shots;
       goals[side ^ swap] += team.goals;
+      for (const key of ['shots','onTarget']) {
+        const sum = S.lineup[side].reduce((v,p) => v + (screen.P[p.id]?.[key] || 0), 0);
+        assert.equal(sum, team[key], [seed,h,w,side,key,'oyuncu toplamı'].join(' '));
+      }
+      const scored = S.lineup[side].reduce((v,p) => v + (screen.P[p.id]?.goals || 0), 0);
+      const own = S.lineup[1-side].reduce((v,p) => v + (screen.P[p.id]?.ownGoals || 0), 0);
+      assert.equal(scored + own, team.goals, [seed,h,w,side,'gol toplamı'].join(' '));
       if (team.shots) {
-        // Saved direct free kicks lack a shooter until engine 0.8.
         const top = Math.max(...S.lineup[side].map(p => screen.P[p.id]?.shots || 0));
         assert.ok(top > 0 && top <= team.shots);
         shares.push(top/team.shots);

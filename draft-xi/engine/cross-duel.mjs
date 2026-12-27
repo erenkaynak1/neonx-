@@ -236,7 +236,19 @@ export function resolveCrossDuel(c) {
     const dGoal = d2(land, { x: GOAL_X, y: PITCH_L });
     // (0.7.1: 9500 → 7500, at most 9000: headers were 26 % of all shots and 25 % of the goals, real ~15 %)
     const pShot = clamp(7500 - Math.max(0, dGoal - 70) * 45 - Math.max(0, Math.abs(land.x - GOAL_X) - 90) * 25 + (q - 600) * 5 + (plan.gkCame ? 2000 : 0), 2000, 9000);
-    plan.headShot = rng.roll() < pShot;
+    // A free kick travelling straight over the runner's shoulder is a
+    // flick-on. Use the transverse component of the delivery for a clean
+    // redirection. A ball coming back towards the runner needs no discount.
+    let attempt = pShot;
+    if (kind === 'fk') {
+      const dx = land.x - C.x, dy = land.y - C.y;
+      const gx = GOAL_X - land.x, gy = PITCH_L - land.y;
+      if (dx * gx + dy * gy > 0) {
+        const length = Math.max(1, d2(C, land) * dGoal);
+        attempt = Math.trunc(pShot * Math.min(length, Math.abs(dx * gy - dy * gx)) / length);
+      }
+    }
+    plan.headShot = rng.roll() < attempt;
     if (!plan.headShot) {
       const [kx, ky] = DIR16[[4, 3, 5, 12][rng.int(4)]];
       const kd = 50 + rng.int(60);

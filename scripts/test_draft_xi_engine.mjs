@@ -1,6 +1,6 @@
 // Fast CI checks for the Draft XI v2 prototype engine (design doc 10.1): determinism, event log contract, sanity bounds.
 import assert from 'node:assert/strict';
-import { simulateMatch, ENGINE_VERSION, CHEM_BOOST } from '../draft-xi/engine/match.mjs';
+import { resolvePenalty, simulateMatch, ENGINE_VERSION, CHEM_BOOST } from '../draft-xi/engine/match.mjs';
 import { KIMYA_BINDE } from '../draft-xi/ui/ortak.mjs';
 import { SQUADS, BY_ID, PLAYERS } from '../draft-xi/engine/sample-players.mjs';
 import { prob, combineTactics, bForBase, makeRng } from '../draft-xi/engine/core.mjs';
@@ -117,3 +117,17 @@ assert.ok(shots / N > 10 && shots / N < 45, `shots per match in a broad band: ${
   assert.ok(avg({ direction: 'centre' }, wide) !== avg({}, wide), 'centre differs from balanced');
 }
 console.log(`draft xi engine ok · v${ENGINE_VERSION} · ${(goals / N).toFixed(2)} goals, ${(shots / N).toFixed(1)} shots per match`);
+
+// Eşit beceride tüm çekiliş uzayı, rastgele örnekleme yok.
+{
+  const a = { fin: 78, ref: 78, one: 78 };
+  const n = { goal: 0, parry: 0, hold: 0, post: 0, miss: 0 };
+  for (let roll = 0; roll < 10000; roll++) {
+    const { result, pG } = resolvePenalty(a, a, roll);
+    assert.equal(result === 'goal', roll < pG);
+    n[result]++;
+  }
+  assert.ok(n.goal >= 7500 && n.goal <= 7700);
+  assert.ok(n.post + n.miss >= 500 && n.post + n.miss <= 600);
+  assert.ok(Object.values(n).every(v => v > 0));
+}

@@ -4,7 +4,7 @@
 // Every played match keeps a short summary (scorers, a few numbers, the man of the match) for the match sheet, the top
 // scorers and the champion's story; a played match can be watched again on the match screen (same seed, same tactics).
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { simulateMatch } from '../engine/match.mjs?v=20';
+import { simulateMatch, resolvePenalty } from '../engine/match.mjs?v=21';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=7';
 
@@ -49,7 +49,7 @@ export function kur(teams, seed) {
   return { teams, seed, turlar: [tur0], tur: 0, sampiyon: null };
 }
 
-/** penalties: five each, then sudden death. Taker: finishing, long shot and composure (posn); keeper: reflexes, one-on-one */
+/** penalties: five each, then sudden death. Order by finishing and positioning. A rebound ends the kick. */
 export function penaltilar(home, away, seed) {
   const r = rng(seed ^ 0x5eed);
   const takers = (sq) => Object.values(sq.players).filter((p) => !p.positions.includes('GK')).sort((x, y) => (y.attrs.fin + y.attrs.posn) - (x.attrs.fin + x.attrs.posn));
@@ -58,8 +58,9 @@ export function penaltilar(home, away, seed) {
   const sira = [[], []], g = [0, 0];
   const at = (s, k) => {
     const p = T[s][k % T[s].length], kl = G[s];
-    const pr = Math.min(0.92, Math.max(0.55, 0.76 + (p.attrs.fin + p.attrs.posn - 150) * 0.002 - ((kl.attrs.ref || 60) + (kl.attrs.one || 60) - 150) * 0.002));
-    const ok = r() < pr; sira[s].push({ id: p.id, ok }); if (ok) g[s]++;
+    const { result } = resolvePenalty(p.attrs, kl.attrs, Math.floor(r() * 10000));
+    const ok = result === 'goal';
+    sira[s].push({ id: p.id, ok, result }); if (ok) g[s]++;
   };
   for (let k = 0; k < 5; k++) {
     for (const s of [0, 1]) {
