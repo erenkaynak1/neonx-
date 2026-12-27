@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-27T10:45:00.724Z",
+  "generated_at": "2026-12-27T11:31:54.288Z",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "source_snapshot_at": "2026-12-24T04:30:08.843466+00:00",
@@ -57,8 +57,8 @@
       "worldCups": 20071
     },
     "Attack": {
-      "internationalGoals": 9947,
-      "internationalCaps": 10175,
+      "internationalGoals": 9948,
+      "internationalCaps": 10176,
       "careerGoals": 6537,
       "careerAssists": 8534,
       "careerAppearances": 6537,
