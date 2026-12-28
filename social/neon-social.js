@@ -32,7 +32,7 @@ const emptyStats=()=>({wins:0,losses:0,draws:0,games:0});
 const weekKey=(date=new Date())=>{const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())),day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()-day+1);return d.toISOString().slice(0,10)};
 const statValue=(stats,key)=>Number(stats?.[key]||0);
 const winRate=stats=>statValue(stats,'games')?Math.round(statValue(stats,'wins')/statValue(stats,'games')*100):0;
-const safeKey=value=>String(value||'match').replace(/[.#$\[\]/]/g,'_').slice(0,180);
+
 
 function message(text,error=false){if(!statusEl)return;statusEl.textContent=text;statusEl.classList.toggle('error',error)}
 const googleProvider=new GoogleAuthProvider();googleProvider.setCustomParameters({prompt:'select_account'});
@@ -449,25 +449,25 @@ function bindFriendDetails(){
     state.friendOffs.push(onValue(ref(db,`social/headToHead/${state.user.uid}/${uid}`),s=>{state.headToHead[uid]=s.val()||emptyStats();if(state.tab==='friends')renderFriends()}));
   }
 }
-async function incrementStats(path,result){
-  return runTransaction(ref(db,path),current=>{const next={...emptyStats(),...(current||{})};next[result]=statValue(next,result)+1;next.games=statValue(next,'games')+1;next.updatedAt=Date.now();return next},{applyLocally:false});
-}
 async function recordResult(detail={}){
-  if(!state.user||!state.profile)return;
-  const result=['wins','losses','draws'].includes(detail.result)?detail.result:null,rawMatch=detail.matchId||new URLSearchParams(location.search).get('nxMatch'),matchId=rawMatch?safeKey(rawMatch):'';
-  if(!result||!matchId)return;
-  const receipt=await runTransaction(ref(db,`social/resultReceipts/${state.user.uid}/${matchId}`),value=>value?undefined:{result,mode:String(detail.mode||''),at:Date.now()},{applyLocally:false});
-  if(!receipt.committed)return;
-  const own=await incrementStats(`social/stats/${state.user.uid}`,result),opponentUid=String(detail.opponentUid||new URLSearchParams(location.search).get('nxOpponent')||'');
-  if(opponentUid&&opponentUid!==state.user.uid)await incrementStats(`social/headToHead/${state.user.uid}/${opponentUid}`,result);
-  const stats=own.snapshot.val()||emptyStats(),entry={username:state.profile.username,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats),updatedAt:serverTimestamp()};
-  // Field-level paths so values other games keep on the entry (Higher or Lower: hlBest…) survive.
-  const flat=(base,obj)=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[`${base}/${k}`,v]));
-  await update(ref(db),{...flat(`social/leaderboards/allTime/${state.user.uid}`,entry),...flat(`social/leaderboards/weekly/${weekKey()}/${state.user.uid}`,await weeklyEntry(result,entry))});
-}
-async function weeklyEntry(result,identity){
-  const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
-  return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
+  const user=state.user;
+  if(!user||!state.profile)return;
+  const matchId=detail.matchId||new URLSearchParams(location.search).get('nxMatch');
+  if(!matchId||!['wins','losses','draws'].includes(detail.result))return;
+  const endpoint='https://europe-west1-'+app.options.projectId+'.cloudfunctions.net/submitMatchResult';
+  for(let attempt=0;attempt<3;attempt++){
+    if(auth.currentUser!==user)return;
+    try{
+      const token=await user.getIdToken();
+      const response=await fetch(endpoint,{method:'POST',keepalive:true,
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({data:{matchId,result:detail.result}})});
+      if(response.ok)return (await response.json()).result;
+      if(response.status===401||response.status===403)break;
+    }catch(error){if(attempt===2)throw error}
+    if(attempt<2)await new Promise(done=>setTimeout(done,800*(attempt+1)));
+  }
+  throw Error('Maç sonucu doğrulanamadı.');
 }
 function clearUserBindings(){clearFriendNameBindings();state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){

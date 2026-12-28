@@ -1,3 +1,4 @@
+import results from '../backend/results.cjs';
 import hl from '../backend/higher-lower.cjs';
 const players=JSON.parse(readFileSync('side-games/higher-lower/data/players.json'));
 import deletion from '../backend/cleanup.cjs';
@@ -83,8 +84,8 @@ try{
    const own=ref(a,'social/'+stats+'/a'), ranking=ref(a,'social/'+board+'/a');
    await deny(set(own,{...win,wins:100000,games:100000}));
    await deny(set(ranking,{username:'Player',wins:100000}));
-   await ok(set(own,win));
-   await ok(set(ranking,{username:'Player',...win}));
+   await deny(set(own,win));
+   await deny(set(ranking,{username:'Player',...win}));
    await deny(update(own,{wins:2}));
    await deny(remove(own));
  }
@@ -137,6 +138,34 @@ try{
    }
    await admin.ref('moderation/suspensions/ranked').set({at:now,durationMs:60000});
    assert.equal(await send(start,9000),null);
+ });
+ await deny(set(ref(a,'social/resultReceipts/a/forged'),{result:'wins'}));
+ await deny(set(ref(a,'social/headToHead/a/b'),win));
+ await deny(set(ref(a,'scoreTickets/test'),{members:['a','b']}));
+ await env.withSecurityRulesDisabled(async context=>{
+   const admin=context.database(), now=Date.UTC(2026,11,28,12);
+   await admin.ref('social/profiles').update({'left/username':'Left','right/username':'Right'});
+   const play=(uid,result,matchId='test:board1')=>results.submit(admin,uid,{result,matchId},now+3000);
+   assert.equal(await play('left','wins'),null);
+   assert.equal(await results.issue(admin,'test','xox',['left','right'],now),true);
+   assert.equal(await results.issue(admin,'test','xox',['left','third'],now),false);
+   assert.equal(await play('third','wins'),null);
+   assert.equal((await play('left','wins')).status,'pending');
+   assert.equal(await play('left','losses'),null);
+   await results.settle(admin,'test','board1',now+3100);
+   assert.equal((await admin.ref('social/stats/left').get()).exists(),false);
+   assert.equal((await play('right','losses')).status,'confirmed');
+   await Promise.all([1,2].map(()=>results.settle(admin,'test','board1',now+4000)));
+   for(const key of ['stats/left/wins','weeklyStats/2026-12-28/right/losses','headToHead/left/right/games','leaderboards/allTime/left/wins','leaderboards/weekly/2026-12-28/right/games'])
+     assert.equal((await admin.ref('social/'+key).get()).val(),1,key);
+   await deny(update(ref(db('left'),'social/leaderboards/allTime/left'),{wins:2}));
+   await deny(remove(ref(db('left'),'social/resultReceipts/left')));
+   assert.equal(await results.issue(admin,'test2','draftxi',['left','right'],now),true);
+   await play('left','wins','test2');
+   assert.equal((await play('right','wins','test2')).status,'pending');
+   await results.settle(admin,'test2','main',now+4000);
+   assert.equal((await admin.ref('social/stats/left/games').get()).val(),1);
+   assert.equal(await results.submit(admin,'right',{matchId:'test:board2',result:'wins'},now+results.TTL),null);
  });
  console.log('Security boundary tests passed');
 }finally{await env.cleanup()}

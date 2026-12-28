@@ -11,8 +11,7 @@
      {wonByForfeit:true}. The player who dropped records the loss when they reconnect or open the site again.
    * The guard stands down as soon as the game reports a normal result (neon-match-result).
 
-   Stats are only ever written by each player for themselves (social/stats/{uid}), through NEON_SOCIAL's
-   recordResult, with the match id `{nxMatch}:forfeit`. */
+   The server waits for matching reports from both players before counting a forfeit. */
 import {onDisconnect,onValue,ref,remove,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
 const GRACE_MS = 45000;

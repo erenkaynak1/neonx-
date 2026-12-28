@@ -18,7 +18,7 @@ function pair(queue,mode,now){
   const gameMode=mode==='random'?randomGames[randomInt(randomGames.length)]:mode;
   const members=group.map(([id])=>id),hostUid=members[0],roomCode=code(gameMode),matchId=randomUUID();
   const next={...queue};
-  for(const [id,t] of group) next[id]={...t,status:'matched',gameMode,matchId,roomCode,hostUid,
+  for(const [id,t] of group) next[id]={...t,status:'matched',matchedAt:now,gameMode,matchId,roomCode,hostUid,
     members,partySize:size,role:id===hostUid?'host':'guest',opponentUid:members.find(x=>x!==id)};
   return next;
 }
