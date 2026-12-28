@@ -1,5 +1,11 @@
 (()=>{
 'use strict';
+function roomRoster(hostUid){
+  const q=new URLSearchParams(location.search);
+  const ids=(q.get('nxPlayers')||q.get('nxOpponent')||'').split(',').filter(id=>/^[a-zA-Z0-9_-]{1,128}$/.test(id));
+  return Object.fromEntries([hostUid,...ids.slice(0,12)].map(id=>[id,true]));
+}
+
 // Shared by Career Twin (defaults) and EN 11: the page sets data-game-type / data-prefix / data-room-prefix
 // on the script tag to get its own room namespace on the same Firebase transport.
 const CFG=(document.currentScript&&document.currentScript.dataset)||{};
@@ -76,7 +82,7 @@ class FirebasePeer extends Emitter{
       const stale=current&&current.gameType===GAME_TYPE&&Number(current.expiresAt||0)<t;
       const mine=current&&current.gameType===GAME_TYPE&&current.hostUid===this._user.uid&&current.status==='waiting';
       if(current&&!stale&&!mine)return;
-      return {version:'career-twin-firebase-v3',gameType:GAME_TYPE,status:'waiting',hostPeerId:this.id,hostUid:this._user.uid,createdAt:mine?Number(current.createdAt||t):t,updatedAt:t,expiresAt:t+TTL_MS,hostConnected:true,actions:{}};
+      return {version:'career-twin-firebase-v3',gameType:GAME_TYPE,status:'waiting',hostPeerId:this.id,hostUid:this._user.uid,roster:roomRoster(this._user.uid),createdAt:mine?Number(current.createdAt||t):t,updatedAt:t,expiresAt:t+TTL_MS,hostConnected:true,actions:{}};
     },{applyLocally:false});
     if(!result.committed){const err=new Error('room-code-in-use');err.type='unavailable-id';throw err}
     this._roomRef=roomRef;this._actionsRef=c.ref(c.db,`rooms/${this._roomKey()}/actions`);
@@ -120,7 +126,7 @@ class FirebasePeer extends Emitter{
   async _sendEnvelope(remoteId,kind,payload){
     if(this.destroyed||!this._ctx||!this._actionsRef)throw new Error('room-not-ready');
     const actionRef=this._ctx.push(this._actionsRef);
-    await this._ctx.set(actionRef,{kind,from:this.id,to:String(remoteId),payload:payload==null?null:{__json:JSON.stringify(payload)},createdAt:this._ctx.serverTimestamp()});
+    await this._ctx.set(actionRef,{kind,uid:this._user.uid,from:this.id,to:String(remoteId),payload:payload==null?null:{__json:JSON.stringify(payload)},createdAt:this._ctx.serverTimestamp()});
   }
   _ensureIncoming(remoteId){let conn=this._connections.get(remoteId);if(conn)return conn;conn=new FirebaseConnection(this,remoteId);this._connections.set(remoteId,conn);conn._markOpen();later(()=>this._emit('connection',conn));return conn}
   async _consume(snap){

@@ -38,7 +38,7 @@ async function redeem(){
     if(!window.NEON_SOCIAL?.profile?.username)return; // try again on the next auth change
     sessionStorage.removeItem(KEY);
     if(inviter===user.uid){flash('Bu senin kendi davet bağlantın.');return}
-    const profile=(await get(ref(db,`social/profiles/${inviter}`))).val();
+    const profile={username:(await get(ref(db,`social/profiles/${inviter}/username`))).val()};
     if(!profile?.username){flash('Davet bağlantısı geçersiz ya da oyuncu bulunamadı.');return}
     if((await get(ref(db,`social/friends/${user.uid}/${inviter}`))).exists()){flash(`@${profile.username} zaten arkadaşın.`);return}
     for(let i=0;i<40&&!window.NEON_SOCIAL_CONSISTENCY?.sendFriend;i++)await sleep(150);

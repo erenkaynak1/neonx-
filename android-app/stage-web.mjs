@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const OUT = new URL('./www/', import.meta.url).pathname;
-const SKIP_DIRS = ['android-app/', 'scripts/', '.github/', 'docs/', 'admin/', 'artifacts/', 'worker/', 'bot-worker/', 'security/', 'node_modules/', '.claude/'];
+const SKIP_DIRS = ['backend/', 'android-app/', 'scripts/', '.github/', 'docs/', 'admin/', 'artifacts/', 'worker/', 'bot-worker/', 'security/', 'node_modules/', '.claude/'];
 const SKIP_FILES = new Set(['CNAME', 'ads.txt', 'app-ads.txt', 'robots.txt', 'sitemap.xml', 'sw.js', 'offline.html', 'wrangler.jsonc',
   'firebase.json', 'package.json', 'package-lock.json', 'draft-xi/test.html', 'design-qa.md',
   // build-time source for the side-game pools; no page loads it (85 MB)

@@ -36,19 +36,21 @@ assert.equal(cfg.cors, 'https://neonfootball.com');
 
 // the phone's match, replayed at the edge: same score, same digest
 const local = simulateMatch({ home: players(home), away: players(away), seed: 4242, tacticHome, tacticAway });
-const v = await call('/verify', { body: { home, away, seed: 4242, tacticHome, tacticAway, digest: local.digest, engine: ENGINE_VERSION } });
+assert.equal((await call('/verify', { body: {} })).status, 403);
+const verify = (path, opts) => call(path, {...opts, headers:{'x-denge-key':'test'}, env:{DENGE_KEY:'test'}});
+const v = await verify('/verify', { body: { home, away, seed: 4242, tacticHome, tacticAway, digest: local.digest, engine: ENGINE_VERSION } });
 assert.equal(v.status, 200); assert.deepEqual(v.j.score, local.score); assert.equal(v.j.digest, local.digest); assert.equal(v.j.match, true); assert.equal(v.j.engineMismatch, undefined);
-const previous = await call('/verify', { body: { home, away, seed: 4242, tacticHome, tacticAway, digest: local.digest, engine: '0.7.1' } });
+const previous = await verify('/verify', { body: { home, away, seed: 4242, tacticHome, tacticAway, digest: local.digest, engine: '0.7.1' } });
 assert.equal(previous.j.engineMismatch, '0.7.1', 'aynı özet eski motor sürümünü gizlememeli');
-const tampered = await call('/verify', { body: { home, away, seed: 4242, tacticHome, tacticAway, digest: 'deadbeef', engine: '0.5.5' } });
+const tampered = await verify('/verify', { body: { home, away, seed: 4242, tacticHome, tacticAway, digest: 'deadbeef', engine: '0.5.5' } });
 assert.equal(tampered.j.match, false, 'a result that was not played by this engine is caught'); assert.equal(tampered.j.engineMismatch, '0.5.5');
 
 // bad requests
-assert.equal((await call('/verify', { body: { home, away } })).status, 400, 'no seed');
-assert.equal((await call('/verify', { body: { home: { ...home, slots: { ...home.slots, GK: 'yok' } }, away, seed: 1 } })).status, 400, 'unknown player');
-assert.equal((await call('/verify', { body: { home: { ...home, formation: '1-1-8' }, away, seed: 1 } })).status, 400, 'unknown formation');
+assert.equal((await verify('/verify', { body: { home, away } })).status, 400, 'no seed');
+assert.equal((await verify('/verify', { body: { home: { ...home, slots: { ...home.slots, GK: 'yok' } }, away, seed: 1 } })).status, 400, 'unknown player');
+assert.equal((await verify('/verify', { body: { home: { ...home, formation: '1-1-8' }, away, seed: 1 } })).status, 400, 'unknown formation');
 assert.equal((await call('/nope', { method: 'GET' })).status, 404);
-const big16 = await worker.fetch(new Request('https://denge.test/verify', { method: 'POST', body: 'x'.repeat(20000) }));
+const big16 = await worker.fetch(new Request('https://denge.test/verify', { method: 'POST', headers:{'x-denge-key':'test'}, body: 'x'.repeat(20000) }), {DENGE_KEY:'test'});
 assert.equal(big16.status, 400, 'body over 16 KB refused');
 
 // A/B: needs the key; same tactic on both arms gives identical numbers (same seeds), different tactics differ

@@ -33,7 +33,7 @@ class SocialSystemTests(unittest.TestCase):
             "social/headToHead/",
             "social/leaderboards/weekly/",
             "social/leaderboards/allTime",
-            "social/resultReceipts/",
+            "cloudfunctions.net/submitMatchResult",
             "runTransaction",
             "ARKADAŞLARINLA OYNA",
             "RAKİP ARA",

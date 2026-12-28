@@ -16,6 +16,12 @@ async function jeton(claims) {
   return `${h}.${p}.${b64u(sig)}`;
 }
 
+function verifyApp(opt) {
+  assert.equal(opt.headers.authorization,undefined);
+  const token=opt.headers['X-Firebase-AppCheck'];
+  if(token==='offline')throw Error('Offline');
+  return Response.json({result:{allowed:token==='good'}},{status:token==='good'?200:403});
+}
 let geminiIstek = null;
 const kararlar = [];
 const modelIstekleri = [];
@@ -23,6 +29,7 @@ let model404 = false;
 let model503 = false;
 globalThis.fetch = async (url, opt) => {
   url = String(url);
+  if(url.endsWith('/verifyJudgeApp'))return verifyApp(opt);
   if (url.includes('securetoken@system.gserviceaccount.com')) return new Response(JSON.stringify({ keys: [jwk] }));
   if (url.includes('generativelanguage.googleapis.com') && url.includes('/models?')) {
     // ListModels: the Worker picks the newest non-lite, non-preview flash model.
@@ -43,11 +50,25 @@ globalThis.fetch = async (url, opt) => {
   }
   throw new Error('beklenmeyen ağ isteği: ' + url);
 };
-const { default: worker } = await import('../worker/hakem-worker.js');
-const env = { GEMINI_API_KEY: 'test-key' };
+const { default: worker, HakemQuota } = await import('../worker/hakem-worker.js');
+const buckets = new Map();
+const HAKEM_QUOTA = {
+  idFromName:key=>key,
+  get(key){
+    if(!buckets.has(key)){
+      const store = new Map();
+      store.setAlarm=()=>{};
+      store.put=store.set;
+      const obj=new HakemQuota({storage:{transaction:fn=>fn(store)}});
+      buckets.set(key,{fetch:url=>obj.fetch(new Request(url))});
+    }
+    return buckets.get(key);
+  }
+};
+const env = { HAKEM_QUOTA, GEMINI_API_KEY: 'test-key' };
 const ORIGIN = 'https://erenkaynak1.github.io';
-const istek = (body, { token, origin = ORIGIN, method = 'POST' } = {}) => worker.fetch(new Request('https://hakem.example/', {
-  method, headers: { origin, 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: method === 'POST' ? JSON.stringify(body) : undefined,
+const istek = (body, { token, appCheck='good', origin = ORIGIN, method = 'POST' } = {}) => worker.fetch(new Request('https://hakem.example/', {
+  method, headers: { origin,'X-Firebase-AppCheck':appCheck, 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: method === 'POST' ? JSON.stringify(body) : undefined,
 }), env);
 
 const konu = KONULAR.find((k) => k.id === 'fb-kadrolar');
@@ -126,7 +147,7 @@ assert.ok(uretim503[0].includes('gemini-3-flash:') && uretim503.length >= 2, 'yo
 model503 = false;
 
 // Gemini hatası: kod ve kısa açıklama döner (teşhis için).
-globalThis.fetch = async (url) => String(url).includes('securetoken') ? new Response(JSON.stringify({ keys: [jwk] })) : new Response(JSON.stringify({ error: { message: 'API key not valid' } }), { status: 400 });
+globalThis.fetch = async (url,opt) => String(url).endsWith('/verifyJudgeApp') ? verifyApp(opt) : String(url).includes('securetoken') ? new Response(JSON.stringify({ keys: [jwk] })) : new Response(JSON.stringify({ error: { message: 'API key not valid' } }), { status: 400 });
 const rHata = await istek({ konu: konu.id, taraflar }, { token: await jeton({ sub: 'u6' }) });
 assert.equal(rHata.status, 502);
 assert.deepEqual(await rHata.json(), { hata: 'hakem cevap vermedi', durum: 400, detay: 'API key not valid' });
@@ -136,6 +157,7 @@ let dsIstek = null, dsDurum = 200, gmCagri = 0;
 const dsKarar = { kazanan: 'Taraf 1', ozet: 'x', maddeler: [], soygun: { madde: 'a', neden: 'b' }, hata: { madde: 'a', neden: 'b' } };
 globalThis.fetch = async (url, opt) => {
   url = String(url);
+  if(url.endsWith('/verifyJudgeApp'))return verifyApp(opt);
   if (url.includes('securetoken')) return new Response(JSON.stringify({ keys: [jwk] }));
   if (url.startsWith('https://api.deepseek.com/')) {
     dsIstek = { url, opt, body: JSON.parse(opt.body) };
@@ -146,8 +168,8 @@ globalThis.fetch = async (url, opt) => {
   if (url.includes('generativelanguage.googleapis.com')) { gmCagri++; return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(dsKarar) }] } }] })); }
   throw new Error('beklenmeyen ağ isteği: ' + url);
 };
-const dsEnv = { DEEPSEEK_API_KEY: 'ds-key' };
-const dsIste = (e, sub) => jeton({ sub }).then((tok) => worker.fetch(new Request('https://hakem.example/', { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ konu: konu.id, taraflar }) }), e));
+const dsEnv = { HAKEM_QUOTA, DEEPSEEK_API_KEY: 'ds-key' };
+const dsIste = (e, sub) => jeton({ sub }).then((tok) => worker.fetch(new Request('https://hakem.example/', { method: 'POST', headers: { origin: ORIGIN,'X-Firebase-AppCheck':'good', 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ konu: konu.id, taraflar }) }), e));
 const rDs = await dsIste(dsEnv, 'd1');
 assert.equal(rDs.status, 200);
 const jDs = await rDs.json();
@@ -160,8 +182,17 @@ dsDurum = 402;
 const rDsHata = await dsIste(dsEnv, 'd2');
 assert.equal(rDsHata.status, 502, 'yalnız DeepSeek varken hatası bildirilir');
 assert.equal((await rDsHata.json()).detay, 'Insufficient Balance');
-const rYedek = await dsIste({ DEEPSEEK_API_KEY: 'ds-key', GEMINI_API_KEY: 'test-key' }, 'd3');
+const rYedek = await dsIste({ HAKEM_QUOTA, DEEPSEEK_API_KEY: 'ds-key', GEMINI_API_KEY: 'test-key' }, 'd3');
 assert.equal(rYedek.status, 200, 'DeepSeek hata verirse Gemini devralır'); assert.equal(gmCagri, 1);
 const dsDurumSayfasi = await (await worker.fetch(new Request('https://h/', { method: 'GET' }), dsEnv)).json();
 assert.equal(dsDurumSayfasi.deepseek, true); assert.equal(dsDurumSayfasi.model, 'deepseek-chat'); assert.ok(!JSON.stringify(dsDurumSayfasi).includes('ds-key'));
 console.log('hakem worker ✓');
+
+assert.equal((await istek({konu:konu.id,taraflar},{token:await jeton({firebase:{sign_in_provider:'anonymous'}})})).status,403);
+assert.equal((await istek('a'.repeat(25000),{token:iyiJeton})).status,413);
+const beforeChecks=gmCagri;
+for(const [appCheck,status] of [['',403],['invalid',403],['offline',503]])
+  assert.equal((await istek({konu:konu.id,taraflar},{token:iyiJeton,appCheck})).status,status);
+assert.equal(gmCagri,beforeChecks);
+delete env.HAKEM_QUOTA;
+assert.equal((await istek({konu:konu.id,taraflar},{token:iyiJeton})).status,503);

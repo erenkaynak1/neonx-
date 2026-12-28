@@ -1,7 +1,7 @@
 import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import {getDatabase,get,onDisconnect,onValue,ref,remove,runTransaction,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
-import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
+import {getDatabase,serverTimestamp,get,onDisconnect,onValue,ref,remove,runTransaction,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {waitingCount,waitLoop,waitPanel} from './match-wait-v1.js';
 
 const MODES={
   draftxi:{label:'Draft XI',path:'draft-xi/draft.html',players:2},
@@ -141,29 +141,16 @@ async function startSearch(mode){
   const c=mode==='random'?{label:'Rastgele oyun',players:2}:MODES[mode],me=identity();if(!c)return;if(!me){window.NEON_SOCIAL?.open?.('friends');return}
   await cancelSearch(false);
   const path=queuePath(mode),self=ref(state.db,`${path}/${me.uid}`),joinedAt=Date.now(),legacy=LEGACY_MATCH_MODES.has(mode)||mode==='random';
-  state.queue={mode,uid:me.uid,path,startedAt:joinedAt,count:null,stop:null,panel:null};const mine=state.queue;await clearQueueEntries(mode,me.uid);await set(self,{uid:me.uid,username:me.username,status:'waiting',joinedAt,seenAt:joinedAt});onDisconnect(self).remove().catch(()=>{});
+  state.queue={mode,uid:me.uid,path,startedAt:joinedAt,count:null,stop:null,panel:null};const mine=state.queue;await clearQueueEntries(mode,me.uid);await set(self,{uid:me.uid,username:me.username,status:'waiting',joinedAt:serverTimestamp(),seenAt:serverTimestamp()});onDisconnect(self).remove().catch(()=>{});
   searchingMarkup(mode);status(`${c.label}: eşleşme aranıyor…`);
   // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to match
-  const attempt=async()=>(await runTransaction(ref(state.db,path),q=>{
-    q=q||{};if(q[me.uid]?.status!=='waiting')return q;
-    const now=Date.now();q[me.uid]={...q[me.uid],seenAt:now};
-    if(legacy){
-      const other=Object.values(q).filter(x=>x&&x.uid!==me.uid&&isFresh(x,now)).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0))[0];
-      if(!other)return q;
-      const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:me.uid,matchId=`m_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
-      const gameMode=mode==='random'?RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)]:undefined,extra=gameMode?{gameMode}:{},roomCode=code(gameMode||mode);
-      q[me.uid]={...q[me.uid],...extra,status:'matched',matchId,roomCode,role:me.uid===host?'host':'guest',opponentUid:other.uid};
-      q[other.uid]={...q[other.uid],...extra,status:'matched',matchId,roomCode,role:other.uid===host?'host':'guest',opponentUid:me.uid};
-      return q;
-    }
-    const waiting=Object.values(q).filter(x=>x&&isFresh(x,now)).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0));
-    if(waiting.length<c.players)return q;
-    const group=waiting.slice(0,c.players),members=group.map(x=>x.uid);if(!members.includes(me.uid))return q;
-    const hostUid=members[0],stamp=Math.min(...group.map(x=>Number(x.joinedAt||now))),matchId=`m2_${mode}_${stamp}_${hostUid.slice(0,7)}`,roomCode=code(mode);
-    for(const p of group)q[p.uid]={...q[p.uid],status:'matched',members,hostUid,matchId,roomCode};
-    return q;
-  },{applyLocally:false})).snapshot.val();
-  const seen=q=>{mine.count=countOthers(q,me.uid);mine.panel?.setCount(mine.count)};
+  const attempt=async()=>{
+      const queue=ref(state.db,path.replace('social/','social/queueCounts/'));
+      const mineRef=ref(state.db,`${path}/${me.uid}`);
+      await runTransaction(mineRef,t=>t?.status==='waiting'?{...t,seenAt:serverTimestamp()}:undefined,{applyLocally:false});
+      return get(queue).then(s=>s.val(),()=>null);
+    };
+  const seen=q=>{mine.count=waitingCount(q,true);mine.panel?.setCount(mine.count)};
   seen(await attempt());if(state.queue!==mine)return;
   mine.stop=waitLoop(attempt,q=>{if(state.queue===mine)seen(q)});
   state.queueOff=onValue(self,s=>{

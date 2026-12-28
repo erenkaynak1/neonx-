@@ -51,10 +51,10 @@ assert.equal(gonderilen.length, 3);
 assert.match(gonderilen[2].govde.text, /Sohbet kimliğin: 77/);
 
 // Haftalık zamanlayıcı sahibe yazar; sahip yoksa yazmaz.
-await bot.scheduled({}, env);
+await bot.scheduled({cron:'17 7 * * 1'}, env);
 assert.equal(gonderilen.length, 4);
 assert.equal(gonderilen[3].govde.chat_id, '42');
-await bot.scheduled({}, kurulumEnv);
+await bot.scheduled({cron:'17 7 * * 1'}, kurulumEnv);
 assert.equal(gonderilen.length, 4);
 
 // DeepSeek hatası tek cümle.

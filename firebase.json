@@ -1,4 +1,5 @@
 {
+  "functions": {"source":"backend","predeploy":["node scripts/stage_hl_backend.cjs"]},
   "database": {
     "rules": "security/database.rules.json"
   }

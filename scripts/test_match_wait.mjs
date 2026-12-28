@@ -2,7 +2,7 @@
 // searching, and show the timer and the no-wait options (social/match-wait-v1.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isFresh, countOthers, waitLoop, WAIT_FRESH_MS, WAIT_TICK_MS, WAIT_HINT_MS } from '../social/match-wait-v1.js';
+import { isFresh, waitingCount, countOthers, waitLoop, WAIT_FRESH_MS, WAIT_TICK_MS, WAIT_HINT_MS } from '../social/match-wait-v1.js';
 
 const now = 1_000_000_000;
 // a player who joined long ago but is still on the page (seenAt refreshed) is searching
@@ -37,8 +37,8 @@ const safe = fs.readFileSync(new URL('../social/neon-social-safe-v4.js', import.
 for (const [name, src] of [['neon-social.js', social], ['neon-social-safe-v4.js', safe]]) {
   assert.match(src, /from '\.\/match-wait-v1\.js'/, `${name}: imports match-wait-v1.js`);
   assert.match(src, /waitLoop\(attempt/, `${name}: re-runs the match attempt while waiting`);
-  assert.match(src, /seenAt:now/, `${name}: refreshes seenAt inside the attempt`);
-  assert.match(src, /isFresh\(x,now\)/, `${name}: filters queue entries with isFresh`);
+  assert.match(src, /seenAt:serverTimestamp\(\)/, `${name}: refreshes seenAt inside the attempt`);
+  assert.match(src, /runTransaction\(mineRef,/, `${name}: only refreshes own ticket`);
   assert.match(src, /waitPanel\(/, `${name}: shows the timer and the no-wait options`);
   assert.doesNotMatch(src, /x\.status==='waiting'&&(now-Number\(x\.joinedAt|Math\.abs\(joinedAt)/, `${name}: no one-shot joinedAt window left`);
 }
@@ -49,3 +49,8 @@ assert.match(social, /remove\(ref\(db,`\$\{q\.path\}\/\$\{q\.uid\}`\)\)/);
 assert.match(social, /if\(window\.NX_SAFE_SEARCH\?\.\(\)\)return;/);
 assert.match(safe, /window\.NX_SAFE_SEARCH=/);
 console.log('match wait OK');
+
+assert.equal(waitingCount({at:now,count:2},true,now),1);
+assert.equal(waitingCount({at:now,count:2},false,now),2);
+assert.equal(waitingCount({at:now-31000,count:2},false,now),0);
+assert.equal(waitingCount(null,true,now),0);

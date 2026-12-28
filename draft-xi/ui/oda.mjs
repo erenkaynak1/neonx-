@@ -13,6 +13,12 @@ const firebase = () => (sdk ||= Promise.all(['firebase-app.js', 'firebase-auth.j
 import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=9';
 
 const CONFIG = { apiKey: 'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY', authDomain: 'neonxi.firebaseapp.com', databaseURL: 'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'neonxi', storageBucket: 'neonxi.firebasestorage.app', messagingSenderId: '667191549799', appId: '1:667191549799:web:1e40feacbee09ed7f3d9c2' };
+
+function roomRoster(hostUid){
+  const q=new URLSearchParams(location.search);
+  const ids=(q.get('nxPlayers')||q.get('nxOpponent')||'').split(',').filter(id=>/^[a-zA-Z0-9_-]{1,128}$/.test(id));
+  return Object.fromEntries([hostUid,...ids.slice(0,12)].map(id=>[id,true]));
+}
 const KEY = 'draftxi-oda';
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
@@ -20,7 +26,7 @@ const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim()
 export function odaBilgiUrl() {
   const q = new URLSearchParams(location.search), size = Number(q.get('nxPartySize')) || 0;
   if (q.get('nxAuto') !== '1' || size < 3 || !/^\d{4}$/.test(q.get('nxCode') || '')) return null;
-  const info = { code: q.get('nxCode'), host: q.get('nxRole') === 'host', uid: clean(q.get('nxUid'), 64), name: clean(q.get('nxName'), 16) || 'NEON Oyuncu', size: Math.min(8, size), match: clean(q.get('nxMatch'), 120) };
+  const info = { roster: roomRoster(q.get('nxUid')||'unknown'), code: q.get('nxCode'), host: q.get('nxRole') === 'host', uid: clean(q.get('nxUid'), 64), name: clean(q.get('nxName'), 16) || 'NEON Oyuncu', size: Math.min(8, size), match: clean(q.get('nxMatch'), 120) };
   try { sessionStorage.setItem(KEY, JSON.stringify(info)); } catch { /* the bracket page then shows the way back */ }
   return info;
 }
@@ -54,7 +60,7 @@ export async function odaAc(info) {
     async ac() {
       await runTransaction(kok, (cur) => {
         if (cur && cur.match === info.match) return;   // already open for this launch (reload)
-        return { gameType: 'draftxi', mode: 'turnuva', status: 'lobby', hostUid: uid, match: info.match || '', size: info.size, createdAt: Date.now(), expiresAt: Date.now() + 6 * 3600 * 1000 };
+        return { gameType: 'draftxi', mode: 'turnuva', status: 'lobby', hostUid: uid, roster: {...info.roster,[uid]:true}, match: info.match || '', size: info.size, createdAt: Date.now(), expiresAt: Date.now() + 6 * 3600 * 1000 };
       }, { applyLocally: false });
     },
     /** this player is in (and marked offline when the tab closes) */

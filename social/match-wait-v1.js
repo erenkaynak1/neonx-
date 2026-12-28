@@ -19,6 +19,11 @@ export function isFresh(x, now = Date.now()) {
   return x.seenAt ? now - Number(x.seenAt) < WAIT_FRESH_MS : now - Number(x.joinedAt || 0) < LEGACY_FRESH_MS;
 }
 
+export function waitingCount(summary, searching, now=Date.now()) {
+  if (!Number.isInteger(summary?.count) || !Number.isFinite(summary.at) || Math.abs(now-summary.at)>=WAIT_FRESH_MS) return 0;
+  return Math.max(0,summary.count-(searching?1:0));
+}
+
 export function countOthers(queue, uid, now = Date.now()) {
   return Object.values(queue || {}).filter((x) => x && x.uid !== uid && isFresh(x, now)).length;
 }

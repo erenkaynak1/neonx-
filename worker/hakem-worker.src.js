@@ -12,8 +12,8 @@
 //
 // Durum: adresi tarayıcıda açmak (GET) anahtarın tanımlı olup olmadığını ve modeli gösterir; anahtarın kendisini asla göstermez.
 //
-// Güvenlik: yalnızca NEON XI sitesinden ve giriş yapmış (Firebase, misafir dahil) oyunculardan istek kabul eder;
-// oyuncu başına dakikalık sınır vardır; serbest metin kabul etmez: istek konu ve madde kimlikleriyle gelir, metni
+// Güvenlik: yalnızca NEON XI sitesinden ve giriş yapmış (Firebase, misafir hariç) oyunculardan istek kabul eder;
+// ortak kota uygulanır; serbest metin kabul etmez: istek konu ve madde kimlikleriyle gelir, metni
 // Worker kendisi kurar. Oyuncu adı ya da kişisel bilgi Gemini'ye gitmez.
 
 const KONULAR = /*KONULAR*/;
@@ -64,13 +64,12 @@ function denemeSirasi(env, liste) {
 // desteklenmezse ayarsız.
 const DUSUNME_ADIMLARI = (model) => /^gemini-2\./.test(model) ? [{ thinkingBudget: 0 }, null] : [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, null];
 const GECICI = new Set([429, 500, 502, 503, 504]); // yoğunluk / geçici hata: sıradaki model denenir
-const sayac = new Map(); // uid → [zaman damgaları] (her Worker örneğinde ayrı; kaba bir sınır)
 
 const izinli = (origin) => ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
 const cors = (origin) => ({
   'access-control-allow-origin': izinli(origin) ? origin : ORIGINS[0],
   'access-control-allow-methods': 'POST, OPTIONS',
-  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck',
   'access-control-max-age': '86400',
   vary: 'origin',
 });
@@ -99,19 +98,56 @@ async function jetonDogrula(token) {
   const simdi = Math.floor(Date.now() / 1000);
   if (!ok || govde.aud !== FIREBASE_PROJECT || govde.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT}`) return null;
   if (!(govde.exp > simdi) || govde.iat > simdi + 300 || !govde.sub) return null;
-  return govde.sub;
+  return {uid:govde.sub, guest:govde.firebase?.sign_in_provider==='anonymous'};
 }
 
-function sinirda(uid) {
-  const simdi = Date.now();
-  const liste = (sayac.get(uid) || []).filter((t) => simdi - t < LIMIT.pencereMs);
-  if (liste.length >= LIMIT.istek) { sayac.set(uid, liste); return true; }
-  liste.push(simdi); sayac.set(uid, liste);
-  // Drop only players whose window has passed; clearing everyone would reset the limit for an abuser too.
-  if (sayac.size > 5000) for (const [k, v] of sayac) if (!v.some((t) => simdi - t < LIMIT.pencereMs)) sayac.delete(k);
+export class HakemQuota {
+  constructor(ctx) { this.storage = ctx.storage; }
+  async fetch(request) {
+    const limit = Number(new URL(request.url).pathname.slice(1));
+    if (!Number.isInteger(limit) || limit < 1 || limit > 2000) return new Response(null, {status:400});
+    const accepted = await this.storage.transaction(async tx => {
+      const now = Date.now();
+      const hits = (await tx.get('hits') || []).filter(t => now - t < LIMIT.pencereMs);
+      if (hits.length >= limit) return false;
+      hits.push(now);
+      await tx.put('hits', hits);
+      await tx.setAlarm(now + LIMIT.pencereMs);
+      return true;
+    });
+    return new Response(null, {status: accepted ? 204 : 429});
+  }
+  async alarm() {
+    await this.storage.transaction(async tx => {
+      const hits = await tx.get('hits');
+      if (!hits?.length || hits.at(-1) + LIMIT.pencereMs <= Date.now()) await tx.delete('hits');
+      else await tx.setAlarm(hits.at(-1) + LIMIT.pencereMs);
+    });
+  }
+}
+
+async function sinirda(binding, user, ip) {
+  for (const [key, limit] of [['user:'+user.uid,LIMIT.istek], ['ip:'+ip,48], ['global',500]]) {
+    const result = await binding.get(binding.idFromName(key)).fetch('https://quota.internal/'+limit);
+    if (result.status === 429) return true;
+    if (result.status !== 204) throw Error('Quota unavailable');
+  }
   return false;
 }
 
+async function boundedBody(request) {
+  if (Number(request.headers.get('content-length')) > 24000) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader(), decoder = new TextDecoder();
+  let bytes = 0, text = '';
+  for (;;) {
+    const {done,value} = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    if (bytes > 24000) { await reader.cancel(); return null; }
+    text += decoder.decode(value,{stream:true});
+  }
+}
 // İstek: { konu: "<konu id>", taraflar: [[{id, fiyat}×5], [{id, fiyat}×5]] } — oyun sırasındaki iki taraf.
 function istegiKur(body) {
   const konu = KONULAR.find((k) => k.id === body?.konu);
@@ -152,15 +188,30 @@ export default {
     let uid = null;
     try { uid = await jetonDogrula(token); } catch { uid = null; }
     if (!uid) { console.log('NEON Hakem: jeton doğrulanamadı'); return json({ hata: 'giriş gerekli' }, 401, origin); }
-    if (sinirda(uid)) return json({ hata: 'çok sık istek' }, 429, origin);
-
-    const ham = await request.text();
-    if (ham.length > 8000) return json({ hata: 'istek çok büyük' }, 413, origin);
+    if (uid.guest) return json({ hata: 'hesap gerekli' }, 403, origin);
+    const appCheck=request.headers.get('x-firebase-appcheck');
+    if (!appCheck || appCheck.length>4096) return json({hata:'uygulama doğrulanamadı'},403,origin);
+    const ham = await boundedBody(request);
+    if (ham === null || ham.length > 8000) return json({ hata: 'istek çok büyük' }, 413, origin);
     let body;
     try { body = JSON.parse(ham); } catch { return json({ hata: 'bozuk istek' }, 400, origin); }
     const kurulan = istegiKur(body);
     if (!kurulan) return json({ hata: 'geçersiz kadro' }, 400, origin);
+    try {
+      if (await sinirda(env.HAKEM_QUOTA, uid, request.headers.get('cf-connecting-ip') || 'unknown'))
+        return json({ hata: 'çok sık istek' }, 429, origin);
+    } catch { return json({ hata: 'hakem geçici olarak kapalı' }, 503, origin); }
 
+
+    try {
+      const checked=await fetch('https://europe-west1-neonxi.cloudfunctions.net/verifyJudgeApp',{
+        method:'POST', redirect:'error',signal:AbortSignal.timeout(5000),
+        headers:{'content-type':'application/json','X-Firebase-AppCheck':appCheck},
+        body:JSON.stringify({data:{}})
+      });
+      if (checked.status===401 || checked.status===403) return json({hata:'uygulama doğrulanamadı'},403,origin);
+      if (!checked.ok || (await checked.json())?.result?.allowed!==true) throw Error('Unavailable');
+    } catch { return json({hata:'doğrulama servisi kapalı'},503,origin); }
     const istek = hakemIstegi(kurulan.konu, kurulan.taraflar);
     // Karakter: listeden id ile seçilir (serbest metin yok). Kurgusal bir tiptir, gerçek bir kişi değildir.
     const stil = Object.hasOwn(HAKEM_STILLERI, String(body.hakem)) ? HAKEM_STILLERI[body.hakem] : '';

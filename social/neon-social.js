@@ -1,5 +1,5 @@
 import {socialIcon, activateDialog, deactivateDialog} from './neon-social-presentation.js';
-import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
+import {waitingCount,waitLoop,waitPanel} from './match-wait-v1.js';
 import {initializeApp,getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {GoogleAuthProvider,getAuth,getRedirectResult,linkWithPopup,onAuthStateChanged,signInAnonymously,signInWithCredential,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,limitToLast,onDisconnect,onValue,orderByChild,query,ref,remove,runTransaction,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
@@ -32,7 +32,7 @@ const emptyStats=()=>({wins:0,losses:0,draws:0,games:0});
 const weekKey=(date=new Date())=>{const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())),day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()-day+1);return d.toISOString().slice(0,10)};
 const statValue=(stats,key)=>Number(stats?.[key]||0);
 const winRate=stats=>statValue(stats,'games')?Math.round(statValue(stats,'wins')/statValue(stats,'games')*100):0;
-const safeKey=value=>String(value||'match').replace(/[.#$\[\]/]/g,'_').slice(0,180);
+
 
 function message(text,error=false){if(!statusEl)return;statusEl.textContent=text;statusEl.classList.toggle('error',error)}
 const googleProvider=new GoogleAuthProvider();googleProvider.setCustomParameters({prompt:'select_account'});
@@ -144,9 +144,8 @@ const shelfUrl=g=>g.solo?new URL(g.solo,base).href:MODES[g.mode]?modeUrl(g.mode)
 const playWaiting={at:0,counts:{}};
 async function refreshWaiting(){
   if(!state.user||Date.now()-playWaiting.at<20000)return;playWaiting.at=Date.now();
-  const me=state.user.uid,now=Date.now(),count=q=>countOthers(q,me,now);
   const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,queuePath(g.mode)]);
-  await Promise.all(paths.map(([mode,path])=>get(ref(db,path)).then(x=>{playWaiting.counts[mode]=count(x.val())},()=>{})));
+  await Promise.all(paths.map(([mode,path])=>get(ref(db,path.replace('social/','social/queueCounts/'))).then(x=>{playWaiting.counts[mode]=waitingCount(x.val(),state.search?.mode===mode)},()=>{})));
   paintWaiting();
 }
 function paintWaiting(){
@@ -321,15 +320,31 @@ function bindFriendNames(){
 // a guest account cannot be recovered once the browser data is gone, so letting guests reserve
 // custom names allowed anyone to burn names forever by opening throwaway guest accounts.
 const GUEST_PREFIX='misafir';
-async function writeProfile(username,key,extra={}){await update(ref(db),{[`social/profiles/${state.user.uid}`]:{...(state.profile||{}),username,key,accountType:state.user.isAnonymous?'guest':'google',googleEmail:null,displayName:null,updatedAt:serverTimestamp(),...extra}})}
-async function reserve(key){const result=await runTransaction(ref(db,`social/usernames/${key}`),v=>v&&v!==state.user.uid?undefined:state.user.uid,{applyLocally:false});return result.committed}
-async function claim(raw){if(state.user?.isAnonymous)return claimGuestName();const username=clean(raw),key=norm(username);if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(badName(key)){message(BAD_NAME_MSG,true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');await writeProfile(username,key,{guestAuto:null});message(`@${username} oluşturuldu.`)}catch(e){message(e.message||'Oyuncu adı oluşturulamadı.',true)}}
+async function writeProfile(username,key,extra={}){
+  const uid=state.user.uid,oldKey=state.profile?.key;
+  const changes={
+    [`social/profiles/${uid}/username`]:username,
+    [`social/profiles/${uid}/key`]:key,
+    [`social/profiles/${uid}/updatedAt`]:serverTimestamp(),
+    [`social/profiles/${uid}/accountType`]:state.user.isAnonymous?'guest':'google',
+    [`social/profiles/${uid}/googleEmail`]:null,
+    [`social/profiles/${uid}/displayName`]:null,
+    [`social/usernames/${key}`]:uid
+  };
+  for(const [field,value] of Object.entries(extra))changes[`social/profiles/${uid}/${field}`]=value;
+  if(oldKey&&oldKey!==key)changes[`social/usernames/${oldKey}`]=null;
+  try{await update(ref(db),changes)}catch(error){
+    if(/permission.denied/i.test(error.code||error.message))throw new Error('Bu ad kullanılıyor veya değiştirme iznin yok.');
+    throw error;
+  }
+}
+async function claim(raw){if(state.user?.isAnonymous)return claimGuestName();const username=clean(raw),key=norm(username);if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(badName(key)){message(BAD_NAME_MSG,true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}try{await writeProfile(username,key,{guestAuto:null});message(`@${username} oluşturuldu.`)}catch(e){message(e.message||'Oyuncu adı oluşturulamadı.',true)}}
 let guestClaimBusy=false,guestClaimedFor='';
 // Once a guest name is written, the profile listener may lag a moment; never claim a second name for the same account.
-async function claimGuestName(){if(guestClaimBusy||!state.user||state.profile||!state.profileReady||guestClaimedFor===state.user.uid)return;guestClaimBusy=true;message('Misafir adın hazırlanıyor…');try{for(let i=0;i<12;i++){const username='Misafir'+String(Math.floor(1000+Math.random()*9000))+(i>6?String(Math.floor(Math.random()*10)):''),key=norm(username);if(await reserve(key)){await writeProfile(username,key,{guestAuto:true});guestClaimedFor=state.user.uid;message(`@${username} adıyla misafir olarak oynuyorsun.`);return}}throw new Error('Misafir adı oluşturulamadı. Tekrar dene.')}catch(e){message(e.message||'Misafir adı oluşturulamadı.',true)}finally{guestClaimBusy=false}}
+async function claimGuestName(){if(guestClaimBusy||!state.user||state.profile||!state.profileReady||guestClaimedFor===state.user.uid)return;guestClaimBusy=true;message('Misafir adın hazırlanıyor…');try{for(let i=0;i<12;i++){const username='Misafir'+String(Math.floor(1000+Math.random()*9000))+(i>6?String(Math.floor(Math.random()*10)):''),key=norm(username);if(!(await get(ref(db,`social/usernames/${key}`))).exists()){try{await writeProfile(username,key,{guestAuto:true})}catch(error){if((await get(ref(db,`social/usernames/${key}`))).exists())continue;throw error}guestClaimedFor=state.user.uid;message(`@${username} adıyla misafir olarak oynuyorsun.`);return}}throw new Error('Misafir adı oluşturulamadı. Tekrar dene.')}catch(e){message(e.message||'Misafir adı oluşturulamadı.',true)}finally{guestClaimBusy=false}}
 // A guest who links Google keeps the same account and can now pick a permanent custom name.
-async function renameUsername(raw){if(!state.user||!state.profile)return;if(state.user.isAnonymous){message('Oyuncu adını değiştirmek için Google hesabınla giriş yapmalısın.',true);return false}if(state.profile.usernameChangeUsed){message('Tek seferlik oyuncu adı değiştirme hakkını zaten kullandın.',true);return}const username=clean(raw),key=norm(username),oldKey=state.profile.key;if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(badName(key)){message(BAD_NAME_MSG,true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}if(key===oldKey){message('Yeni oyuncu adı mevcut adınla aynı.',true);return}try{if(!await reserve(key))throw new Error('Bu oyuncu adı kullanılıyor.');const tx=await runTransaction(ref(db,`social/profiles/${state.user.uid}`),current=>{if(!current||current.usernameChangeUsed)return;return {...current,username,key,accountType:'google',guestAuto:null,usernameChangeUsed:true,updatedAt:Date.now()}},{applyLocally:false});if(!tx.committed){await runTransaction(ref(db,`social/usernames/${key}`),v=>v===state.user.uid?null:undefined,{applyLocally:false}).catch(()=>{});throw new Error('Tek seferlik değiştirme hakkı daha önce kullanılmış veya profil güncellenememiş.')}if(oldKey)await runTransaction(ref(db,`social/usernames/${oldKey}`),v=>v===state.user.uid?null:undefined,{applyLocally:false}).catch(()=>{});message(`Oyuncu adın @${username} olarak değiştirildi. Bu hakkı tekrar kullanamazsın.`);return true}catch(e){message(e.message||'Oyuncu adı değiştirilemedi.',true);return false}}
-async function findPlayer(raw){const key=norm(raw),box=shade.querySelector('#nxFindResult');if(!key){message('Aranacak oyuncu adını yaz.',true);return}const s=await get(ref(db,`social/usernames/${key}`)),uid=s.val();if(!uid||uid===state.user.uid){box.innerHTML='<div class="nx-social-muted">Oyuncu bulunamadı.</div>';return}const p=(await get(ref(db,`social/profiles/${uid}`))).val();box.innerHTML=`<div class="nx-social-item"><b>@${esc(p?.username||raw)}</b><button class="nx-social-btn primary" data-add="${uid}">EKLE</button></div>`;box.querySelector('[data-add]').onclick=()=>sendFriend(uid,p.username)}
+async function renameUsername(raw){if(!state.user||!state.profile)return;if(state.user.isAnonymous){message('Oyuncu adını değiştirmek için Google hesabınla giriş yapmalısın.',true);return false}if(state.profile.usernameChangeUsed){message('Tek seferlik oyuncu adı değiştirme hakkını zaten kullandın.',true);return}const username=clean(raw),key=norm(username),oldKey=state.profile.key;if(key.length<3){message('Oyuncu adı en az 3 karakter olmalı.',true);return}if(badName(key)){message(BAD_NAME_MSG,true);return}if(key.startsWith(GUEST_PREFIX)){message('"Misafir" ile başlayan adlar misafir hesaplarına ayrılmıştır.',true);return}if(key===oldKey){message('Yeni oyuncu adı mevcut adınla aynı.',true);return}try{await writeProfile(username,key,{guestAuto:null,usernameChangeUsed:true});message(`Oyuncu adın @${username} olarak değiştirildi. Bu hakkı tekrar kullanamazsın.`);return true}catch(e){message(e.message||'Oyuncu adı değiştirilemedi.',true);return false}}
+async function findPlayer(raw){const key=norm(raw),box=shade.querySelector('#nxFindResult');if(!key){message('Aranacak oyuncu adını yaz.',true);return}const s=await get(ref(db,`social/usernames/${key}`)),uid=s.val();if(!uid||uid===state.user.uid){box.innerHTML='<div class="nx-social-muted">Oyuncu bulunamadı.</div>';return}const p={username:(await get(ref(db,`social/profiles/${uid}/username`))).val()};box.innerHTML=`<div class="nx-social-item"><b>@${esc(p?.username||raw)}</b><button class="nx-social-btn primary" data-add="${uid}">EKLE</button></div>`;box.querySelector('[data-add]').onclick=()=>sendFriend(uid,p.username)}
 async function sendFriend(uid,username){await set(ref(db,`social/friendRequests/${uid}/${state.user.uid}`),{username:state.profile.username,createdAt:serverTimestamp()});message(`@${username} arkadaşlık isteği gönderildi.`)}
 async function acceptFriend(uid){const req=state.requests[uid];await update(ref(db),{[`social/friends/${state.user.uid}/${uid}`]:{username:req.username,since:serverTimestamp()},[`social/friends/${uid}/${state.user.uid}`]:{username:state.profile.username,since:serverTimestamp()},[`social/friendRequests/${state.user.uid}/${uid}`]:null});message(`@${req.username} arkadaşlara eklendi.`)}
 async function currentPartyMembership(){const uid=state.user?.uid;if(!uid)return '';const pointer=ref(db,`social/userParty/${uid}`),id=String((await get(pointer)).val()||'');if(!id)return '';const party=(await get(ref(db,`social/parties/${id}`))).val();if(party?.members?.[uid])return id;await remove(pointer);return ''}
@@ -338,7 +353,7 @@ async function invite(uid){const partyId=state.party?.members?state.partyId:awai
 async function acceptParty(id){const uid=state.user.uid,existing=await currentPartyMembership();if(existing===id){await remove(ref(db,`social/partyInvites/${uid}/${id}`));message('Zaten bu partidesin.');return}if(existing)throw new Error('Zaten aktif bir partidesin.');const partyRef=ref(db,`social/parties/${id}`),ps=(await get(partyRef)).val();if(!ps)throw new Error('Parti artık mevcut değil.');const pointer=ref(db,`social/userParty/${uid}`),claim=await runTransaction(pointer,value=>!value||value===id?id:undefined,{applyLocally:false});if(!claim.committed)throw new Error('Başka bir parti üyeliği aynı anda etkinleşti.');const fresh=(await get(partyRef)).val();if(!fresh){await runTransaction(pointer,value=>value===id?null:value,{applyLocally:false});throw new Error('Parti artık mevcut değil.');}await update(ref(db),{[`social/parties/${id}/members/${uid}`]:{username:state.profile.username,joinedAt:serverTimestamp()},[`social/partyInvites/${uid}/${id}`]:null});message('Partiye katıldın.')}
 async function leaveParty(){if(!state.partyId)return;const id=state.partyId,leader=state.party.leaderUid===state.user.uid,members=Object.keys(state.party.members||{}).filter(x=>x!==state.user.uid);const changes={[`social/userParty/${state.user.uid}`]:null,[`social/parties/${id}/members/${state.user.uid}`]:null};if(leader&&members.length)changes[`social/parties/${id}/leaderUid`]=members[0];if(!members.length)changes[`social/parties/${id}`]=null;await update(ref(db),changes);message('Partiden ayrıldın.')}
 async function launchParty(mode){const nonce=`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,members=Object.keys(state.party.members||{}),config=MODES[mode];if(config.matchable&&!config.minParty&&members.length!==2){message('Bu 1v1 mod için partide tam iki oyuncu olmalı.',true);return}if(config.minParty&&members.length<config.minParty){message(`${config.label} için partide en az ${config.minParty} oyuncu olmalı.`,true);return}if(config.maxParty&&members.length>config.maxParty){message(`${config.label} en fazla ${config.maxParty} oyuncuyu destekliyor.`,true);return}const launch={mode,nonce,matchId:`p_${state.partyId}_${nonce}`,at:serverTimestamp(),roomCode:codeFor(mode),partySize:members.length,roles:Object.fromEntries(members.map(uid=>[uid,uid===state.party.leaderUid?'host':'guest']))};await set(ref(db,`social/parties/${state.partyId}/launch`),launch);navigateParty(launch)}
-function navigateParty(launch){const {mode,nonce}=launch||{};if(!mode||!nonce||state.launchNonce===nonce||sessionStorage.getItem('nxPartyLaunch')===nonce)return;const members=Object.keys(launch.roles||{}),opponent=members.find(uid=>uid!==state.user.uid)||'',params={nxParty:state.partyId,nxLaunch:nonce};if(launch.roomCode&&launch.roles?.[state.user.uid])Object.assign(params,{nxAuto:'1',nxRole:launch.roles[state.user.uid],nxCode:launch.roomCode,nxPartySize:String(launch.partySize||members.length),nxName:state.profile?.username||state.party?.members?.[state.user.uid]?.username||'NEON Oyuncu',nxUid:state.user.uid,nxOpponent:opponent,nxMatch:launch.matchId||`p_${state.partyId}_${nonce}`});if(launch.tournament===true)Object.assign(params,{nxTournament:'1',nxTournamentSize:String(launch.tournamentSize||4)});const target=modeUrl(mode,params);state.launchNonce=nonce;sessionStorage.setItem('nxPartyLaunch',nonce);location.href=target}
+function navigateParty(launch){const {mode,nonce}=launch||{};if(!mode||!nonce||state.launchNonce===nonce||sessionStorage.getItem('nxPartyLaunch')===nonce)return;const members=Object.keys(launch.roles||{}),opponent=members.find(uid=>uid!==state.user.uid)||'',params={nxParty:state.partyId,nxLaunch:nonce};if(launch.roomCode&&launch.roles?.[state.user.uid])Object.assign(params,{nxAuto:'1',nxRole:launch.roles[state.user.uid],nxCode:launch.roomCode,nxPlayers:members.join(','),nxPartySize:String(launch.partySize||members.length),nxName:state.profile?.username||state.party?.members?.[state.user.uid]?.username||'NEON Oyuncu',nxUid:state.user.uid,nxOpponent:opponent,nxMatch:launch.matchId||`p_${state.partyId}_${nonce}`});if(launch.tournament===true)Object.assign(params,{nxTournament:'1',nxTournamentSize:String(launch.tournamentSize||4)});const target=modeUrl(mode,params);state.launchNonce=nonce;sessionStorage.setItem('nxPartyLaunch',nonce);location.href=target}
 async function startMatch(mode){
   if(!requireProfile())return;
   if(mode==='random')return startRandomMatch();
@@ -349,27 +364,23 @@ async function startMatch(mode){
   stopSearch();
   message(needed===3?'Üç kişilik Imposter rakibi aranıyor…':'Uygun rakip aranıyor…');
   try{
-    await set(ref(db,`${path}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
+    await set(ref(db,`${path}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt:serverTimestamp(),seenAt:serverTimestamp()});
     onDisconnect(ref(db,`${path}/${uid}`)).remove().catch(()=>{});
     // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to form a group
-    const attempt=async()=>(await runTransaction(ref(db,path),q=>{
-      q=q||{};if(q[uid]?.status!=='waiting')return q;
-      const now=Date.now();q[uid]={...q[uid],seenAt:now};
-      const others=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt).slice(0,needed-1);
-      if(others.length!==needed-1)return q;
-      const group=[...others,q[uid]].sort((a,b)=>a.joinedAt-b.joinedAt);
-      const host=group[0].uid,members=group.map(x=>x.uid),matchId=`m_${mode}_${joinedAt}_${host.slice(0,7)}`,roomCode=codeFor(mode);
-      for(const p of group)q[p.uid]={...q[p.uid],status:'matched',matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members,opponentUid:group.find(x=>x.uid!==p.uid)?.uid||'',partySize:needed};
-      return q;
-    },{applyLocally:false})).snapshot.val();
-    state.search={mode,path,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
-    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
+    const attempt=async()=>{
+      const queue=ref(db,path.replace('social/','social/queueCounts/'));
+      const mineRef=ref(db,`${path}/${uid}`);
+      await runTransaction(mineRef,t=>t?.status==='waiting'?{...t,seenAt:serverTimestamp()}:undefined,{applyLocally:false});
+      return get(queue).then(s=>s.val(),()=>null);
+    };
+    state.search={mode,path,uid,startedAt:joinedAt,count:waitingCount(await attempt(),true),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=waitingCount(q,true);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${path}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched')return;
       state.queueOff?.();state.queueOff=null;stopSearch();
       message('Rakip bulundu. Oyun otomatik başlatılıyor…');
-      setTimeout(()=>{location.href=modeUrl(mode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPartySize:String(x.partySize||x.members?.length||needed),nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||x.members?.find(member=>member!==uid)||'',nxMatch:x.matchId})},350);
+      setTimeout(()=>{location.href=modeUrl(mode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPlayers:(x.members||[]).join(','),nxPartySize:String(x.partySize||x.members?.length||needed),nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||x.members?.find(member=>member!==uid)||'',nxMatch:x.matchId})},350);
     });
     renderSearching(mode);
   }catch(e){stopSearch();message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
@@ -387,25 +398,22 @@ async function startRandomMatch(){
   stopSearch();
   message('Rastgele oyun için rakip aranıyor…');
   try{
-    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
+    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt:serverTimestamp(),seenAt:serverTimestamp()});
     onDisconnect(ref(db,`${RANDOM_QUEUE}/${uid}`)).remove().catch(()=>{});
-    const attempt=async()=>(await runTransaction(ref(db,RANDOM_QUEUE),q=>{
-      q=q||{};if(q[uid]?.status!=='waiting')return q;
-      const now=Date.now();q[uid]={...q[uid],seenAt:now};
-      const other=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
-      if(!other)return q;
-      const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,gameMode=RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
-      for(const p of [q[uid],other])q[p.uid]={...q[p.uid],status:'matched',gameMode,matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members:[uid,other.uid],opponentUid:p.uid===uid?other.uid:uid,partySize:2};
-      return q;
-    },{applyLocally:false})).snapshot.val();
-    state.search={mode:'random',path:RANDOM_QUEUE,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
-    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
+    const attempt=async()=>{
+      const queue=ref(db,RANDOM_QUEUE.replace('social/','social/queueCounts/'));
+      const mineRef=ref(db,`${RANDOM_QUEUE}/${uid}`);
+      await runTransaction(mineRef,t=>t?.status==='waiting'?{...t,seenAt:serverTimestamp()}:undefined,{applyLocally:false});
+      return get(queue).then(s=>s.val(),()=>null);
+    };
+    state.search={mode:'random',path:RANDOM_QUEUE,uid,startedAt:joinedAt,count:waitingCount(await attempt(),true),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=waitingCount(q,true);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${RANDOM_QUEUE}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched'||!MODES[x.gameMode])return;
       state.queueOff?.();state.queueOff=null;stopSearch();
       message(`Rakip bulundu · ${MODES[x.gameMode].label} açılıyor…`);
-      setTimeout(()=>{location.href=modeUrl(x.gameMode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPartySize:'2',nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||'',nxMatch:x.matchId})},600);
+      setTimeout(()=>{location.href=modeUrl(x.gameMode,{nxAuto:'1',nxRole:x.role||(x.hostUid===uid?'host':'guest'),nxCode:x.roomCode,nxPlayers:(x.members||[]).join(','),nxPartySize:'2',nxName:state.profile.username,nxUid:uid,nxOpponent:x.opponentUid||'',nxMatch:x.matchId})},600);
     });
     renderSearching('random');
   }catch(e){stopSearch();message(e?.message||'Rakip araması başlatılamadı.',true);throw e}
@@ -440,25 +448,27 @@ function bindFriendDetails(){
     state.friendOffs.push(onValue(ref(db,`social/headToHead/${state.user.uid}/${uid}`),s=>{state.headToHead[uid]=s.val()||emptyStats();if(state.tab==='friends')renderFriends()}));
   }
 }
-async function incrementStats(path,result){
-  return runTransaction(ref(db,path),current=>{const next={...emptyStats(),...(current||{})};next[result]=statValue(next,result)+1;next.games=statValue(next,'games')+1;next.updatedAt=Date.now();return next},{applyLocally:false});
-}
 async function recordResult(detail={}){
-  if(!state.user||!state.profile)return;
-  const result=['wins','losses','draws'].includes(detail.result)?detail.result:null,rawMatch=detail.matchId||new URLSearchParams(location.search).get('nxMatch'),matchId=rawMatch?safeKey(rawMatch):'';
-  if(!result||!matchId)return;
-  const receipt=await runTransaction(ref(db,`social/resultReceipts/${state.user.uid}/${matchId}`),value=>value?undefined:{result,mode:String(detail.mode||''),at:Date.now()},{applyLocally:false});
-  if(!receipt.committed)return;
-  const own=await incrementStats(`social/stats/${state.user.uid}`,result),opponentUid=String(detail.opponentUid||new URLSearchParams(location.search).get('nxOpponent')||'');
-  if(opponentUid&&opponentUid!==state.user.uid)await incrementStats(`social/headToHead/${state.user.uid}/${opponentUid}`,result);
-  const stats=own.snapshot.val()||emptyStats(),entry={username:state.profile.username,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats),updatedAt:serverTimestamp()};
-  // Field-level paths so values other games keep on the entry (Higher or Lower: hlBest…) survive.
-  const flat=(base,obj)=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[`${base}/${k}`,v]));
-  await update(ref(db),{...flat(`social/leaderboards/allTime/${state.user.uid}`,entry),...flat(`social/leaderboards/weekly/${weekKey()}/${state.user.uid}`,await weeklyEntry(result,entry))});
-}
-async function weeklyEntry(result,identity){
-  const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
-  return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
+  // Ranked Football XOX settles directly from the server board.
+  if(detail.mode==='xox')return;
+  const user=state.user;
+  if(!user||!state.profile)return;
+  const matchId=detail.matchId||new URLSearchParams(location.search).get('nxMatch');
+  if(!matchId||!['wins','losses','draws'].includes(detail.result))return;
+  const endpoint='https://europe-west1-'+app.options.projectId+'.cloudfunctions.net/submitMatchResult';
+  for(let attempt=0;attempt<3;attempt++){
+    if(auth.currentUser!==user)return;
+    try{
+      const token=await user.getIdToken();
+      const response=await fetch(endpoint,{method:'POST',keepalive:true,
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({data:{matchId,result:detail.result}})});
+      if(response.ok)return (await response.json()).result;
+      if(response.status===401||response.status===403)break;
+    }catch(error){if(attempt===2)throw error}
+    if(attempt<2)await new Promise(done=>setTimeout(done,800*(attempt+1)));
+  }
+  throw Error('Maç sonucu doğrulanamadı.');
 }
 function clearUserBindings(){clearFriendNameBindings();state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
@@ -495,7 +505,9 @@ async function showPlayer(uid,name){
   const close=()=>{el.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
   el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.nx-pc-x'))close()});document.addEventListener('keydown',esc_);
   const read=path=>get(ref(db,path)).then(x=>x.val()).catch(()=>null),me=state.user?.uid||'';
-  const [profile,board,hl,h2h]=await Promise.all([read(`social/profiles/${uid}`),read(`social/leaderboards/allTime/${uid}`),read(`social/higherLower/allTime/${uid}/best`),me&&me!==uid?read(`social/headToHead/${me}/${uid}`):null]);
+  const publicProfile=Promise.all(['username','higherLowerBest','accountType'].map(async field=>
+    [field,await read(`social/profiles/${uid}/${field}`)])).then(Object.fromEntries);
+  const [profile,board,hl,h2h]=await Promise.all([publicProfile,read(`social/leaderboards/allTime/${uid}`),read(`social/higherLower/allTime/${uid}/best`),me&&me!==uid?read(`social/headToHead/${me}/${uid}`):null]);
   if(!el.isConnected)return;
   const username=profile?.username||board?.username||name||'Oyuncu',st=board||{},hlBest=Math.max(Number(hl)||0,Number(st.hlBest)||0,Number(profile?.higherLowerBest)||0);
   const friend=!!state.friends?.[uid],incoming=!!state.requests?.[uid],sent=sentRequests.has(uid);

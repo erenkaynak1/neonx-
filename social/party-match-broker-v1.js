@@ -81,7 +81,7 @@ async function pickFreeCode(mode,matchId){
     const code=codeFor(mode),now=Date.now(),leaseRef=ref(db,leasePath(mode,code));
     const leaseTx=await runTransaction(leaseRef,current=>{
       if(current&&Number(current.expiresAt||0)>now&&current.matchId!==matchId)return;
-      return {matchId,createdAt:now,expiresAt:now+PENDING_TTL_MS};
+      return {matchId,hostUid:auth.currentUser.uid,createdAt:now,expiresAt:now+PENDING_TTL_MS};
     },{applyLocally:false});
     if(!leaseTx.committed)continue;
     const roomRef=ref(db,cfg.roomPath(code)),snap=await get(roomRef),room=snap.val();
@@ -99,7 +99,7 @@ function memberTarget(mode,pending,user,party,role,attempt=0){
   const opponent=members.find(uid=>uid!==user.uid)||'';
   const name=party?.members?.[user.uid]?.username||window.NEON_SOCIAL?.profile?.username||q.get('nxName')||'NEON Oyuncu';
   return modeUrl(mode,{
-    nxParty:pending.partyId,
+    nxPlayers:members.join(','),nxParty:pending.partyId,
     nxLaunch:pending.nonce,
     nxBroker:'1',
     nxBrokerAttempt:attempt,
