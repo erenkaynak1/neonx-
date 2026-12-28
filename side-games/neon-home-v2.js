@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const HOME_CLASS="nx-approved-home-v1"; // compatibility contract for the boot guard and social modules
-  const VERSION="20261111-home-v2";
+  const VERSION="20261228-kapaklar-1";
   const ASSETS="./assets/ui/";
   const UI=window.NEON_ARCADE_UI;
   const icon=name=>UI?.svg?UI.svg(name):"";
@@ -80,7 +80,7 @@
 
   function markup(){
     const modes=MODES.map(m=>`<button type="button" class="nxh-mode" data-action="${m.action}" aria-label="${m.name}">${icon(m.icon)}<span>${m.label}</span></button>`).join("");
-    const games=GAMES.map(g=>`<a class="nxh-tile" href="./side-games/${g.href}" aria-label="${g.name}"><img src="${ASSETS}${g.art}" width="704" height="396" alt="" loading="lazy" decoding="async"><span class="nxh-tile-copy"><small>${g.tag}</small><strong>${g.label}</strong></span></a>`).join("");
+    const games=GAMES.map(g=>`<a class="nxh-tile" href="./side-games/${g.href}" aria-label="${g.name}"><img src="${ASSETS}${g.art}?v=20261228-1" width="704" height="396" alt="" loading="lazy" decoding="async"><span class="nxh-tile-copy"><small>${g.tag}</small><strong>${g.label}</strong></span></a>`).join("");
     return `<div class="nxh-bg" aria-hidden="true"></div>
     <div class="nxh-scroll nx-home-map">
       <div class="nxh-wrap">
@@ -96,7 +96,7 @@
           <button type="button" class="nxh-party" data-action="lobby" hidden><span class="nxh-party-faces" aria-hidden="true"></span><span class="nxh-party-copy"><b>AKTİF PARTİ</b><span></span></span>${icon("chevron")}</button>
           <section class="nxh-hero" aria-labelledby="nxh-draft-title">
             <div class="nxh-hero-stage">
-              <picture><source media="(max-width:899px)" srcset="${ASSETS}hero-draft-v2-m.webp" width="720" height="1000"><img class="nxh-hero-art" src="${ASSETS}hero-draft-v2.webp" width="941" height="538" alt="" decoding="async" fetchpriority="high"></picture>
+              <picture><source media="(max-width:899px)" srcset="${ASSETS}hero-draft-v2-m.webp?v=20261228-1" width="720" height="1000"><img class="nxh-hero-art" src="${ASSETS}hero-draft-v2.webp?v=20261228-1" width="1412" height="1020" alt="" decoding="async" fetchpriority="high"></picture>
               <div class="nxh-hero-copy">
                 <span class="nxh-eyebrow">ANA OYUN</span>
                 <h1 id="nxh-draft-title">DRAFT XI</h1>
