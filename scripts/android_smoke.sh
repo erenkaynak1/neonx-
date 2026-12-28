@@ -17,7 +17,7 @@ echo no | avdmanager create avd -n neon -k "$IMG" -d pixel_6 --force > /dev/null
 keytool -genkeypair -keystore deneme.jks -storepass deneme123 -keypass deneme123 -alias deneme -keyalg RSA -keysize 2048 -validity 30 -dname CN=deneme 2> /dev/null
 java -jar "$BUNDLETOOL" build-apks --bundle="$AAB" --mode=universal --output=neon.apks --ks=deneme.jks --ks-pass=pass:deneme123 --ks-key-alias=deneme --key-pass=pass:deneme123
 unzip -oq neon.apks universal.apk
-emulator -avd neon -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > "$OUT/emulator.txt" 2>&1 &
+emulator -avd neon -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 ${EMU_GPU:--gpu swiftshader_indirect} > "$OUT/emulator.txt" 2>&1 &
 EMU=$!
 step() { echo "── $(date -u +%T) $1"; }
 step "öykünücü bekleniyor"
@@ -36,7 +36,7 @@ fail() {
   exit 1
 }
 # the phone itself (emulator) must still answer; otherwise nothing can be said about the app
-cihaz() { [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] && return 0; echo "::error::Öykünücü kapandı, uygulama hakkında bir şey söylemez ($1)"; tail -40 "$OUT/emulator.txt"; free -m; exit 1; }
+cihaz() { sleep 1; kill -0 "$EMU" 2> /dev/null && [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] && return 0; echo "::error::Öykünücü kapandı, uygulama hakkında bir şey söylemez ($1)"; tail -40 "$OUT/emulator.txt"; free -m; exit 1; }
 alive() {
   cihaz "$1"
   timeout 20 adb shell pidof "$PKG" > /dev/null || { cihaz "$1"; fail "Uygulama kapandı ($1)"; }
