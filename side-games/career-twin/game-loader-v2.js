@@ -48,6 +48,23 @@
       if(!response.ok)throw error;
       master=await response.json();
     }
+    // Her iki veri biçimi için aynı ek kayıtlar. Ana havuz her zaman öncelikli.
+    try {
+      const response=await fetch('./data/career-additions.json?v=20261228-1',{cache:'no-cache'});
+      if(!response.ok)throw new Error('Ek havuz erişilemiyor');
+      const additions=await response.json();
+      for(const player of master){
+        const extra=additions[player.id];
+        if(!extra || !player.birth_date || extra.birth_date!==player.birth_date)continue;
+        for(const key of ['height_cm','weight_kg','club_all_goals','club_all_yellow_cards','club_all_red_cards']){
+          const value=extra[key];
+          if(player[key]!=null || !Number.isSafeInteger(value) || value<0)continue;
+          if(key==='height_cm' && (value<130 || value>230))continue;
+          if(key==='weight_kg' && (value<35 || value>160))continue;
+          player[key]=value;
+        }
+      }
+    } catch(error){console.warn('Ana oyuncu havuzuyla devam ediliyor',error)}
     const all=new Map();master.forEach(p=>{if(p&&p.id&&p.name)all.set(Number(p.id),p)});PLAYERS=[...all.values()];BY_ID=all;const configured=configureMetrics(PLAYERS);GAME_METRICS=configured.metrics;TARGET_PLAYERS=configured.targets;SEARCH_PLAYERS=[];
     for(const p of PLAYERS){
       if(SEARCH_PLAYERS.length%1024===1023)await new Promise(resolve=>setTimeout(resolve,0));
