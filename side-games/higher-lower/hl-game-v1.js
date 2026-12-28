@@ -8,30 +8,9 @@
   'use strict';
   const app = document.getElementById('app');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
-  const today = new Date();
-  const ageOf = b => { if (!b) return null; const d = new Date(b + 'T00:00:00Z'); let a = today.getUTCFullYear() - d.getUTCFullYear(); if (today.getUTCMonth() < d.getUTCMonth() || (today.getUTCMonth() === d.getUTCMonth() && today.getUTCDate() < d.getUTCDate())) a--; return a; };
-  const days = b => b ? Date.parse(b + 'T00:00:00Z') / 864e5 : null;
+  const {QUESTIONS,valueOf,pairing}=window.NeonHLRules;
   const POS = { Goalkeeper: 'Kaleci', Defender: 'Defans', Midfield: 'Orta saha', Attack: 'Forvet' };
 
-  /* Question bank. value(p) must return a comparable number or null; higher wins unless low:true. */
-  const QUESTIONS = [
-    { id: 'caps', q: 'Hangisi daha çok millî maça çıktı?', key: 'caps', fmt: v => nf.format(v) + ' millî maç' },
-    { id: 'ig', q: 'Hangisi millî takımda daha çok gol attı?', key: 'ig', fmt: v => nf.format(v) + ' millî gol' },
-    { id: 'yc', q: 'Hangisi daha çok sarı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'yc', fmt: v => nf.format(v) + ' sarı kart' },
-    { id: 'rc', q: 'Hangisi daha çok kırmızı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'rc', fmt: v => nf.format(v) + ' kırmızı kart' },
-    { id: 'old', q: 'Hangisi daha yaşlı?', key: 'b', value: p => p.b ? -days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
-    { id: 'young', q: 'Hangisi daha genç?', key: 'b', value: p => p.b ? days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
-    { id: 'g', q: 'Hangisi kariyerinde daha çok lig golü attı?', sub: 'Kulüp kariyeri boyunca lig golleri', key: 'g', fmt: v => nf.format(v) + ' gol' },
-    { id: 'a', q: 'Hangisi daha çok asist yaptı?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'a', fmt: v => nf.format(v) + ' asist' },
-    { id: 'ap', q: 'Hangisi daha çok lig maçına çıktı?', sub: 'Kulüp kariyeri boyunca lig maçları', key: 'ap', fmt: v => nf.format(v) + ' maç' },
-    { id: 'h', q: 'Hangisi daha uzun?', key: 'h', fmt: v => nf.format(v) + ' cm' },
-    { id: 'short', q: 'Hangisi daha kısa?', key: 'h', value: p => p.h != null ? -p.h : null, fmt: (v, p) => nf.format(p.h) + ' cm' },
-    { id: 'cl', q: 'Hangisi daha çok kulüpte forma giydi?', sub: 'A takım kulüpleri (altyapı ve B takımları hariç)', key: 'cl', fmt: v => nf.format(v) + ' kulüp' },
-    { id: 'sl', q: "Hangisi Süper Lig'de daha çok maça çıktı?", sub: 'Tüm zamanlar · eski oyuncular dahil', key: 'sl', positive: true, fmt: v => nf.format(v) + ' Süper Lig maçı' },
-    { id: 'wc', q: "Hangisi daha çok Dünya Kupası kadrosunda yer aldı?", sub: '1930-2026 · erkekler Dünya Kupası', key: 'wc', positive: true, fmt: v => v + ' Dünya Kupası' }
-  ];
-  const valueOf = (q, p) => q.value ? q.value(p) : (typeof p[q.key] === 'number' ? p[q.key] : null);
   const shown = (q, p) => q.fmt(p[q.key], p);
 
   const store = {
@@ -43,36 +22,7 @@
   /* ---------- pairing ---------- */
   // positive: only players who have the stat at all (Süper Lig questions skip players who never played there).
   function poolFor(q) { return S.players.filter(p => { const v = valueOf(q, p); return v != null && (!q.positive || v > 0); }); }
-  // Returns a challenger for `stay`. The newcomer is higher or lower than the stayer with equal odds,
-  // so "always keep the player on screen" is no strategy. `want` forces a direction ('up'/'down').
-  // Gap between two values on a fair scale: counts and money by ratio (so 3 vs 4 cards is as close as
-  // 30 vs 40 matches), birth dates in days, heights in cm.
-  function gap(q, a, b) {
-    if (q.key === 'b') return Math.abs(a - b) / 365;     // years
-    if (q.key === 'h') return Math.abs(a - b) / 6;       // 6 cm ≈ one "step"
-    return Math.abs(Math.log((Math.abs(a) + 1) / (Math.abs(b) + 1)));
-  }
-  // Returns a challenger for `stay` whose value is close to the stayer's: the nearest few players on one
-  // side (at least minGap apart), chosen among well-known players. The side is random (higher or lower with equal odds), so
-  // "always keep the player on screen" is no strategy. The longer the streak, the nearer the pick.
-  function pickChallenger(q, stay, want) {
-    const pool = S.pool, sv = valueOf(q, stay);
-    const dir = want || (Math.random() < 0.5 ? 'up' : 'down');
-    const depth = Math.min(pool.length, 550 + S.streak * 130);  // better-known players first
-    const nearest = Math.max(6, 16 - S.streak);          // 16 closest at the start, 6 from streak 10
-    // A minimum gap that shrinks as the streak grows: ~35% apart (or 4 cm, 3 years) on the first answers,
-    // half of that at streak 7-8, and never below a quarter of it, so long streaks stay fair.
-    const minGap = (q.key === 'b' ? 3 : q.key === 'h' ? 0.7 : 0.30) * Math.max(0.25, 1 - S.streak / 15);
-    const onSide = p => { const v = valueOf(q, p); return dir === 'up' ? v > sv : v < sv; };
-    const free = p => p.id !== stay.id && p.n.trim().toLowerCase() !== stay.n.trim().toLowerCase() && !S.used.has(p.id);
-    let list = pool.slice(0, depth).filter(p => free(p) && onSide(p));
-    if (!list.length) list = pool.filter(p => free(p) && onSide(p));
-    if (!list.length) return null; // nobody on that side (e.g. the stayer is the top value): caller draws a new pair
-    list.sort((x, y) => gap(q, valueOf(q, x), sv) - gap(q, valueOf(q, y), sv));
-    const wide = list.filter(p => gap(q, valueOf(q, p), sv) >= minGap);
-    if (wide.length) list = wide;
-    return list[Math.floor(Math.random() * Math.min(list.length, nearest))];
-  }
+  const {freshPair,pickChallenger,MAX_STAYS}=pairing(S);
   function chooseQuestion() {
     const active = new Set(S.meta?.active_metrics || []);
     const ok = QUESTIONS.filter(q => active.has(q.key) || (q.key === 'b' && active.has('b')));
@@ -118,7 +68,7 @@
       inner = `<section class="sgm-panel" aria-label="Tek telefon"><h2 class="sgm-heading">TEK TELEFON<button type="button" class="sgm-back" id="hlMenuBack">← GERİ</button></h2><div class="sgm-sheet">
         <div class="hl-mybest"><span>KİŞİSEL REKOR</span><b>${best}</b></div>
         <button type="button" class="sgm-btn primary" id="hlPlay">OYUNU BAŞLAT</button>
-        <p class="sgm-note">Her yeni oyunda soru değişir. İlk yanlış cevapta oyun biter; serin rekor tablosuna yazılır.</p></div></section>`;
+        <p class="sgm-note">Her yeni oyunda soru değişir. İlk yanlış cevapta oyun biter. Sunucunun doğruladığı seriler sıralamaya girer.</p></div></section>`;
     } else {
       inner = `<section class="sgm-panel" aria-label="Oyun modu seç"><h2 class="sgm-heading">OYUN MODUNU SEÇ</h2><div class="sgm-grid">
         ${sgmMode('local', 'TEK TELEFON', 'Tek başına oyna, serini büyüt', 'phone')}
@@ -157,9 +107,26 @@
       LB.paint(el, uid => api.avatar(uid));
     });
   }
-  function start() {
+  function serverPair(turn) {
+    const stay=S.pool.find(p=>p.id===turn.stay), chal=S.pool.find(p=>p.id===turn.chal);
+    if(!stay||!chal) return false;
+    S.stay=stay; S.chal=chal; S.used.add(stay.id); S.used.add(chal.id);
+    S.stayRuns=turn.runs; S.ranked=turn;
+    return true;
+  }
+  async function start() {
+    if(S.starting)return;
+    S.starting=true;
+    const button=document.getElementById('hlPlay');
+    if(button){button.disabled=true;button.textContent='HAZIRLANIYOR…';}
     S.boardOff?.(); S.boardOff = null;
     S.q = chooseQuestion(); S.pool = poolFor(S.q).sort((a, b) => b.r - a.r); S.streak = 0; S.stayRuns = 0; S.used = new Set(); S.busy = false;
+    S.ranked=null;
+    const turn=await window.NEON_HL_RECORDS?.turn({action:'start',question:S.q.id});
+    S.starting=false;
+    if(turn && serverPair(turn)){
+      S.revealStay=false;renderGame(true);intro();return;
+    }
     const pair = freshPair();
     if (!pair) { renderMenu(); return; }
     S.stay = pair.stay; S.chal = pair.chal;
@@ -176,7 +143,7 @@
     app.innerHTML = `<header class="hl-top"><button type="button" class="hl-back" id="hlQuit" aria-label="Oyundan çık">‹</button><div class="hl-streak"><small>SERİ</small><b id="hlStreak">${S.streak}</b></div><div class="hl-best"><small>REKOR</small><b>${store.get('best', 0)}</b></div></header>
       <section class="hl-question"><b>${esc(S.q.q)}</b>${S.q.sub ? `<small>${esc(S.q.sub)}</small>` : ''}</section>
       <section class="hl-duel">${card(S.stay, 'stay' + (both ? ' enter' : ''), S.revealStay)}<div class="hl-vs" aria-label="veya">OR</div>${card(S.chal, 'chal' + (enter ? ' enter' : ''), false)}</section>
-      <p class="hl-tip">Doğru olduğunu düşündüğün futbolcuya dokun.</p>`;
+      <p class="hl-tip">${S.ranked?'Doğru olduğunu düşündüğün futbolcuya dokun.':'Yerel oyun · Seri yalnızca bu cihazda tutulur.'}</p>`;
     document.getElementById('hlQuit').onclick = () => { if (!S.busy) renderMenu(); };
     app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(Number(b.dataset.pick)));
   }
@@ -192,10 +159,15 @@
     if (S.busy || S.screen !== 'game') return; S.busy = true;
     const q = S.q, a = S.stay, b = S.chal, va = valueOf(q, a), vb = valueOf(q, b);
     const winner = va >= vb ? a : b, loser = winner === a ? b : a, correct = va === vb || id === winner.id;
+    const pending=S.ranked && window.NEON_HL_RECORDS.turn({action:'pick',session:S.ranked.session,round:S.streak,pick:id});
     const cards = { [a.id]: app.querySelector(`.hl-card[data-pick="${a.id}"]`), [b.id]: app.querySelector(`.hl-card[data-pick="${b.id}"]`) };
     app.querySelectorAll('.hl-card').forEach(c => c.disabled = true);
     for (const p of [a, b]) { const el = app.querySelector(`[data-value="${p.id}"]`); el.classList.remove('hidden'); el.classList.add('revealed'); countUp(el, q, p, 900); }
-    setTimeout(() => {
+    setTimeout(async () => {
+      if(pending){
+        const result=await pending;
+        S.ranked=result && result.score===S.streak+Number(correct) && result.correct===correct ? result : null;
+      }
       cards[winner.id].classList.add('win'); cards[loser.id].classList.add('lose');
       cards[winner.id].insertAdjacentHTML('beforeend', `<span class="hl-stamp up">▲ ${q.low ? 'DAHA AZ' : 'KAZANAN'}</span>`);
       cards[loser.id].insertAdjacentHTML('beforeend', '<span class="hl-stamp down">▼</span>');
@@ -219,19 +191,15 @@
     window.NXFX?.burst(el, { tone: good ? 'lime' : 'red', size: good ? 240 : 200 });
     document.body.appendChild(fx); setTimeout(() => fx.remove(), 900);
   }
-  const MAX_STAYS = 2;
-  // Fresh pair: a new stayer (value hidden again) and a challenger for it.
-  function freshPair() {
-    const depth = Math.min(S.pool.length, 320 + S.streak * 110);
-    for (let tries = 0; tries < 40; tries++) {
-      const stay = S.pool[Math.floor(Math.random() * depth)];
-      if (!stay || S.used.has(stay.id)) continue;
-      const chal = pickChallenger(S.q, stay);
-      if (chal) { S.used.add(stay.id); S.used.add(chal.id); return { stay, chal }; }
-    }
-    return null;
-  }
   function next(winner, loser) {
+    if(S.ranked){
+      if(S.ranked.done){gameOver(true);return;}
+      if(serverPair(S.ranked)){
+        S.revealStay=S.stay.id===winner.id;
+        S.busy=false;renderGame(true,!S.revealStay);return;
+      }
+      S.ranked=null;
+    }
     S.stayRuns = winner === S.stay ? (S.stayRuns || 0) + 1 : 1;
     let chal = S.stayRuns < MAX_STAYS ? pickChallenger(S.q, winner) : null;
     const out = app.querySelector(`.hl-card[data-pick="${loser.id}"]`);
@@ -256,13 +224,13 @@
     const prev = store.get('best', 0), record = S.streak > prev;
     if (record) store.set('best', S.streak);
     store.set('games', store.get('games', 0) + 1);
-    window.NEON_HL_RECORDS?.submit({ streak: S.streak, question: S.q.id, questionLabel: S.q.q }).catch(() => {});
+    if(S.ranked)window.NEON_HL?.refreshBoard();
     const el = document.createElement('div'); el.className = 'hl-over' + (record ? ' record' : '');
     el.innerHTML = `<div class="hl-over-box">
       <small>${cleared ? 'HAVUZ TÜKENDİ!' : 'SERİ BİTTİ'}</small>
       <div class="hl-over-q">${esc(S.q.q)}</div>
       <div class="hl-over-num" id="hlOverNum">0</div>
-      <div class="hl-over-label">DOĞRU CEVAP</div>
+      <div class="hl-over-label">DOĞRU CEVAP${S.ranked?'':' · YEREL OYUN'}</div>
       ${record ? '<div class="hl-over-rec">★ YENİ KİŞİSEL REKOR ★</div>' : `<div class="hl-over-prev">Rekorun: ${Math.max(prev, S.streak)}</div>`}
       <div class="hl-over-btns"><button type="button" class="hl-play" id="hlAgain">YENİ OYUN · YENİ SORU</button><button type="button" class="hl-ghost" id="hlMenu">REKORLAR</button></div>
     </div>`;

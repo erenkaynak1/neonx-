@@ -1,3 +1,5 @@
+import hl from '../backend/higher-lower.cjs';
+const players=JSON.parse(readFileSync('side-games/higher-lower/data/players.json'));
 import deletion from '../backend/cleanup.cjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -97,6 +99,44 @@ try{
    assert.equal((await social.child('reports/expired').get()).exists(),false);
    assert.equal((await social.child('reports/new').get()).exists(),true);
    assert.equal((await social.child('leaderboards/weekly/2020-W01/b').get()).val(),2);
+ });
+ await deny(set(ref(a,'social/hlSessions/a'),{score:9000}));
+ await deny(set(ref(a,'social/higherLower/allTime/a'),{username:'Player',best:10000}));
+ await deny(set(ref(a,'social/leaderboards/allTime/a/hlBest'),10000));
+ await deny(set(ref(a,'social/leaderboards/weekly/2026-W53/a/hlBest'),10000));
+ await env.withSecurityRulesDisabled(async context=>{
+   const admin=context.database(), now=Date.UTC(2026,11,28,12);
+   await admin.ref('social/profiles/ranked').set({username:'Ranked'});
+   const send=(input,t)=>hl.turn(admin,'ranked',input,now+t);
+   const start={action:'start',question:'caps'};
+   assert.equal(await send({...start,score:10000},0),null);
+   const first=await send(start,0);
+   assert.equal(first.score,0);
+   assert.equal(first.used,undefined);
+   const answer=(t,correct)=>{
+     const sorted=players.filter(p=>[t.stay,t.chal].includes(p.id)).sort((x,y)=>y.caps-x.caps);
+     return {action:'pick',session:t.session,round:t.score,pick:sorted[correct?0:1].id};
+   };
+   const pick=answer(first,true);
+   assert.equal(await send({...pick,session:'invalid'},1050),null);
+   assert.equal(await send({...pick,pick:-1},1200),null);
+   assert.equal(await send(pick,50),null);
+   const replies=await Promise.all([send(pick,2000),send(pick,2000)]);
+   assert.equal(replies.filter(Boolean).length,1);
+   const next=replies.find(Boolean);
+   assert.equal(next.score,1);
+   assert.equal(await send(pick,4000),null);
+   const last=await send(answer(next,false),6000);
+   assert.equal(last.done,true);assert.equal(last.score,1);
+   assert.equal(await send(answer(next,true),8000),null);
+   for(const path of ['allTime','weekly/2026-12-28']){
+     const row=admin.ref('social/higherLower/'+path+'/ranked');
+     assert.equal((await row.get()).val().best,1);
+     assert.equal((await row.get()).val().verified,true);
+     await deny(update(ref(db('ranked'),'social/higherLower/'+path+'/ranked'),{best:10000}));
+   }
+   await admin.ref('moderation/suspensions/ranked').set({at:now,durationMs:60000});
+   assert.equal(await send(start,9000),null);
  });
  console.log('Security boundary tests passed');
 }finally{await env.cleanup()}

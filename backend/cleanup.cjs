@@ -15,7 +15,7 @@ async function eachPage(ref, visit) {
 async function cleanup(db,uid){
   if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))throw Error('Unsupported UID');
   const social=db.ref('social'), changes={};
-  for(const path of ['profiles','presence','stats','userParty','partyInvites','blocks','friends','friendRequests','headToHead','resultReceipts','leaderboards/allTime','higherLower/allTime'])changes[path+'/'+uid]=null;
+  for(const path of ['hlSessions','profiles','presence','stats','userParty','partyInvites','blocks','friends','friendRequests','headToHead','resultReceipts','leaderboards/allTime','higherLower/allTime'])changes[path+'/'+uid]=null;
   for(const path of ['leaderboards/weekly','higherLower/weekly','weeklyStats','matchQueues','universalQueuesV2','friends','friendRequests','headToHead','blocks']){
     await eachPage(social.child(path),async(key,row)=>{
       if(key===uid&&Object.hasOwn(changes,path+'/'+key))return;

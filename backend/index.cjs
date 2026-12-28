@@ -26,3 +26,12 @@ const {expireReports}=require('./cleanup.cjs');
 exports.expireReports=onSchedule({schedule:'every 60 minutes',region:'europe-west1'},async()=>{
   await expireReports(getDatabase(),Date.now());
 });
+
+const {onCall,HttpsError}=require('firebase-functions/v2/https');
+const {turn}=require('./higher-lower.cjs');
+exports.higherLowerTurn=onCall({region:'europe-west1',maxInstances:5},async request=>{
+  if(!request.auth)throw new HttpsError('unauthenticated','Oturum gerekli.');
+  const result=await turn(getDatabase(),request.auth.uid,request.data);
+  if(!result)throw new HttpsError('failed-precondition','Seri doğrulanamadı.');
+  return result;
+});

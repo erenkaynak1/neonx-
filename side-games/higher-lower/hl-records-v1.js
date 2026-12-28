@@ -1,12 +1,7 @@
-/* NEON XI — Higher or Lower records.
-   Each signed-in player's best streak goes to social/higherLower/allTime/{uid} and, per ISO week, to
-   social/higherLower/weekly/{week}/{uid}, only when it beats the stored one (transaction). If the database
-   rules do not allow those paths, the best is kept on the player's existing leaderboard entry instead
-   (social/leaderboards/{allTime|weekly/{week}}/{uid}: hlBest, hlQuestionLabel), which every player can read.
-   Boards are read only after the sign-in state is restored. Guests without a profile keep their record locally. */
+// Ranked streaks are computed by the callable. Legacy boards remain readable.
 import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import {getDatabase,get,limitToLast,onValue,orderByChild,query,ref,runTransaction,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {getDatabase,get,limitToLast,onValue,orderByChild,query,ref} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
 const weekKey=(date=new Date())=>{const d=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())),day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()-day+1);return d.toISOString().slice(0,10)};
 const denied=e=>/permission|denied/i.test(String(e?.code||'')+' '+String(e?.message||''));
@@ -22,34 +17,27 @@ async function ready(){
   onAuthStateChanged(auth,()=>window.NEON_HL?.refreshBoard());
   return ctx;
 }
-const me=()=>{const p=window.NEON_SOCIAL?.profile;return p?.username?{username:p.username}:(window.NEON_IDENTITY||null)};
-async function profileName(db,uid){const p=me();if(p?.username)return p.username;try{return String((await get(ref(db,`social/profiles/${uid}/username`))).val()||'')}catch{return ''}}
-
-const bump=(db,path,entry)=>runTransaction(ref(db,path),cur=>{if(cur&&Number(cur.best||0)>=entry.best)return;return {...entry,at:Date.now()}},{applyLocally:false});
-// Fallback: merge hlBest into the player's leaderboard entry without touching the match stats.
-const bumpBoard=(db,path,entry)=>runTransaction(ref(db,path),cur=>{if(cur&&Number(cur.hlBest||0)>=entry.best)return;return {...(cur||{}),username:(cur&&cur.username)||entry.username,hlBest:entry.best,hlQuestionLabel:entry.questionLabel,hlAt:Date.now()}},{applyLocally:false});
-
 window.NEON_HL_RECORDS={
-  async submit({streak,question,questionLabel}){
-    const {db,auth}=await ready(),user=auth.currentUser;
-    // Defense in depth: the database rules cap this too, but reject impossible values before writing.
-    if(!user||!Number.isInteger(streak)||streak<1||streak>10000)return false;
-    const username=await profileName(db,user.uid);if(!username)return false;
-    const entry={username,best:Number(streak),question:String(question||''),questionLabel:String(questionLabel||'').slice(0,80)};
-    const wk=weekKey();
-    let best=entry.best;
+  async turn(data){
+    const ctrl=new AbortController();
+    let timer;
     try{
-      await Promise.all([bump(db,`social/higherLower/allTime/${user.uid}`,entry),bump(db,`social/higherLower/weekly/${wk}/${user.uid}`,entry)]);
-      best=Number((await get(ref(db,`social/higherLower/allTime/${user.uid}/best`))).val()||best);
-    }catch(e){
-      if(!denied(e))throw e;
-      await Promise.all([bumpBoard(db,`social/leaderboards/allTime/${user.uid}`,entry),bumpBoard(db,`social/leaderboards/weekly/${wk}/${user.uid}`,entry)]);
-      best=Number((await get(ref(db,`social/leaderboards/allTime/${user.uid}/hlBest`))).val()||best);
-    }
-    // Mirror the all-time best on the profile so the profile screen can show it without reading a board.
-    await update(ref(db,`social/profiles/${user.uid}`),{higherLowerBest:best}).catch(()=>{});
-    window.NEON_HL?.refreshBoard();
-    return true;
+      return await Promise.race([
+        new Promise(resolve=>{timer=setTimeout(()=>{ctrl.abort();resolve(null)},5000)}),
+        (async()=>{
+          const {auth}=await ready(), user=auth.currentUser;
+          if(!user || ctrl.signal.aborted)return null;
+          const token=await user.getIdToken();
+          const project=auth.app.options.projectId;
+          const res=await fetch('https://europe-west1-'+project+'.cloudfunctions.net/higherLowerTurn',{
+            method:'POST',signal:ctrl.signal,
+            headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+            body:JSON.stringify({data})
+          });
+          return res.ok && user===auth.currentUser ? (await res.json()).result : null;
+        })()
+      ]);
+    }catch{return null}finally{clearTimeout(timer)}
   },
   async top(board){
     const {db,auth}=await ready(),uid=auth.currentUser?.uid||'',wk=weekKey();

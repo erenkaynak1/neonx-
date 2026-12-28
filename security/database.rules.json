@@ -162,7 +162,7 @@
       "profiles": {
         ".read": true,
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && newData.exists() && ((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) || (data.exists() && (newData.child('username').val() === data.child('username').val() && newData.child('key').val() === data.child('key').val()) && newData.child('usernameChangeUsed').val() === data.child('usernameChangeUsed').val()))",
+          ".write": "(auth != null && auth.uid === $uid && newData.exists() && ((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) || (data.exists() && (newData.child('username').val() === data.child('username').val() && newData.child('key').val() === data.child('key').val()) && newData.child('usernameChangeUsed').val() === data.child('usernameChangeUsed').val()))) && newData.child('higherLowerBest').val() === data.child('higherLowerBest').val()",
           ".validate": "newData.hasChild('username') && ((root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid) || ((newData.child('username').val() === data.child('username').val() && newData.child('key').val() === data.child('key').val()) && (data.child('usernameChangeUsed').val() !== true || newData.child('usernameChangeUsed').val() === true)) || (newData.child('key').isString() && newData.child('key').val().matches(/^[a-z0-9_]{3,20}$/) && newData.child('username').val().replace('İ','i').toLowerCase().replace('ı','i').replace('ç','c').replace('ğ','g').replace('ö','o').replace('ş','s').replace('ü','u') === newData.child('key').val() && newData.parent().parent().child('usernames').child(newData.child('key').val()).val() === $uid && (!data.exists() || (data.child('usernameChangeUsed').val() !== true && newData.child('usernameChangeUsed').val() === true && (!data.child('key').isString() || !newData.parent().parent().child('usernames').child(data.child('key').val()).exists())))))",
           "username": {
             ".validate": "newData.isString() && newData.val().length <= 24",
@@ -213,7 +213,7 @@
             "hlBest"
           ],
           "$uid": {
-            ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) && newData.exists()",
+            ".write": "((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) && newData.exists()) && newData.child('hlBest').val() === data.child('hlBest').val()",
             ".validate": "newData.hasChild('username') && (newData.child('wins').val() === data.child('wins').val() || newData.child('wins').val() === root.child('social/stats/' + $uid).child('wins').val()) && (newData.child('losses').val() === data.child('losses').val() || newData.child('losses').val() === root.child('social/stats/' + $uid).child('losses').val()) && (newData.child('draws').val() === data.child('draws').val() || newData.child('draws').val() === root.child('social/stats/' + $uid).child('draws').val()) && (newData.child('games').val() === data.child('games').val() || newData.child('games').val() === root.child('social/stats/' + $uid).child('games').val())",
             "wins": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
@@ -253,7 +253,7 @@
               "hlBest"
             ],
             "$uid": {
-              ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) && newData.exists()",
+              ".write": "((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) && newData.exists()) && newData.child('hlBest').val() === data.child('hlBest').val()",
               ".validate": "newData.hasChild('username') && (newData.child('wins').val() === data.child('wins').val() || newData.child('wins').val() === root.child('social/weeklyStats/' + $week + '/' + $uid).child('wins').val()) && (newData.child('losses').val() === data.child('losses').val() || newData.child('losses').val() === root.child('social/weeklyStats/' + $week + '/' + $uid).child('losses').val()) && (newData.child('draws').val() === data.child('draws').val() || newData.child('draws').val() === root.child('social/weeklyStats/' + $week + '/' + $uid).child('draws').val()) && (newData.child('games').val() === data.child('games').val() || newData.child('games').val() === root.child('social/weeklyStats/' + $week + '/' + $uid).child('games').val())",
               "wins": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
@@ -294,7 +294,7 @@
             "best"
           ],
           "$uid": {
-            ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists())",
+            ".write": "((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists())) && ((data.exists() && newData.exists() && newData.child('best').val() === data.child('best').val() && newData.child('question').val() === data.child('question').val() && newData.child('questionLabel').val() === data.child('questionLabel').val() && newData.child('at').val() === data.child('at').val() && newData.child('verified').val() === data.child('verified').val()) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()))",
             ".validate": "newData.hasChildren(['best','username'])",
             "best": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000 && (!data.exists() || newData.val() >= data.val())"
@@ -313,6 +313,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "verified": {
+              ".validate": "newData.val() === data.val()"
             }
           }
         },
@@ -323,7 +326,7 @@
               "best"
             ],
             "$uid": {
-              ".write": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists())",
+              ".write": "((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)) || !newData.exists()) && auth.uid === $uid) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists())) && ((data.exists() && newData.exists() && newData.child('best').val() === data.child('best').val() && newData.child('question').val() === data.child('question').val() && newData.child('questionLabel').val() === data.child('questionLabel').val() && newData.child('at').val() === data.child('at').val() && newData.child('verified').val() === data.child('verified').val()) || (auth != null && root.child('adminRoles/' + auth.uid).val() === 'admin' && auth.uid !== $uid && !root.child('adminRoles/' + $uid).exists() && !newData.exists()))",
               ".validate": "newData.hasChildren(['best','username'])",
               "best": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
@@ -342,6 +345,9 @@
               },
               "$other": {
                 ".validate": false
+              },
+              "verified": {
+                ".validate": "newData.val() === data.val()"
               }
             }
           }
