@@ -40,7 +40,8 @@ Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derl
   İzinler: İnternet, mikrofon (yalnızca RE:VERSE online'da sorulur).
 - **R8** açık: yerel kod küçülür; kilitlenme raporlarını okunur yapan eşleme dosyası AAB'nin içinde Play'e gider.
 - **Davet bağlantıları** (`https://neonfootball.com/index.html?davet=…`) uygulamayı açar (`MainActivity.java`). Çalışması için
-  sitede `/.well-known/assetlinks.json` gerekir (Play Console → Uygulama bütünlüğü → Uygulama imzalama anahtarının SHA-256'sı).
+  sitedeki `/.well-known/assetlinks.json` içinde Play'in **uygulama imzalama anahtarının** SHA-256'sı olmalı (Play Console →
+  Uygulama bütünlüğü → Uygulama imzalama). Şu an yalnızca yükleme anahtarı yazılı; telefonlar Play'in anahtarına bakar.
 - **Soru havuzları** (Açık Artırma, Saha Fethi) mağaza güncellemesi beklemeden yenilenir: `side-games/nx-havuz-v1.mjs`.
   Soruları değiştirince `node scripts/build_havuz_surum.mjs` çalıştır; uygulama yenisini arka planda indirir.
 - **Draft XI eşleşmesi** motor sürümüne göre ayrıdır: motor sürümü değişince `social/neon-social.js` ve
