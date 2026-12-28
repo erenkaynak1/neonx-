@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Draft XI · Maç</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="./ui/mac.css?v=21">
+<link rel="stylesheet" href="./ui/mac.css?v=22">
 <link rel="stylesheet" href="./ui/mac-mo.css?v=3">
 <!-- The page's static markup is not its first screen (the script picks it: mode settings, match intro, plan cards…), so
      it stays hidden until the script marks <html class="dx-hazir">; a slow start shows the shared loading screen. -->
@@ -70,21 +70,31 @@
   </section>
 
   <section id="son" class="son" hidden aria-labelledby="sonBaslik">
-    <h2 id="sonBaslik">MAÇ SONU</h2>
-    <div class="son-skor" id="sonSkor"></div>
-    <section class="son-analiz" id="sonAnaliz" aria-label="Maç analizi"></section>
-    <div class="son-grid"><div id="sonIst"></div><div id="sonPuan"></div></div>
+    <header class="son-hero">
+      <h2 id="sonBaslik">MAÇ SONU</h2>
+      <div class="son-skor" id="sonSkor"></div>
+    </header>
     <div class="son-tuslar">
       <button id="rovans" class="go" type="button" hidden>RÖVANŞ</button>
       <button id="taktikDon" class="go ikincil" type="button" hidden>TAKTİĞİ DEĞİŞTİR</button>
       <button id="tekrarOyna" class="go" type="button">YENİ MAÇ</button>
+    </div>
+    <div class="son-sec" role="group" aria-label="Maç raporu">
+      <button type="button" aria-controls="sonAnaliz" aria-pressed="true">Analiz</button>
+      <button type="button" aria-controls="sonIst" aria-pressed="false">İstatistikler</button>
+      <button type="button" aria-controls="sonPuan" aria-pressed="false">Oyuncular</button>
+    </div>
+    <div class="son-grid">
+      <section class="son-analiz" id="sonAnaliz" aria-label="Maç analizi"></section>
+      <div id="sonIst"></div>
+      <div id="sonPuan"></div>
     </div>
     <p class="son-linkler" id="sonLink"><a href="../index.html">ANA MENÜ</a></p>
   </section>
 </main>
 <script src="../side-games/career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="draftxi" data-prefix="neonxi-draftxi-" data-room-prefix="DX-"></script>
 <script src="../side-games/nx-fx-v1.js?v=5" data-sounds="shot post foul start finish goal winner"></script>
-<script type="module" src="./ui/mac.mjs?v=20261228-surum"></script>
+<script type="module" src="./ui/mac.mjs?v=20261228-rapor"></script>
 <script type="module" src="../social/neon-social.js?v=20261228-surum"></script>
 <script type="module" src="../social/neon-safety-v1.js?v=20261224-kvkk"></script>
 <script type="module" src="../social/party-rally-v1.js?v=20261127-dx"></script>
