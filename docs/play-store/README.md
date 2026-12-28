@@ -42,7 +42,7 @@ Rakibinle sırayla oyuncu seç, 11'ini kur, dizilişini ve oyun planını belirl
 ARKADAŞLARINLA YA DA RASTGELE RAKİPLE
 Arkadaş ekle, parti kur, tek dokunuşla aynı oyuna geçin ya da rastgele bir rakiple eşleş. Haftalık ve genel liderlik tablolarında yerini al.
 
-Misafir olarak hemen başla; ilerlemeni kalıcı yapmak için Google hesabını bağla. Reklam yok.
+Misafir olarak hemen başla; ilerlemeni kalıcı yapmak için Google hesabını bağla.
 
 NEON XI bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla resmi bir bağı yoktur.
 ```
@@ -51,7 +51,7 @@ NEON XI bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla res
 
 **Uygulama erişimi:** "Tüm işlevler özel erişim gerektirmeden kullanılabilir" (misafir girişi herkese açık).
 
-**Reklamlar:** Hayır.
+**Reklamlar:** AdMob içeren sürümde Evet.
 
 **İçerik derecelendirmesi (IARC anketi):** Kategori "Oyun". Şiddet, korku, cinsellik, kumar, uyuşturucu: hayır. Kullanıcılar arası etkileşim: **evet** (kullanıcı adları, arkadaşlık, parti; sohbet yok). Kullanıcının konumunu paylaşma: hayır. Dijital satın alma: hayır. Beklenen sonuç: 3+ / PEGI 3 civarı ("Kullanıcı etkileşimi" notuyla).
 
@@ -67,7 +67,7 @@ NEON XI bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla res
   - *Uygulama etkinliği → Uygulama etkileşimleri / Diğer kullanıcı tarafından oluşturulan içerik*: maç sonuçları, istatistikler, arkadaş listesi, bildirimler; amaç **Uygulama işlevselliği**.
   - *Ses → Ses kayıtları*: yalnızca RE:VERSE online oyunda rakibe iletilir, saklanmaz; amaç **Uygulama işlevselliği**; isteğe bağlı.
   - *Uygulama bilgileri ve performans → Kilitlenme günlükleri / Tanılama*: Google Analytics (web sürümü); amaç **Analiz**.
-- Üçüncü taraflarla **paylaşım yok** (Firebase, Cloudflare, Google Gemini / DeepSeek hizmet sağlayıcı olarak bizim adımıza işler; Play'in tanımında bu "paylaşım" sayılmaz).
+- AdMob sürümünde [Google Mobile Ads SDK veri açıklamalarını](https://developers.google.com/admob/android/privacy/play-data-disclosure) ve kullanılan diğer SDK'ları kontrol edin. IP, yaklaşık konum, etkileşimler, tanılama ve cihaz tanımlayıcılarını değerlendirin.
 
 **Yapay zekâ içeriği:** Açık Artırma'daki hakem kararları yapay zekâ ile üretilir; karar ekranında "Yapay zekâ kararını bildir" var.
 
@@ -76,13 +76,13 @@ NEON XI bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla res
 ## Reklamlar: web'de AdSense, uygulamada AdMob
 
 - **Web sitesi** (`neonfootball.com`, tarayıcı): AdSense, yayıncı `pub-9122955016876770`, dosya `ads.txt`.
-- **Android uygulaması:** AdMob, yayıncı `pub-7111161885486255`, dosya `app-ads.txt` (Play'deki web sitesi `https://neonfootball.com` olduğu için AdMob onu orada bulur).
+- **Android uygulaması:** AdMob, yayıncı `pub-9122955016876770`, dosya `app-ads.txt` (Play'deki web sitesi `https://neonfootball.com` olduğu için AdMob onu orada bulur).
 - Uygulama web dosyalarını içinde taşır; `index.html` Android WebView'ı (`; wv)` kullanıcı aracısı, Capacitor) tanıyıp AdSense'i orada **yüklemez** (AdSense uygulama WebView'larında yasak). `window.NEON_IN_APP` uygulamada `true` olur.
 
 ### AdMob'u uygulamaya eklerken (Android projesinde)
-1. `@capacitor-community/admob` eklentisi.
-2. AdMob uygulama kimliği (`ca-app-pub-7111161885486255~…`) `AndroidManifest.xml` içinde `com.google.android.gms.ads.APPLICATION_ID` meta verisine.
-3. Reklam birimleri (`ca-app-pub-7111161885486255/…`); geliştirmede test birimleri.
+1. Android yerel NeonAdsPlugin köprüsü (bkz. ../android-admob.md).
+2. AdMob uygulama kimliği (`ca-app-pub-9122955016876770~…`) `AndroidManifest.xml` içinde `com.google.android.gms.ads.APPLICATION_ID` meta verisine.
+3. Reklam birimleri (`ca-app-pub-9122955016876770/…`); geliştirmede test birimleri.
 4. Avrupa/Türkiye için onay ekranı (UMP).
 5. Play Console: "Reklam içerir: Evet"; Veri güvenliği formuna *Cihaz veya diğer kimlikler → Reklam kimliği* (amaç: Reklam veya pazarlama, AdMob ile paylaşılır); tam açıklamadaki "Reklam yok." cümlesi çıkarılır.
 
