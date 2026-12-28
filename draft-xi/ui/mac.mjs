@@ -1,22 +1,23 @@
+import { planner, replaceFuture } from './mac/replan.mjs?v=1';
 import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unlockMatchSounds } from './mac/ses.mjs?v=2';
 // Draft XI — match screen. Layers (see ui/mac/): durum (game state + stats + highlight reel), taktik (tactical engine),
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=22';
 import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
 import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=10';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=11';
 import { maçAnalizi } from './analiz.mjs?v=4';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=7';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
-import { basePositions } from './mac/taktik.mjs?v=16';
+import { makeBody, makeBall, stepBody, stepBall, anticipate, separate, DT } from './mac/fizik.mjs?v=12';
+import { basePositions } from './mac/taktik.mjs?v=17';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=21';
+import { createDirector } from './mac/yonetmen.mjs?v=22';
 import { createRenderer } from './mac/cizim.mjs?v=12';
-import { macOzeti } from './turnuva-ortak.mjs?v=14';
+import { macOzeti } from './turnuva-ortak.mjs?v=15';
 
 const $ = (id) => document.getElementById(id);
 // inside the store app a reload brings the same files back: only an update from the store changes the engine
@@ -128,7 +129,8 @@ function start(given) {
   if (Object.values(away.players).some((p) => homeIds.has(p.id))) away = { ...away, players: Object.fromEntries(Object.entries(away.players).map(([s, p]) => [s, homeIds.has(p.id) ? { ...p, id: p.id + TWIN } : p])) };
   const fixed = Number(Q.get('tohum'));
   const seed = given?.seed || (fixed > 0 ? fixed : (Date.now() % 100000) + 1);   // online: the host's seed, so both phones play the same match
-  const r = simulateMatch({ home, away, seed, tacticHome: given?.tacA || planTaktik($('pA').value), tacticAway: given?.tacB || planTaktik($('pB').value), frames: true });
+  const input = { home, away, seed, tacticHome: given?.tacA || planTaktik($('pA').value), tacticAway: given?.tacB || planTaktik($('pB').value), frames: true };
+  const r = simulateMatch(input);
   const S = buildState(r);
   // one short name per player for the whole match (commentary, pitch labels, goals, ratings): van Dijk, De Bruyne,
   // Vinícius Jr.; two players of this match with the same surname get their initial (R. García / A. García)
@@ -142,13 +144,14 @@ function start(given) {
     bodies: S.lineup.map((list, s) => list.map((pl, i) => {
       const p = byId(pl.id), bp = basePositions(r.teams[s].formation, list)[i].def;
       const q = S.F[0].p[s][i] || fromRel(s, bp.u, Math.min(bp.v * 0.85, 47));   // kick-off shape until the engine places them
-      return makeBody({ x: q.x, y: q.y, pac: p?.attrs?.pac ?? 70, age: p?.age ?? 26, gk: pl.mevki === 'GK', posn: p?.attrs?.posn ?? 65, dri: p?.attrs?.dri ?? 65, seed: s * 11 + i + 1 });
+      return makeBody({ attrs:p?.attrs, x: q.x, y: q.y, pac: p?.attrs?.pac ?? 70, age: p?.age ?? 26, gk: pl.mevki === 'GK', posn: p?.attrs?.posn ?? 65, dri: p?.attrs?.dri ?? 65, seed: s * 11 + i + 1 });
     })),
     ball: makeBall(),
   };
   const komik = $('komik').checked;
   try { localStorage.setItem('nxDraftKomik', komik ? '1' : '0'); } catch { /* ignore */ }
   document.documentElement.dataset.nxMusic = 'game';
+  M?.planner?.dispose();
   M?.render?.dispose();
   M = { r, S, W, seed, short, ht: devreAni(S.E), names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
     view: izle, reel: izle === 'spiker' ? [] : highlights(S, { budget: MODES[izle].budget, lead: MODES[izle].lead }), hi: -1, tt: 0, mode: 'cut', cutT: 0, cutFrom: 0, playing: true, speed: 1, score: [0, 0],
@@ -162,7 +165,21 @@ function start(given) {
     get flip() { return M.flip; },
     get focus() { return camFocus(); },
   });
-  M.dir = createDirector(S, W, { event: (k) => onEvent(k, false), goal: onGoal, cue: onCue, fade: (dur) => { M.fade = { t0: W.time, dur }; }, reshape: () => { W.base = S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)); } });
+  const match = M;
+  if (!M.online && !M.turnuva && izle !== 'spiker') M.planner = planner(input);
+  const replan = M.planner && ((k, contact, resume) => {
+    match.pending = true;
+    match.planner.request(k,contact, result => {
+      if (M !== match || M.finished) return;
+      const end = replaceFuture(M,result,k,{budget:MODES[izle].budget,lead:MODES[izle].lead});
+      M.ht = devreAni(S.E);
+      M.spiker = createSpiker(result,short,S.names,{jokes:komik,seed});
+      M.pending = false;
+      resume(end);
+      if (M.skipPending) finish();
+    });
+  });
+  M.dir = createDirector(S, W, { replan, event: (k) => onEvent(k, false), goal: onGoal, cue: onCue, fade: (dur) => { M.fade = { t0: W.time, dur }; }, reshape: () => { W.base = S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)); } });
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
   tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
   $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
@@ -202,13 +219,15 @@ function simulate(real) {
   M.acc += real * RATE[M.speed] * FAST * M.hiz;
   let n = 0;
   while (M.acc >= DT && n < 400) {
+    if (M.dir.waiting) { M.acc = DT; break; } // no catch-up burst after a slow worker
     M.acc -= DT; n++;
     M.W.time += DT;
     M.dir.step(DT);
     const W = M.W;
+    anticipate(W.bodies,W.ball,!!M.dir.ctl?.celebrate);
     for (const team of W.bodies) for (const b of team) if (b) stepBody(b, DT, W.minute);
     separate(W.bodies, DT, !!M.dir.ctl?.celebrate);
-    stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i]);
+    stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i], M.dir.contest);
     if (M.mode !== mode || (mode === 'cut' && !M.cutPlayed)) break;   // a highlight ended inside this frame: the cut takes over
   }
   // a short broadcast cut inside a highlight (a set piece being set up): the picture dips and comes back
@@ -425,6 +444,8 @@ const renderStats = () => { $('ist').innerHTML = statRows(M.stats.T); };
 
 function finish() {
   if (!M || M.finished) return;
+  if (M.pending) { M.skipPending = true; return; }
+  M.planner?.dispose();
   M.finished = true;
   M.playing = false;
   syncCrowdAudio();
@@ -483,6 +504,7 @@ $('atla').addEventListener('click', finish);
 $('istAc').addEventListener('click', () => { const open = $('istPanel').classList.toggle('acik'); $('istAc').setAttribute('aria-expanded', String(open)); renderStats(); });
 $('tekrarOyna').addEventListener('click', () => {
   if (Q.has('draft')) { location.href = M?.turnuva?.oda ? './turnuva.html?oda=1' : M?.turnuva ? './turnuva.html' : M?.online ? '../index.html' : './draft.html'; return; }
+  M?.planner?.dispose();
   M?.render?.dispose();
   $('son').hidden = true; $('kur').hidden = false; M = null;
 });
