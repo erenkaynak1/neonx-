@@ -17,7 +17,7 @@ on:
         description: Sürüm adı (boş bırak = android-app/package.json içindeki)
         required: false
   push:
-    paths: ['android-app/**', '.github/workflows/android-aab.yml', 'scripts/check_aab.py', 'scripts/android_smoke.sh']
+    paths: ['android-app/**', 'neon-android-ads.js', 'scripts/test_android_ads_frame.cjs', '.github/workflows/android-aab.yml', 'scripts/check_aab.py', 'scripts/android_smoke.sh']
 permissions:
   contents: read
 env:
@@ -51,6 +51,13 @@ jobs:
           if [ "$RELEASE" = true ]; then OUT="NEON-XI-$VN-kod-$VC"; else OUT="deneme-imzasiz-$VC"; fi
           { echo "VC=$VC"; echo "VN=$VN"; echo "OUT=$OUT"; } >> "$GITHUB_ENV"
           echo "name=$OUT" >> "$GITHUB_OUTPUT"
+      - name: Ads reach the native side from inside the app's frame
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.57.0
+          node scripts/test_android_ads_frame.cjs
       - name: Web files into the app
         working-directory: android-app
         run: |
@@ -110,7 +117,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
           echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
-          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr webp > /dev/null
           bash scripts/android_smoke.sh aab/*.aab "$RUNNER_TEMP/bundletool.jar" ekran
       - uses: actions/upload-artifact@v4
         if: always()

@@ -147,6 +147,7 @@ function place(t, id, slot) {
   if (!target || S.taken.has(id)) return false;
   S.teams[t].slots[target.slot] = id;
   S.taken.add(id);
+  if (t === 0 && S.mod === 'bot') S.lastHumanPick = id;
   S.last = { t, slot: target.slot };
   if (S.mod === 'turnuva' && t !== 0) S.lastBot = t;
   S.selected = null;
@@ -334,6 +335,29 @@ function kartAc(id) {
       ${bag.length ? `<p class="kart-bag">Kimya bağı: ${bag.map(({ o, ortak }) => `<b>${esc(kisaAd(o))}</b> (${ortak.join(', ')})`).join(' · ')}</p>` : ''}
       <button type="button" class="kart-al" data-al="${esc(p.id)}" ${b && benim ? '' : 'disabled'}>${benim ? 'KADROYA AL' : NET.on || OT.on ? 'SIRA RAKİPTE' : 'SIRA BOTTA'}</button></div></div>`;
   clearTimeout(kartZaman); kartZaman = 0;
+  // Replace the last human pick once, without adding a turn or changing bot picks.
+  if (window.NXAds?.rewards && S.mod === 'bot' && !NET.on && !OT.on && t === 0 &&
+      !S.replaced && S.lastHumanPick != null && !S.taken.has(id)) {
+    const previous = S.lastHumanPick, draft = S;
+    const slot = FORMATIONS[tm.formation].find(([key,,position]) =>
+      tm.slots[key] === previous && uygun(p, position));
+    if (slot) {
+      const swap = document.createElement('button');
+      swap.type = 'button'; swap.className = 'kart-al';
+      swap.textContent = '▶ Reklam izle · ' + kisaAd(HAVUZ_BY_ID[previous]) + ' yerine al';
+      swap.onclick = async event => {
+        swap.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        swap.disabled = false;
+        if (!earned || !swap.isConnected || S !== draft || S.replaced || cur() !== 0 ||
+            S.taken.has(id) || tm.slots[slot[0]] !== previous || done()) return;
+        tm.slots[slot[0]] = id;
+        S.taken.delete(previous); S.taken.add(id); S.replaced = true; S.lastHumanPick = id;
+        S.last = { t: 0, slot: slot[0] }; S.selected = null; kartKapat(); render();
+      };
+      $('kart').querySelector('.kart-alt').append(swap);
+    }
+  }
   $('kart').hidden = false;
   requestAnimationFrame(() => $('kart').classList.add('acik'));
   $('kart').querySelector('.kart-al:not(:disabled), .kart-x')?.focus({ preventScroll: true });

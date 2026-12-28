@@ -2,6 +2,7 @@ package com.neonxi.app;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import java.util.regex.Pattern;
@@ -14,6 +15,12 @@ public class MainActivity extends BridgeActivity {
 
     private static final Pattern INVITE_ID = Pattern.compile("[A-Za-z0-9_-]{6,64}");
     private boolean started = false;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NeonAdsPlugin.class); // before super: the bridge is built there
+        super.onCreate(savedInstanceState);
+    }
 
     // Capacitor calls this once at start-up (with the launch intent) and again when a link is opened while the app runs.
     @Override

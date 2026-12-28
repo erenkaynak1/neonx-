@@ -47,7 +47,7 @@ Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derl
 - **Draft XI eşleşmesi** motor sürümüne göre ayrıdır: motor sürümü değişince `social/neon-social.js` ve
   `neon-social-safe-v4.js` içindeki `DRAFT_XI_ENGINE` de değişir (test denetler). Uygulamadaki motor web'den eskiyse iki taraf
   birbiriyle eşleşmez; ikisini buluşturmak için yeni AAB gerekir.
-- Uygulamada AdSense yüklenmez (`index.html`, `window.NEON_IN_APP`). Reklam için AdMob ayrı bir sürümde eklenecek.
+- Uygulamada AdSense yüklenmez (`index.html`, `window.NEON_IN_APP`). Android AdMob kurulumu ve test adımları için docs/android-admob.md dosyasına bakın.
 - Uygulamada Google ile giriş henüz yok (Google kendi giriş sayfasını uygulama içinde engeller); misafir girişi çalışır.
   Yerel Google girişi için Firebase'e Android uygulaması ve SHA-1 parmak izleri eklenmesi gerekir.
 

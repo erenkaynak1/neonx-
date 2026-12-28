@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "enabled": true,
+  "banner": true,
+  "rewarded": true,
+  "interstitial": true,
+  "every": {
+    "draft": 1,
+    "xox": 2,
+    "higher": 2,
+    "auction": 1,
+    "fethet": 1,
+    "imposter": 3,
+    "en11": 2,
+    "career": 2,
+    "reverse": 2,
+    "wordle": 2
+  }
+}
