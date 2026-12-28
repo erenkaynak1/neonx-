@@ -30,7 +30,10 @@ const state={
   patchedOpen:false,badgeObserver:null
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const queuePath=mode=>LEGACY_MATCH_MODES.has(mode)?`social/matchQueues/${mode}`:`social/universalQueuesV2/${mode}`;
+// Draft XI players meet only on the same match engine (see DRAFT_XI_ENGINE in neon-social.js; keep both equal)
+const DRAFT_XI_ENGINE='0.8.0';
+const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
+const queuePath=mode=>LEGACY_MATCH_MODES.has(mode)?`social/matchQueues/${queueName(mode)}`:`social/universalQueuesV2/${mode}`;
 
 function profile(){return window.NEON_SOCIAL?.profile||null}
 function identity(){
@@ -126,7 +129,7 @@ function searchingMarkup(mode){
 async function clearQueueEntries(mode,uid){
   if(!state.db||!mode||!uid)return;
   await Promise.allSettled([
-    remove(ref(state.db,`social/matchQueues/${mode}/${uid}`)),
+    remove(ref(state.db,`social/matchQueues/${queueName(mode)}/${uid}`)),
     remove(ref(state.db,`social/universalQueuesV2/${mode}/${uid}`))
   ]);
 }
@@ -141,7 +144,7 @@ async function startSearch(mode){
   const c=mode==='random'?{label:'Rastgele oyun',players:2}:MODES[mode],me=identity();if(!c)return;if(!me){window.NEON_SOCIAL?.open?.('friends');return}
   await cancelSearch(false);
   const path=queuePath(mode),self=ref(state.db,`${path}/${me.uid}`),joinedAt=Date.now(),legacy=LEGACY_MATCH_MODES.has(mode)||mode==='random';
-  state.queue={mode,uid:me.uid,path,startedAt:joinedAt,count:null,stop:null,panel:null};const mine=state.queue;await clearQueueEntries(mode,me.uid);await set(self,{uid:me.uid,username:me.username,status:'waiting',joinedAt,seenAt:joinedAt});onDisconnect(self).remove().catch(()=>{});
+  state.queue={mode,uid:me.uid,path,startedAt:joinedAt,count:null,stop:null,panel:null};const mine=state.queue;await clearQueueEntries(mode,me.uid);await set(self,{uid:me.uid,username:me.username,status:'waiting',joinedAt,seenAt:joinedAt,...(mode==='random'?{dx:DRAFT_XI_ENGINE}:{})});onDisconnect(self).remove().catch(()=>{});
   searchingMarkup(mode);status(`${c.label}: eşleşme aranıyor…`);
   // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to match
   const attempt=async()=>(await runTransaction(ref(state.db,path),q=>{
@@ -151,7 +154,7 @@ async function startSearch(mode){
       const other=Object.values(q).filter(x=>x&&x.uid!==me.uid&&isFresh(x,now)).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0))[0];
       if(!other)return q;
       const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:me.uid,matchId=`m_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
-      const gameMode=mode==='random'?RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)]:undefined,extra=gameMode?{gameMode}:{},roomCode=code(gameMode||mode);
+      const games=other.dx===DRAFT_XI_ENGINE?RANDOM_GAMES:RANDOM_GAMES.filter(g=>g!=='draftxi'),gameMode=mode==='random'?games[Math.floor(Math.random()*games.length)]:undefined,extra=gameMode?{gameMode}:{},roomCode=code(gameMode||mode);
       q[me.uid]={...q[me.uid],...extra,status:'matched',matchId,roomCode,role:me.uid===host?'host':'guest',opponentUid:other.uid};
       q[other.uid]={...q[other.uid],...extra,status:'matched',matchId,roomCode,role:other.uid===host?'host':'guest',opponentUid:me.uid};
       return q;

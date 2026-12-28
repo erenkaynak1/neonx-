@@ -4,11 +4,17 @@ Google Play'deki uygulama (`io.github.erenkaynak1.twa`; eski PWABuilder uygulama
 uygulamanın içine kopyalanır. Web'de bir şey değiştiğinde uygulamaya yansıması için yeni bir AAB gerekir.
 
 ## Yeni sürüm (AAB) üretmek
-1. GitHub → **Actions** → **Android AAB** → **Run workflow**.
-2. **Sürüm kodu:** Play'deki son sürüm kodundan büyük bir sayı (boş bırakılırsa 1000 + çalıştırma numarası).
-   **Sürüm adı:** kullanıcıların gördüğü ad (ör. `1.1`).
-3. Bitince çalıştırmanın altındaki **Artifacts** bölümünden `neon-xi-aab-<kod>` dosyasını indir (zip içinde `.aab`).
-4. Play Console → **Test ve yayın → Üretim** (ya da önce Dahili test) → **Yeni sürüm oluştur** → `.aab`'yi yükle.
+Play'e giden dosya **tek bir yerden** gelir: `main` dalındaki derleme. Başka dalların derlemeleri `deneme-imzasiz-…` adını taşır,
+imzasızdır ve Play onları kabul etmez.
+1. `android-app/package.json` içindeki `version` değerini yeni sürüm adı yap (ör. `1.2.2`) ve `main`'e birleştir.
+2. GitHub → **Actions** → **Android AAB** → **Run workflow** (dal: `main`, kutuları boş bırak). Sürüm kodu kendiliğinden artar.
+3. Bitince çalıştırmanın özetindeki tabloya bak (paket, sürüm, imza, izinler; altında "Google Play'e yüklenebilir" yazmalı).
+   **Artifacts** bölümünden `NEON-XI-<sürüm>-kod-<kod>` dosyasını indir (zip içinde `.aab`).
+4. Aynı çalıştırmanın **smoke** işi uygulamayı Android öykünücüsünde açar; ekran görüntüleri `ekran-goruntuleri-…` içindedir.
+5. Play Console → **Test ve yayın → Üretim** → **Yeni sürüm oluştur** → `.aab`'yi yükle.
+6. Yayına girince `scripts/check_aab.py` içindeki `LAST_ON_PLAY` değerini yeni kodla değiştir.
+
+Paket adı (`io.github.erenkaynak1.twa`) ve yükleme anahtarı hiç değişmez; derleme ikisini de denetler (`yukleme-sertifikasi.txt`).
 
 ## İmza (bir kez kurulur)
 GitHub → depo → **Settings → Secrets and variables → Actions → New repository secret**:
@@ -32,6 +38,14 @@ Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derl
   oyunda kullanılmayan büyük kaynak veri (`transfermarkt-players.json`) girmez.
 - `android/`: Android projesi (hedef API 36). Simge ve açılış ekranı `assets/app/icon-*.png`'den üretildi.
   İzinler: İnternet, mikrofon (yalnızca RE:VERSE online'da sorulur).
+- **R8** açık: yerel kod küçülür; kilitlenme raporlarını okunur yapan eşleme dosyası AAB'nin içinde Play'e gider.
+- **Davet bağlantıları** (`https://neonfootball.com/index.html?davet=…`) uygulamayı açar (`MainActivity.java`). Çalışması için
+  sitede `/.well-known/assetlinks.json` gerekir (Play Console → Uygulama bütünlüğü → Uygulama imzalama anahtarının SHA-256'sı).
+- **Soru havuzları** (Açık Artırma, Saha Fethi) mağaza güncellemesi beklemeden yenilenir: `side-games/nx-havuz-v1.mjs`.
+  Soruları değiştirince `node scripts/build_havuz_surum.mjs` çalıştır; uygulama yenisini arka planda indirir.
+- **Draft XI eşleşmesi** motor sürümüne göre ayrıdır: motor sürümü değişince `social/neon-social.js` ve
+  `neon-social-safe-v4.js` içindeki `DRAFT_XI_ENGINE` de değişir (test denetler). Uygulamadaki motor web'den eskiyse iki taraf
+  birbiriyle eşleşmez; ikisini buluşturmak için yeni AAB gerekir.
 - Uygulamada AdSense yüklenmez (`index.html`, `window.NEON_IN_APP`). Reklam için AdMob ayrı bir sürümde eklenecek.
 - Uygulamada Google ile giriş henüz yok (Google kendi giriş sayfasını uygulama içinde engeller); misafir girişi çalışır.
   Yerel Google girişi için Firebase'e Android uygulaması ve SHA-1 parmak izleri eklenmesi gerekir.

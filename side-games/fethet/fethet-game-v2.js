@@ -76,9 +76,15 @@
       (!row.followUp || !conflicts.has(key(row.followUp))) &&
       (!row.options || (new Set(row.options).size === row.options.length && row.options.includes(row.answer))));
   }
+  // inside the store app the questions may be newer than the ones it came with (nx-havuz-v1.mjs)
+  async function soruHavuzu() {
+    const paketten = () => fetch('./data/questions.json').then(r => r.json());
+    const gecerli = d => Array.isArray(d?.questions) && d.questions.length > 5000 && d.questions.every(q => q && q.id != null && typeof q.type === 'string' && typeof q.q === 'string' && q.answer != null);
+    try { return await (await import('../nx-havuz-v1.mjs?v=1')).havuz('fethet', paketten, gecerli); } catch { return paketten(); }
+  }
   async function load() {
     const [big, small, bank, art] = await Promise.all([fetch('./data/map-tr.json').then(r => r.json()), fetch('./data/map-tr-2.json').then(r => r.json()),
-      fetch('./data/questions.json').then(r => r.json()), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
+      soruHavuzu(), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
     S.maps = { L: big, S: small }; S.bank = consistentQuestions(bank.questions); S.artVB = art?.viewBox || big.viewBox;  // both arts share one projection
     useMap('L');
   }

@@ -19,6 +19,9 @@ import { createRenderer } from './mac/cizim.mjs?v=12';
 import { macOzeti } from './turnuva-ortak.mjs?v=14';
 
 const $ = (id) => document.getElementById(id);
+// inside the store app a reload brings the same files back: only an update from the store changes the engine
+const UYGULAMADA = window.NEON_IN_APP === true || /; wv\)/.test(navigator.userAgent) || location.protocol === 'capacitor:';
+const YENILE = UYGULAMADA ? 'Uygulamayı mağazadan güncelle' : 'Sayfayı yenile';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search);
@@ -504,7 +507,7 @@ $('tekrarOyna').addEventListener('click', () => {
           // 0.6: both phones play the match from the same seed with their own engine: a phone still on a cached older
           // engine would play a different match. Each message carries the engine version; a mismatch stops the start
           if ((m.c === 'tac' || m.c === 'go' || m.c === 'ver') && m.v !== ENGINE_VERSION) {
-            if (!farkli) { farkli = true; durum('Rakibin oyunu farklı bir sürümde. İkiniz de sayfayı yenileyip yeniden eşleşin.'); room.send({ c: 'ver', v: ENGINE_VERSION }); }
+            if (!farkli) { farkli = true; durum(`Rakibin oyunu farklı bir sürümde. ${YENILE}; rakibin de oyununu güncellesin. Sonra yeniden eşleşin.`); room.send({ c: 'ver', v: ENGINE_VERSION }); }
             return;
           }
           if (me === 0 && m.c === 'tac' && m.tac && typeof m.tac === 'object') {
@@ -545,7 +548,7 @@ $('tekrarOyna').addEventListener('click', () => {
           d.home = sq(raw.home, r.diz?.[0]); d.away = sq(raw.away, r.diz?.[1]);
           if (Array.isArray(r.tak)) { d.tacA = r.tak[0]; d.tacB = r.tak[1]; }
           // the result was played on another phone: with another engine version this replay would be another match
-          if (r.v && r.v !== ENGINE_VERSION) { durum('Bu maç oyunun başka bir sürümüyle oynandı. Sayfayı yenileyip turnuvaya dön.'); api.kapat(); return; }
+          if (r.v && r.v !== ENGINE_VERSION) { durum(`Bu maç oyunun başka bir sürümüyle oynandı. ${YENILE}, sonra turnuvaya dön.`); api.kapat(); return; }
           hazir = true; durum(''); api.kapat(); basla();
         });
       })().catch((e) => durum(`${e?.message || 'Turnuva odasına bağlanılamadı.'} Turnuvaya dönüp yeniden dene.`));

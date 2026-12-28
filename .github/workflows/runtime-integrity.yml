@@ -77,6 +77,8 @@ jobs:
         run: pip install --disable-pip-version-check openpyxl && python scripts/draft_xi_havuz_excel_oku.py --check && node scripts/test_draft_xi_pool_neon.mjs 120
       - name: Açık Artırma topic list integrity
         run: node scripts/test_acik_artirma_konular.mjs
+      - name: Question pools the app refreshes from the site (list up to date, checks and fallbacks)
+        run: node scripts/build_havuz_surum.mjs --check && node scripts/test_havuz.mjs
       - name: Açık Artırma online contract
         run: node scripts/test_auction_online.cjs
       - name: Açık Artırma judge Worker (built file up to date, auth, validation, rate limit)

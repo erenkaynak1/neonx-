@@ -1,7 +1,9 @@
 # Builds the NEON XI Android App Bundle (.aab) for Google Play from this repository (android-app/, Capacitor).
-# Actions → "Android AAB" → Run workflow. The bundle is under the run's Artifacts (neon-xi-aab-<versionCode>).
-# Signing: with the repository secrets below the bundle is signed with the upload key and can go straight to
-# Play Console; without them it is built unsigned (good for checking the build only).
+# There is one place a Play file comes from: a run on main. Actions → "Android AAB" → Run workflow (branch: main); the
+# file is under the run's Artifacts as NEON-XI-<version>-kod-<code>. Runs on any other branch only check that the app
+# builds: those are unsigned, named deneme-imzasiz-…, and Play does not accept them.
+# The version name is "version" in android-app/package.json; the version code is 1000 + the run number.
+# Signing: repository secrets (the bundle must carry the certificate in android-app/yukleme-sertifikasi.txt):
 #   ANDROID_KEYSTORE_BASE64  the upload keystore file (.jks / .keystore) as base64
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (empty = same as the keystore password)
 name: Android AAB
@@ -9,20 +11,25 @@ on:
   workflow_dispatch:
     inputs:
       versionCode:
-        description: Sürüm kodu (boş = 1000 + çalıştırma numarası; Play'deki son koddan büyük olmalı)
+        description: Sürüm kodu (boş bırak = 1000 + çalıştırma numarası)
         required: false
       versionName:
-        description: Sürüm adı (ör. 1.2.0)
+        description: Sürüm adı (boş bırak = android-app/package.json içindeki)
         required: false
-        default: "1.2.0"
   push:
-    paths: ['android-app/**', '.github/workflows/android-aab.yml']
+    paths: ['android-app/**', '.github/workflows/android-aab.yml', 'scripts/check_aab.py', 'scripts/android_smoke.sh']
 permissions:
   contents: read
+env:
+  RELEASE: ${{ github.ref == 'refs/heads/main' }}
+  BUNDLETOOL: https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+  BUNDLETOOL_SHA256: 675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c
 jobs:
   aab:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      name: ${{ steps.version.outputs.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,6 +39,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Version
+        id: version
+        env:
+          IN_CODE: ${{ inputs.versionCode }}
+          IN_NAME: ${{ inputs.versionName }}
+        run: |
+          VC="${IN_CODE:-$((1000 + GITHUB_RUN_NUMBER))}"
+          VN="${IN_NAME:-$(node -p "require('./android-app/package.json').version")}"
+          [[ "$VC" =~ ^[0-9]+$ && "$VN" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || { echo "::error::Sürüm kodu ya da adı geçersiz"; exit 1; }
+          if [ "$RELEASE" = true ]; then OUT="NEON-XI-$VN-kod-$VC"; else OUT="deneme-imzasiz-$VC"; fi
+          { echo "VC=$VC"; echo "VN=$VN"; echo "OUT=$OUT"; } >> "$GITHUB_ENV"
+          echo "name=$OUT" >> "$GITHUB_OUTPUT"
       - name: Web files into the app
         working-directory: android-app
         run: |
@@ -39,39 +58,62 @@ jobs:
           node stage-web.mjs
           npx cap sync android
       - name: Upload key
+        if: env.RELEASE == 'true'
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KS" ]; then
-            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            echo "NEON_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-            echo "Signing with the upload key."
-          else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set: the bundle is unsigned (Play will not accept it)."
-          fi
+          [ -n "$KS" ] || { echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set: Play would not accept the bundle."; exit 1; }
+          printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "NEON_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: Build the bundle
         working-directory: android-app/android
         env:
-          NEON_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          NEON_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          NEON_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          IN_CODE: ${{ inputs.versionCode }}
-          IN_NAME: ${{ inputs.versionName }}
+          NEON_KEYSTORE_PASSWORD: ${{ env.RELEASE == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          NEON_KEY_ALIAS: ${{ env.RELEASE == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+          NEON_KEY_PASSWORD: ${{ env.RELEASE == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
-          VC="${IN_CODE:-$((1000 + GITHUB_RUN_NUMBER))}"
-          VN="${IN_NAME:-1.2.0}"
-          echo "VC=$VC" >> "$GITHUB_ENV"
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease -PneonVersionCode="$VC" -PneonVersionName="$VN"
-          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/neon-xi-$VC.aab"
-          echo "versionCode $VC, versionName $VN"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/$OUT.aab"
       - name: Check the bundle
         run: |
-          python3 scripts/verify-android-web-parity.py "neon-xi-$VC.aab" --web-root .
-          if [ -n "$NEON_KEYSTORE_FILE" ]; then jarsigner -verify "neon-xi-$VC.aab" | tail -1; fi
-          ls -la "neon-xi-$VC.aab"
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+          python3 scripts/verify-android-web-parity.py "$OUT.aab" --web-root .
+          SIGNED=""; if [ "$RELEASE" = true ]; then SIGNED="--signed"; fi
+          python3 scripts/check_aab.py "$OUT.aab" --bundletool "$RUNNER_TEMP/bundletool.jar" --code "$VC" --name "$VN" $SIGNED | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - uses: actions/upload-artifact@v4
         with:
-          name: neon-xi-aab-${{ env.VC }}
-          path: neon-xi-${{ env.VC }}.aab
-          retention-days: 30
+          name: ${{ env.OUT }}
+          path: ${{ env.OUT }}.aab
+          retention-days: ${{ env.RELEASE == 'true' && 90 || 5 }}
+  # Installs the bundle on an Android emulator the way Play would and opens it: starts, shows the game, survives an
+  # invite link. Catches what a build cannot: code R8 removed by mistake, a plugin that crashes at start-up.
+  smoke:
+    needs: aab
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.aab.outputs.name }}
+          path: aab
+      - name: Install and open the app
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum -c -
+          bash scripts/android_smoke.sh aab/*.aab "$RUNNER_TEMP/bundletool.jar" ekran
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekran-goruntuleri-${{ github.run_number }}
+          path: ekran
+          retention-days: 10

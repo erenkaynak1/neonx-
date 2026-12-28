@@ -33,8 +33,11 @@ android {
     buildTypes {
         release {
             if (ks) signingConfig signingConfigs.upload
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8: smaller and faster native code. Capacitor and its plugins bring their own keep rules; the mapping file
+            // for readable crash reports goes to Play inside the bundle.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
