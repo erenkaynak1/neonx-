@@ -143,7 +143,7 @@
     const scroller=stage.querySelector(".nxh-scroll"),nav=stage.querySelector(".nx-nav");
 
     const actions={
-      single:()=>{location.href=DRAFT+"?mod=bot"},
+      single:()=>{location.href=DRAFT},
       bot:()=>{location.href=DRAFT+"?mod=bot"},
       local:()=>{location.href=DRAFT+"?mod=iki"},
       online:()=>{if(UI?.openChoice)UI.openChoice("draftxi");else clickTarget(online,status,"Online")}, // the new Draft XI online (friends / random)
