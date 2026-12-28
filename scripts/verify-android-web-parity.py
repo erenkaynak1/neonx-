@@ -7,6 +7,12 @@ from zipfile import ZipFile
 
 FILES = (
     "index.html",
+    "neon-android-ads.js",
+    "draft-xi/ui/mac.mjs",
+    "draft-xi/ui/draft.mjs",
+    "side-games/football-xox/game-v2.js",
+    "side-games/fethet/fethet-game-v2.js",
+    "side-games/acik-artirma/aa-ui.mjs",
     "social/neon-social.js",
     "social/neon-social-safe-v4.js",
     "side-games/higher-lower/index.html",

@@ -134,7 +134,7 @@ async function buildIndexes(){
   function processAttempt(cell,id,mark){const g=S.game;if(!g||g.over||g.turn!==mark||g.board[cell]||g.used.includes(id))return;const p=BY_ID.get(id);if(!p)return;const r=Math.floor(cell/3),c=cell%3,ok=matches(p,g.challenge.rows[r])&&matches(p,g.challenge.cols[c]);g.attemptCell=cell;if(ok){g.board[cell]={mark,player:p.name,playerId:p.id};g.used.push(p.id);g.notice='✓ '+p.name+' doğru cevap.';window.NXFX?.playSound('answer');const w=winnerLine(g.board);if(w){g.over=true;g.winner=mark}else if(g.board.every(Boolean)){g.over=true;g.winner=null}else g.turn=mark==='X'?'O':'X'}else{g.notice='✕ '+p.name+' bu iki koşulu birlikte sağlamıyor. Sıra rakibe geçti.';g.turn=mark==='X'?'O':'X';window.NXFX?.playSound('invalid')}g.revision++;broadcast();render()}
   function winnerLine(board){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return lines.find(l=>board[l[0]]&&board[l[0]].mark===board[l[1]]?.mark&&board[l[0]].mark===board[l[2]]?.mark)||null}
 
-  let revealedAnswerRound = null;
+  let revealedAnswerRound = null, unlockedRound = null;
   function remainingAnswers(g, cell) {
     if (!g?.over) return [];
     const used = new Set((g.used || []).map(Number));
@@ -173,15 +173,23 @@ async function buildIndexes(){
     const cells = [...grid.querySelectorAll('.cell')];
     const answers = [];
     grid.id = 'xoxAnswers';
-    const toggle = B('Cevapları Gör', false, () => {
+    const locked = () => window.NXAds?.rewards && unlockedRound !== round;
+    const toggle = B('Cevapları Gör', false, async event => {
+      if (locked()) {
+        toggle.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        toggle.disabled = false;
+        if (!earned || !toggle.isConnected || !S.game?.over || (S.game.matchRound || JSON.stringify(S.game.challenge)) !== round) return;
+        unlockedRound = round;
+      }
       revealedAnswerRound = revealedAnswerRound === round ? null : round;
       update();
     });
     toggle.classList.add('reviewToggle');
     toggle.setAttribute('aria-controls', grid.id);
     function update() {
-      const visible = revealedAnswerRound === round;
-      toggle.textContent = visible ? 'Cevapları Gizle' : 'Cevapları Gör';
+      const visible = !locked() && revealedAnswerRound === round;
+      toggle.textContent = visible ? 'Cevapları Gizle' : locked() ? '▶ Reklam izle · Tüm cevapları gör' : 'Cevapları Gör';
       toggle.setAttribute('aria-pressed', String(visible));
       grid.classList.toggle('reviewing', visible);
       cells.forEach((cell, index) => {

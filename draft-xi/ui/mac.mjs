@@ -159,6 +159,7 @@ function start(given) {
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
   tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
   $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
+  window.NXAds?.watch(true);
   syncCrowdAudio();
   $('oynat').textContent = '❚❚'; $('hiz').textContent = '1x';
   window.__draftMac = M; // inspection aid for tests
@@ -449,6 +450,7 @@ function finish() {
   const satir = (x) => { const d = line(x); return `<li><details${d ? '' : ' class="bos"'}><summary><i class="mv">${esc(mevkiOf(x.side, x.id))}</i><span class="ad">${x.id === r.motm.id ? '★ ' : ''}${esc(M.short(x.id))}</span><b class="${sinif(x.rating)}">${x.rating.toFixed(1)}</b></summary>${d ? `<small>${esc(d)}</small>` : ''}</details></li>`; };
   const takim = (side) => `<div class="pt ${side ? 'b' : 'a'}"><h3>${esc(M.names[side])}</h3><ol>${all.filter((x) => x.side === side).map(satir).join('')}</ol></div>`;
   $('sonPuan').innerHTML = `<h2>OYUNCULAR</h2>${motm ? `<div class="motm-kart ${motm.side ? 'b' : 'a'}"><span class="etiket">★ MAÇIN OYUNCUSU</span><b class="ad">${esc(M.short(motm.id))}</b><span class="tk">${esc(M.names[motm.side])} · ${esc(mevkiOf(motm.side, motm.id))}</span><small>${esc(line(motm))}</small><strong>${motm.rating.toFixed(1)}</strong></div>` : ''}<div class="puan-iki">${takim(0)}${takim(1)}</div>`;
+  window.NXAds?.watch(false);
   $('mac').hidden = true; $('son').hidden = false;
   const match = M, fx = window.NXFX;
   const whistle = fx?.hasSound('finish')

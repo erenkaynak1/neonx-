@@ -36,6 +36,7 @@ function renderOnlineReveal(app){
 
   if(O.isHost){
     const again = el('button','btn solid','YENİ TUR BAŞLAT');
+    again.dataset.imposterEnd = '1';
     again.onclick = () => startOnlineRound();
     app.appendChild(again);
   } else {

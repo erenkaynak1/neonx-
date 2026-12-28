@@ -32,7 +32,7 @@ Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derl
   oyunda kullanılmayan büyük kaynak veri (`transfermarkt-players.json`) girmez.
 - `android/`: Android projesi (hedef API 36). Simge ve açılış ekranı `assets/app/icon-*.png`'den üretildi.
   İzinler: İnternet, mikrofon (yalnızca RE:VERSE online'da sorulur).
-- Uygulamada AdSense yüklenmez (`index.html`, `window.NEON_IN_APP`). Reklam için AdMob ayrı bir sürümde eklenecek.
+- Uygulamada AdSense yüklenmez (`index.html`, `window.NEON_IN_APP`). Android AdMob kurulumu ve test adımları için docs/android-admob.md dosyasına bakın.
 - Uygulamada Google ile giriş henüz yok (Google kendi giriş sayfasını uygulama içinde engeller); misafir girişi çalışır.
   Yerel Google girişi için Firebase'e Android uygulaması ve SHA-1 parmak izleri eklenmesi gerekir.
 

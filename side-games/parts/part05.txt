@@ -30,10 +30,12 @@ function renderLocalDone(app){
   app.appendChild(card);
 
   const again = el('button','btn solid','AYNI OYUNCULARLA YENİ TUR');
+  again.dataset.imposterEnd = '1';
   again.onclick = () => startLocalGame();
   app.appendChild(again);
 
   const menu = el('button','btn ghost','ANA MENÜYE DÖN');
+  menu.dataset.imposterEnd = '1';
   menu.onclick = () => { state.screen='menu'; render(); };
   app.appendChild(menu);
 }

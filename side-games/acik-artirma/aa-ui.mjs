@@ -601,6 +601,7 @@ function sonuc(karar) {
       <button type="button" class="aa-ghost" id="aaMenu">MENÜ</button>
     </div>
   </div>`;
+  if (kazanan != null) app.querySelector('.aa-result').dataset.final = '1';
   const kazananBaslik = app.querySelector('.aa-res-head.win h2');
   if (kazananBaslik) window.NXFX?.winnerSound('aa|' + kazanan + '|' + JSON.stringify(S.oyuncular.map((p) => p.secimler)));
   if (kazananBaslik && window.NXFX?.once('aa-sonuc|' + kazanan + '|' + (S.oyuncular[0].secimler.length + S.oyuncular[1].secimler.length) + '|' + S.konu.baslik)) { window.NXFX.stamp(kazananBaslik); window.NXFX.burst(kazananBaslik, { tone: 'gold', size: 320, delay: 150 }); window.NXFX.vibrate([30, 40, 60]); }
