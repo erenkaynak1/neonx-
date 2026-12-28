@@ -39,4 +39,32 @@ assert(read('draft-xi/ui/turnuva.mjs').includes("Q.has('oda') && odaBilgi()") &&
 const oda = read('draft-xi/ui/oda.mjs');
 assert(oda.includes('rooms/DX-${info.code}') && oda.includes("gameType: 'draftxi'") && oda.includes('hostUid: uid'), 'the tournament room is the one the broker waits for');
 assert(oda.includes('secimGecerli(meta, list, ev)') && oda.includes('runTransaction'), 'picks go in only through a checked transaction');
+// each phone plays the match with its own engine: only players on the same engine version may be paired (the store app
+// carries its own copy of the game and can be older than the site)
+const vm = require('node:vm');
+const engine = read('draft-xi/engine/match.mjs').match(/ENGINE_VERSION = '([^']+)'/)[1];
+const between = (src, a, b) => { const i = src.indexOf(a); assert(i >= 0, a); const j = src.indexOf(b, i); assert(j > i, b); return src.slice(i + a.length, j); };
+const RANDOM_GAMES = ['draftxi', 'xox', 'twin', 'en11', 'fethet', 'auction'];
+for (const [name, src] of [['neon-social.js', social], ['neon-social-safe-v4.js', safe]]) {
+  assert.equal(src.match(/const DRAFT_XI_ENGINE='([^']+)'/)?.[1], engine, name + ': DRAFT_XI_ENGINE must equal ENGINE_VERSION of draft-xi/engine/match.mjs');
+  const ctx = { RANDOM_QUEUE: 'social/universalQueuesV2/random', LEGACY_MATCH_MODES: new Set([...RANDOM_GAMES, 'reverse']) };
+  const line = (key) => src.match(new RegExp('^const ' + key + '=.*$', 'm'))[0];
+  const path = vm.runInNewContext([line('DRAFT_XI_ENGINE'), line('queueName'), line('queuePath'), 'queuePath'].join('\n'), ctx);
+  assert.equal(path('draftxi'), 'social/matchQueues/draftxi_' + engine.replace(/\./g, '_'), name + ': Draft XI queue carries the engine');
+  assert.equal(path('xox'), 'social/matchQueues/xox', name + ': the other queues stay shared');
+  // random game: Draft XI only when the opponent's entry names the same engine
+  const body = name === 'neon-social.js' ? between(src, 'runTransaction(ref(db,RANDOM_QUEUE),q=>{', '\n    },{applyLocally:false}') : between(src, 'runTransaction(ref(state.db,path),q=>{', '\n  },{applyLocally:false}');
+  const pair = (dx) => {
+    const seen = new Set();
+    for (let i = 0; i < 400; i++) {
+      const c = { uid: 'ben', me: { uid: 'ben' }, mode: 'random', legacy: true, joinedAt: 2, RANDOM_GAMES, DRAFT_XI_ENGINE: engine, isFresh: (x) => x.status === 'waiting', codeFor: () => '1234', code: () => '1234', Date, Math, Object, Number };
+      const q = vm.runInNewContext(`(q=>{${body}\n})`, c)({ ben: { uid: 'ben', status: 'waiting', joinedAt: 2, dx: engine }, o: { uid: 'o', status: 'waiting', joinedAt: 1, ...(dx ? { dx } : {}) } });
+      assert.equal(q.ben.status, 'matched', name); assert.equal(q.ben.gameMode, q.o.gameMode, name); seen.add(q.ben.gameMode);
+    }
+    return seen;
+  };
+  assert(pair(engine).has('draftxi'), name + ': same engine may get Draft XI');
+  for (const eski of [undefined, '0.5.5']) { const g = pair(eski); assert(!g.has('draftxi') && g.size === 5, name + ': an older app never gets Draft XI from the random game'); }
+}
+assert(mac.includes('Uygulamayı mağazadan güncelle'), 'inside the app the version warning points to the store, not to a page reload');
 console.log('PASS: Draft XI online — 1v1 (DX- room, host-authoritative draft, shared seed) and the 3–8 party tournament room wired.');

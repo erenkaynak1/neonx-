@@ -49,6 +49,11 @@ async function redeem(){
   finally{busy=false}
 }
 
+// The Android app hands over an invite link that was opened while it was running (MainActivity.java): the id is written to
+// sessionStorage by the top page; the menu runs in its frame, which hears about it as a storage event.
+window.addEventListener('storage',e=>{if(e.key===KEY&&validId(e.newValue))redeem()});
+window.addEventListener('nx-invite',()=>{if(validId(sessionStorage.getItem(KEY)))redeem()});
+
 // 3) Share button inside Sosyal › Arkadaşlar (re-added whenever the drawer re-renders that view).
 async function share(button){
   if(!user)return;

@@ -1,0 +1,16 @@
+{
+ "havuzlar": {
+  "fethet": {
+   "v": 2026122813,
+   "sema": 1,
+   "yol": "fethet/data/questions.json",
+   "sha": "9c955fc13685cfe24fae739f96f6fb0e1476fcb107ecc4cac6238abf95916973"
+  },
+  "auction": {
+   "v": 2026122813,
+   "sema": 1,
+   "yol": "acik-artirma/konular.json",
+   "sha": "5b9f98d2843d38f83169165179d894fd19c57dcbb1e215761e41084d2dded7ea"
+  }
+ }
+}

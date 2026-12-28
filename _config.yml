@@ -1,0 +1,2 @@
+# GitHub Pages leaves out folders that start with a dot; Android reads /.well-known/assetlinks.json to open invite links in the app.
+include: [".well-known"]

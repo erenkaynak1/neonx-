@@ -1,5 +1,6 @@
 {
   "name": "neon-xi-android",
+  "version": "1.2.1",
   "private": true,
   "description": "NEON XI Android uygulaması (Capacitor). Web dosyaları derlemede depodan kopyalanır; ayrıntı: README.md",
   "scripts": {

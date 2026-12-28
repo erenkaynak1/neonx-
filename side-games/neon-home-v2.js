@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const HOME_CLASS="nx-approved-home-v1"; // compatibility contract for the boot guard and social modules
-  const VERSION="20261228-kapaklar-1";
+  const VERSION="20261228-surum-1";
   const ASSETS="./assets/ui/";
   const UI=window.NEON_ARCADE_UI;
   const icon=name=>UI?.svg?UI.svg(name):"";

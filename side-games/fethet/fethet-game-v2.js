@@ -76,9 +76,15 @@
       (!row.followUp || !conflicts.has(key(row.followUp))) &&
       (!row.options || (new Set(row.options).size === row.options.length && row.options.includes(row.answer))));
   }
+  // inside the store app the questions may be newer than the ones it came with (nx-havuz-v1.mjs)
+  async function soruHavuzu() {
+    const paketten = () => fetch('./data/questions.json').then(r => r.json());
+    const gecerli = d => Array.isArray(d?.questions) && d.questions.length > 5000 && d.questions.every(q => q && q.id != null && typeof q.type === 'string' && typeof q.q === 'string' && q.answer != null);
+    try { return await (await import('../nx-havuz-v1.mjs?v=1')).havuz('fethet', paketten, gecerli); } catch { return paketten(); }
+  }
   async function load() {
     const [big, small, bank, art] = await Promise.all([fetch('./data/map-tr.json').then(r => r.json()), fetch('./data/map-tr-2.json').then(r => r.json()),
-      fetch('./data/questions.json').then(r => r.json()), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
+      soruHavuzu(), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
     S.maps = { L: big, S: small }; S.bank = consistentQuestions(bank.questions); S.artVB = art?.viewBox || big.viewBox;  // both arts share one projection
     useMap('L');
   }
@@ -188,10 +194,25 @@
     const keepName = () => { const i = document.getElementById('fxName'); if (i) S.name = (i.value || 'Sen').trim().slice(0, 16); };
     app.querySelectorAll('[data-count]').forEach(b => b.onclick = () => { keepName(); S.count = +b.dataset.count; renderMenu('bots'); });
     app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { keepName(); S.level = b.dataset.level; renderMenu('bots'); });
+    const playButton = app.querySelector('#fxPlay');
+    if (playButton && window.NXAds?.rewards) {
+      const joker = document.createElement('button');
+      joker.className = 'sgm-btn'; joker.type = 'button';
+      joker.textContent = '▶ Reklam izle · İlk çoktan seçmeli soruda 2 yanlış şıkkı ele';
+      joker.onclick = async event => {
+        joker.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        joker.disabled = false;
+        if (!earned || !joker.isConnected || online()) return;
+        keepName(); start(true);
+      };
+      playButton.after(joker);
+    }
     app.querySelector('#fxPlay')?.addEventListener('click', () => { keepName(); start(); });
   }
 
-  function start() {
+  function start(joker = false) {
+    S.adJoker = joker === true;
     S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null;
     useMap(mapFor(S.count));
     const bases = S.map.starts[String(S.count)];
@@ -590,13 +611,20 @@
   async function askMany(q, opts, pids) {
     const rid = ++NET.rid, fu = opts.followUp || null, est = q.type === 'estimate' || !!fu, T = (est ? T_EST : T_MC) * 1000;
     const truth = fu ? fu.answer : q.answer;
+    let question = publicQ(q);
+    if (!online() && S.adJoker && !est && pids.includes(S.me) && q.options?.length >= 4 && q.options.includes(truth)) {
+      const wrong = q.options.filter(x => x !== truth);
+      const keep = pickOne(wrong);
+      question.options = q.options.filter(x => x === truth || x === keep);
+      S.adJoker = false;
+    }
     const botAns = () => ({ v: est ? botEstimate(truth, fu ? fu.unit : q.unit) : botChoice(q), ms: Math.round(rnd(1500, 9000)) });
     const waits = pids.map(pid => {
       const p = S.players[pid];
       if (p.kind === 'bot') return sleep(rnd(1200, est ? 5500 : 3800)).then(botAns);
       return expect(rid, pid, T + (p.kind === 'remote' ? 6000 : 400), timedOut => !timedOut && S.players[pid].kind === 'bot' ? botAns() : { v: null, ms: 1e9 });
     });
-    await emit({ c: 'ask', rid, q: publicQ(q), opts: { title: opts.title || '', followUp: fu ? { q: fu.q, unit: fu.unit || '' } : null }, who: pids.filter(pid => S.players[pid].kind !== 'bot') });
+    await emit({ c: 'ask', rid, q: question, opts: { title: opts.title || '', followUp: fu ? { q: fu.q, unit: fu.unit || '' } : null }, who: pids.filter(pid => S.players[pid].kind !== 'bot') });
     const got = await Promise.all(waits);
     const out = {};
     pids.forEach((pid, i) => {
