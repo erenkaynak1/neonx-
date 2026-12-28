@@ -12,3 +12,14 @@ Play'de yayında: 1.2.0 (kod 1008, paket `io.github.erenkaynak1.twa`). Sonraki s
 - [x] Sürüm adı `1.2.1` (`android-app/package.json`), sürüm kodu 1008'den büyük (otomatik).
 - [x] **Draft XI online sürüm uyumu** — 1.2.0'daki motor 0.5.5, web 0.8.0; eşleşme artık motor sürümüne göre ayrılıyor.
 - [ ] **Davet bağlantısı uygulamayı açsın** — uygulama tarafı hazır; `assetlinks.json` için Play uygulama imzalama anahtarının SHA-256'sı bekleniyor.
+
+## Play "Yenilikler" metni (tr-TR, en çok 500 karakter)
+
+```
+• Draft XI maçı baştan aşağı yenilendi: hareketli futbolcular, tribünler, daha gerçekçi top, korner, frikik ve penaltılar
+• Yeni maç motoru: daha dengeli taktikler, daha doğru puanlar ve istatistikler
+• Ana ekran yeni oyun kapaklarıyla geldi, oyunlar daha hızlı açılıyor
+• Giriş ekranı kalktı: aç ve hemen oyna
+• Oyuncu verileri güncellendi, sorular artık güncelleme beklemeden yenileniyor
+• Online eşleşme düzeltmeleri
+```
