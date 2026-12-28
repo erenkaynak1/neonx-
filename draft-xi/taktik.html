@@ -6,12 +6,12 @@
 <title>Draft XI · Taktik</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="../side-games/sidegame-skin-v2.css?v=20261222-dokunma">
-<link rel="stylesheet" href="./ui/taktik.css?v=10">
+<link rel="stylesheet" href="./ui/taktik.css?v=11">
 <!-- The page's static markup is not its first screen (the script picks it: mode settings, match intro, plan cards…), so
      it stays hidden until the script marks <html class="dx-hazir">; a slow start shows the shared loading screen. -->
 <style>html:not(.dx-hazir) body>main{visibility:hidden}html.dx-hazir body>main{animation:dx-giris .16s ease-out}@keyframes dx-giris{from{opacity:0}}@media (prefers-reduced-motion:reduce){html.dx-hazir body>main{animation:none}}</style>
 <script>setTimeout(function(){document.documentElement.classList.add('dx-hazir')},10000)</script>
-<link rel="stylesheet" href="./ui/hazirlik.css?v=1">
+<link rel="stylesheet" href="./ui/hazirlik.css?v=2">
 <script src="../social/neon-avatars-v1.js?v=20261222-misafir"></script>
 </head>
 <body class="sg-skin dx">
@@ -41,32 +41,23 @@
           <svg id="pSaha" viewBox="-16 -12 712 1090" preserveAspectRatio="none" role="img" aria-label="Seçili planın sahadaki görünümü"></svg>
           <span id="pEtiket" class="p-etiket"></span>
         </figure>
-        <div class="p-sag">
+        <div class="p-sag" id="hazirPlanlar">
           <div class="dx-label">OYUN PLANI</div>
           <div id="pKartlar" class="p-kartlar" role="group" aria-label="Hazır plan"></div>
           <div id="pOzet" class="p-ozet" aria-live="polite"></div>
         </div>
-      </div>
-    </div>
-
-    <div id="ince" hidden>
-      <header class="p-ust">
-        <a class="dx-logo" href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
-        <div><span class="ust-etiket">İNCE AYAR</span><h1 id="baslik"></h1><p id="alt" class="alt"></p></div>
-      </header>
-      <div class="planlar" id="planlar" role="group" aria-label="Hazır plan"></div>
-      <div class="izgara">
-        <figure class="saha-kutu">
-          <svg id="saha" viewBox="0 0 680 1050" role="img" aria-labelledby="sahaEtiket"></svg>
-          <figcaption id="sahaEtiket"></figcaption>
-        </figure>
-        <div id="ayarlar" class="ayarlar"></div>
+        <section id="ince" class="p-sag" aria-label="İnce ayar" hidden>
+          <div class="dx-label">İNCE AYAR</div>
+          <div id="evreler" role="group" aria-label="Oyun evresi"></div>
+          <div id="ayarlar" class="p-kartlar" role="group" aria-label="Taktik ayarı"></div>
+          <div id="secenekler"></div>
+        </section>
       </div>
     </div>
     <div class="alt-bar"><div class="alt-tuslar"><button id="inceBtn" class="ikincil" type="button">İNCE AYAR</button><button id="hazir" class="go" type="button">MAÇA ÇIK</button></div></div>
   </section>
 </main>
 <script src="../side-games/nx-fx-v1.js?v=5" data-sounds="lock turn"></script>
-<script type="module" src="./ui/taktik.mjs?v=20261228-2"></script>
+<script type="module" src="./ui/taktik.mjs?v=20261229-1"></script>
 </body>
 </html>
