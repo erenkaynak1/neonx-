@@ -16,6 +16,8 @@ on:
       - 'scripts/**'
       - 'admin/**'
       - 'bot-worker/**'
+      - 'worker/**'
+      - 'backend/**'
       - 'security/**'
       - 'draft-xi/**'
       - '.github/workflows/runtime-integrity.yml'
@@ -32,11 +34,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Install pool test dependencies
@@ -70,7 +72,7 @@ jobs:
       - name: Draft XI match screen state (stats = engine, goals in the reel)
         run: node scripts/test_stadyum.mjs && node scripts/test_draft_xi_mac.mjs && node scripts/test_draft_xi_online.cjs && node scripts/test_draft_xi_turnuva.mjs && node scripts/test_draft_xi_oda.mjs && node scripts/test_draft_xi_akici.mjs && node scripts/test_match_wait.mjs && node scripts/test_hafif_yuk.mjs && node scripts/test_sgm_menus.mjs && node scripts/test_dokunma.mjs && node scripts/test_rtdb_indexes.mjs && node scripts/test_rules_index_sync.cjs && node scripts/test_online_regressions.cjs && node scripts/test_play_readiness.cjs
       - name: Moderation bot mock delivery and admin syntax
-        run: node scripts/test_moderation_bot.mjs && node --check admin/admin.js && node --check bot-worker/bot-worker.js
+        run: node scripts/test_bot_worker.mjs && node scripts/test_moderation_bot.mjs && node --check admin/admin.js && node --check bot-worker/bot-worker.js
       - name: Draft XI v2 player pool (built file up to date, engine-ready, random squads)
         run: node scripts/build_draft_xi_pool.mjs --check && node scripts/test_draft_xi_pool.mjs 120
       - name: Draft XI Excel player pool (havuz-neon.mjs matches the Excel, engine-ready)
@@ -124,7 +126,7 @@ jobs:
         run: python scripts/audit_xox_player_pool.py --sample-size 500
       - name: Upload Football XOX audit reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: football-xox-data-audit
           path: artifacts/xox-data-audit/

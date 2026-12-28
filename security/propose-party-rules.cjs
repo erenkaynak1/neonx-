@@ -5,13 +5,13 @@ function propose(){
   const candidate = structuredClone(original);
   const {social:s,rooms,reverseXI} = candidate.rules;
   const party = s.parties.$pid, pending = s.partyPending.$pid;
-  const gate = pending['.write']; // includes suspension, rename and maintenance gates
+  const gate = pending['.write'].split(" && (root.child('social/parties/' + $pid).child('leaderUid')")[0]; // includes suspension, rename and maintenance gates
   const allow = condition => '(' + gate + ') && (' + condition + ')';
   const group = "root.child('social/parties/' + $pid)";
   const leader = group + ".child('leaderUid').val() === auth.uid";
   const member = group + ".child('members').hasChild(auth.uid)";
   const invite = "root.child('social/partyInvites/' + auth.uid + '/' + $pid + '/fromUid')";
-  const read = pending['.read'];
+  const read = s.matchQueues.$mode['.read'];
   const restricted = condition => '(' + read + ') && (' + condition + ')';
   party['.read'] = restricted("!data.exists() || "+member+" || "+invite+".val() === data.child('leaderUid').val()");
   party['.write'] = allow("(!data.exists() && newData.child('leaderUid').val() === auth.uid && newData.child('members').hasChild(auth.uid)) || ("+leader+" && (!newData.exists() || newData.child('members').hasChild(newData.child('leaderUid').val())))");

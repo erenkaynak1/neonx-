@@ -90,9 +90,9 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': ORIGIN, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' } });
     if (pathname === '/config' && req.method === 'GET') return json({ ok: true, engine: ENGINE_VERSION, cross: CROSS_BALANCE });
     if (req.method !== 'POST' || (pathname !== '/verify' && pathname !== '/ab')) return fail(404, 'GET /config, POST /verify, POST /ab');
-    if (pathname === '/ab') {
+    if (pathname === '/ab' || pathname === '/verify') {
       const key = req.headers.get('x-denge-key') || '';
-      if (!env.DENGE_KEY || !same(key, String(env.DENGE_KEY))) return fail(403, 'ab: anahtar gerekli');
+      if (!env.DENGE_KEY || !same(key, String(env.DENGE_KEY))) return fail(403, 'anahtar gerekli');
     }
     const b = await body(req);
     if (!b || typeof b !== 'object') return fail(400, 'gövde: en çok 16 KB JSON');

@@ -15,3 +15,4 @@ side-games/career-twin/data/pipeline-status.json
 
 # local output of scripts/test_xox_data_integrity.py
 artifacts/xox-data-audit/
+backend/node_modules/

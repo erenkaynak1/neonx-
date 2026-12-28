@@ -37,8 +37,8 @@ const safe = fs.readFileSync(new URL('../social/neon-social-safe-v4.js', import.
 for (const [name, src] of [['neon-social.js', social], ['neon-social-safe-v4.js', safe]]) {
   assert.match(src, /from '\.\/match-wait-v1\.js'/, `${name}: imports match-wait-v1.js`);
   assert.match(src, /waitLoop\(attempt/, `${name}: re-runs the match attempt while waiting`);
-  assert.match(src, /seenAt:now/, `${name}: refreshes seenAt inside the attempt`);
-  assert.match(src, /isFresh\(x,now\)/, `${name}: filters queue entries with isFresh`);
+  assert.match(src, /seenAt:serverTimestamp\(\)/, `${name}: refreshes seenAt inside the attempt`);
+  assert.match(src, /runTransaction\(mineRef,/, `${name}: only refreshes own ticket`);
   assert.match(src, /waitPanel\(/, `${name}: shows the timer and the no-wait options`);
   assert.doesNotMatch(src, /x\.status==='waiting'&&(now-Number\(x\.joinedAt|Math\.abs\(joinedAt)/, `${name}: no one-shot joinedAt window left`);
 }

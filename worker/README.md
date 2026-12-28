@@ -56,7 +56,7 @@ ardından Cloudflare'da **Edit code** → yeni `worker/hakem-worker.js` içeriğ
 ## Güvenlik özeti
 
 - Yalnızca `neonfootball.com`, `www.neonfootball.com`, `erenkaynak1.github.io` (ve yerel geliştirme) kökeninden gelen istekler kabul edilir.
-- Firebase giriş jetonu (misafir girişi dahil) Google'ın açık anahtarlarıyla doğrulanır; giriş yapmamış istek reddedilir.
-- Oyuncu başına 10 dakikada en fazla 8 istek (kaba sınır).
+- Firebase jetonu doğrulanır. Anonim hesaplar ücretli hakeme erişemez.
+- HAKEM_QUOTA Durable Object bağlaması gerekir. 10 dakikada oyuncu başına 8, IP başına 48, toplam 500 geçerli istek kabul edilir. Kota servisi çalışmazsa ücretli istek durur. Sağlayıcı tekrarları bu sayıyı aşabilir.
 - İstek yalnızca konu ve madde kimliklerinden oluşur; metni Worker kurar, kadro kuralları (5'er madde, aynı madde iki tarafta olamaz, bütçe ≤ 20) kontrol edilir.
 - Anahtar Gemini'ye istek başlığında gider, adreste görünmez.

@@ -1,0 +1,18 @@
+# NEON XI güvenlik değişiklikleri
+
+Bu dal test ortamı içindir. Firebase kurallarını tek başına yayımlamayın.
+
+## Kurulum sırası
+
+1. Canlı kuralları salt okunur olarak dışarı aktarın. Yönetici ve moderasyon farklarını karşılaştırın. Canlı verilerin yedeğini doğrulayın. Test için sentetik hesaplar kullanın.
+2. Ayrı Firebase projesinde veritabanı adresini ve instance adını test projesine ayarlayın. backend içinde npm ci çalıştırın. Eşleştirme, Auth silme ve zamanlanmış temizlik işlerini kurun. Silme tetikleyicisi birinci nesil, diğer işlevler ikinci nesildir. Maliyet, bölge, yetki, kota ve günlükleri kontrol edin. Eski bildirimleri silen görevi yalnız saklama süresi ve yedek onaylandıktan sonra etkinleştirin. Saatte en fazla 500 tarihli kayıt işlenir.
+3. Yeni istemci ve kuralları test ortamında birlikte deneyin. İki cihazla davet, lider ayrılması, kuyruk iptali, manuel oda kodu, tekrar bağlanma, her oyun modu, misafir ve eski mobil sürüm uyumluluğunu kontrol edin. Katılımcı listesini taşımayan eski bağlantılar reddedilebilir. Eski istemcileri güncellemeden canlı geçiş yapmayın.
+4. Hakem Worker için Durable Object bağlamasını ve geçişini ayrı ortamda kurun. Anonim hesaplar ücretli hakemi kullanamaz. IP ve toplam limitlerini trafik ve bütçeye göre gözden geçirin. Draft doğrulama anahtarını yalnız sunucuda saklayın. Yönetim panelinde Google oturumu ve Firebase bağlantısını tarayıcıda sınayın.
+5. Geri dönüşte eski istemci ve kuralların uyumunu birlikte değerlendirin. Gerekirse sorunlu özelliği bakım modunda tutun. Silinmiş veriler kodu geri almakla kurtarılamaz.
+
+## Açık işler
+
+- Galibiyet sayacında artış ve sıralama tutarlılığı kontrol edilir. Gerçek maç sonucu henüz sunucuda hesaplanmıyor. Tekrarlanan sahte sonuçlar ve Higher or Lower rekorları için sunucu doğrulaması gerekiyor.
+- Firebase App Check kurulumu, eski profil alanlarının temizlenmesi, ses kayıtlarının saklama süresi, kuyruk okuma kapsamı ve eski kayıtların uyumluluğu ayrıca incelenmeli.
+- PeerJS için bütünlük doğrulaması ve yönetim paneli için CSP eklendi. Oyun genelinde CSP ve Firebase modüllerinin yerel paketlenmesi açık.
+- Emülatör ve sahte servis testleri canlı dağıtımı, kullanıcı verilerinin silindiğini veya gerçek cihazlarda eşleştirmeyi doğrulamaz.

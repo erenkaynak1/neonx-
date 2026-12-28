@@ -4,6 +4,8 @@
 {
   "name": "neonxi-hakem",
   "main": "worker/hakem-worker.js",
+  "durable_objects": {"bindings":[{"name":"HAKEM_QUOTA","class_name":"HakemQuota"}]},
+  "migrations": [{"tag":"v1-quota","new_sqlite_classes":["HakemQuota"]}],
   "compatibility_date": "2025-09-01",
   "keep_vars": true,
   "workers_dev": true,

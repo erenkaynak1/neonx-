@@ -28,7 +28,7 @@ function check(expect,uid,path,value,op='.write',schema=rules){
   assert.equal(!!granted,expect,path+' '+uid+' '+op);count++;
 }
 for(const path of ['social/parties/p','social/partyPending/p','social/matchQueues/x','social/universalQueuesV2/x','rooms/r','reverseXI/rooms/r']){
-  check(true,'c',path,null,'.write',original);
+  check(false,'c',path,null,'.write',original);
   check(false,'c',path,null);
   check(false,null,path,null);
 }

@@ -21,7 +21,10 @@ async function leaveCurrentParty(){
   if(!partyId)return {left:false,reason:'NO_PARTY'};
 
   const partyRef=ref(db,`social/parties/${partyId}`);
-  await runTransaction(partyRef,current=>{
+  const party=(await get(partyRef)).val();
+  if(party?.leaderUid!==user.uid){
+    if(party?.members?.[user.uid])await runTransaction(ref(db,`social/parties/${partyId}/members/${user.uid}`),()=>null,{applyLocally:false});
+  }else await runTransaction(partyRef,current=>{
     if(!current)return current;
     const members={...(current.members||{})};
     delete members[user.uid];

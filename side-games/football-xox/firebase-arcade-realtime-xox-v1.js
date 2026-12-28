@@ -1,5 +1,11 @@
 (()=>{
 'use strict';
+function roomRoster(hostUid){
+  const q=new URLSearchParams(location.search);
+  const ids=(q.get('nxPlayers')||q.get('nxOpponent')||'').split(',').filter(id=>/^[a-zA-Z0-9_-]{1,128}$/.test(id));
+  return Object.fromEntries([hostUid,...ids.slice(0,12)].map(id=>[id,true]));
+}
+
 const CONFIG={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonxi.firebaseapp.com',databaseURL:'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'neonxi',storageBucket:'neonxi.firebasestorage.app',messagingSenderId:'667191549799',appId:'1:667191549799:web:1e40feacbee09ed7f3d9c2'};
 const ROOM_PREFIX='XOX-';
 const DEFAULT_TTL=3*60*60*1000;
@@ -48,7 +54,7 @@ const ready=Promise.all([
       const mine=current&&current.game_type===gameType&&current.owner_id===String(ownerId)&&current.status==='waiting';
       if(current&&!stale&&!mine)return;
       return {
-        room_code:String(code),game_type:gameType,owner_id:String(ownerId),status,
+        room_code:String(code),game_type:gameType,owner_id:String(ownerId),hostUid:auth.currentUser.uid,roster:roomRoster(auth.currentUser.uid),status,
         members_json:JSON.stringify(members||[]),state_json:JSON.stringify(state||{}),actions_json:'[]',
         revision:Number(mine?current.revision:0)+1,updated_ms:t,expires_ms:t+ttlMs,created_ms:mine?Number(current.created_ms||t):t
       };
@@ -63,13 +69,14 @@ const ready=Promise.all([
     const roomRef=roomRefById(roomId),snap=await dbMod.get(roomRef);if(!snap.exists())throw new Error('room-not-found');
     const current=snap.val(),data={...patch,updated_ms:Date.now()};
     if('members' in data){data.members_json=JSON.stringify(data.members||[]);delete data.members}
+    if(current.hostUid!==auth.currentUser.uid)delete data.state;
     if('state' in data){data.state_json=JSON.stringify(data.state||{});delete data.state}
     await dbMod.update(roomRef,data);return rawRoom(roomId,{...current,...data});
   }
 
   async function sendAction({roomId,roomCode,gameType,senderId,action}){
     const actionsRef=dbMod.ref(db,`rooms/${roomId}/arcadeActions`),actionRef=dbMod.push(actionsRef),created=Date.now();
-    const rec={room_id:String(roomId),room_code:String(roomCode),game_type:gameType,sender_id:String(senderId),action_json:JSON.stringify(action||{}),created_ms:created};
+    const rec={uid:auth.currentUser.uid,room_id:String(roomId),room_code:String(roomCode),game_type:gameType,sender_id:String(senderId),action_json:JSON.stringify(action||{}),created_ms:created};
     actionRooms.set(actionRef.key,roomId);await dbMod.set(actionRef,rec);return{id:actionRef.key,...rec};
   }
 

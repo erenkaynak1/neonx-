@@ -60,7 +60,7 @@ async function createRoom(roomCode='',playerName=''){
   if(!code){code=makeCode();while((await get(ref(db,'reverseXI/rooms/'+code))).exists())code=makeCode()}
   state.room=code;
   const name=String(playerName||'Oyuncu '+Math.floor(100+Math.random()*900)).trim().slice(0,24);
-  await set(roomRef(),{createdAt:serverTimestamp(),hostUid:uid(),game_type:'reverse-xi',room_code:code,status:'waiting',players:{A:{uid:uid(),name}},currentSpeaker:'A',turn:1,phase:'speak',guesses:{}});
+  await set(roomRef(),{createdAt:serverTimestamp(),hostUid:uid(),guestUid:new URLSearchParams(location.search).get('nxOpponent')||null,game_type:'reverse-xi',room_code:code,status:'waiting',players:{A:{uid:uid(),name}},currentSpeaker:'A',turn:1,phase:'speak',guesses:{}});
   openRoom();
  }catch(e){toast('Oda oluşturulamadı: '+e.message)}
 }
@@ -76,7 +76,7 @@ async function joinRoom(code,playerName=''){
   if(d.players?.B){toast('Bu oda dolu.');return}
   const name=String(playerName||'Oyuncu '+Math.floor(100+Math.random()*900)).trim().slice(0,24);
   state.room=code;
-  await update(r,{game_type:'reverse-xi',room_code:code,status:'playing',players:{...d.players,B:{uid:uid(),name}}});
+  await update(r,{status:'playing','players/B':{uid:uid(),name}});
   openRoom();
  }catch(e){toast('Odaya katılınamadı: '+e.message)}
 }

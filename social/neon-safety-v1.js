@@ -219,7 +219,7 @@ function deleteDialog() {
     if (box.querySelector('.nx-safe-input').value.trim().toLocaleUpperCase('tr') !== 'SİL') throw new Error('Onay için SİL yazmalısın.');
     await deleteAccount();
     setTimeout(() => location.reload(), 1800);
-    return 'Hesabın ve verilerin silindi.';
+    return 'Hesabın silindi. Oyun verilerinin temizlenmesi biraz sürebilir.';
   });
 }
 async function deleteAccount() {
@@ -230,18 +230,8 @@ async function deleteAccount() {
   if (!user.isAnonymous && Date.now() - Date.parse(user.metadata?.lastSignInTime || 0) > 4 * 60 * 1000) {
     await reauthenticateWithPopup(user, new GoogleAuthProvider());
   }
-  const val = async (p) => { try { return (await get(r(p))).val(); } catch { return null; } };
-  const [profile, friends, party] = await Promise.all([val(`social/profiles/${uid}`), val(`social/friends/${uid}`), val(`social/userParty/${uid}`)]);
+  // Only Auth deletion can schedule privileged data cleanup. Never erase data before reauthentication succeeds.
   try { await onDisconnect(r(`social/presence/${uid}`)).cancel(); } catch { /* none set */ }
-  const paths = [`social/profiles/${uid}`, `social/presence/${uid}`, `social/leaderboards/allTime/${uid}`, `social/higherLower/allTime/${uid}`, `social/stats/${uid}`,
-    `social/resultReceipts/${uid}`, `social/headToHead/${uid}`, `social/friends/${uid}`, `social/friendRequests/${uid}`, `social/userParty/${uid}`, `social/partyInvites/${uid}`, `social/blocks/${uid}`];
-  if (profile?.key) paths.push(`social/usernames/${profile.key}`);
-  for (const fid of Object.keys(friends || {})) paths.push(`social/friends/${fid}/${uid}`);
-  const pid = typeof party === 'string' ? party : party?.id || party?.pid;
-  if (pid) paths.push(`social/parties/${pid}/members/${uid}`);
-  // weekly tables: this week and the past year
-  for (let w = 0; w < 53; w++) { const k = weekKey(new Date(Date.now() - w * 7 * 864e5)); paths.push(`social/leaderboards/weekly/${k}/${uid}`, `social/higherLower/weekly/${k}/${uid}`, `social/weeklyStats/${k}/${uid}`); }
-  await Promise.allSettled(paths.map((p) => remove(r(p))));
   await deleteUser(user);
   try { localStorage.removeItem('nxGuestName'); } catch { /* ignore */ }
 }

@@ -43,8 +43,22 @@ globalThis.fetch = async (url, opt) => {
   }
   throw new Error('beklenmeyen ağ isteği: ' + url);
 };
-const { default: worker } = await import('../worker/hakem-worker.js');
-const env = { GEMINI_API_KEY: 'test-key' };
+const { default: worker, HakemQuota } = await import('../worker/hakem-worker.js');
+const buckets = new Map();
+const HAKEM_QUOTA = {
+  idFromName:key=>key,
+  get(key){
+    if(!buckets.has(key)){
+      const store = new Map();
+      store.setAlarm=()=>{};
+      store.put=store.set;
+      const obj=new HakemQuota({storage:{transaction:fn=>fn(store)}});
+      buckets.set(key,{fetch:url=>obj.fetch(new Request(url))});
+    }
+    return buckets.get(key);
+  }
+};
+const env = { HAKEM_QUOTA, GEMINI_API_KEY: 'test-key' };
 const ORIGIN = 'https://erenkaynak1.github.io';
 const istek = (body, { token, origin = ORIGIN, method = 'POST' } = {}) => worker.fetch(new Request('https://hakem.example/', {
   method, headers: { origin, 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: method === 'POST' ? JSON.stringify(body) : undefined,
@@ -146,7 +160,7 @@ globalThis.fetch = async (url, opt) => {
   if (url.includes('generativelanguage.googleapis.com')) { gmCagri++; return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(dsKarar) }] } }] })); }
   throw new Error('beklenmeyen ağ isteği: ' + url);
 };
-const dsEnv = { DEEPSEEK_API_KEY: 'ds-key' };
+const dsEnv = { HAKEM_QUOTA, DEEPSEEK_API_KEY: 'ds-key' };
 const dsIste = (e, sub) => jeton({ sub }).then((tok) => worker.fetch(new Request('https://hakem.example/', { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ konu: konu.id, taraflar }) }), e));
 const rDs = await dsIste(dsEnv, 'd1');
 assert.equal(rDs.status, 200);
@@ -160,8 +174,13 @@ dsDurum = 402;
 const rDsHata = await dsIste(dsEnv, 'd2');
 assert.equal(rDsHata.status, 502, 'yalnız DeepSeek varken hatası bildirilir');
 assert.equal((await rDsHata.json()).detay, 'Insufficient Balance');
-const rYedek = await dsIste({ DEEPSEEK_API_KEY: 'ds-key', GEMINI_API_KEY: 'test-key' }, 'd3');
+const rYedek = await dsIste({ HAKEM_QUOTA, DEEPSEEK_API_KEY: 'ds-key', GEMINI_API_KEY: 'test-key' }, 'd3');
 assert.equal(rYedek.status, 200, 'DeepSeek hata verirse Gemini devralır'); assert.equal(gmCagri, 1);
 const dsDurumSayfasi = await (await worker.fetch(new Request('https://h/', { method: 'GET' }), dsEnv)).json();
 assert.equal(dsDurumSayfasi.deepseek, true); assert.equal(dsDurumSayfasi.model, 'deepseek-chat'); assert.ok(!JSON.stringify(dsDurumSayfasi).includes('ds-key'));
 console.log('hakem worker ✓');
+
+assert.equal((await istek({konu:konu.id,taraflar},{token:await jeton({firebase:{sign_in_provider:'anonymous'}})})).status,403);
+assert.equal((await istek('a'.repeat(25000),{token:iyiJeton})).status,413);
+delete env.HAKEM_QUOTA;
+assert.equal((await istek({konu:konu.id,taraflar},{token:iyiJeton})).status,503);
