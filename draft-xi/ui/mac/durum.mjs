@@ -7,7 +7,7 @@ import { FORMATIONS } from '../../engine/formations.mjs?v=2';
 
 // who has the ball once the event is over (null: the ball is in flight or dead)
 const HOLDER_AFTER = { possession: 'p', pass: 'to', through: 'to', carry: 'p', dribble: 'p', tackle: 'p', intercept: 'p', press_win: 'p',
-  aerial: 'p', second_ball: 'p', loose_ball: 'p', keeper_rush: 'p', corner: 'p', corner_short: 'p', lost_control: 'by' };
+  aerial: 'p', second_ball: 'p', loose_ball: 'p', keeper_rush: 'p', corner: 'p', corner_short: 'p', lost_control: 'by', claim: 'p' };
 
 export function buildState(r) {
   const E = r.events.filter((e) => e.type !== 'ratings');
@@ -32,7 +32,7 @@ export function buildState(r) {
   E.forEach((e, k) => {
     const key = HOLDER_AFTER[e.type];
     if (key && e[key] && where[e[key]]) h = e[key];
-    else if (['pass_bad', 'clear', 'shot', 'cross', 'cross_bad', 'miss', 'goal', 'post', 'block', 'save', 'foul', 'offside', 'half_time', 'full_time', 'chase_lost', 'cross_block'].includes(e.type)) h = e.type === 'save' && e.kind === 'hold' ? e.p : null;
+    else if (['pass_bad', 'clear', 'shot', 'cross', 'cross_bad', 'miss', 'goal', 'post', 'block', 'save', 'foul', 'offside', 'half_time', 'full_time', 'chase_lost', 'cross_block', 'punch'].includes(e.type)) h = e.type === 'save' && (e.kind === 'hold' || (e.kind === 'penalty' && !e.parry)) ? e.p : null;
     if (h) ps = where[h].side; else if (e.team != null) ps = e.type === 'intercept' || e.type === 'tackle' ? e.team : ps;
     holder[k] = h; poss[k] = ps;
   });
@@ -103,11 +103,15 @@ export function createStats(S) {
       case 'dribble': T[s].dribbles++; pl(p).dribbles++; break;
       case 'cross_bad': T[s].losses++; pl(p).losses++; break;
       case 'shot': T[s].shots++; pl(p).shots++; break;
-      case 'miss': if (e.shotType === 'fk') { T[s].shots++; pl(p).shots++; } break;   // direct free kicks have no 'shot' event
-      case 'goal': if (e.shotType === 'fk' || e.shotType === 'pen') { T[s].shots++; pl(p).shots++; }
+      case 'post': case 'miss': if (e.shotType === 'fk' || e.shotType === 'pen') { T[s].shots++; pl(p).shots++; } break;   // direct free kicks and penalties have no 'shot' event
+      case 'goal': if (e.own) { T[s].goals++; pl(p).ownGoals = (pl(p).ownGoals || 0) + 1; break; }   // 0.7: own goal (p: the defender)
+        if (e.shotType === 'fk' || e.shotType === 'pen') { T[s].shots++; pl(p).shots++; }
         T[s].goals++; T[s].onTarget++; pl(p).goals++; pl(p).onTarget++; if (e.assist && sideOf(e.assist) === s) pl(e.assist).assists++; break;
       case 'save': T[s].saves++; pl(p).saves++;
-        if (e.kind === 'fk') { T[1 - s].shots++; T[1 - s].onTarget++; }                      // direct free kick
+        if (e.kind === 'fk') {
+          T[1 - s].shots++; T[1 - s].onTarget++;
+          if (e.by != null) { pl(e.by).shots++; pl(e.by).onTarget++; }
+        }
         else if (e.by && sideOf(e.by) != null) { const o = sideOf(e.by); T[o].onTarget++; pl(e.by).onTarget++; if (e.kind === 'penalty') { T[o].shots++; pl(e.by).shots++; } }
         break;
       case 'foul': T[s].fouls++; pl(p).fouls++; if (e.card === 'yellow') T[s].yellows++; if (e.card === 'red') T[s].reds++; break;

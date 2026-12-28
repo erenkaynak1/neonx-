@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.erenkaynak1.twa",
+      "sha256_cert_fingerprints": [
+        "74:67:DE:41:46:44:D7:46:94:DB:20:4A:0B:4B:17:13:F2:82:16:33:60:83:F1:7A:58:80:94:14:72:38:C7:BD"
+      ]
+    }
+  }
+]

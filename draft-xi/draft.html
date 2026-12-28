@@ -2,13 +2,14 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<script src="../neon-android-ads.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Draft XI — Futbol Kadro Draftı | NEON XI</title>
 <meta name="description" content="Draft XI: gerçek futbolcularla sırayla kadro seç, diziliş ve taktiğini belirle, maçı canlı anlatımla izle. Tek başına, online 1v1 ya da 3–8 kişilik turnuva.">
 <link rel="canonical" href="https://neonfootball.com/draft-xi/draft.html">
 <link rel="stylesheet" href="../side-games/neon-arcade-ui-v1.css?v=20261222-dokunma">
 <link rel="stylesheet" href="../side-games/sidegame-skin-v2.css?v=20261222-dokunma">
-<link rel="stylesheet" href="./ui/draft.css?v=22">
+<link rel="stylesheet" href="./ui/draft.css?v=25">
 <!-- The page's static markup is not its first screen (the script picks it: mode settings, match intro, plan cards…), so
      it stays hidden until the script marks <html class="dx-hazir">; a slow start shows the shared loading screen. -->
 <style>html:not(.dx-hazir) body>main{visibility:hidden}html.dx-hazir body>main{animation:dx-giris .16s ease-out}@keyframes dx-giris{from{opacity:0}}@media (prefers-reduced-motion:reduce){html.dx-hazir body>main{animation:none}}</style>
@@ -42,6 +43,14 @@
             <button type="button" data-boy="8" aria-pressed="true">8 TAKIM</button>
           </div>
         </div>
+        <div class="sgm-field" id="adSatiri">
+          <label for="takimAdi" id="adEtiket">TAKIMININ ADI</label>
+          <input id="takimAdi" maxlength="16" placeholder="NEON FC" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+        </div>
+        <div class="sgm-field" id="adSatiri2" hidden>
+          <label for="takimAdi2">2. TAKIMIN ADI</label>
+          <input id="takimAdi2" maxlength="16" placeholder="Oyuncu 2" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+        </div>
         <div class="sgm-field" id="zorlukSatiri">
           <label id="zorEtiket">BOT ZORLUĞU</label>
           <div class="dx-seg" role="radiogroup" aria-labelledby="zorEtiket">
@@ -62,7 +71,7 @@
         <button type="button" class="sgm-btn" id="odaGeri" hidden>MENÜYE DÖN</button>
       </div>
     </section>
-    <section class="sgm-how" id="nasil" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Yılan sırasıyla (1-2, 2-1 …) 11 oyuncu seçersiniz; her oyuncu yalnızca oynayabildiği bir mevkiye konur. Aynı ülke, kulüp ya da ligden yakın mevkideki oyuncular kimyayı artırır. Sonra planını seç ve maçı izle.</p></div></section>
+    <section class="sgm-how" id="nasil" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Yılan sırasıyla (1-2, 2-1 …) 11 oyuncu seçersiniz; her oyuncu yalnızca oynayabildiği bir mevkiye konur. Aynı ülke, kulüp ya da ligden yakın mevkideki oyuncular kimyayı artırır; kimya arttıkça bütün oyuncuların özellikleri yükselir. Havuzdaki yeşil “+KİMYA” etiketi, o oyuncunun kimyana katkısını gösterir. Sonra planını seç ve maçı izle.</p></div></section>
   </div>
 
   <section id="kura" class="dx-kura" hidden aria-labelledby="kuraBaslik">
@@ -80,6 +89,7 @@
       <div class="sira" id="sira" aria-live="polite"></div>
       <div class="tur-no" id="turNo"></div>
       <button id="otomatik" type="button" class="kucuk">OTOMATİK SEÇ</button>
+      <div class="ilerleme" id="ilerleme" role="progressbar" aria-valuemin="0" aria-valuemax="11" aria-label="Draft turu"></div>
     </header>
     <nav class="sekmeler" aria-label="Görünüm">
       <button type="button" data-sekme="A" aria-pressed="true">Takım 1</button>
@@ -89,6 +99,7 @@
     <div class="alan">
       <div class="panel takim-panel" id="panelA"></div>
       <div class="panel havuz-panel" id="panelHavuz">
+        <div class="serit" id="serit" aria-label="Kadron"></div>
         <div class="filtre">
           <input id="ara" type="search" placeholder="Oyuncu ya da kulüp ara" aria-label="Oyuncu ara">
           <div class="cipler" id="cipler" role="group" aria-label="Mevki filtresi"></div>
@@ -104,10 +115,10 @@
 </main>
 <script src="../side-games/career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="draftxi" data-prefix="neonxi-draftxi-" data-room-prefix="DX-"></script>
 <script src="../side-games/nx-fx-v1.js?v=5" data-sounds="pick invalid turn"></script>
-<script type="module" src="./ui/draft.mjs?v=20261223-havuz"></script>
+<script type="module" src="./ui/draft.mjs?v=20261228-admob"></script>
 <script type="module" src="../social/party-match-broker-v1.js?v=20261215-parti"></script>
-<script type="module" src="../social/neon-social.js?v=20261223-apple"></script>
-<script type="module" src="../social/neon-safety-v1.js?v=20261223-apple"></script>
+<script type="module" src="../social/neon-social.js?v=20261228-surum"></script>
+<script type="module" src="../social/neon-safety-v1.js?v=20261224-kvkk"></script>
 <script type="module" src="../social/party-ready-notify-v1.js?v=20261127-dx"></script>
 <script src="../side-games/neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 </body>

@@ -60,6 +60,16 @@ export function weighted(attrs, weights) {
   return Math.round((s * 10) / w);
 }
 
+// 0.7: a contest (duel, pass, shot, cross …) is decided on the weighted value pulled halfway towards a typical 72
+// (CONTEST_COMP % of the distance kept). The slopes K were tuned for single contests and compound over a match: all
+// attributes +5 won 80 % and +8 won 98 % (real: a side ~5 points better wins ~60 %, a big favourite ~75–80 %). Chemistry
+// boosts the attributes themselves, so its effect is halved with them; match.mjs re-centres its fixed bars (REF)
+export const CONTEST_PIVOT = 720, CONTEST_COMP = 50;
+export function weightedC(attrs, weights) {
+  const r = weighted(attrs, weights);
+  return CONTEST_PIVOT + Math.trunc(((r - CONTEST_PIVOT) * CONTEST_COMP) / 100);
+}
+
 /** FNV-1a 32-bit hash of a string (event-log digest for online verification). */
 export function hash(str) {
   let h = 0x811c9dc5;

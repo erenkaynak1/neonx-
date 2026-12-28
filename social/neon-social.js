@@ -24,8 +24,13 @@ const badName=key=>{const k=String(key||'').replace(/[0134578]/g,c=>({0:'o',1:'i
   const flat=k.replace(/_/g,''),parts=String(key||'').split('_').map(w=>w.replace(/[0-9]+$/,'').replace(/[0134578]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t',8:'b'})[c]).replace(/(.)\1+/g,'$1')).filter(Boolean);
   return BAD_ANY.some(w=>flat.includes(w.replace(/(.)\1+/g,'$1')))||parts.some(w=>BAD_WORD.includes(w))};
 const BAD_NAME_MSG='Bu oyuncu adı uygun değil. Başka bir ad dene.';
-// imposter groups of three use their own queue; every two-player game shares social/matchQueues/${mode}
-const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${mode}`;
+// Draft XI online: both phones play the match from one seed, each with its own engine, so only players on the same engine
+// may meet. The store app carries its own copy of the game and can be older than the site: the engine version is part of
+// the queue name. Must equal ENGINE_VERSION in draft-xi/engine/match.mjs (scripts/test_draft_xi_online.cjs checks it).
+const DRAFT_XI_ENGINE='0.8.0';
+const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
+// imposter groups of three use their own queue; every two-player game shares social/matchQueues/${queueName(mode)}
+const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${queueName(mode)}`;
 const modeUrl=(mode,params={})=>{const u=new URL(MODES[mode].path,base);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
 const codeFor=mode=>MODES[mode].code==='numeric4'?String(Math.floor(1000+Math.random()*9000)):[...Array(MODES[mode].code==='alpha5'?5:6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const emptyStats=()=>({wins:0,losses:0,draws:0,games:0});
@@ -387,14 +392,14 @@ async function startRandomMatch(){
   stopSearch();
   message('Rastgele oyun için rakip aranıyor…');
   try{
-    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt});
+    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt,dx:DRAFT_XI_ENGINE});
     onDisconnect(ref(db,`${RANDOM_QUEUE}/${uid}`)).remove().catch(()=>{});
     const attempt=async()=>(await runTransaction(ref(db,RANDOM_QUEUE),q=>{
       q=q||{};if(q[uid]?.status!=='waiting')return q;
       const now=Date.now();q[uid]={...q[uid],seenAt:now};
       const other=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
       if(!other)return q;
-      const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,gameMode=RANDOM_GAMES[Math.floor(Math.random()*RANDOM_GAMES.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
+      const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,games=other.dx===DRAFT_XI_ENGINE?RANDOM_GAMES:RANDOM_GAMES.filter(g=>g!=='draftxi'),gameMode=games[Math.floor(Math.random()*games.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
       for(const p of [q[uid],other])q[p.uid]={...q[p.uid],status:'matched',gameMode,matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members:[uid,other.uid],opponentUid:p.uid===uid?other.uid:uid,partySize:2};
       return q;
     },{applyLocally:false})).snapshot.val();

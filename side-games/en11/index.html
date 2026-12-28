@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
+<script src="../../neon-android-ads.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#030806">
   <title>EN 11 — Neon XI</title>
@@ -225,6 +226,9 @@
       }).catch(function(e){delete S.poolLoads[role];throw e});
       return S.poolLoads[role];
     }
+    function prepareRoles(){
+      return Promise.all(Object.keys(ROLE_POOL_FILE).map(loadRolePool));
+    }
     function metricReady(m){if(m.enabled===false)return false;return ['Goalkeeper','Defender','Midfield','Attack'].every(function(pos){return availableCount(m,pos)>=minRequired(pos)})}
     function escName(p){return esc(p&&p.name||'')}
     function shell(){
@@ -270,7 +274,7 @@
           '<section class="sgm-how" aria-label="Nasıl oynanır"><div class="sgm-how-badge" aria-hidden="true">?</div><div><h3>NASIL OYNANIR?</h3><p>Maç başında bir parametre rastgele belirlenir. 1 kaleci, 2 defans, 2 orta saha ve 2 forvet seçin; her oyuncunun değeri sahada belirir. Parametrede daha iyi kadro kazanır.</p></div></section>';
       }
       app.innerHTML=sgmFrame(inner);
-      app.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){const v=b.dataset.view;if(v==='friends'||v==='match'){goOnline(v);return}S.menuView=v;S.error='';render()}});
+      app.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){const v=b.dataset.view;if(v==='friends'||v==='match'){goOnline(v);return}S.menuView=v;S.error='';render();if(v==='local')prepareRoles().catch(function(){/* retry at start */})}});
       const mb=document.getElementById('menuBack');if(mb)mb.onclick=function(){S.menuView='modes';S.error='';render()};
       const ls=document.getElementById('localStart');if(ls)ls.onclick=function(){startLocal()};
     }
@@ -294,7 +298,15 @@
       const start=Math.random()<.5?0:1;
       return{metric:metricId,direction:direction,target:direction==='target'&&typeof target==='number'?target:null,mode:metric(metricId).mode,teams:names.map(function(n){return{name:n,squad:emptySquad()}}),turns:createTurns(start),turnIndex:0,used:[],phase:'draft',reveal:null,winner:null};
     }
-    function startLocal(){
+    async function startLocal(){
+      const button=document.getElementById('localStart');
+      if(!button||button.disabled)return;
+      button.disabled=true;button.textContent='OYUNCULAR HAZIRLANIYOR…';
+      try{await prepareRoles()}catch(e){
+        if(button.isConnected){S.error='Oyuncular yüklenemedi. Tekrar dene.';render()}
+        return;
+      }
+      if(!button.isConnected)return;
       S.name=document.getElementById('playerName').value.trim()||'Oyuncu 1';
       S.otherName=document.getElementById('otherName').value.trim()||'Oyuncu 2';
       pickRandomMetric();
@@ -549,7 +561,7 @@
     }
     function init(){
       app.innerHTML=shell()+hero('Veri kaynağı hazırlanıyor…')+'<section class=\"panel\"><div class=\"status\">Oyuncu ve mevki bilgisi yükleniyor.</div></section>';
-      fetch('./data/meta.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('meta');return r.json()}).then(function(meta){if(!meta||!meta.metric_coverage||!meta.player_count)throw new Error('invalid meta');S.poolMeta=meta;pickRandomMetric();S.screen='menu';render();if(AUTO){if(AUTO.role==='host')createRoom();else joinRoom(AUTO.code,AUTO.name)}}).catch(function(){S.error='Oyuncu veri bilgisi yüklenemedi. Sayfayı yeniden açıp tekrar dene.';S.screen='menu';render()});
+      fetch('./data/meta.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('meta');return r.json()}).then(async function(meta){if(!meta||!meta.metric_coverage||!meta.player_count)throw new Error('invalid meta');S.poolMeta=meta;pickRandomMetric();if(AUTO){await prepareRoles();if(AUTO.role==='host')createRoom();else joinRoom(AUTO.code,AUTO.name)}else{S.screen='menu';render()}}).catch(function(){S.error='Oyuncu veri bilgisi yüklenemedi. Sayfayı yeniden açıp tekrar dene.';S.screen='menu';render()});
     }
     window.addEventListener('beforeunload',cleanup);
     init();
@@ -558,8 +570,8 @@
 <script src="../nx-fx-v1.js?v=5" data-sounds="turn winner"></script>
 <script src="./en11-intro-v1.js?v=20261114-target"></script>
 <script type="module" src="../../social/party-match-broker-v1.js?v=20261215-parti"></script>
-<script type="module" src="../../social/neon-social.js?v=20261223-apple"></script>
-<script type="module" src="../../social/neon-safety-v1.js?v=20261223-apple"></script>
+<script type="module" src="../../social/neon-social.js?v=20261228-surum"></script>
+<script type="module" src="../../social/neon-safety-v1.js?v=20261224-kvkk"></script>
 <script type="module" src="../../social/party-ready-notify-v1.js?v=20261116-fx-online"></script>
 <script src="../neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 </body>

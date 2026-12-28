@@ -159,6 +159,7 @@
   }
   function start() {
     S.boardOff?.(); S.boardOff = null;
+    S.continued = false;
     S.q = chooseQuestion(); S.pool = poolFor(S.q).sort((a, b) => b.r - a.r); S.streak = 0; S.stayRuns = 0; S.used = new Set(); S.busy = false;
     const pair = freshPair();
     if (!pair) { renderMenu(); return; }
@@ -253,20 +254,36 @@
   function gameOver(cleared) {
     S.screen = 'over'; S.busy = false;
     // One record for the whole game, whatever the question was.
-    const prev = store.get('best', 0), record = S.streak > prev;
+    const prev = store.get('best', 0), record = !S.continued && S.streak > prev;
     if (record) store.set('best', S.streak);
-    store.set('games', store.get('games', 0) + 1);
-    window.NEON_HL_RECORDS?.submit({ streak: S.streak, question: S.q.id, questionLabel: S.q.q }).catch(() => {});
+    if (!S.continued) store.set('games', store.get('games', 0) + 1);
+    if (!S.continued) window.NEON_HL_RECORDS?.submit({ streak: S.streak, question: S.q.id, questionLabel: S.q.q }).catch(() => {});
     const el = document.createElement('div'); el.className = 'hl-over' + (record ? ' record' : '');
     el.innerHTML = `<div class="hl-over-box">
-      <small>${cleared ? 'HAVUZ TÜKENDİ!' : 'SERİ BİTTİ'}</small>
+      <small>${S.continued ? 'İKİNCİ ŞANS · SIRALAMA DIŞI' : cleared ? 'HAVUZ TÜKENDİ!' : 'SERİ BİTTİ'}</small>
       <div class="hl-over-q">${esc(S.q.q)}</div>
       <div class="hl-over-num" id="hlOverNum">0</div>
       <div class="hl-over-label">DOĞRU CEVAP</div>
-      ${record ? '<div class="hl-over-rec">★ YENİ KİŞİSEL REKOR ★</div>' : `<div class="hl-over-prev">Rekorun: ${Math.max(prev, S.streak)}</div>`}
+      ${record ? '<div class="hl-over-rec">★ YENİ KİŞİSEL REKOR ★</div>' : `<div class="hl-over-prev">Rekorun: ${S.continued ? prev : Math.max(prev, S.streak)}</div>`}
       <div class="hl-over-btns"><button type="button" class="hl-play" id="hlAgain">YENİ OYUN · YENİ SORU</button><button type="button" class="hl-ghost" id="hlMenu">REKORLAR</button></div>
     </div>`;
     document.body.appendChild(el);
+    if (!cleared && !S.continued && window.NXAds?.rewards) {
+      const pair = freshPair();
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'hl-ghost';
+      retry.textContent = '▶ Reklam izle · İkinci şans (sıralama dışı)';
+      retry.onclick = async event => {
+        retry.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        retry.disabled = false;
+        if (!earned || !el.isConnected || S.screen !== 'over') return;
+        S.continued = true; S.stay = pair.stay; S.chal = pair.chal;
+        S.revealStay = false; S.stayRuns = 0; S.busy = false;
+        el.remove(); renderGame(true, true);
+      };
+      if (pair) el.querySelector('.hl-over-btns').prepend(retry);
+    }
     if (record) window.NXFX?.playSound('record');
     else if (cleared) window.NXFX?.winnerSound(el);
     const num = el.querySelector('#hlOverNum'), t0 = performance.now(), dur = Math.min(2200, 500 + S.streak * 90);

@@ -4,9 +4,9 @@
 // Every played match keeps a short summary (scorers, a few numbers, the man of the match) for the match sheet, the top
 // scorers and the champion's story; a played match can be watched again on the match screen (same seed, same tactics).
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { simulateMatch } from '../engine/match.mjs?v=17';
+import { simulateMatch, resolvePenalty } from '../engine/match.mjs?v=21';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { planTaktik, guc, uygun, PLANLAR } from './ortak.mjs?v=6';
+import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=7';
 
 export const TUR_ADI = { 8: 'ÇEYREK FİNAL', 4: 'YARI FİNAL', 2: 'FİNAL' };
 export const TUR_KISA = { 8: 'ÇEYREK', 4: 'YARI', 2: 'FİNAL' };
@@ -49,7 +49,7 @@ export function kur(teams, seed) {
   return { teams, seed, turlar: [tur0], tur: 0, sampiyon: null };
 }
 
-/** penalties: five each, then sudden death. Taker: finishing, long shot and composure (posn); keeper: reflexes, one-on-one */
+/** penalties: five each, then sudden death. Order by finishing and positioning. A rebound ends the kick. */
 export function penaltilar(home, away, seed) {
   const r = rng(seed ^ 0x5eed);
   const takers = (sq) => Object.values(sq.players).filter((p) => !p.positions.includes('GK')).sort((x, y) => (y.attrs.fin + y.attrs.posn) - (x.attrs.fin + x.attrs.posn));
@@ -58,8 +58,9 @@ export function penaltilar(home, away, seed) {
   const sira = [[], []], g = [0, 0];
   const at = (s, k) => {
     const p = T[s][k % T[s].length], kl = G[s];
-    const pr = Math.min(0.92, Math.max(0.55, 0.76 + (p.attrs.fin + p.attrs.posn - 150) * 0.002 - ((kl.attrs.ref || 60) + (kl.attrs.one || 60) - 150) * 0.002));
-    const ok = r() < pr; sira[s].push({ id: p.id, ok }); if (ok) g[s]++;
+    const { result } = resolvePenalty(p.attrs, kl.attrs, Math.floor(r() * 10000));
+    const ok = result === 'goal';
+    sira[s].push({ id: p.id, ok, result }); if (ok) g[s]++;
   };
   for (let k = 0; k < 5; k++) {
     for (const s of [0, 1]) {
@@ -74,7 +75,10 @@ export function penaltilar(home, away, seed) {
 
 /** a match's short summary from an engine result: scorers (side 0 = home), a few numbers, the man of the match */
 export function macOzeti(r) {
-  const goller = (r.events || []).filter((e) => e.type === 'goal').map((e) => ({ s: e.team, id: e.p, dk: Math.min(90, Math.floor(e.t / 600) + 1), tip: e.shotType || null }));
+  // dk: the minute as shown, "45+2" in stoppage time (0.7); tip 'own' is an own goal (id: the defender, s: the side it counts for)
+  const ht = (r.events || []).find((e) => e.type === 'half_time')?.t ?? 27000;
+  const dk = (t) => { const m = Math.floor((t <= ht ? t : 27000 + t - ht) / 600) + 1, cap = t <= ht ? 45 : 90; return m > cap ? `${cap}+${m - cap}` : String(m); };   // as spiker.mjs dakika
+  const goller = (r.events || []).filter((e) => e.type === 'goal').map((e) => ({ s: e.team, id: e.p, dk: dk(e.t), tip: e.shotType || null }));
   const S = r.stats || [{}, {}], top = (S[0].possession || 0) + (S[1].possession || 0) || 1;
   const ist = {
     sut: [S[0].shots || 0, S[1].shots || 0], isabet: [S[0].onTarget || 0, S[1].onTarget || 0],
@@ -134,21 +138,14 @@ export function oyuncular(t) {
     return p ? { id, ad: p.name, mevki: m, guc: guc(p, m) } : null;
   }).filter(Boolean).sort((x, y) => y.guc - x.guc);
 }
-/** the same eleven in another formation: each player to a slot he can play, the strongest fits first (null when they
- *  do not fit); the squad never changes, only where they stand */
+/** the same eleven in another formation: each player to a slot he can play, the strongest overall placement (an exact
+ *  assignment, ortak.mjs yerlesim; null when they do not fit); the squad never changes, only where they stand */
 export function dizilisDegis(t, f) {
-  const tpl = FORMATIONS[f]; if (!tpl) return null;
-  const ids = Object.values(t.slots), out = {}, used = new Set(), placed = new Set();
-  const pairs = [];
-  for (const id of ids) { const p = HAVUZ_BY_ID[id]; if (!p) return null; for (const [slot, , m] of tpl) if (uygun(p, m)) pairs.push({ id, slot, g: guc(p, m) }); }
-  pairs.sort((x, y) => y.g - x.g);
-  for (const x of pairs) if (!used.has(x.slot) && !placed.has(x.id)) { used.add(x.slot); placed.add(x.id); out[x.slot] = x.id; }
-  if (placed.size === ids.length) return { formation: f, slots: out };
-  // strongest-first left someone without a slot: place the least flexible players first instead
-  const opts = ids.map((id) => ({ id, slots: tpl.filter(([, , m]) => uygun(HAVUZ_BY_ID[id], m)).map(([s]) => s) })).sort((a, b) => a.slots.length - b.slots.length);
-  const used2 = new Set(), out2 = {};
-  for (const o of opts) { const s2 = o.slots.find((x) => !used2.has(x)); if (!s2) return null; used2.add(s2); out2[s2] = o.id; }
-  return { formation: f, slots: out2 };
+  if (!FORMATIONS[f]) return null;
+  const ps = Object.values(t.slots).map((id) => HAVUZ_BY_ID[id]);
+  if (ps.some((p) => !p)) return null;
+  const slots = yerlesim(ps, f);
+  return slots ? { formation: f, slots } : null;
 }
 /** the formations this eleven fits into, each with the team strength there */
 export const uygunDizilisler = (t) => Object.keys(FORMATIONS).map((f) => { const d = f === t.formation ? { formation: f, slots: t.slots } : dizilisDegis(t, f); return d ? { f, guc: takimGucu({ ...t, ...d }) } : null; }).filter(Boolean);
@@ -164,7 +161,8 @@ export function golKralligi(st) {
   const g = {};
   st.turlar.forEach((tur) => tur.forEach((m) => {
     if (!m.ozet) return;
-    m.ozet.goller.forEach((x) => { const takim = x.s === 0 ? m.a : m.b; const k = g[x.id] || (g[x.id] = { id: x.id, takim, gol: 0 }); k.gol++; });
+    // an own goal is not the scorer's
+    m.ozet.goller.forEach((x) => { if (x.tip === 'own') return; const takim = x.s === 0 ? m.a : m.b; const k = g[x.id] || (g[x.id] = { id: x.id, takim, gol: 0 }); k.gol++; });
   }));
   return Object.values(g).sort((x, y) => y.gol - x.gol || String(x.id).localeCompare(String(y.id)));
 }

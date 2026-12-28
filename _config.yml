@@ -1,3 +1,6 @@
+# GitHub Pages leaves out folders that start with a dot; Android reads /.well-known/assetlinks.json to open invite links in the app.
+include: [".well-known"]
+
 # GitHub Pages (Jekyll) yapılandırması.
 # Aşağıdakiler oyunun çalışırken yüklediği dosyalar değil: ham veri kaynakları,
 # veri üretim betikleri ve geliştirme belgeleri. Depoda kalırlar ama

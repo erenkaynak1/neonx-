@@ -69,3 +69,4 @@
 .mo .izleme-durum{text-align:left}
 @media (min-width:700px){.mo{padding-top:34px}.mo-arma{width:64px;height:72px;font-size:26px}.mo-taraf>b{font-size:24px}}
 @media (prefers-reduced-motion:reduce){.izle-sec .mo-mod{transition:box-shadow .2s ease,background .2s ease}.izle-sec .mo-mod:active{transform:none}}
+.mo-kim{margin-top:-1px;font:700 11.5px/1 "BC",system-ui;letter-spacing:.1em;color:#8fa3b8}

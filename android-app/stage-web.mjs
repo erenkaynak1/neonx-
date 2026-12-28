@@ -7,8 +7,8 @@ import { dirname, join } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const OUT = new URL('./www/', import.meta.url).pathname;
 const SKIP_DIRS = ['android-app/', 'scripts/', 'draft-xi/data/ozellik-kaynak/', '.github/', 'docs/', 'admin/', 'artifacts/', 'worker/', 'bot-worker/', 'security/', 'node_modules/', '.claude/'];
-const SKIP_FILES = new Set(['CNAME', 'ads.txt', 'app-ads.txt', 'robots.txt', 'sitemap.xml', 'sw.js', 'offline.html', 'wrangler.jsonc',
-  'firebase.json', 'package.json', 'package-lock.json', 'draft-xi/test.html', 'design-qa.md', '_config.yml',
+const SKIP_FILES = new Set(['CNAME', '_config.yml', 'ads.txt', 'app-ads.txt', 'robots.txt', 'sitemap.xml', 'sw.js', 'offline.html', 'wrangler.jsonc',
+  'firebase.json', 'package.json', 'package-lock.json', 'draft-xi/test.html', 'design-qa.md',
   // build-time source for the side-game pools; no page loads it (85 MB)
   'side-games/data/master/transfermarkt-players.json',
   // raw source data for the Draft XI pool; the game loads only draft-xi/data/havuz-neon.mjs (same list as _config.yml)

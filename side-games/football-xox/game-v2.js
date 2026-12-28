@@ -73,7 +73,18 @@ function renderLobby(){document.documentElement.dataset.nxMusic='menu';const aut
   function addCondition(c,id){const key=conditionKey(c);if(!CONDITION_IDS.has(key))CONDITION_IDS.set(key,new Set());CONDITION_IDS.get(key).add(id)}
   // A cell is only offered when at least one well-known player fits it (not just one obscure name).
 let KNOWN_IDS=new Set();const KNOWN_MIN_RECOGNITION=200;
-function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=new Set(PLAYERS.filter(p=>Number(p.recognitionScore||0)>=KNOWN_MIN_RECOGNITION).map(p=>p.id));SEARCH_ROWS=PLAYERS.map(player=>({player,name:norm(player.name)}));PLAYERS.forEach(player=>{if(player.nationality)addCondition({type:'nationality',value:player.nationality},player.id);(player.clubs||[]).forEach(value=>addCondition({type:'club',value},player.id));(player.leagues||[]).forEach(value=>addCondition({type:'league',value},player.id))})}
+async function buildIndexes(){
+    CONDITION_IDS=new Map(); PAIR_CACHE=new Map(); KNOWN_IDS=new Set(); SEARCH_ROWS=[];
+    for(let i=0;i<PLAYERS.length;i++){
+      const player=PLAYERS[i];
+      if(Number(player.recognitionScore||0)>=KNOWN_MIN_RECOGNITION)KNOWN_IDS.add(player.id);
+      SEARCH_ROWS.push({player,name:norm(player.name)});
+      if(player.nationality)addCondition({type:'nationality',value:player.nationality},player.id);
+      for(const value of player.clubs||[])addCondition({type:'club',value},player.id);
+      for(const value of player.leagues||[])addCondition({type:'league',value},player.id);
+      if(i%1024===1023)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+  }
   function validPair(a,b){if(a.type==='nationality'&&b.type==='nationality')return false;if(a.type===b.type&&a.value===b.value)return false;const ak=conditionKey(a),bk=conditionKey(b),cacheKey=ak<bk?ak+'|'+bk:bk+'|'+ak;if(PAIR_CACHE.has(cacheKey))return PAIR_CACHE.get(cacheKey);const as=CONDITION_IDS.get(ak),bs=CONDITION_IDS.get(bk);let valid=false;if(as&&bs){const small=as.size<=bs.size?as:bs,large=small===as?bs:as;for(const id of small){if(large.has(id)&&(KNOWN_IDS.size===0||KNOWN_IDS.has(id))){valid=true;break}}}PAIR_CACHE.set(cacheKey,valid);return valid}
   function allConditions(){const clubs=Object.values(RULES.clubs||{}).flat().map(value=>({type:'club',value}));const n=(RULES.nationalities||[]).map(value=>({type:'nationality',value}));const l=(RULES.leagues||[]).map(value=>({type:'league',value}));return [...clubs,...n,...l]}
   function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -123,7 +134,7 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
   function processAttempt(cell,id,mark){const g=S.game;if(!g||g.over||g.turn!==mark||g.board[cell]||g.used.includes(id))return;const p=BY_ID.get(id);if(!p)return;const r=Math.floor(cell/3),c=cell%3,ok=matches(p,g.challenge.rows[r])&&matches(p,g.challenge.cols[c]);g.attemptCell=cell;if(ok){g.board[cell]={mark,player:p.name,playerId:p.id};g.used.push(p.id);g.notice='✓ '+p.name+' doğru cevap.';window.NXFX?.playSound('answer');const w=winnerLine(g.board);if(w){g.over=true;g.winner=mark}else if(g.board.every(Boolean)){g.over=true;g.winner=null}else g.turn=mark==='X'?'O':'X'}else{g.notice='✕ '+p.name+' bu iki koşulu birlikte sağlamıyor. Sıra rakibe geçti.';g.turn=mark==='X'?'O':'X';window.NXFX?.playSound('invalid')}g.revision++;broadcast();render()}
   function winnerLine(board){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return lines.find(l=>board[l[0]]&&board[l[0]].mark===board[l[1]]?.mark&&board[l[0]].mark===board[l[2]]?.mark)||null}
 
-  let revealedAnswerRound = null;
+  let revealedAnswerRound = null, unlockedRound = null;
   function remainingAnswers(g, cell) {
     if (!g?.over) return [];
     const used = new Set((g.used || []).map(Number));
@@ -162,15 +173,23 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
     const cells = [...grid.querySelectorAll('.cell')];
     const answers = [];
     grid.id = 'xoxAnswers';
-    const toggle = B('Cevapları Gör', false, () => {
+    const locked = () => window.NXAds?.rewards && unlockedRound !== round;
+    const toggle = B('Cevapları Gör', false, async event => {
+      if (locked()) {
+        toggle.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        toggle.disabled = false;
+        if (!earned || !toggle.isConnected || !S.game?.over || (S.game.matchRound || JSON.stringify(S.game.challenge)) !== round) return;
+        unlockedRound = round;
+      }
       revealedAnswerRound = revealedAnswerRound === round ? null : round;
       update();
     });
     toggle.classList.add('reviewToggle');
     toggle.setAttribute('aria-controls', grid.id);
     function update() {
-      const visible = revealedAnswerRound === round;
-      toggle.textContent = visible ? 'Cevapları Gizle' : 'Cevapları Gör';
+      const visible = !locked() && revealedAnswerRound === round;
+      toggle.textContent = visible ? 'Cevapları Gizle' : locked() ? '▶ Reklam izle · Tüm cevapları gör' : 'Cevapları Gör';
       toggle.setAttribute('aria-pressed', String(visible));
       grid.classList.toggle('reviewing', visible);
       cells.forEach((cell, index) => {
@@ -196,6 +215,14 @@ function buildIndexes(){CONDITION_IDS=new Map();PAIR_CACHE=new Map();KNOWN_IDS=n
 
   function renderGame(){if(S.game)document.documentElement.dataset.nxMusic='game';const turnGame=S.game;window.NXFX?.turnSound('xox',turnGame?.over?null:turnGame?.turn,S.mode==='online'?turnGame?.turn===(S.role==='host'?'X':'O'):turnGame?.turn==='X');app.querySelector('.topbar').append(E('div','matchBrand','<img src="../../assets/ui/logo-neon-xi.webp" alt="NEON XI" width="640" height="141"><h1>Futbol XOX</h1>'));const g=S.game;if(!g){app.appendChild(E('div','card center','<div class="spinner"></div>'));return}const score=E('div','scorebar');const hostName=S.role==='host'?S.name:(room?.state?.hostName||'Oyuncu 1');const guestName=S.role==='guest'?S.name:(S.guestName||room?.state?.guestName||'Oyuncu 2');const left=S.mode==='online'?hostName:'Oyuncu 1';const right=S.mode==='online'?guestName:'Oyuncu 2';score.innerHTML='<div class="playerBox"><div class="mark x">X</div><div>'+esc(left)+'</div></div><div class="turn" aria-label="'+esc(markName(g.turn))+' sırası"><span class="turnLine"></span></div><div class="playerBox right"><div class="mark o">O</div><div>'+esc(right)+'</div></div>';app.appendChild(score);showTurn(score,g,left,right);const wrap=E('section','boardWrap'),grid=E('div','grid');if(g.notice.startsWith('✕')&&Number.isInteger(g.attemptCell))grid.dataset.miss=String(g.attemptCell);grid.appendChild(E('div','corner','<span>'+g.board.filter(b=>b?.mark==='X').length+'</span><span>'+g.board.filter(b=>b?.mark==='O').length+'</span>'));g.challenge.cols.forEach(c=>grid.appendChild(E('div','head','<div><small>'+condLabel(c)+'</small>'+esc(c.value)+'</div>')));for(let r=0;r<3;r++){const rc=g.challenge.rows[r];grid.appendChild(E('div','head','<div><small>'+condLabel(rc)+'</small>'+esc(rc.value)+'</div>'));for(let c=0;c<3;c++){const i=r*3+c,b=g.board[i],cell=E('button',b?'cell claimed '+(b.mark==='O'?'o':'x'):'cell');cell.type='button';cell.disabled=!!b||g.over||!canAct();cell.innerHTML=b?'<span class="cellMark">'+(b.mark==='O'?'O':'X')+'</span><span class="cellName">'+esc(b.player)+'</span>':'<span class="emptyHint">＋</span>';cell.onclick=()=>openCell(i);grid.appendChild(cell)}}wrap.appendChild(grid);app.appendChild(wrap);window.NX_XOX_BOARD?.(grid,g,g.over&&g.winner?winnerLine(g.board):null);if(!g.over){const actions=E('div','actionBar');const pass=B('Pas geç',false,requestPass),resign=B('Pes et',false,requestResign);pass.classList.add('actionBtn','passAction');resign.classList.add('actionBtn','resignAction');pass.disabled=!canAct();resign.disabled=!canResign();actions.append(pass,resign);app.appendChild(actions)}app.appendChild(E('div','status '+(g.notice.startsWith('✓')?'good':g.notice.startsWith('✕')?'bad':''),esc(g.notice)));if(S.error)app.appendChild(E('div','error',esc(S.error)));if(g.over){const c=E('div','matchResult');c.dataset.winner=g.winner||'';c.innerHTML='<div class="winTitle" role="status">'+(g.winner?(g.winner==='X'?esc(left):esc(right))+' KAZANDI':'BERABERE')+'</div>';appendAnswerReview(c,g,grid);if(S.mode==='local'||S.role==='host')c.appendChild(newBoardButton(true,()=>S.mode==='local'?(S.game=newGame(),render()):resetOnline()));else c.appendChild(E('div','hint','Oda sahibinin yeni tahta başlatması bekleniyor.'));app.appendChild(c);if(g.winner)window.NXFX?.winnerSound('xox|'+g.matchRound)}else if(S.mode==='local')app.appendChild(newBoardButton(false,()=>{S.game=newGame();render()}));else if(S.role==='host')app.appendChild(newBoardButton(false,()=>{S.game=newGame();broadcast();render()}))}
 
-  async function init(){render();try{const [pr,rr]=await Promise.all([fetch('../data/master/xox-players.json',{cache:'no-cache'}),fetch('../data/master/xox-rules.json',{cache:'no-cache'})]);if(!pr.ok||!rr.ok)throw new Error('data');PLAYERS=(await pr.json()).filter(p=>p&&p.id&&p.name);RULES=await rr.json();BY_ID=new Map(PLAYERS.map(p=>[Number(p.id),p]));buildIndexes();if(PLAYERS.length<100)throw new Error('small');S.screen='menu';render();const q=new URLSearchParams(location.search);if(q.get('nxAuto')==='1'){const name=String(q.get('nxName')||'NEON Oyuncu').slice(0,24),code=String(q.get('nxCode')||'');if(q.get('nxRole')==='host')await createRoom(name,code);else{S.screen='lobby';S.name=name;S.code=code;render();for(let i=0;i<20;i++){const found=await rt.findRoom(GAME_TYPE,code);if(found){await joinRoom(code,name);break}await new Promise(r=>setTimeout(r,500))}}}}catch(e){console.error(e);shell();brand('Online servis veya oyuncu havuzu yüklenemedi');app.appendChild(E('div','card center','<div class="error">Bağlantı kurulamadı. Sayfayı yenileyip tekrar dene.</div>'))}}
+  async function loadPlayers(){
+    try { return await window.loadXoxPlayers(); }
+    catch (error) {
+      const response = await fetch('../data/master/xox-players.json',{cache:'no-cache'});
+      if (!response.ok) throw error;
+      return response.json();
+    }
+  }
+  async function init(){render();try{const [players,rr]=await Promise.all([loadPlayers(),fetch('../data/master/xox-rules.json',{cache:'no-cache'})]);if(!rr.ok)throw new Error('data');PLAYERS=players.filter(p=>p&&p.id&&p.name);RULES=await rr.json();BY_ID=new Map(PLAYERS.map(p=>[Number(p.id),p]));await buildIndexes();if(PLAYERS.length<100)throw new Error('small');S.screen='menu';render();const q=new URLSearchParams(location.search);if(q.get('nxAuto')==='1'){const name=String(q.get('nxName')||'NEON Oyuncu').slice(0,24),code=String(q.get('nxCode')||'');if(q.get('nxRole')==='host')await createRoom(name,code);else{S.screen='lobby';S.name=name;S.code=code;render();for(let i=0;i<20;i++){const found=await rt.findRoom(GAME_TYPE,code);if(found){await joinRoom(code,name);break}await new Promise(r=>setTimeout(r,500))}}}}catch(e){console.error(e);shell();brand('Online servis veya oyuncu havuzu yüklenemedi');app.appendChild(E('div','card center','<div class="error">Bağlantı kurulamadı. Sayfayı yenileyip tekrar dene.</div>'))}}
   window.addEventListener('beforeunload',()=>{stopWatch()});init();
 })();

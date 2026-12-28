@@ -2,6 +2,20 @@ const SETTINGS_KEY = 'neon-xi-settings-v1';
 let context;
 let crowdNoise;
 
+// Stadium sounds (ElevenLabs Sound Effects v3, loudness-normalised): the crowd bed loops for the whole match and the
+// stands react to the moments. The referee's whistles stay synthesised below; until a recording has loaded (or if
+// it fails), the old filtered-noise crowd stands in.
+const CROWD_FILES = {
+  bed: 'tribun-ambiyans.mp3', goal: 'tribun-gol.mp3', miss: 'tribun-kacti.mp3', save: 'tribun-kurtaris.mp3',
+  corner: 'tribun-korner.mp3', foul: 'tribun-faul.mp3', yellow: 'tribun-sari-kart.mp3', red: 'tribun-kirmizi-kart.mp3',
+  full_time: 'tribun-mac-sonu.mp3',
+};
+const CROWD_GAIN = { goal: 0.62, miss: 0.4, save: 0.38, corner: 0.3, foul: 0.26, yellow: 0.34, red: 0.42, full_time: 0.5 };
+const BED_GAIN = 0.14;   // the old 120 s recording played at 0.18 and was 2.4 dB quieter than this one
+const crowdBuffers = new Map();
+let crowdLoading = null;
+const bed = { want: false, volume: 0, source: null, gain: null };
+
 function level(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) / 100 : fallback;
 }
@@ -18,6 +32,54 @@ export function unlockMatchSounds() {
   if (!AudioContext || !master || !effects) return;
   context ||= new AudioContext();
   if (context.state === 'suspended') context.resume().catch(() => {});
+  loadCrowd();
+}
+
+function loadCrowd() {
+  if (crowdLoading || !context) return crowdLoading;
+  crowdLoading = Promise.all(Object.entries(CROWD_FILES).map(([name, file]) =>
+    fetch(new URL('../../../side-games/audio/' + file, import.meta.url))
+      .then((response) => (response.ok ? response.arrayBuffer() : null))
+      .then((data) => data && context.decodeAudioData(data))
+      .then((buffer) => { if (buffer) crowdBuffers.set(name, buffer); })
+      .catch(() => {})))
+    .then(() => applyBed());
+  return crowdLoading;
+}
+
+// The crowd bed: a Web Audio loop (an <audio loop> leaves a gap at every turn of an mp3). volume 0 stops it.
+export function setCrowdBed(on, volume = 1) {
+  bed.want = !!on && volume > 0;
+  bed.volume = volume;
+  applyBed();
+}
+
+function applyBed() {
+  if (!context) return;
+  const buffer = crowdBuffers.get('bed');
+  const now = context.currentTime;
+  if (bed.want && buffer && context.state !== 'closed') {
+    const target = BED_GAIN * bed.volume;
+    if (!bed.source) {
+      bed.gain = context.createGain();
+      bed.gain.gain.setValueAtTime(0, now);
+      bed.source = context.createBufferSource();
+      bed.source.buffer = buffer;
+      bed.source.loop = true;
+      bed.source.connect(bed.gain).connect(context.destination);
+      bed.source.start(now, Math.random() * buffer.duration);   // not the same seconds at every kick-off
+    }
+    bed.gain.gain.cancelScheduledValues(now);
+    bed.gain.gain.setValueAtTime(bed.gain.gain.value, now);
+    bed.gain.gain.linearRampToValueAtTime(target, now + 0.6);
+  } else if (!bed.want && bed.source) {
+    const { source, gain } = bed;
+    bed.source = bed.gain = null;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.35);
+    source.stop(now + 0.4);
+  }
 }
 
 const patterns = {
@@ -31,6 +93,7 @@ const patterns = {
   red: [[0.19, 0.27, 240]],
 };
 const crowdEvents = { goal: [0.8, 820], corner: [0.22, 550], save: [0.32, 1250], miss: [0.43, 460] };
+const crowdKind = { corner_short: 'corner', post: 'miss' };
 
 function whistle(time, duration, frequency, volume) {
   const tone = context.createOscillator();
@@ -84,7 +147,25 @@ export function playMatchSound(event) {
     const [[delay, duration, frequency]] = patterns[event.card];
     whistle(start + delay, duration, frequency, 0.045 * volume);
   }
-  if (crowdEvents[type]) {
+}
+
+// How the stands answer a moment of the match: goal, near miss / post, save, corner, foul, yellow / red card, full time.
+export function playCrowdReaction(event) {
+  if (document.hidden || context?.state !== 'running') return;
+  const { master, effects } = matchSoundLevels();
+  const volume = master * effects;
+  if (!volume) return;
+  const type = crowdKind[event.type] || event.type;
+  const buffer = crowdBuffers.get(type);
+  const start = context.currentTime;
+  if (buffer) {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    gain.gain.value = CROWD_GAIN[type] * volume;
+    source.connect(gain).connect(context.destination);
+    source.start(start);
+  } else if (crowdEvents[type]) {
     const [duration, frequency] = crowdEvents[type];
     crowd(start, duration, frequency, (type === 'goal' ? 0.42 : 0.21) * volume);
   }

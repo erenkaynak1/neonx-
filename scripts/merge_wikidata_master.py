@@ -399,6 +399,9 @@ def main() -> None:
             q = row.get("wikidata_id")
             row["world_cups"] = len(wc_years.get(q, [])) if q else None
         stats["world_cup_players"] = sum(1 for r in master if r.get("world_cups"))
+    from player_integrity import clean_player
+    for player in master:
+        clean_player(player)
     master.sort(key=lambda r: (-float(r.get("recognition_score") or 0), r["name"], str(r["id"])))
     MASTER.write_text(json.dumps(master, ensure_ascii=False, separators=(",", ":")))
 

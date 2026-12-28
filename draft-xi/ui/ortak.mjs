@@ -26,6 +26,88 @@ for (const k of ['RW', 'LM', 'RM']) ONEMLI[k] = ONEMLI.LW;
 /** Suitability of p for a position (average of that position's key attributes). */
 export const guc = (p, mevki = p.positions[0]) => { const w = ONEMLI[mevki] || ONEMLI.CM; return Math.round(w.reduce((n, [k]) => n + (p.attrs[k] || 0), 0) / w.length); };
 
+// ── short names (commentary, pitch labels, lists) ──
+// the surname with its particles (van Dijk, De Bruyne, Mac Allister, ter Stegen, van den Berg); a Spanish compound
+// keeps the word before "de" (Ruiz de Galarreta); Júnior → "Jr." (Vinícius Jr.); a Korean family name comes first
+// (Kim Min-Jae → Kim). The first word is never taken for a particle (El Bilal Touré → Touré).
+const EKLER = new Set(['van', 'von', 'den', 'der', 'de', 'di', 'da', 'del', 'della', 'dos', 'das', 'do', 'du', 'le', 'la', 'el', 'al', 'mac', 'mc', 'ter', 'ten', 'san']);
+const JR = /^(j[uú]nior|jr\.?)$/i;
+/** short display name of a player (or of a full name string) */
+export function kisaAd(p) {
+  const name = String((typeof p === 'string' ? p : p?.name) || '').trim();
+  const w = name.split(/\s+/);
+  if (w.length < 2) return name;
+  if (JR.test(w[w.length - 1])) return `${w[w.length - 2]} Jr.`;
+  if (typeof p === 'object' && /Kore/i.test(p?.nation || '') && w[w.length - 1].includes('-')) return w[0];
+  for (let i = 1; i < w.length - 1; i++) {
+    if (!EKLER.has(w[i].toLowerCase())) continue;
+    return w.slice(i >= 2 && /^(de|del|da|dos)$/.test(w[i]) ? i - 1 : i).join(' ');
+  }
+  return w[w.length - 1];
+}
+/** id → short name for the players of one match or one screen; two with the same short name get their initial
+ *  (R. García / A. García), and the full name if the initials are the same too */
+export function kisaAdlar(players) {
+  const out = new Map(), by = new Map();
+  for (const p of players) { if (!p) continue; const k = kisaAd(p); if (!by.has(k)) by.set(k, []); by.get(k).push(p); }
+  for (const [k, ps] of by) {
+    const uniq = [...new Map(ps.map((p) => [p.name, p])).values()];   // the same player twice (club against itself) is not a clash
+    if (uniq.length < 2) { for (const p of ps) out.set(p.id, k); continue; }
+    const bas = (p) => { const f = p.name.trim().split(/\s+/)[0]; return p.name.trim() === k ? k : `${f[0]}. ${k}`; };
+    for (const p of ps) out.set(p.id, ps.filter((q) => q.name !== p.name && bas(q) === bas(p)).length ? p.name : bas(p));
+  }
+  return out;
+}
+
+/** A lineup moved to formation f: every player in a slot he can play and the sum of suitability (guc) as high as it
+ *  can be, an exact assignment (Hungarian method), so a fitting set of players is never refused the way a greedy pass
+ *  can refuse it. players: the placed players (any order; up to 11). → { slot: id } or null when they do not fit. */
+export function yerlesim(players, f) {
+  const tpl = FORMATIONS[f]; if (!tpl) return null;
+  const ps = players.filter(Boolean).slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));   // same input order on every phone
+  const n = ps.length, m = tpl.length, YOK = 1e6;
+  if (n > m) return null;
+  if (!n) return {};
+  const a = [null, ...ps.map((p) => [0, ...tpl.map(([, , mv]) => (uygun(p, mv) ? 100 - guc(p, mv) : YOK))])];
+  const u = new Array(n + 1).fill(0), v = new Array(m + 1).fill(0), pj = new Array(m + 1).fill(0), way = new Array(m + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    pj[0] = i; let j0 = 0; const minv = new Array(m + 1).fill(Infinity), used = new Array(m + 1).fill(false);
+    do {
+      used[j0] = true; const i0 = pj[j0]; let delta = Infinity, j1 = 0;
+      for (let j = 1; j <= m; j++) {
+        if (used[j]) continue;
+        const cur = a[i0][j] - u[i0] - v[j];
+        if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+        if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+      }
+      for (let j = 0; j <= m; j++) { if (used[j]) { u[pj[j]] += delta; v[j] -= delta; } else minv[j] -= delta; }
+      j0 = j1;
+    } while (pj[j0] !== 0);
+    do { const j1 = way[j0]; pj[j0] = pj[j1]; j0 = j1; } while (j0);
+  }
+  const out = {};
+  for (let j = 1; j <= m; j++) {
+    if (!pj[j]) continue;
+    if (a[pj[j]][j] >= YOK) return null;   // someone could only be placed out of position: the players do not fit
+    out[tpl[j - 1][0]] = ps[pj[j] - 1].id;
+  }
+  return out;
+}
+
+/** What one chemistry point is worth in the engine: every attribute × (1000 + chem × KIMYA_BINDE) / 1000
+ *  (engine/match.mjs CHEM_BOOST; test_draft_xi_engine checks that the two agree). */
+export const KIMYA_BINDE = 8;
+/** "+%1,6": the attribute boost of an average chemistry, Turkish decimal comma */
+export const kimyaYuzde = (avg) => `+%${(Math.round(avg * KIMYA_BINDE) / 10).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`;
+/** Team chemistry on the 0–10 scale of a full XI: the sum over the slots / 11 (grows as the draft fills the team). */
+export const takimKimya = (formation, players) => Object.values(kimya(formation, players)).reduce((a, b) => a + b, 0) / 11;
+/** Strength with chemistry (pre-match): each player's suitability for his slot × his chemistry boost, averaged. */
+export function etkinGuc(sq) {
+  const tpl = FORMATIONS[sq.formation] || [], ch = kimya(sq.formation, sq.players);
+  const g = tpl.filter(([s]) => sq.players[s]).map(([s, , m]) => (guc(sq.players[s], m) * (1000 + (ch[s] || 0) * KIMYA_BINDE)) / 1000);
+  return g.length ? g.reduce((a, b) => a + b, 0) / g.length : 0;
+}
+
 /** Chemistry preview per slot for a (partly) filled lineup {slot: player}; same rule as the engine. */
 export function kimya(formation, players) {
   const tpl = FORMATIONS[formation];

@@ -115,10 +115,13 @@ function actionButtons(uid, name, cls) {
   return `<button type="button" class="${cls}" data-safe-report="${esc(uid)}" data-safe-name="${esc(name)}">BİLDİR</button>`
     + `<button type="button" class="${cls} danger" data-safe-block="${esc(uid)}" data-safe-name="${esc(name)}" data-on="${b ? 1 : 0}">${b ? 'ENGELİ KALDIR' : 'ENGELLE'}</button>`;
 }
+function consentApi() { try { return top.NEON_CONSENT || window.NEON_CONSENT || null; } catch (_) { return window.NEON_CONSENT || null; } }
 function accountCard() {
   const n = Object.keys(S.blocked).length;
   return `<span class="nx-safe-label">HESAP VE GİZLİLİK</span>
     <a class="nx-safe-link" href="${new URL('gizlilik.html', webBase).href}" target="_blank" rel="noopener">Gizlilik politikası</a>
+    <a class="nx-safe-link" href="${new URL('kvkk.html', webBase).href}" target="_blank" rel="noopener">KVKK aydınlatma metni</a>
+    ${consentApi()?.inApp ? '' : '<a class="nx-safe-link" href="#" data-safe-consent>Çerez tercihleri</a>'}
     <details class="nx-safe-details"><summary>Engellenen oyuncular (${n})</summary><div class="nx-safe-blocked">${blockedList()}</div></details>
     <button type="button" class="nx-safe-delete" data-safe-delete>HESABIMI SİL</button>`;
 }
@@ -133,6 +136,14 @@ async function onClick(e) {
   if (lb) S.lastCard = { uid: lb.dataset.lbPlayer, name: lb.dataset.lbName || '' };
   const adm=e.target.closest?.('[data-safe-admin]');
   if(adm){e.preventDefault();e.stopPropagation();if(S.admin&&S.user)openAdminTools(S.db,S.user.uid,adm.dataset.safeAdmin,adm.dataset.safeName);return;}
+  const consent = e.target.closest?.('[data-safe-consent]');
+  if (consent) {
+    // the consent box lives in the top page (neon-consent-v1.js); from a game page without it, the next home visit asks again
+    e.preventDefault(); e.stopPropagation();
+    const c = consentApi();
+    if (c) c.reset(); else { try { localStorage.removeItem('neon-consent-v1'); } catch (_) {} }
+    return;
+  }
   const rep = e.target.closest?.('[data-safe-report]'), blk = e.target.closest?.('[data-safe-block]'), del = e.target.closest?.('[data-safe-delete]');
   if (!rep && !blk && !del) return;
   e.preventDefault(); e.stopPropagation();

@@ -41,7 +41,36 @@
     'init',
     '  async function init(){',
     "  window.addEventListener('beforeunload',cleanup);",
-    `  async function init(){injectCss();render();try{const response=await fetch('./data/players.json',{cache:'no-cache'});if(!response.ok)throw new Error('data');const master=await response.json(),all=new Map();master.forEach(p=>{if(p&&p.id&&p.name)all.set(Number(p.id),p)});PLAYERS=[...all.values()];BY_ID=all;const configured=configureMetrics(PLAYERS);GAME_METRICS=configured.metrics;TARGET_PLAYERS=configured.targets;SEARCH_PLAYERS=PLAYERS.map(p=>{p._ctSearchName=normName(p.name);p._ctRecognition=Number(p.recognition_score)||0;p._ctMetricMask=GAME_METRICS.reduce((mask,m,idx)=>hasMetric(p,m.key)?mask|(1<<idx):mask,0);return p}).sort((a,b)=>b._ctRecognition-a._ctRecognition);if(GAME_METRICS.length<5||TARGET_PLAYERS.length<20||SEARCH_PLAYERS.length<100)throw new Error('empty');S.screen='menu';render();const q=new URLSearchParams(location.search);if(q.get('nxAuto')==='1'){const name=String(q.get('nxName')||'NEON Oyuncu').slice(0,24),code=String(q.get('nxCode')||'');if(q.get('nxRole')==='host')await createRoom(name,code);else{S.screen='lobby';S.name=name;S.code=code;render();S.autoJoin=true;for(let attempt=0;attempt<9&&S.screen!=='game';attempt++){S.error='';await joinRoom(code,name);for(let i=0;i<26&&S.screen!=='game';i++)await new Promise(r=>setTimeout(r,250));if(S.screen!=='game'&&attempt<8){S.error='';render()}}if(S.screen!=='game'){S.autoJoin=false;S.error='Rakibe bağlanılamadı. Menüden tekrar rakip ara.';render()}}}}catch(e){console.error(e);app.innerHTML='';top();brand('Oyuncu verileri yüklenemedi');app.appendChild(E('div','card center','<div class="error">Oyuncu havuzu açılamadı. Biraz sonra tekrar dene.</div>'))}}`
+    `  async function init(){injectCss();render();try{let master;
+    try { master=await window.loadPlayerRows('./data/players.slim.json'); }
+    catch (error) {
+      const response=await fetch('./data/players.json',{cache:'no-cache'});
+      if(!response.ok)throw error;
+      master=await response.json();
+    }
+    // Her iki veri biçimi için aynı ek kayıtlar. Ana havuz her zaman öncelikli.
+    try {
+      const response=await fetch('./data/career-additions.json?v=20261228-1',{cache:'no-cache'});
+      if(!response.ok)throw new Error('Ek havuz erişilemiyor');
+      const additions=await response.json();
+      for(const player of master){
+        const extra=additions[player.id];
+        if(!extra || !player.birth_date || extra.birth_date!==player.birth_date)continue;
+        for(const key of ['height_cm','weight_kg','club_all_goals','club_all_yellow_cards','club_all_red_cards']){
+          const value=extra[key];
+          if(player[key]!=null || !Number.isSafeInteger(value) || value<0)continue;
+          if(key==='height_cm' && (value<130 || value>230))continue;
+          if(key==='weight_kg' && (value<35 || value>160))continue;
+          player[key]=value;
+        }
+      }
+    } catch(error){console.warn('Ana oyuncu havuzuyla devam ediliyor',error)}
+    const all=new Map();master.forEach(p=>{if(p&&p.id&&p.name)all.set(Number(p.id),p)});PLAYERS=[...all.values()];BY_ID=all;const configured=configureMetrics(PLAYERS);GAME_METRICS=configured.metrics;TARGET_PLAYERS=configured.targets;SEARCH_PLAYERS=[];
+    for(const p of PLAYERS){
+      if(SEARCH_PLAYERS.length%1024===1023)await new Promise(resolve=>setTimeout(resolve,0));
+      p._ctSearchName=normName(p.name);p._ctRecognition=Number(p.recognition_score)||0;p._ctMetricMask=GAME_METRICS.reduce((mask,m,idx)=>hasMetric(p,m.key)?mask|(1<<idx):mask,0);SEARCH_PLAYERS.push(p);
+    }
+    SEARCH_PLAYERS.sort((a,b)=>b._ctRecognition-a._ctRecognition);if(GAME_METRICS.length<5||TARGET_PLAYERS.length<20||SEARCH_PLAYERS.length<100)throw new Error('empty');S.screen='menu';render();const q=new URLSearchParams(location.search);if(q.get('nxAuto')==='1'){const name=String(q.get('nxName')||'NEON Oyuncu').slice(0,24),code=String(q.get('nxCode')||'');if(q.get('nxRole')==='host')await createRoom(name,code);else{S.screen='lobby';S.name=name;S.code=code;render();S.autoJoin=true;for(let attempt=0;attempt<9&&S.screen!=='game';attempt++){S.error='';await joinRoom(code,name);for(let i=0;i<26&&S.screen!=='game';i++)await new Promise(r=>setTimeout(r,250));if(S.screen!=='game'&&attempt<8){S.error='';render()}}if(S.screen!=='game'){S.autoJoin=false;S.error='Rakibe bağlanılamadı. Menüden tekrar rakip ara.';render()}}}}catch(e){console.error(e);app.innerHTML='';top();brand('Oyuncu verileri yüklenemedi');app.appendChild(E('div','card center','<div class="error">Oyuncu havuzu açılamadı. Biraz sonra tekrar dene.</div>'))}}`
   );
 
   new Function(src);
