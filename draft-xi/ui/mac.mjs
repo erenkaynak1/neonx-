@@ -30,24 +30,24 @@ const RATE = { 1: 1.6, 2: 3.0 };                     // match seconds per real s
 const TEXT_RATE = { 1: 60, 2: 120 };                 // commentary only: match seconds per real second (≈ 1.5 min a match)
 // viewing modes: commentary only, key moments, long highlights
 const MODES = {
-  spiker: { ad: 'SADECE SPİKER', alt: 'Saha yok: dakika dakika anlatım ve canlı istatistik.', sure: '≈ 1,5 dk' },
-  onemli: { ad: 'ÖNEMLİ ANLAR', alt: 'Goller, pozisyonlar ve kritik anlar sahada oynanır.', sure: '≈ 6 dk', budget: 640, lead: 6 },
-  uzun: { ad: 'UZUN ÖZET', alt: 'Daha çok pozisyon, her atak kuruluşundan itibaren.', sure: '≈ 11 dk', budget: 1250, lead: 10 },
+  spiker: { ad: 'SADECE SPİKER', alt: 'Canlı anlatım ve istatistikler.', sure: '≈ 1,5 dk' },
+  onemli: { ad: 'ÖNEMLİ ANLAR', alt: 'Goller ve kritik pozisyonlar.', sure: '≈ 6 dk', budget: 640, lead: 6 },
+  uzun: { ad: 'UZUN ÖZET', alt: 'Atakları başından itibaren izle.', sure: '≈ 11 dk', budget: 1250, lead: 10 },
 };
 let izle = 'onemli';
 try { if (MODES[localStorage.getItem('nxDraftIzle')]) izle = localStorage.getItem('nxDraftIzle'); } catch { /* default */ }
 if (MODES[Q.get('izle')]) izle = Q.get('izle'); // test aid
 const modeButtons = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}"><b>${m.ad}</b><span>${m.alt}</span><small>${m.sure}</small></button>`).join('');
-// the pre-match screen's version: an icon, what you get, how long (a bar against the longest)
+// the pre-match screen's version: an icon, what you get, how long
 const MOD_IKON = {
   spiker: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
   onemli: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   uzun: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>',
 };
-const MOD_DK = { spiker: 1.5, onemli: 6, uzun: 11 };   // measured at 1x in the browser: 5.9 and 11.1 min (2x: about half)
+
 const modKartlari = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}" class="mo-mod ${id}">
   <i class="mo-ikon">${MOD_IKON[id] || ''}</i><span class="mo-metin"><b>${m.ad}</b><span>${m.alt}</span></span>
-  <span class="mo-sure"><small>${m.sure}</small><i style="--w:${Math.round((100 * MOD_DK[id]) / MOD_DK.uzun)}%"></i></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
+  <span class="mo-sure"><small>${m.sure}</small></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
 function drawModes() { $('izleSec').innerHTML = modeButtons(izle); }
 drawModes();
 $('izleSec').addEventListener('click', (e) => { const b = e.target.closest('[data-izle]'); if (!b) return; izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ } drawModes(); });
@@ -75,25 +75,29 @@ function bestXI(club) {
   }
   return { name: club, formation: '4-3-3', players };
 }
-// the match-up on the pre-match screen: both teams (initials in their colour), shape, plan, strength and the balance bar.
+// the match-up on the pre-match screen: both teams (player portraits), shape, plan, strength and the balance bar.
 // Strength includes chemistry (each player's suitability × his chemistry boost, as the engine applies it), and the
 // chemistry itself is shown with its boost: a team of 90 with chemistry 2 is weaker than 88 with chemistry 9.6.
 function eslesme(d) {
   const T = (sq) => Math.round(etkinGuc(sq));
-  const K = (sq) => { const k = takimKimya(sq.formation, sq.players); return `<span class="mo-kim">KİMYA ${k.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${kimyaYuzde(k)}</span>`; };
-  const harf = (n) => { const w = String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w[1]?.[0] || w[0]?.[1] || '')).toLocaleUpperCase('tr'); };
   const plan = (t) => { const id = hangiPlan(t || {}); return (PLANLAR.find((x) => x[0] === id) || [null, 'Özel taktik'])[1]; };
   const ga = T(d.home), gb = T(d.away);
-  const taraf = (sq, tac, g, cls) => `<div class="mo-taraf ${cls}"><span class="mo-arma">${esc(harf(sq.name))}</span><b>${esc(sq.name)}</b><small>${esc(sq.formation)} · ${esc(plan(tac))}</small><span class="mo-guc">GÜÇ <b>${g}</b></span>${K(sq)}</div>`;
-  return `${taraf(d.home, d.tacA, ga, 'a')}<span class="mo-x" aria-hidden="true">VS</span>${taraf(d.away, d.tacB, gb, 'b')}
-    <div class="mo-bar" role="img" aria-label="Kimya dahil takım gücü ${ga} – ${gb}"><i style="width:${(100 * ga) / (ga + gb || 1)}%"></i></div>`;
+  const taraf = (sq, tac, g, cls) => {
+    const k = takimKimya(sq.formation, sq.players);
+    const avatar = window.NEON_AVATARS.html(sq.avatar || (cls === 'a' ? 'a02' : 'a06'));
+    return `<div class="mo-taraf ${cls}"><div class="dx-face">${avatar}</div><b>${esc(sq.name)}</b>
+      <small>${esc(sq.formation)} · ${esc(plan(tac))}</small><strong>${g}</strong>
+      <span class="mo-kim" title="${esc(kimyaYuzde(k))}">KİMYA <b>${k.toFixed(1).replace('.',',')}</b></span></div>`;
+  };
+  return `${taraf(d.home,d.tacA,ga,'a')}<span class="mo-x">VS</span>${taraf(d.away,d.tacB,gb,'b')}
+    <div class="mo-bar" role="img" aria-label="Kimya dahil takım gücü ${ga} – ${gb}"><span>GÜÇ</span><i style="width:${100*ga/(ga+gb||1)}%"></i></div>`;
 }
 function fromDraft() {
   if (!Q.has('draft')) return null;
   try {
     const d = JSON.parse(sessionStorage.getItem('draftxi-mac') || 'null');
     if (!d) return null;
-    const sq = (t) => ({ name: t.name, formation: t.formation, players: Object.fromEntries(Object.entries(t.slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])) });
+    const sq = (t) => ({ name: t.name, avatar: t.avatar, formation: t.formation, players: Object.fromEntries(Object.entries(t.slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])) });
     const home = sq(d.home), away = sq(d.away);
     if (Object.values(home.players).some((p) => !p) || Object.values(away.players).some((p) => !p)) return null;
     return { home, away, tacA: d.home.tactic || planTaktik(d.home.plan), tacB: d.away.tactic || planTaktik(d.away.plan), online: d.online || null, turnuva: d.turnuva || null, seed: d.turnuva?.seed || undefined };
@@ -510,7 +514,7 @@ $('tekrarOyna').addEventListener('click', () => {
     // online: both tactics and one seed are agreed through the room first (host decides), then each phone plays the
     // same match from the deterministic engine at its own pace
     let hazir = !d.online, secilen = null;
-    const basla = () => { if (!hazir || !secilen) return; $('izleme').hidden = true; start({ ...d, seed: d.seed }); };
+    const basla = () => { if (!hazir || !secilen) return; secilen = null; $('izleme').hidden = true; start({ ...d, seed: d.seed }); };
     if (d.online) {
       const o = d.online, me = o.me, myTac = me === 0 ? d.tacA : d.tacB;
       const durum = (t) => { $('izlemeDurum').hidden = !t; $('izlemeDurum').textContent = t || ''; };
@@ -530,10 +534,10 @@ $('tekrarOyna').addEventListener('click', () => {
             if (!d.seed) d.seed = (Date.now() % 100000) + 1;
             d.tacB = other;
             room.send({ c: 'go', seed: d.seed, tacA: d.tacA, tacB: d.tacB, v: ENGINE_VERSION });
-            hazir = true; durum(''); basla();
+            hazir = true; $('izlemeVs').innerHTML = eslesme(d); durum(''); basla();
           } else if (me === 1 && m.c === 'go' && Number(m.seed) > 0 && !hazir) {
             d.seed = Number(m.seed); d.tacA = m.tacA; d.tacB = m.tacB;
-            hazir = true; durum(''); basla();
+            hazir = true; $('izlemeVs').innerHTML = eslesme(d); durum(''); basla();
           }
         },
         onLost(t) { if (hazir || gitti) return; gitti = true; durum(`${t} Ana menüden yeniden deneyebilirsin.`); },
@@ -546,7 +550,7 @@ $('tekrarOyna').addEventListener('click', () => {
       hazir = false; durum('Taktiğin turnuva odasına gönderiliyor…');
       let raw = null; try { raw = JSON.parse(sessionStorage.getItem('draftxi-mac') || 'null'); } catch { raw = null; }
       const benim = o.ben === 0 ? raw?.home : raw?.away;
-      const sq = (t, dz) => ({ name: t.name, formation: dz?.formation || t.formation, players: Object.fromEntries(Object.entries(dz?.slots || t.slots).map(([sl, id]) => [sl, HAVUZ_BY_ID[id]])) });
+      const sq = (t, dz) => ({ name: t.name, avatar: t.avatar, formation: dz?.formation || t.formation, players: Object.fromEntries(Object.entries(dz?.slots || t.slots).map(([sl, id]) => [sl, HAVUZ_BY_ID[id]])) });
       (async () => {
         if (!info || !benim) { durum('Turnuva bilgisi bulunamadı. Turnuvaya dönüp yeniden dene.'); return; }
         const api = await odaAc(info);
@@ -574,14 +578,22 @@ $('tekrarOyna').addEventListener('click', () => {
       $('izlemeAlt').textContent = `${d.home.name} – ${d.away.name}`;
       $('izleBuyuk').innerHTML = modKartlari(izle);
       $('izlemeVs').innerHTML = eslesme(d);
+      if (d.online || d.turnuva) $('izleme').querySelector('.dx-top a').hidden = true;
       if (d.turnuva) $('izlemeUst').textContent = d.turnuva.oda ? 'PARTİ TURNUVASI · MAÇ ÖNÜ' : 'TURNUVA · MAÇ ÖNÜ';
       else if (d.online) $('izlemeUst').textContent = 'ONLINE MAÇ · MAÇ ÖNÜ';
       $('izleBuyuk').addEventListener('click', (e) => {
         const b = e.target.closest('[data-izle]'); if (!b) return;
         izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ }
-        secilen = izle;
+        $('izleBuyuk').querySelectorAll('[data-izle]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      });
+      $('macBaslat').addEventListener('click', () => {
         unlockMatchSounds();
-        if (!hazir) { b.closest('#izleBuyuk').querySelectorAll('[data-izle]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); return; }
+        secilen = izle;
+        $('macBaslat').disabled = true;
+        if (!hazir) {
+          $('macBaslat').textContent = 'RAKİP BEKLENİYOR…';
+          $('izleBuyuk').querySelectorAll('button').forEach(x => { x.disabled = true; });
+        }
         basla();
       });
     }

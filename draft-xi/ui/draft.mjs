@@ -554,15 +554,21 @@ $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) r
 function siradaki() { for (let k = 1; k <= 2 * NT(); k++) { if (teamAt(S.pick + k) === 0) return k === 1 ? 'hemen sonra' : `${k} seçim sonra`; } return '—'; }
 
 // ── end: the tactics screen (bot keeps the plan of its draft style), then the match ──
+// Only public portrait keys can arrive from another client.
+const publicAvatar = id => /^a(0[1-9]|1[0-6])$/.test(String(id)) ? String(id) : '';
+const myAvatar = () => publicAvatar(window.NEON_SOCIAL?.profile?.avatar);
 function finish() {
   if (OT.on) { OT.bitti = true; clearTimeout(OT.gorevH); clearInterval(NET.saatI); render(); setTimeout(() => { OT.api?.kapat(); location.href = './turnuva.html?oda=1'; }, 1200); return; }
   if (S.mod === 'turnuva') {   // the bracket page takes over: every team with its bot plan, the player's team first
-    const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
+    const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, avatar: i ? '' : myAvatar(), bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
     try { sessionStorage.setItem('draftxi-turnuva-yeni', JSON.stringify(turnuva)); } catch { /* the bracket page shows a link back */ }
     location.href = './turnuva.html?yeni=1'; return;
   }
   const data = { mod: S.mod, home: { ...S.teams[0], bot: false }, away: { ...S.teams[1], bot: isBot(1), plan: STYLE[S.style].plan },
     online: NET.on ? { ...NET.info, me: NET.me } : null };
+  const sides = [data.home, data.away];
+  sides[NET.on ? NET.me : 0].avatar = myAvatar();
+  if (NET.on) sides[1-NET.me].avatar = NET.peerAvatar;
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(data)); } catch { /* the tactics screen shows a link back */ }
   if (!NET.on) { location.href = './taktik.html'; return; }
   NET.bitti = true; clearTimeout(NET.saatH);
@@ -602,12 +608,13 @@ function koptu(text) {
 $('odaGeri').addEventListener('click', () => { NET.room?.close(); clearOnline(); location.href = '../index.html'; });
 function hostData(m) {
   if (m.c === 'hello') {
-    if (NET.started) { NET.send({ c: 'start', names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
+    NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
+    if (NET.started) { NET.send({ c: 'start', avatar: myAvatar(), names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
     NET.started = true;
     const names = [NET.info.name, String(m.name || 'Rakip').replace(/[\u0000-\u001f<>]/g, '').slice(0, 16) || 'Rakip'];
     NET.info.opponent = NET.info.opponent || String(m.uid || '').slice(0, 64);
     start({ names });
-    NET.send({ c: 'start', names, state: durum() });
+    NET.send({ c: 'start', avatar: myAvatar(), names, state: durum() });
     return;
   }
   if (!NET.started || !S) return;
@@ -629,13 +636,14 @@ function uygulaDurum(st) {
 }
 function guestData(m) {
   if (m.c === 'start') {
+    NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
     if (!NET.started) { NET.started = true; start({ names: m.names }); }
     uygulaDurum(m.state); return;
   }
   if (!NET.started || !S) return;
   if (m.c === 'pick') {
     if (m.n === S.pick && HAVUZ_BY_ID[m.id]) { S.bekliyor = false; place(cur(), m.id, m.slot); }
-    else if (m.n > S.pick) NET.send({ c: 'hello', name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
+    else if (m.n > S.pick) NET.send({ c: 'hello', avatar: myAvatar(), name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
     return;
   }
   if (m.c === 'nope') { uygulaDurum(m.state); return; }
@@ -753,7 +761,7 @@ async function odaGiris(info) {
     NET.room = connectRoom(info, {
       onOpen() {
         if (NET.host) return;
-        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
+        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', avatar: myAvatar(), name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
         hello();
       },
       onData: (m) => (NET.host ? hostData(m) : guestData(m)),
