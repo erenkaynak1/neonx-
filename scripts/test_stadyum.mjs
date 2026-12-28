@@ -1,3 +1,4 @@
+import './test_draft_xi_gorsel.mjs?v=1';
 import assert from 'node:assert/strict';
 import { stadiumLayout, campaigns } from '../draft-xi/ui/mac/stadyum.mjs?v=1';
 import { GOAL_HALF, PITCH, metres } from '../draft-xi/ui/mac/saha.mjs?v=2';

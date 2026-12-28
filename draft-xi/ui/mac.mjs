@@ -15,7 +15,7 @@ import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizi
 import { basePositions } from './mac/taktik.mjs?v=16';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=21';
-import { createRenderer } from './mac/cizim.mjs?v=11';
+import { createRenderer } from './mac/cizim.mjs?v=12';
 import { macOzeti } from './turnuva-ortak.mjs?v=14';
 
 const $ = (id) => document.getElementById(id);
@@ -151,6 +151,7 @@ function start(given) {
     number: (s, i) => String(NUM[S.lineup[s][i].slot] ?? ''),
     name: ([s, i]) => short(S.lineup[s][i].id),
     get dim() { return M.dim; },
+    get ctl() { return M.dir?.ctl; },
     get flip() { return M.flip; },
     get focus() { return camFocus(); },
   });
