@@ -64,3 +64,22 @@ async function expireReports(db,now){
   return Object.keys(changes).length;
 }
 module.exports.expireReports=expireReports;
+
+// Paginated maintenance job. Return totals only, never usernames, IDs, or private values.
+async function cleanLegacyProfiles(db,{apply=false}={}){
+  const profiles=db.ref('social/profiles');
+  const counts={scanned:0,affected:0,removed:0};
+  await eachPage(profiles,async(uid,row)=>{
+    counts.scanned++;
+    if(!row||typeof row!=='object')return;
+    const fields=['googleEmail','displayName'].filter(field=>Object.hasOwn(row,field));
+    if(!fields.length)return;
+    counts.affected++;
+    if(apply===true){
+      await profiles.child(uid).update(Object.fromEntries(fields.map(field=>[field,null])));
+      counts.removed+=fields.length;
+    }
+  });
+  return counts;
+}
+module.exports.cleanLegacyProfiles=cleanLegacyProfiles;

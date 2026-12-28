@@ -185,5 +185,28 @@ try{
    assert.equal((await admin.ref('social/stats/left/games').get()).val(),1);
    assert.equal(await results.submit(admin,'right',{matchId:'test:board2',result:'wins'},now+results.TTL),null);
  });
+ await env.withSecurityRulesDisabled(async context=>{
+   const admin=context.database();
+   await admin.ref('social/profiles/legacy').set({
+     username:'Example',avatar:'cat',accountType:'guest',displayName:'Example User',
+     googleEmail:'example@example.invalid',personalAvatarSet:{cat:true}
+   });
+ });
+ for(const other of [db('other'),env.unauthenticatedContext().database()]){
+   await deny(get(ref(other,'social/profiles')));
+   await deny(get(ref(other,'social/profiles/legacy')));
+   for(const field of ['googleEmail','displayName','personalAvatarSet'])
+     await deny(get(ref(other,'social/profiles/legacy/'+field)));
+   for(const field of ['username','avatar'])await ok(get(ref(other,'social/profiles/legacy/'+field)));
+ }
+ await ok(get(ref(db('legacy'),'social/profiles/legacy')));
+ await env.withSecurityRulesDisabled(async context=>{
+   const admin=context.database(),row=admin.ref('social/profiles/legacy');
+   assert.equal((await deletion.cleanLegacyProfiles(admin)).affected,1);
+   assert.ok((await row.child('googleEmail').get()).exists());
+   assert.equal((await deletion.cleanLegacyProfiles(admin,{apply:true})).removed,2);
+   assert.equal((await deletion.cleanLegacyProfiles(admin,{apply:true})).removed,0);
+   assert.deepEqual((await row.get()).val(),{username:'Example',avatar:'cat',accountType:'guest',personalAvatarSet:{cat:true}});
+ });
  console.log('Security boundary tests passed');
 }finally{await env.cleanup()}

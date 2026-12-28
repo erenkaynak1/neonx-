@@ -260,7 +260,7 @@ async function findPlayer(raw){
   if(key.length<3){result.innerHTML='<div class="nx-drawer-empty">En az 3 karakter yaz.</div>';return}
   const uid=(await get(ref(state.db,`social/usernames/${key}`))).val();
   if(!uid||uid===state.user.uid){result.innerHTML='<div class="nx-drawer-empty">Oyuncu bulunamadı.</div>';return}
-  const p=(await get(ref(state.db,`social/profiles/${uid}`))).val(),already=Boolean(state.friends?.[uid]);
+  const p={username:(await get(ref(state.db,`social/profiles/${uid}/username`))).val()},already=Boolean(state.friends?.[uid]);
   result.innerHTML=`<div class="nx-drawer-find-card"><b>@${esc(p?.username||raw)}</b><button type="button" ${already?'disabled':''}>${already?'ARKADAŞIN':'EKLE'}</button></div>`;
   if(!already)result.querySelector('button').onclick=()=>sendFriend(uid,p?.username||raw).catch(e=>status(e?.message||'Arkadaşlık isteği gönderilemedi.',true));
 }

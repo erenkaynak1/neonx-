@@ -10,6 +10,12 @@ Bu dal test ortamı içindir. Firebase kurallarını tek başına yayımlamayın
 4. Hakem Worker için Durable Object bağlamasını ve geçişini ayrı ortamda kurun. Anonim hesaplar ücretli hakemi kullanamaz. IP ve toplam limitlerini trafik ve bütçeye göre gözden geçirin. Draft doğrulama anahtarını yalnız sunucuda saklayın. Yönetim panelinde Google oturumu ve Firebase bağlantısını tarayıcıda sınayın.
 5. Geri dönüşte eski istemci ve kuralların uyumunu birlikte değerlendirin. Gerekirse sorunlu özelliği bakım modunda tutun. Silinmiş veriler kodu geri almakla kurtarılamaz.
 
+## Eski profil verileri
+
+Tam profil yalnızca profil sahibi ve yöneticiye açılır. Diğer istemciler gösterim için tek tek oyun adı, avatar, hesap türü ve Higher or Lower rekorunu okuyabilir. Profil listesini dışarı aktarma izni verilmez.
+
+Yetkili bakım ortamında `node backend/profile-maintenance.cjs PROJE_KIMLIGI` yalnızca sayım yapar. Araç Avrupa bölgesindeki varsayılan veritabanını hedefler ve uygulamanın varsayılan kimlik bilgilerini kullanır. Yedek ve saklama kararı doğrulandıktan sonra aynı komuta `--apply` eklenmesi yalnızca googleEmail ve displayName alanlarını kaldırır. Sonucu tekrar sayım yaparak kontrol edin. Araç hesap adlarını ve kişisel değerleri yazdırmaz.
+
 ## Açık işler
 
 - Football XOX çevrimiçi tahtalarını xoxTurn yönetir. İlk açılışta ve veri güncellemesinde `node scripts/stage_hl_backend.cjs` çalıştırın. İki gerçek cihazla parti ve rastgele eşleşmeyi, eski istemcileri, yeniden bağlanmayı, 45 saniyelik bekleme süresini ve rövanşı sınayın. Oyun sırasında tek taraflı tahta sıfırlanamaz. Pes etme veya bağlantı kopmasıyla biten maçta kazanan en az bir doğru hücre almamışsa sıralama puanı verilmez. Sunucunun hamle denetimi, bilerek kötü oynayan iki hesabı tek başına tespit edemez.

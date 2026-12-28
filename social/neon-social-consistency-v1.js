@@ -18,7 +18,12 @@ const partyKeyForMember=(id,uid)=>`social/parties/${id}/members/${uid}`;
 function partyRef(id){return ref(state.db,`social/parties/${id}`)}
 function announce(text,error=false){const legacy=document.querySelector('.nx-social-status');if(legacy){legacy.textContent=text;legacy.classList.toggle('error',Boolean(error))}const drawer=document.querySelector('.nx-social-drawer-layer.open .nx-drawer-status');if(drawer){drawer.textContent=text;drawer.classList.toggle('error',Boolean(error));drawer.classList.add('show')}}
 
-async function profileFor(uid){ensureRuntime();return (await get(ref(state.db,`social/profiles/${uid}`))).val()||null}
+async function profileFor(uid){
+  ensureRuntime();
+  if(uid===me()?.uid)return (await get(ref(state.db,`social/profiles/${uid}`))).val()||null;
+  const username=(await get(ref(state.db,`social/profiles/${uid}/username`))).val();
+  return username?{username}:null;
+}
 async function currentProfile(){const user=me();if(!user)return null;const live=window.NEON_SOCIAL?.profile;if(live?.username)return live;state.profile=state.profile?.username?state.profile:await profileFor(user.uid);return state.profile}
 
 async function validPartyFor(uid,{waitForReservation=true}={}){ensureRuntime();const pointer=ref(state.db,partyKey(uid)),id=String((await get(pointer)).val()||'');if(!id)return '';const attempts=waitForReservation?8:1;for(let i=0;i<attempts;i++){const party=await get(partyRef(id)).then(s=>s.val()).catch(e=>{if(uid===me()?.uid&&/permission.denied/i.test(e.code||e.message))return null;throw e});if(party?.members?.[uid])return id;if(i<attempts-1)await sleep(70)}await runTransaction(pointer,current=>String(current||'')===id?null:current,{applyLocally:false});return ''}
