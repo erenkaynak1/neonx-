@@ -5,6 +5,7 @@ on:
       - 'security/database.rules.json'
       - 'scripts/test_moderation_rules.mjs'
       - 'scripts/test_security_boundary.mjs'
+      - 'scripts/test_backend_handlers.mjs'
       - 'backend/**'
       - 'side-games/higher-lower/**'
       - 'scripts/stage_hl_backend.cjs'
@@ -25,5 +26,6 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
       - run: npm install --no-save --package-lock=false firebase@12 @firebase/rules-unit-testing@5 firebase-tools@14
+      - run: npm ci --prefix backend --ignore-scripts
       - run: node scripts/stage_hl_backend.cjs
-      - run: npx firebase emulators:exec --only database --project demo-neonxi-moderation 'node scripts/test_moderation_rules.mjs && node scripts/test_security_boundary.mjs'
+      - run: npx firebase emulators:exec --only database --project demo-neonxi-moderation 'node scripts/test_moderation_rules.mjs && node scripts/test_security_boundary.mjs && node scripts/test_backend_handlers.mjs'

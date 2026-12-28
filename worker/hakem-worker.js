@@ -84,7 +84,7 @@ const izinli = (origin) => ORIGINS.includes(origin) || /^http:\/\/(localhost|127
 const cors = (origin) => ({
   'access-control-allow-origin': izinli(origin) ? origin : ORIGINS[0],
   'access-control-allow-methods': 'POST, OPTIONS',
-  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-headers': 'authorization, content-type, x-firebase-appcheck',
   'access-control-max-age': '86400',
   vary: 'origin',
 });
@@ -204,6 +204,8 @@ export default {
     try { uid = await jetonDogrula(token); } catch { uid = null; }
     if (!uid) { console.log('NEON Hakem: jeton doğrulanamadı'); return json({ hata: 'giriş gerekli' }, 401, origin); }
     if (uid.guest) return json({ hata: 'hesap gerekli' }, 403, origin);
+    const appCheck=request.headers.get('x-firebase-appcheck');
+    if (!appCheck || appCheck.length>4096) return json({hata:'uygulama doğrulanamadı'},403,origin);
     const ham = await boundedBody(request);
     if (ham === null || ham.length > 8000) return json({ hata: 'istek çok büyük' }, 413, origin);
     let body;
@@ -216,6 +218,15 @@ export default {
     } catch { return json({ hata: 'hakem geçici olarak kapalı' }, 503, origin); }
 
 
+    try {
+      const checked=await fetch('https://europe-west1-neonxi.cloudfunctions.net/verifyJudgeApp',{
+        method:'POST', redirect:'error',signal:AbortSignal.timeout(5000),
+        headers:{'content-type':'application/json','X-Firebase-AppCheck':appCheck},
+        body:JSON.stringify({data:{}})
+      });
+      if (checked.status===401 || checked.status===403) return json({hata:'uygulama doğrulanamadı'},403,origin);
+      if (!checked.ok || (await checked.json())?.result?.allowed!==true) throw Error('Unavailable');
+    } catch { return json({hata:'doğrulama servisi kapalı'},503,origin); }
     const istek = hakemIstegi(kurulan.konu, kurulan.taraflar);
     // Karakter: listeden id ile seçilir (serbest metin yok). Kurgusal bir tiptir, gerçek bir kişi değildir.
     const stil = Object.hasOwn(HAKEM_STILLERI, String(body.hakem)) ? HAKEM_STILLERI[body.hakem] : '';

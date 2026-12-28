@@ -505,7 +505,6 @@
       },
       "matchQueues": {
         "$mode": {
-          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
           "$uid": {
             ".write": "((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')) && auth.uid === $uid && (!newData.exists() || $mode.matches(/^(draftxi|draft|xox|twin|reverse|en11|fethet|auction)$/))",
             ".validate": "newData.child('uid').val() === $uid && newData.child('status').val() === 'waiting' && newData.child('username').isString() && newData.child('username').val().length <= 24 && newData.child('seenAt').val() === now && (newData.child('joinedAt').val() === now || (data.child('status').val() === 'waiting' && newData.child('joinedAt').val() === data.child('joinedAt').val()))",
@@ -526,13 +525,13 @@
             },
             "$other": {
               ".validate": false
-            }
+            },
+            ".read": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && auth.uid === $uid"
           }
         }
       },
       "universalQueuesV2": {
         "$mode": {
-          ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))",
           "$uid": {
             ".write": "((auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && (root.child('moderation/renameRequests/' + auth.uid + '/active').val() !== true || root.child('social/profiles/' + auth.uid + '/username').val() !== root.child('moderation/renameRequests/' + auth.uid + '/oldName').val()) && (root.child('gameControl/settings/maintenance').val() !== true || root.child('adminRoles/' + auth.uid).val() === 'admin')) && auth.uid === $uid && (!newData.exists() || $mode.matches(/^(random|imposter)$/))",
             ".validate": "newData.child('uid').val() === $uid && newData.child('status').val() === 'waiting' && newData.child('username').isString() && newData.child('username').val().length <= 24 && newData.child('seenAt').val() === now && (newData.child('joinedAt').val() === now || (data.child('status').val() === 'waiting' && newData.child('joinedAt').val() === data.child('joinedAt').val()))",
@@ -553,9 +552,13 @@
             },
             "$other": {
               ".validate": false
-            }
+            },
+            ".read": "(auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))) && auth.uid === $uid"
           }
         }
+      },
+      "queueCounts": {
+        ".read": "auth != null && ((!root.child('moderation/suspensions/' + auth.uid).exists() || root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() === 0 || (root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() > 0 && root.child('moderation/suspensions/' + auth.uid + '/at').val() + root.child('moderation/suspensions/' + auth.uid + '/durationMs').val() <= now)))"
       }
     },
     "rooms": {

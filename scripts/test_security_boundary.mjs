@@ -60,6 +60,11 @@ try{
  await deny(remove(ref(b,room)));
  for(const queue of ['social/matchQueues/xox','social/universalQueuesV2/random']){
    await ok(set(ref(a,queue+'/a'),{uid:'a',username:'A',status:'waiting',joinedAt:time(),seenAt:time()}));
+   await deny(get(ref(c,queue)));
+   await deny(get(ref(c,queue+'/a')));
+   await ok(get(ref(a,queue+'/a')));
+   await ok(get(ref(c,'social/queueCounts')));
+   await deny(set(ref(c,'social/queueCounts'),{count:999}));
    await deny(remove(ref(c,queue)));
    await deny(remove(ref(c,queue+'/a')));
    await deny(set(ref(a,queue+'/a/status'),'matched'));

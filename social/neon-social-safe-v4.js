@@ -1,7 +1,7 @@
 import {getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,serverTimestamp,get,onDisconnect,onValue,ref,remove,runTransaction,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
-import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
+import {waitingCount,waitLoop,waitPanel} from './match-wait-v1.js';
 
 const MODES={
   draftxi:{label:'Draft XI',path:'draft-xi/draft.html',players:2},
@@ -145,12 +145,12 @@ async function startSearch(mode){
   searchingMarkup(mode);status(`${c.label}: eşleşme aranıyor…`);
   // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to match
   const attempt=async()=>{
-      const queue=ref(state.db,path);
+      const queue=ref(state.db,path.replace('social/','social/queueCounts/'));
       const mineRef=ref(state.db,`${path}/${me.uid}`);
       await runTransaction(mineRef,t=>t?.status==='waiting'?{...t,seenAt:serverTimestamp()}:undefined,{applyLocally:false});
-      return (await get(queue)).val()||{};
+      return get(queue).then(s=>s.val(),()=>null);
     };
-  const seen=q=>{mine.count=countOthers(q,me.uid);mine.panel?.setCount(mine.count)};
+  const seen=q=>{mine.count=waitingCount(q,true);mine.panel?.setCount(mine.count)};
   seen(await attempt());if(state.queue!==mine)return;
   mine.stop=waitLoop(attempt,q=>{if(state.queue===mine)seen(q)});
   state.queueOff=onValue(self,s=>{

@@ -662,8 +662,10 @@ async function kimlikJetonu() {
     const off = authMod.onAuthStateChanged(auth, (u) => { off(); res(u); });
     setTimeout(() => res(auth.currentUser), 1500);
   });
-  if (!user) user = (await authMod.signInAnonymously(auth)).user;
-  return user.getIdToken();
+  if (!user || user.isAnonymous) throw Error('Hakem için hesabınla giriş yap.');
+  const {checkToken}=await import('../../social/neon-appcheck.mjs');
+  const [token,appCheck]=await Promise.all([user.getIdToken(),checkToken(app)]);
+  return {token,appCheck};
 }
 
 // The Worker builds the judge prompt itself from topic + item ids (no free text), shuffles the two sides and returns
@@ -699,11 +701,12 @@ async function hakemeSor() {
   hakemHatasi = '';
   for (let deneme = 0; deneme < 2; deneme++) {
     try {
-      let token;
-      try { token = await kimlikJetonu(); } catch (e) { hakemHatasi = 'giriş yapılamadı'; throw e; }
+      let token,appCheck;
+      try { ({token,appCheck}=await kimlikJetonu()); }
+      catch { hakemHatasi='Hesap veya uygulama doğrulanamadı.'; break; }
       const ctl = new AbortController();
       const zaman = setTimeout(() => ctl.abort(), 100000); // the Worker tries up to a few models (40 s each at most)
-      const r = await fetch(HAKEM_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(govde), signal: ctl.signal }).finally(() => clearTimeout(zaman));
+      const r = await fetch(HAKEM_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, 'X-Firebase-AppCheck':appCheck }, body: JSON.stringify(govde), signal: ctl.signal }).finally(() => clearTimeout(zaman));
       if (r.ok) {
         const cevap = await r.json();
         const k = Array.isArray(cevap?.sira) && hakemCevabi(cevap.karar, { sira: cevap.sira }, taraflar);
@@ -712,7 +715,7 @@ async function hakemeSor() {
       } else {
         let x = {}; try { x = await r.json(); } catch {}
         hakemHatasi = `kod ${r.status}${x.durum ? '/' + x.durum : ''}${x.hata ? ': ' + x.hata : ''}${x.detay ? ' (' + x.detay + ')' : ''}`;
-        if (r.status === 429 || r.status === 401 || r.status === 503 || r.status === 504) break;
+        if (r.status === 429 || r.status === 403 || r.status === 401 || r.status === 503 || r.status === 504) break;
       }
     } catch (e) {
       console.warn('NEON Hakem', e);

@@ -2,7 +2,7 @@
 // searching, and show the timer and the no-wait options (social/match-wait-v1.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { isFresh, countOthers, waitLoop, WAIT_FRESH_MS, WAIT_TICK_MS, WAIT_HINT_MS } from '../social/match-wait-v1.js';
+import { isFresh, waitingCount, countOthers, waitLoop, WAIT_FRESH_MS, WAIT_TICK_MS, WAIT_HINT_MS } from '../social/match-wait-v1.js';
 
 const now = 1_000_000_000;
 // a player who joined long ago but is still on the page (seenAt refreshed) is searching
@@ -49,3 +49,8 @@ assert.match(social, /remove\(ref\(db,`\$\{q\.path\}\/\$\{q\.uid\}`\)\)/);
 assert.match(social, /if\(window\.NX_SAFE_SEARCH\?\.\(\)\)return;/);
 assert.match(safe, /window\.NX_SAFE_SEARCH=/);
 console.log('match wait OK');
+
+assert.equal(waitingCount({at:now,count:2},true,now),1);
+assert.equal(waitingCount({at:now,count:2},false,now),2);
+assert.equal(waitingCount({at:now-31000,count:2},false,now),0);
+assert.equal(waitingCount(null,true,now),0);

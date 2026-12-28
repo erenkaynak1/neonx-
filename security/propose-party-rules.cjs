@@ -11,7 +11,7 @@ function propose(){
   const leader = group + ".child('leaderUid').val() === auth.uid";
   const member = group + ".child('members').hasChild(auth.uid)";
   const invite = "root.child('social/partyInvites/' + auth.uid + '/' + $pid + '/fromUid')";
-  const read = s.matchQueues.$mode['.read'];
+  const read = s.queueCounts['.read'];
   const restricted = condition => '(' + read + ') && (' + condition + ')';
   party['.read'] = restricted("!data.exists() || "+member+" || "+invite+".val() === data.child('leaderUid').val()");
   party['.write'] = allow("(!data.exists() && newData.child('leaderUid').val() === auth.uid && newData.child('members').hasChild(auth.uid)) || ("+leader+" && (!newData.exists() || newData.child('members').hasChild(newData.child('leaderUid').val())))");

@@ -11,11 +11,18 @@ function matcher(queue){
       await results.issue(getDatabase(),t.matchId,t.gameMode,t.members,t.matchedAt);
       return;
     }
-    if(t?.status!=='waiting')return;
+    if(t?.status==='matched')return;
     const {mode}=event.params;
     const q=event.data.after.ref.parent;
     // Admin transactions may initially receive null from the local cache.
-    await q.transaction(current=>current===null?null:pair(current,mode,Date.now()));
+    if(t?.status==='waiting')await q.transaction(current=>current===null?null:pair(current,mode,Date.now()));
+    // Publish only a headcount. Never expose player names, IDs, matches or room codes.
+    const at=Date.now();
+    const snapshot=await q.get();
+    const count=Object.values(snapshot.val()||{}).filter(x=>x?.status==='waiting'&&
+      Number.isFinite(x.seenAt)&&Math.abs(at-x.seenAt)<30000).length;
+    const summary=getDatabase().ref('social/queueCounts/'+queue+'/'+mode);
+    await summary.transaction(old=>old?.at>at?undefined:{at,count});
   });
 }
 exports.matchPlayers=matcher('matchQueues');
@@ -66,3 +73,10 @@ exports.submitMatchResult=onCall({region:'europe-west1',maxInstances:5},async re
 exports.applyMatchResult=onValueCreated({
   ref:'/scoreTickets/{match}/rounds/{round}/final',region:'europe-west1',instance,retry:true
 },event=>results.settle(getDatabase(),event.params.match,event.params.round));
+
+// The Worker sends only an App Check token. Firebase verifies the signature and project.
+exports.verifyJudgeApp=onCall({region:'europe-west1',maxInstances:3,enforceAppCheck:true},request=>{
+  if(!request.app?.appId||request.app.appId!==process.env.NEON_WEB_APP_ID)
+    throw new HttpsError('permission-denied','Uygulama doğrulanamadı.');
+  return {allowed:true};
+});

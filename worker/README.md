@@ -60,3 +60,10 @@ ardından Cloudflare'da **Edit code** → yeni `worker/hakem-worker.js` içeriğ
 - HAKEM_QUOTA Durable Object bağlaması gerekir. 10 dakikada oyuncu başına 8, IP başına 48, toplam 500 geçerli istek kabul edilir. Kota servisi çalışmazsa ücretli istek durur. Sağlayıcı tekrarları bu sayıyı aşabilir.
 - İstek yalnızca konu ve madde kimliklerinden oluşur; metni Worker kurar, kadro kuralları (5'er madde, aynı madde iki tarafta olamaz, bütçe ≤ 20) kontrol edilir.
 - Anahtar Gemini'ye istek başlığında gider, adreste görünmez.
+
+### Hakem için App Check geçişi
+
+1. Firebase projesine kayıtlı web uygulaması için reCAPTCHA Enterprise sağlayıcısını tanımlayın. Web ve mobil WebView ortamlarını ayrı ayrı sınayın.
+2. Yalnızca herkese açık site anahtarını social/neon-appcheck.mjs içindeki siteKey değerine yazın. Functions yapılandırmasında NEON_WEB_APP_ID değerini Firebase web uygulamasının kimliğine ayarlayın.
+3. verifyJudgeApp işlevini dağıtıp doğruladıktan sonra istemciyi ve Worker sürümünü birlikte etkinleştirin. Test ortamında Worker içindeki doğrulama URL'sini test projesine yönlendirin.
+4. Eksik anahtar, doğrulama hatası veya kota kesintisinde ücretli hakem kapalı kalır. Oyuncular sonucu oylayabilir. Eski uygulamalar yeni başlığı göndermediği için geçişten önce güncelleme gerekir.

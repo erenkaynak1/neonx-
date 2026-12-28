@@ -13,6 +13,6 @@ Bu dal test ortamı içindir. Firebase kurallarını tek başına yayımlamayın
 ## Açık işler
 
 - Çok oyunculu sıralamada sunucu, kayıtlı maçın katılımcılarının birbirini doğrulayan bildirimlerini bekler. Tüm oyuncular rapor vermezse veya bildirimler çelişirse puan yazılmaz. Hükmen sonuçlar da iki bildirim gerektirir. Maç süresi 6 saat ile sınırlıdır. Turnuvalar bu akışın dışındadır. Oyunların hamleleri sunucuda yeniden oynatılmadığı için anlaşmalı hesaplar ve eksik bildirimler ayrıca ele alınmalı. Higher or Lower için sunucu her çifti seçer ve cevabı denetler. Önceden depolanmış rekorlar yeniden doğrulanmadı. Veri dosyaları değiştiğinde sunucu ve istemci birlikte güncellenmeli.
-- Firebase App Check kurulumu, eski profil alanlarının temizlenmesi, ses kayıtlarının saklama süresi, kuyruk okuma kapsamı ve eski kayıtların uyumluluğu ayrıca incelenmeli.
+- Ücretli hakemin App Check bağlantısı için worker/README.md adımları gerekir. Anahtarlar tanımlanıncaya kadar ücretli hakem çağrısı kapalı kalır. Kuyrukta yalnızca kendi kaydınız ve toplam sayı okunabilir. Eski profil alanlarının temizliği, ses kayıtlarının saklama süresi ve eski kayıtların uyumluluğu ayrıca incelenmeli.
 - PeerJS için bütünlük doğrulaması ve yönetim paneli için CSP eklendi. Oyun genelinde CSP ve Firebase modüllerinin yerel paketlenmesi açık.
 - Emülatör ve sahte servis testleri canlı dağıtımı, kullanıcı verilerinin silindiğini veya gerçek cihazlarda eşleştirmeyi doğrulamaz.

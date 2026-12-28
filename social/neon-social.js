@@ -1,5 +1,5 @@
 import {socialIcon, activateDialog, deactivateDialog} from './neon-social-presentation.js';
-import {isFresh,countOthers,waitLoop,waitPanel} from './match-wait-v1.js';
+import {waitingCount,waitLoop,waitPanel} from './match-wait-v1.js';
 import {initializeApp,getApp,getApps} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {GoogleAuthProvider,getAuth,getRedirectResult,linkWithPopup,onAuthStateChanged,signInAnonymously,signInWithCredential,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {getDatabase,get,limitToLast,onDisconnect,onValue,orderByChild,query,ref,remove,runTransaction,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
@@ -144,9 +144,8 @@ const shelfUrl=g=>g.solo?new URL(g.solo,base).href:MODES[g.mode]?modeUrl(g.mode)
 const playWaiting={at:0,counts:{}};
 async function refreshWaiting(){
   if(!state.user||Date.now()-playWaiting.at<20000)return;playWaiting.at=Date.now();
-  const me=state.user.uid,now=Date.now(),count=q=>countOthers(q,me,now);
   const paths=PLAY_SHELF.filter(g=>!g.solo).map(g=>[g.mode,queuePath(g.mode)]);
-  await Promise.all(paths.map(([mode,path])=>get(ref(db,path)).then(x=>{playWaiting.counts[mode]=count(x.val())},()=>{})));
+  await Promise.all(paths.map(([mode,path])=>get(ref(db,path.replace('social/','social/queueCounts/'))).then(x=>{playWaiting.counts[mode]=waitingCount(x.val(),state.search?.mode===mode)},()=>{})));
   paintWaiting();
 }
 function paintWaiting(){
@@ -369,13 +368,13 @@ async function startMatch(mode){
     onDisconnect(ref(db,`${path}/${uid}`)).remove().catch(()=>{});
     // re-run every few seconds while waiting (match-wait-v1.js): refresh seenAt, then try to form a group
     const attempt=async()=>{
-      const queue=ref(db,path);
+      const queue=ref(db,path.replace('social/','social/queueCounts/'));
       const mineRef=ref(db,`${path}/${uid}`);
       await runTransaction(mineRef,t=>t?.status==='waiting'?{...t,seenAt:serverTimestamp()}:undefined,{applyLocally:false});
-      return (await get(queue)).val()||{};
+      return get(queue).then(s=>s.val(),()=>null);
     };
-    state.search={mode,path,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
-    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
+    state.search={mode,path,uid,startedAt:joinedAt,count:waitingCount(await attempt(),true),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=waitingCount(q,true);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${path}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched')return;
@@ -402,13 +401,13 @@ async function startRandomMatch(){
     await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt:serverTimestamp(),seenAt:serverTimestamp()});
     onDisconnect(ref(db,`${RANDOM_QUEUE}/${uid}`)).remove().catch(()=>{});
     const attempt=async()=>{
-      const queue=ref(db,RANDOM_QUEUE);
+      const queue=ref(db,RANDOM_QUEUE.replace('social/','social/queueCounts/'));
       const mineRef=ref(db,`${RANDOM_QUEUE}/${uid}`);
       await runTransaction(mineRef,t=>t?.status==='waiting'?{...t,seenAt:serverTimestamp()}:undefined,{applyLocally:false});
-      return (await get(queue)).val()||{};
+      return get(queue).then(s=>s.val(),()=>null);
     };
-    state.search={mode:'random',path:RANDOM_QUEUE,uid,startedAt:joinedAt,count:countOthers(await attempt(),uid),stop:null,panel:null};
-    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=countOthers(q,uid);state.search.panel?.setCount(state.search.count)}});
+    state.search={mode:'random',path:RANDOM_QUEUE,uid,startedAt:joinedAt,count:waitingCount(await attempt(),true),stop:null,panel:null};
+    state.search.stop=waitLoop(attempt,q=>{if(state.search){state.search.count=waitingCount(q,true);state.search.panel?.setCount(state.search.count)}});
     state.queueOff?.();
     state.queueOff=onValue(ref(db,`${RANDOM_QUEUE}/${uid}`),snapshot=>{
       const x=snapshot.val();if(x?.status!=='matched'||!MODES[x.gameMode])return;
