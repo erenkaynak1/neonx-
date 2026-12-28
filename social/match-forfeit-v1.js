@@ -40,6 +40,7 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
     const old = user ? readStore(user.uid) : null;
     if (!old || (live && old.match === match)) return;
     writeStore(user.uid, null);
+    if(old.mode==='xox')return;
     report({ matchId: `${old.match}:forfeit`, opponentUid: old.opponent, mode: old.mode, result: 'losses' })
       .then(ok => ok && toast('Yarıda bıraktığın maç hükmen mağlubiyet olarak kaydedildi.'));
   });
@@ -80,6 +81,12 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
   function onOpponent(v) {
     if (S.done) return;
     const here = v && v.id === match;
+    // Ranked XOX uses the server board and its own disconnect timestamp.
+    if (mode==='xox'){
+      if(here&&!v.left){S.seen=true;arm();S.oppGoneAt=0;clearInterval(S.tick);hideBanner()}
+      else if(S.seen&&!S.oppGoneAt){S.oppGoneAt=Date.now();showBanner();S.tick=setInterval(showBanner,1000)}
+      return;
+    }
     if (here && v.wonByForfeit) { lostByForfeit(); return; }
     if (here && v.left) { wonByForfeit('Rakibin oyundan ayrıldı.'); return; }
     if (here && v.finished) { finish(); return; }
@@ -118,7 +125,8 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
       await update(ref(db, `social/presence/${S.uid}/match`), { left: true });
       await onDisconnect(ref(db, `social/presence/${S.uid}/match`)).cancel();
     } catch {}
-    await report({ matchId: `${match}:forfeit`, opponentUid: opponent, mode, result: 'losses' });
+    if(mode==='xox')await window.NX_XOX_RESIGN?.();
+    else await report({ matchId: `${match}:forfeit`, opponentUid: opponent, mode, result: 'losses' });
     setTimeout(() => remove(ref(db, `social/presence/${S.uid}/match`)).catch(() => {}), 4000);
     go();
   }
@@ -166,6 +174,7 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
     let el = document.querySelector('.nxff-banner');
     if (!el) { el = document.createElement('div'); el.className = 'nxff-banner'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     const left = Math.max(0, Math.ceil((GRACE_MS - (Date.now() - S.oppGoneAt)) / 1000));
+    if(mode==='xox'){el.textContent='Rakibin bağlantısı kesildi. Sunucu geri dönmesini bekliyor · '+left+' sn';return}
     el.innerHTML = `<i></i><span>Rakibinin bağlantısı koptu. <b>${left} sn</b> içinde dönmezse hükmen galip sayılacaksın.</span>`;
   }
   function hideBanner() { document.querySelector('.nxff-banner')?.remove(); }

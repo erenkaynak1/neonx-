@@ -8,6 +8,8 @@ on:
       - 'scripts/test_backend_handlers.mjs'
       - 'backend/**'
       - 'side-games/higher-lower/**'
+      - 'side-games/football-xox/**'
+      - 'side-games/data/master/xox-*'
       - 'scripts/stage_hl_backend.cjs'
       - '.github/workflows/moderation-rules.yml'
 permissions:

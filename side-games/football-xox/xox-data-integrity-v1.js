@@ -1,6 +1,11 @@
 (() => {
   'use strict';
 
+  // The backend staging script applies the same evidence as the browser.
+  if(typeof window==='undefined' && typeof module!=='undefined'){
+    module.exports={mergeSupplement,mergeVerifiedCorrections};
+    return;
+  }
   const nativeFetch = window.fetch.bind(window);
   const PLAYER_FILE_RE = /(?:^|\/)xox-players\.json(?:[?#]|$)/;
   const SUPPLEMENT_URL = '../data/master/xox-club-supplement.json?v=20261220-played-only-v2';

@@ -146,14 +146,27 @@ try{
  });
  await deny(set(ref(a,'social/resultReceipts/a/forged'),{result:'wins'}));
  await deny(set(ref(a,'social/headToHead/a/b'),win));
+ await env.withSecurityRulesDisabled(async context=>{
+   await context.database().ref('scoreTickets/board').set({mode:'xox',members:['a','b'],expires:Date.now()+60000,xox:{game:'{}'}});
+ });
+ await ok(get(ref(a,'scoreTickets/board/xox')));
+ await ok(get(ref(b,'scoreTickets/board/xox')));
+ await deny(get(ref(c,'scoreTickets/board/xox')));
+ await deny(get(ref(a,'scoreTickets/board')));
+ await deny(set(ref(a,'scoreTickets/board/xox/offline/O'),time()));
+ await deny(set(ref(a,'scoreTickets/board/xox/offline/X'),1));
+ await ok(set(ref(a,'scoreTickets/board/xox/offline/X'),time()));
+ await deny(remove(ref(b,'scoreTickets/board/xox/offline/X')));
+ await ok(remove(ref(a,'scoreTickets/board/xox/offline/X')));
+ await deny(set(ref(a,'scoreTickets/board/xox/game'),'{}'));
  await deny(set(ref(a,'scoreTickets/test'),{members:['a','b']}));
  await env.withSecurityRulesDisabled(async context=>{
    const admin=context.database(), now=Date.UTC(2026,11,28,12);
    await admin.ref('social/profiles').update({'left/username':'Left','right/username':'Right'});
    const play=(uid,result,matchId='test:board1')=>results.submit(admin,uid,{result,matchId},now+3000);
    assert.equal(await play('left','wins'),null);
-   assert.equal(await results.issue(admin,'test','xox',['left','right'],now),true);
-   assert.equal(await results.issue(admin,'test','xox',['left','third'],now),false);
+   assert.equal(await results.issue(admin,'test','twin',['left','right'],now),true);
+   assert.equal(await results.issue(admin,'test','twin',['left','third'],now),false);
    assert.equal(await play('third','wins'),null);
    assert.equal((await play('left','wins')).status,'pending');
    assert.equal(await play('left','losses'),null);

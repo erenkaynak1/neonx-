@@ -60,6 +60,7 @@ exports.partyTicket=onValueWritten({ref:'/social/parties/{party}/launch',region:
   const party=event.params.party;
   if(!['p_','pb_'].some(prefix=>launch.matchId===prefix+party+'_'+launch.nonce))return;
   const members=Object.keys(launch.roles);
+  if(launch.mode==='xox')members.sort((a,b)=>Number(launch.roles[b]==='host')-Number(launch.roles[a]==='host'));
   const group=(await event.data.after.ref.parent.get()).val();
   if(!group||group.launch?.matchId!==launch.matchId||!members.every(uid=>group.members?.[uid]))return;
   await results.issue(getDatabase(),launch.matchId,launch.mode,members,Date.parse(event.time));
@@ -79,4 +80,11 @@ exports.verifyJudgeApp=onCall({region:'europe-west1',maxInstances:3,enforceAppCh
   if(!request.app?.appId||request.app.appId!==process.env.NEON_WEB_APP_ID)
     throw new HttpsError('permission-denied','Uygulama doğrulanamadı.');
   return {allowed:true};
+});
+
+exports.xoxTurn=onCall({region:'europe-west1',memory:'512MiB',maxInstances:5},async request=>{
+  if(!request.auth)throw new HttpsError('unauthenticated','Oturum gerekli.');
+  const result=await require('./xox.cjs').turn(getDatabase(),request.auth.uid,request.data);
+  if(!result)throw new HttpsError('failed-precondition','Tahta veya hamle geçersiz.');
+  return result;
 });

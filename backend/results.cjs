@@ -20,7 +20,7 @@ function agree(ticket,votes){
   return (!wins&&!losses)||(wins===1&&losses===results.length-1);
 }
 function vote(t,uid,round,result,now){
-  if(!t||now>=t.expires||now<t.at||!t.members.includes(uid)||!outcomes.has(result))return;
+  if(!t||t.mode==='xox'||now>=t.expires||now<t.at||!t.members.includes(uid)||!outcomes.has(result))return;
   if(round==='forfeit'&&(t.members.length!==2||result==='draws'))return;
   if(round!=='main'&&round!=='forfeit'&&!['xox','twin','imposter'].includes(t.mode))return;
   const rounds=t.rounds||{},entry=rounds[round]||{},votes=entry.votes||{};
@@ -78,7 +78,7 @@ async function submit(db,uid,data,now=Date.now()){
   if(rest.length||!safe(id)||!safe(round))return null;
   const ref=db.ref('scoreTickets/'+id);
   const snap=await ref.get();
-  if(!snap.val()?.members?.includes(uid))return null;
+  if(snap.val()?.mode==='xox'||!snap.val()?.members?.includes(uid))return null;
   const read=async path=>(await db.ref(path).get()).val();
   const [ban,maintenance,name,rename]=await Promise.all([read('moderation/suspensions/'+uid),
     read('gameControl/settings/maintenance'),read('social/profiles/'+uid+'/username'),read('moderation/renameRequests/'+uid)]);

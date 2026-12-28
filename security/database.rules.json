@@ -700,7 +700,17 @@
     "scoreTickets": {
       ".indexOn": [
         "expires"
-      ]
+      ],
+      "$match": {
+        "xox": {
+          ".read": "auth != null && data.parent().child('mode').val() === 'xox' && data.parent().child('expires').val() > now && (data.parent().child('members/0').val() === auth.uid || data.parent().child('members/1').val() === auth.uid)",
+          "offline": {
+            "$mark": {
+              ".write": "auth != null && data.parent().parent().parent().child('mode').val() === 'xox' && data.parent().parent().parent().child('expires').val() > now && (($mark === 'X' && data.parent().parent().parent().child('members/0').val() === auth.uid) || ($mark === 'O' && data.parent().parent().parent().child('members/1').val() === auth.uid)) && (!newData.exists() || newData.val() === now)"
+            }
+          }
+        }
+      }
     }
   }
 }

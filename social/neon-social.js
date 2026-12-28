@@ -449,6 +449,8 @@ function bindFriendDetails(){
   }
 }
 async function recordResult(detail={}){
+  // Ranked Football XOX settles directly from the server board.
+  if(detail.mode==='xox')return;
   const user=state.user;
   if(!user||!state.profile)return;
   const matchId=detail.matchId||new URLSearchParams(location.search).get('nxMatch');

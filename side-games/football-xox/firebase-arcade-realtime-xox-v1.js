@@ -86,7 +86,29 @@ const ready=Promise.all([
   async function deleteAction(id){const roomId=actionRooms.get(String(id));if(!roomId)return null;actionRooms.delete(String(id));try{await dbMod.remove(dbMod.ref(db,`rooms/${roomId}/arcadeActions/${id}`));return true}catch{return null}}
   async function closeRoom(roomId){try{await dbMod.update(roomRefById(roomId),{status:'closed',updated_ms:Date.now(),expires_ms:Date.now()+60000});return true}catch{return null}}
 
-  return {makeId,findRoom,createRoom,updateRoom,sendAction,subscribeRoom,subscribeActions,listActions,deleteAction,closeRoom,decodeRoom,decodeAction};
+  async function ranked(data){
+    const token=await auth.currentUser.getIdToken();
+    const res=await fetch('https://europe-west1-'+app.options.projectId+'.cloudfunctions.net/xoxTurn',{
+      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({data}),signal:AbortSignal.timeout(15000)
+    });
+    if(!res.ok)throw Object.assign(Error('xox-turn'),{status:res.status});
+    return (await res.json()).result;
+  }
+  function watchRanked(match,role,callback,error){
+    const path='scoreTickets/'+match+'/xox';
+    const mine=dbMod.ref(db,path+'/offline/'+(role==='host'?'X':'O'));
+    const offConnection=dbMod.onValue(dbMod.ref(db,'.info/connected'),async snap=>{
+      if(!snap.val())return;
+      try{
+        await dbMod.onDisconnect(mine).set(dbMod.serverTimestamp());
+        await dbMod.remove(mine);
+      }catch(e){error(e)}
+    });
+    const offBoard=dbMod.onValue(dbMod.ref(db,path),s=>callback(s.val()),error);
+    return ()=>{offBoard();offConnection()};
+  }
+  return {ranked,watchRanked,makeId,findRoom,createRoom,updateRoom,sendAction,subscribeRoom,subscribeActions,listActions,deleteAction,closeRoom,decodeRoom,decodeAction};
 });
 
 window.NXArcadeRealtime={ready,makeId};
