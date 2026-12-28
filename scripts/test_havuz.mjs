@@ -22,11 +22,13 @@ const paketten = async () => ESKI, gecerli = (d) => Array.isArray(d) && d.length
 const liste = (o = {}) => ({ havuzlar: { x: { v: 11, sema: 1, yol: 'x/x.json', sha: sha(yeniMetin), ...o } } });
 
 // the web site: always its own files, no extra request
+for (const [adres, app] of [['https://neonfootball.com/side-games/fethet/', false], ['http://localhost:8080/', false], ['https://localhost/side-games/fethet/', true], ['capacitor://localhost/', true]])
+  assert.equal(uygulamada({ location: new URL(adres) }), app, adres);
 assert.equal(uygulamada(), false);
 assert.equal(await havuz('x', paketten, gecerli), ESKI);
 assert.equal(istek.length, 0);
 
-globalThis.NEON_IN_APP = true;
+globalThis.location = new URL('https://localhost/side-games/fethet/index.html');
 assert.equal(uygulamada(), true);
 // offline: starts with the bundled copy, the background check fails quietly
 assert.equal(await havuz('x', paketten, gecerli), ESKI);

@@ -15,8 +15,8 @@ const nerede = (yol) => new URL(yol, import.meta.url).href;
 
 export function uygulamada(w = globalThis) {
   const l = w.location || {};
-  return w.NEON_IN_APP === true || /; wv\)/.test(w.navigator?.userAgent || '') || l.protocol === 'capacitor:' ||
-    (l.hostname === 'localhost' && !l.port);
+  // the app's own address; a page opened inside Instagram's browser is still the site
+  return l.protocol === 'capacitor:' || (l.hostname === 'localhost' && !l.port);
 }
 const kayit = {
   oku(ad) { try { const k = JSON.parse(localStorage.getItem('nxHavuz:' + ad) || 'null'); return Number.isFinite(k?.v) ? k : null; } catch { return null; } },

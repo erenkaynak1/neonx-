@@ -20,7 +20,7 @@ import { macOzeti } from './turnuva-ortak.mjs?v=14';
 
 const $ = (id) => document.getElementById(id);
 // inside the store app a reload brings the same files back: only an update from the store changes the engine
-const UYGULAMADA = window.NEON_IN_APP === true || /; wv\)/.test(navigator.userAgent) || location.protocol === 'capacitor:';
+const UYGULAMADA = location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port); // the store app's own address
 const YENILE = UYGULAMADA ? 'Uygulamayı mağazadan güncelle' : 'Sayfayı yenile';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
