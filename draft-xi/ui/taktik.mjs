@@ -110,7 +110,7 @@ function render() {
   document.body.dataset.taraf = t ? 'b' : 'a';
   $('planEkran').hidden = view !== 'plan'; $('ince').hidden = view !== 'ince';
   $('inceBtn').textContent = view === 'plan' ? 'İNCE AYAR' : '← HAZIR PLANLAR';
-  $('hazir').textContent = order.length > 1 && step === 0 ? 'HAZIR · SIRA OYUNCU 2' : 'MAÇA ÇIK';
+  $('hazir').textContent = order.length > 1 && step === 0 ? 'HAZIR · SIRA OYUNCU 2' : 'DEVAM ET →';
   if (view === 'plan') { planRender(); return; }
   $('baslik').innerHTML = `TAKTİK · <span>${esc(tm.name)}</span>`;
   $('alt').textContent = `${tm.formation} · rakip: ${TEAMS[1 - t].name} (${TEAMS[1 - t].formation})`;
@@ -278,11 +278,20 @@ function planYol(pts, id) {
   if (id === 'otobus') { const yy = Math.min(...pts.filter((p) => p.x.mevki !== 'GK').map((p) => p.Y)) - 70; return [[90, yy, 0, RED], [340, yy - 40, 1500, RED], [590, yy, 1500, RED], [340, yy - 40, 1500, RED], [90, yy, 1500, RED]]; }
   return [P(mid, 0, W), P(mids[0] || mid, 700, W), P(wideL, 800, W), P(st, 800, W), [...goal, 480, W]]; // dengeli
 }
+const planIcons = {
+  dengeli:'M4 17Q12 4 31 9M26 4L32 9L26 14M2 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M35 18h3',
+  tikitaka:'M3 20L17 4L32 20ZM10 17H25M21 14L25 17L21 20',
+  kontra:'M3 5H30L26 2M30 5L26 8M0 13H36L32 10M36 13L32 16M3 21H24L20 18M24 21L20 24',
+  kanat:'M14 16L3 4H10M3 4V11M24 16L35 4H28M35 4V11M16 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+  pres:'M2 2L12 9H6M12 9V4M36 2L26 9H32M26 9V4M2 23L12 16H6M12 16V21M36 23L26 16H32M26 16V21',
+  otobus:'M4 19V5Q4 2 8 2H29L35 10V19H31M23 19H15M4 11H35M14 2V11M24 2V11M7 19a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M23 19a4 4 0 1 0 8 0a4 4 0 1 0 -8 0'
+};
 function planRender() {
   const t = order[step], tm = TEAMS[t], T = tac[t], plan = hangiPlan(T), id = plan || 'dengeli';
-  $('pBaslik').innerHTML = `TAKTİK · <span>${esc(tm.name)}</span>`;
-  $('pAlt').textContent = `${tm.formation} · rakip: ${TEAMS[1 - t].name}`;
-  $('pKartlar').innerHTML = PLANLAR.map(([pid, ad]) => `<button type="button" class="pk" data-plan="${pid}" aria-pressed="${plan === pid}"><b>${ad}</b><small>${PLAN_METIN[pid][0]}</small></button>`).join('');
+  $('pBaslik').textContent = tm.name;
+  $('pAvatar').innerHTML = window.NEON_AVATARS.html(tm.avatar || (t ? 'a06' : 'a02'));
+  $('pAlt').textContent = tm.formation;
+  $('pKartlar').innerHTML = PLANLAR.map(([pid, ad]) => `<button type="button" class="pk" data-plan="${pid}" aria-pressed="${plan === pid}"><svg aria-hidden="true" viewBox="-2 -1 42 28"><path d="${planIcons[pid]}"/></svg><b>${ad}</b></button>`).join('');
   const m = PLAN_METIN[id];
   $('pOzet').innerHTML = plan
     ? `<em>BU PLANDA</em><span>${m[1]}</span><span class="risk">Risk: ${m[2]}</span>`
@@ -293,7 +302,7 @@ function planRender() {
 function planSaha(xi, id, T, animate) {
   const svg = $('pSaha'); svg.innerHTML = '';
   const line = 'rgba(236,255,228,.35)';
-  for (let i = 0; i < 10; i++) el('rect', { x: 0, y: i * 105, width: PITCH_W, height: 105, fill: i % 2 ? '#0f3d20' : '#124726' }, svg);
+  for (let i = 0; i < 10; i++) el('rect', { x: 0, y: i * 105, width: PITCH_W, height: 105, fill: i % 2 ? '#0b2915' : '#0d3019' }, svg);
   el('rect', { x: 14, y: 14, width: PITCH_W - 28, height: PITCH_L - 28, fill: 'none', stroke: line, 'stroke-width': 4, rx: 4 }, svg);
   el('line', { x1: 14, y1: PITCH_L / 2, x2: PITCH_W - 14, y2: PITCH_L / 2, stroke: line, 'stroke-width': 4 }, svg);
   el('circle', { cx: PITCH_W / 2, cy: PITCH_L / 2, r: 88, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
@@ -317,9 +326,16 @@ function planSaha(xi, id, T, animate) {
     const g = el('g', { class: 'nokta', style: `transform:translate(${o[0]}px,${o[1]}px)` }, pl);
     requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `translate(${X}px,${yy}px)`; }));
     lastPos[x.slot] = [X, yy];
-    el('circle', { r: 22, fill: x.mevki === 'GK' ? '#ffd23f' : 'var(--tk)', stroke: '#070b0a', 'stroke-width': 6, style: 'filter:drop-shadow(0 0 10px var(--tk))' }, g);
-    const n = el('text', { y: 54, 'text-anchor': 'middle', fill: '#f3f6f8', 'font-size': 24, 'font-weight': 700, stroke: '#070b0a', 'stroke-width': 6, 'paint-order': 'stroke' }, g);
+    const shirt = el('g', { transform: 'translate(0 -8) scale(1 2.12)' }, g);
+    el('path', { d:'M-12 -23L-28 -17L-37 -2L-24 5L-20 -2V22H20V-2L24 5L37 -2L28 -17L12 -23Q0 -13 -12 -23Z', fill:x.mevki === 'GK' ? '#eef3f4' : 'var(--tk)', stroke:'#07100b', 'stroke-width':2 }, shirt);
+    el('path', { d:'M-12 -23Q0 -7 12 -23M-34 -5L-24 0M34 -5L24 0', fill:'none', stroke:'#111', 'stroke-width':2 }, shirt);
+    el('path',{d:'M-19 -6L-11 20H-19ZM19 -8L8 20H19Z',fill:'#000',opacity:0.17},shirt);
+    const n = el('text', { y: 48, 'text-anchor':'middle', fill:'#fff', 'font-size':28, 'font-weight':700, stroke:'#050708', 'stroke-width':5, 'paint-order':'stroke', transform:'scale(1 1.65)' },g);
     const sn = kisaAd(x.p); n.textContent = sn.length > 10 ? sn.slice(0, 9) + '.' : sn;
+    if (n.getComputedTextLength() > 118) {
+      n.setAttribute('textLength',118);
+      n.setAttribute('lengthAdjust','spacingAndGlyphs');
+    }
   }
   // ball: follows the plan's route in a loop (fades in at the start and out at the goal)
   if (anim) cancelAnimationFrame(anim.raf);
@@ -327,7 +343,8 @@ function planSaha(xi, id, T, animate) {
   if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const route = planYol(pts, id), loop = id === 'otobus';
   const ring = el('circle', { r: 26, fill: 'none', stroke: '#ff6b7d', 'stroke-width': 5, opacity: 0 }, svg);
-  const ball = el('circle', { r: 13, fill: '#fff', stroke: '#070b0a', 'stroke-width': 5, style: 'filter:drop-shadow(0 0 10px rgba(255,255,255,.8))' }, svg);
+  const trail = el('line', {stroke:'#fff','stroke-width':3,'stroke-dasharray':'6 6'},fx);
+  const ball = el('ellipse', { rx: 13, ry: 23, fill: '#fff', stroke: '#070b0a', 'stroke-width': 5, style: 'filter:drop-shadow(0 0 10px rgba(255,255,255,.8))' }, svg);
   const times = []; let acc = 0; for (const r of route) { acc += r[2]; times.push(acc); }
   const total = acc + (loop ? 0 : 700); // short pause at the goal
   const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
@@ -337,9 +354,10 @@ function planSaha(xi, id, T, animate) {
     let i = times.findIndex((v) => v >= tt); if (i < 0) i = route.length - 1;
     const a = route[Math.max(0, i - 1)], b = route[i], seg = b[2] || 1, u = i === 0 ? 1 : ease(Math.min(1, (tt - (times[i] - seg)) / seg));
     const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
+    for (const [key,val] of Object.entries({x1:a[0], y1:a[1], x2:x, y2:y})) trail.setAttribute(key,val);
     ball.setAttribute('cx', x); ball.setAttribute('cy', y); ball.setAttribute('fill', b[3]);
     const op = loop ? 1 : tt < 250 ? tt / 250 : tt > acc ? Math.max(0, 1 - (tt - acc) / 400) : 1;
-    ball.setAttribute('opacity', op);
+    ball.setAttribute('opacity', op); trail.setAttribute('opacity',op);
     const h = route.findIndex((r) => r[4] === 'halka');
     if (h >= 0) { const s0 = times[h] - route[h][2], k = (tt - s0) / 700; ring.setAttribute('cx', route[h][0]); ring.setAttribute('cy', route[h][1]); ring.setAttribute('opacity', k > 0 && k < 1 ? 1 - k : 0); ring.setAttribute('r', 20 + 50 * Math.max(0, Math.min(1, k))); }
     anim.raf = requestAnimationFrame(tick);
