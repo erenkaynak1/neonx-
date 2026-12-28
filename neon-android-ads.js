@@ -48,13 +48,14 @@
   const mode = location.pathname.split('/').slice(-2).join('/');
   const match = mode === 'draft-xi/mac.html';
   const rewards = ['football-xox/index.html','higher-lower/index.html','fethet/index.html','draft-xi/draft.html'].includes(mode);
-  const enabled = type => cfg.enabled && cfg[type];
+  const optedIn = () => host.NEON_CONSENT?.get()?.ads === true;
+  const enabled = type => optedIn() && cfg.enabled && cfg[type];
   const prepare = () => call('prepare', {
     interstitial: enabled('interstitial') && (match || location.pathname.startsWith('/side-games/')),
     rewarded: enabled('rewarded') && rewards
   });
   function banner() {
-    if (match) call('banner', { visible: !!(watching && enabled('banner') && !document.hidden) });
+    if (match && started) call('banner', { visible: !!(watching && enabled('banner') && !document.hidden) });
   }
   function privacyButton() {
     const foot = document.querySelector('.nxh-foot');
@@ -66,14 +67,16 @@
     foot.append(b);
   }
   async function apply() {
+    if (!optedIn()) return;
     if (!started) {
       started = true;
       const status = await call('start');
       privacy = status.privacy; privacyButton();
     }
-    prepare(); banner();
+    if (optedIn()) { prepare(); banner(); }
   }
   async function refresh() {
+    if (!optedIn()) return;
     const time = read('checked');
     if (time && Date.now() >= time && Date.now()-time < 300000) return;
     const next = validate(await call('policy'));
@@ -145,19 +148,32 @@
     if (target.isConnected && panel.isConnected && !panel.hidden) target.click();
   }, true);
   window.addEventListener('pageshow', e => {
+    if (e.persisted) { host.addEventListener('nx-consent-change', onChoice); onChoice(); }
     if (e.persisted && match) { watching = !!document.querySelector('#mac:not([hidden])'); banner(); }
   });
-  window.addEventListener('pagehide', () => { watching=false; banner(); });
+  function onChoice() {
+    if (optedIn()) { apply(); refresh(); }
+    else if (started) {
+      // Stop prefetching and remove an active banner on logout or withdrawal.
+      prepare(); call('banner', {visible:false});
+    }
+  }
+  window.addEventListener('pagehide', () => {
+    host.removeEventListener('nx-consent-change', onChoice);
+    watching=false;
+    if (started) banner();
+  });
   window.addEventListener('orientationchange', () => setTimeout(banner, 350));
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { refresh(); prepare(); }
+    if (optedIn() && !document.hidden) { refresh(); prepare(); }
   });
   document.addEventListener('DOMContentLoaded', () => {
-    apply(); refresh();
+    host.addEventListener('nx-consent-change', onChoice);
+    onChoice();
     if (location.pathname === '/' || location.pathname === '/index.html') {
       const observer = new MutationObserver(privacyButton);
       observer.observe(document.body,{childList:true,subtree:true});
     }
-    setInterval(() => { if (!document.hidden && !busy) { refresh(); prepare(); } }, 60000);
+    setInterval(() => { if (optedIn() && !document.hidden && !busy) { refresh(); prepare(); } }, 60000);
   }, {once:true});
 })();

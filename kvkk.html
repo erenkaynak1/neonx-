@@ -23,7 +23,7 @@ button.pref{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid v
 <main>
   <a class="top" href="./index.html" aria-label="NEON XI ana sayfa"><img src="./assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
   <h1>KVKK <span>AYDINLATMA METNİ</span></h1>
-  <p class="mut">Son güncelleme: 24 Aralık 2026</p>
+  <p class="mut">Son güncelleme: 29 Aralık 2026</p>
 
   <p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca, NEON XI web sitesi
   (neonfootball.com) ve mobil uygulamasında kişisel verilerinin nasıl işlendiğini anlatır. Hangi verilerin tutulduğunun
@@ -45,7 +45,7 @@ button.pref{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid v
     <tr><td>Oyun odalarındaki hamleler; RE:VERSE'te ters çevrilmiş ses kaydı (geçici)</td><td>Çok oyunculu maçın iki cihazda aynı oynanması</td><td>Sözleşmenin ifası (md. 5/2-c)</td></tr>
     <tr><td>Bildirimler, askıya alma kayıtları, güvenlik amaçlı istek kayıtları (IP adresi dahil, kısa süre)</td><td>Kötüye kullanımı önlemek, oyuncuları ve sistemi korumak</td><td>Meşru menfaat (md. 5/2-f)</td></tr>
     <tr><td>Kullanım istatistikleri (Google Analytics çerezleri; ziyaret edilen sayfalar, cihaz ve tarayıcı türü, yaklaşık konum)</td><td>Hangi oyunların oynandığını anlamak, hataları bulmak</td><td><b>Açık rıza</b> (md. 5/1); izin vermezsen toplanmaz</td></tr>
-    <tr><td>Reklam çerezleri (Google AdSense)</td><td>Web sitesinde ilgi alanına göre reklam göstermek</td><td><b>Açık rıza</b> (md. 5/1); izin vermezsen kişiselleştirilmemiş reklam gösterilir</td></tr>
+    <tr><td>Reklam çerezleri (Google AdSense)</td><td>Web sitesinde ilgi alanına göre reklam göstermek</td><td><b>Açık rıza</b> (md. 5/1), yalnızca izin verirsen</td></tr>
   </table>
   <p>Konum, kişiler, fotoğraf, ödeme bilgisi ya da özel nitelikli kişisel veri (sağlık, biyometrik vb.) istemiyoruz.</p>
 
@@ -87,7 +87,7 @@ button.pref{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid v
     <li>Yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etme,</li>
     <li>Kanuna aykırı işlenmesi sebebiyle zarara uğrarsan zararın giderilmesini isteme.</li>
   </ul>
-  <p>Verdiğin açık rızayı istediğin an geri alabilirsin (aşağıdaki <b>Çerez tercihleri</b> düğmesi).</p>
+  <p>Verdiğin açık rızayı istediğin an geri alabilirsin (oyunda <b>Hesap ve Gizlilik → Gizlilik tercihleri</b>).</p>
 
   <h2>7. Başvuru</h2>
   <p>Başvurunu, kimliğini doğrulayacak bilgilerle (ad soyad, oyuncu adı, hesaba bağlı e-posta) ve talebini açıkça
@@ -103,7 +103,7 @@ button.pref{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid v
   <table>
     <tr><th>Ad</th><th>Tür</th><th>Ne için</th><th>Süre</th></tr>
     <tr><td>Firebase giriş kaydı (tarayıcı depolaması)</td><td>Zorunlu</td><td>Oturumunu açık tutmak</td><td>Çıkış yapana ya da hesabı silene kadar</td></tr>
-    <tr><td>neon-consent-v1, oyun ayarları (tarayıcı depolaması)</td><td>Zorunlu</td><td>Çerez kararını, ses ve görünüm ayarlarını hatırlamak</td><td>Silene kadar</td></tr>
+    <tr><td>neon-consent-v2 (hesaba göre), oyun ayarları (tarayıcı depolaması)</td><td>Zorunlu</td><td>Çerez kararını, ses ve görünüm ayarlarını hatırlamak</td><td>Silene kadar</td></tr>
     <tr><td>Cloudflare güvenlik çerezleri (__cf_bm, cf_clearance)</td><td>Zorunlu</td><td>Saldırı ve kötü botlara karşı korumak</td><td>30 dakika – 1 yıl</td></tr>
     <tr><td>_ga, _ga_*</td><td>Analitik (izinle)</td><td>Google Analytics kullanım istatistikleri</td><td>2 yıl</td></tr>
     <tr><td>__gads, __gpi, __eoi ve Google reklam çerezleri</td><td>Reklam (izinle)</td><td>Google AdSense ile ilgi alanına göre reklam</td><td>13 aya kadar</td></tr>
@@ -111,15 +111,10 @@ button.pref{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid v
   <p>Kişiselleştirilmiş reklamları ayrıca <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Reklam Ayarları</a>'ndan
   kapatabilir, çerezleri tarayıcı ayarlarından silebilirsin. Mobil uygulamada Google Analytics ve AdSense kullanılmaz;
   Android uygulamasındaki reklamları Google AdMob gösterir (<a href="./gizlilik.html">gizlilik politikası</a>, 3. bölüm).</p>
-  <p><button type="button" class="pref" id="pref">ÇEREZ TERCİHLERİ</button> <span class="mut" id="prefNote"></span></p>
+  <p>İlk hesap girişinde yaptığın seçimi aynı cihazda hatırlarız. Yeni cihazda veya yerel kayıtlar silindiğinde tekrar sorarız. Reddetsen de oyuna devam edebilirsin.</p>
 
   <p class="mut">NEON XI · bağımsız bir hayran projesidir; adı geçen kulüp ve oyuncularla resmi bir bağı yoktur.</p>
 </main>
-<script>
-document.getElementById('pref').onclick=function(){
-  try{localStorage.removeItem('neon-consent-v1')}catch(_){}
-  document.getElementById('prefNote').textContent='Kararın silindi; ana sayfaya girdiğinde yeniden sorulacak.';
-};
-</script>
+
 </body>
 </html>
