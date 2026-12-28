@@ -101,12 +101,6 @@ jobs:
     needs: aab
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        gpu: ['-gpu swiftshader_indirect -feature -Vulkan', '-gpu lavapipe', '-gpu swangle_indirect']
-    env:
-      EMU_GPU: ${{ matrix.gpu }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -128,6 +122,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ekran-goruntuleri-${{ github.run_number }}-${{ strategy.job-index }}
+          name: ekran-goruntuleri-${{ github.run_number }}
           path: ekran
           retention-days: 10

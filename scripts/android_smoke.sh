@@ -17,7 +17,8 @@ echo no | avdmanager create avd -n neon -k "$IMG" -d pixel_6 --force > /dev/null
 keytool -genkeypair -keystore deneme.jks -storepass deneme123 -keypass deneme123 -alias deneme -keyalg RSA -keysize 2048 -validity 30 -dname CN=deneme 2> /dev/null
 java -jar "$BUNDLETOOL" build-apks --bundle="$AAB" --mode=universal --output=neon.apks --ks=deneme.jks --ks-pass=pass:deneme123 --ks-key-alias=deneme --key-pass=pass:deneme123
 unzip -oq neon.apks universal.apk
-emulator -avd neon -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 ${EMU_GPU:--gpu swiftshader_indirect} > "$OUT/emulator.txt" 2>&1 &
+# lavapipe: with swiftshader_indirect the emulator itself crashes (segmentation fault) on the game pages
+emulator -avd neon -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu lavapipe > "$OUT/emulator.txt" 2>&1 &
 EMU=$!
 step() { echo "── $(date -u +%T) $1"; }
 step "öykünücü bekleniyor"
