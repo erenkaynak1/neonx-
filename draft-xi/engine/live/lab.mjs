@@ -1,0 +1,130 @@
+import { fixture } from './squads.mjs';
+import { start, step } from './play.mjs';
+import { HZ } from './physics.mjs';
+import { createRenderer } from '../../ui/mac/cizim.mjs';
+import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
+const [home, away] = fixture();
+const query = new URLSearchParams(location.search);
+let seed = Number(query.get('seed')) || 1,
+  paused = false,
+  tick = 0;
+const words = {
+  goal: 'Gol',
+  out: 'Top dışarıda',
+  offside: 'Ofsayt',
+  tackle: 'Topu kaptı',
+  pass: 'Pas',
+  receive: 'Kontrol',
+  intercept: 'Araya girdi',
+  keeper: 'Kaleci kontrol etti',
+  shot: 'Şut',
+  deflect: 'Sekti',
+  evade: 'Baskıdan çıktı',
+};
+function panel(el, index) {
+  const select = el.querySelector('select');
+  for (const [id, label] of PLANLAR) select.add(new Option(label, id));
+  select.value = index ? 'kanat' : 'dengeli';
+  select.onchange = reset;
+  const view = { bodies: [[], []], ball: { trail: [] }, time: 0, minute: 0 };
+  let w;
+  const short = (id) => kisaAd(w.players[id]);
+  const info = {
+    score: [0, 0],
+    dim: 0,
+    name: ([s, i]) => short(s * 11 + i),
+    number: (s, i) => String([1, 3, 5, 4, 2, 6, 10, 8, 11, 9, 7][i]),
+    get ctl() {
+      return { windup: !!w?.action };
+    },
+  };
+  const renderer = createRenderer(el.querySelector('canvas'), view, info);
+  return {
+    init() {
+      w = start({
+        home,
+        away,
+        seed,
+        tacticHome: planTaktik(select.value),
+        tacticAway: planTaktik('dengeli'),
+      });
+      info.score = [0, 0];
+    },
+    draw(n) {
+      while (w.tick < n && !w.ended) step(w);
+      view.time = w.tick / HZ;
+      view.bodies = w.teams.map((team) =>
+        team.map((p) => ({
+          ...p,
+          x: p.x / 0.68,
+          y: p.y / 1.05,
+          px: p.prevX / 0.68 || p.x / 0.68,
+          py: p.prevY / 1.05 || p.y / 1.05,
+          vx: p.vx / 0.68,
+          vy: p.vy / 1.05,
+          state: p.kick > w.tick ? 'kick' : '',
+          stateT: Math.max(0, p.kick - w.tick) / HZ,
+        })),
+      );
+      const b = w.ball,
+        x = b.x / 0.68,
+        y = b.y / 1.05;
+      Object.assign(view.ball, {
+        x,
+        y,
+        z: b.z,
+        px: x,
+        py: y,
+        pz: b.z,
+        vx: b.vx / 0.68,
+        vy: b.vy / 1.05,
+        owner: w.owner ? [w.owner.s, w.owner.i] : null,
+      });
+      const e = w.events.at(-1);
+      if (e?.kind === 'goal') info.score[e.side] = 1;
+      renderer.draw(1);
+      el.querySelector('output').textContent = view.time.toFixed(1) + ' sn';
+      el.querySelector('p').textContent = !e
+        ? 'Hücum başlangıcı'
+        : (e.player == null ? '' : short(e.player) + ' · ') +
+          (e.cross ? 'Orta' : e.through ? 'Ara pası' : words[e.kind]) +
+          (e.to == null ? '' : ' → ' + short(e.to));
+      return !!w.ended;
+    },
+  };
+}
+const panels = [...document.querySelectorAll('article')].map(panel);
+const pause = document.querySelector('#pause');
+function stop(value) {
+  paused = value;
+  pause.textContent = paused ? 'Oynat' : 'Duraklat';
+}
+let finished = false;
+function draw(n) {
+  finished = panels.map((p) => p.draw(n)).every(Boolean) || n >= 30 * HZ;
+  if (finished) stop(true);
+}
+function reset() {
+  for (const p of panels) p.init();
+  tick = 0;
+  stop(false);
+  draw(0);
+  document.querySelector('#seed').textContent = 'Deneme ' + seed + ' · İlk duruşa kadar, en çok 30 sn';
+}
+pause.onclick = () => finished ? reset() : stop(!paused);
+document.querySelector('#again').onclick = reset;
+document.querySelector('#next').onclick = () => {
+  seed++;
+  reset();
+};
+reset();
+let last = performance.now();
+function frame(now) {
+  if (!paused) {
+    tick = Math.min(30 * HZ, tick + (Math.min(100, now - last) * HZ) / 1000);
+    draw(Math.floor(tick));
+  }
+  last = now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

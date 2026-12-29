@@ -1,0 +1,216 @@
+import { FORMATIONS, zonePoint } from '../formations.mjs';
+import { makeRng } from '../core.mjs';
+import { shape, decide, offsideLine, beyond } from './intent.mjs';
+import { move, roll, contact, boundary, separate, dist, clamp, HZ } from './physics.mjs';
+
+const point = (zone) => {
+  const p = zonePoint(zone);
+  return { x: p.x / 10, y: p.y / 10 };
+};
+const record = (w, kind, p, detail = {}) => w.events.push({ tick: w.tick, kind, player: p?.id, ...detail });
+const jitter = (w) => (w.rng.roll() + w.rng.roll() - 9999) / 10000;
+
+// Controlled open-play fixture, not a kickoff or a replacement for tournament results.
+export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }) {
+  const teams = [home, away].map((squad, s) =>
+    FORMATIONS[squad.formation].map(([slot, , role, pos, def], i) => {
+      const player = squad.players[slot],
+        base = point(pos),
+        block = point(def),
+        gk = role === 'GK';
+      const x = s ? 68 - block.x : base.x;
+      const y = gk ? (s ? 99 : 8) : s ? 105 - (block.y * 0.78 + 1) : base.y * 0.73 + 2;
+      return {
+        id: s * 11 + i,
+        i,
+        s,
+        slot,
+        role,
+        name: player.name,
+        a: { ...player.attrs },
+        base,
+        def: block,
+        gk,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        face: s ? -Math.PI / 2 : Math.PI / 2,
+        stride: 0,
+        ready: 0,
+        kick: 0,
+        goal: { x, y, pace: 0, job: 'hold' },
+      };
+    }),
+  );
+  const players = teams.flat();
+  const owner =
+    teams[0].find((p) => p.role === 'DM') || teams[0].find((p) => p.role === 'CM') || teams[0][5];
+  const ball = { x: owner.x, y: owner.y + 0.48, z: 0, vx: 0, vy: 0, vz: 0 };
+  return {
+    teams,
+    players,
+    ball,
+    owner,
+    tactics: [tacticHome, tacticAway],
+    tick: 0,
+    side: 0,
+    rng: makeRng(seed),
+    events: [],
+    turnover: -1000,
+    next: 18,
+    action: null,
+    receiver: null,
+    ended: null,
+    previous: null,
+    offside: [],
+  };
+}
+function gain(w, p, kind) {
+  if (w.side !== p.s) w.turnover = w.tick;
+  w.side = p.s;
+  w.owner = p;
+  w.receiver = null;
+  w.action = null;
+  w.offside = [];
+  w.next = w.tick + Math.round(9 + (100 - p.a.ft) * 0.4);
+  record(w, kind, p, { from: w.previous?.id, distance: dist(p, w.ball) });
+}
+function release(w, p, a) {
+  const b = w.ball,
+    length = dist(b, a);
+  const error = jitter(w) * (0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
+  const angle = Math.atan2(a.y - b.y, a.x - b.x) + error;
+  b.vx = a.speed * Math.cos(angle);
+  b.vy = a.speed * Math.sin(angle);
+  b.vz = a.cross
+    ? clamp((4.9 * length) / a.speed, 3, 10)
+    : a.kind === 'shot'
+      ? 2 + w.rng.int(360) / 100
+      : 0;
+  p.ready = w.tick + 15;
+  p.kick = p.ready;
+  w.previous = p;
+  w.owner = null;
+  w.action = null;
+  w.receiver = w.players[a.to] || null;
+  const line = offsideLine(w.teams[1 - p.s], p.s);
+  w.offside = w.teams[p.s].filter((q) => q !== p && beyond(q, b, line));
+  record(w, a.kind, p, {
+    to: a.to,
+    gap: a.gap,
+    skill: a.skill,
+    pressure: a.pressure,
+    error,
+    through: a.through,
+    cross: a.cross,
+    length,
+  });
+}
+function finish(w, e) {
+  w.ended = e.kind;
+  record(w, e.kind, w.previous, { side: e.side });
+}
+function free(w, old) {
+  const b = w.ball;
+  roll(b);
+  const exit = boundary(old, b);
+  let first = exit?.t ?? Infinity,
+    winner = null;
+  for (const p of w.players) {
+    if (w.tick < p.ready) continue;
+    const hands = p.gk && Math.abs(p.x - 34) < 20 && (p.s ? 105 - p.y : p.y) < 16.5;
+    const t = contact(p, b, old, hands ? 1 + p.a.ref * 0.009 : 0.46 + p.a.ft * 0.004, hands ? 2.55 : 1.02);
+    if (t < first) {
+      first = t;
+      winner = p;
+    }
+  }
+  if (first === Infinity) return;
+  for (const k of ['x', 'y', 'z']) b[k] = old[k] + (b[k] - old[k]) * first;
+  if (!winner) return finish(w, exit);
+  if (w.offside.includes(winner)) return finish(w, { kind: 'offside' });
+  const p = winner,
+    v = Math.hypot(b.vx, b.vy);
+  if (!p.gk && v > 11 + p.a.ft * 0.13) {
+    b.vx *= 0.29;
+    b.vy *= 0.29;
+    b.vz = 0;
+    p.ready = w.tick + 9;
+    w.receiver = null;
+    record(w, 'deflect', p);
+    return;
+  }
+  b.vx = b.vy = b.vz = 0;
+  gain(w, p, p.gk ? 'keeper' : p.s === w.side ? 'receive' : 'intercept');
+}
+function control(w, p) {
+  const b = w.ball;
+  const defender = w.teams[1 - p.s]
+    .filter((q) => q.ready <= w.tick && dist(q, b) < 0.61 + q.a.tac * 0.004)
+    .sort((a, c) => dist(a, b) - dist(c, b))[0];
+  if (defender) {
+    const t = w.tactics[defender.s];
+    const edge = defender.a.tac - p.a.dri + 0.35 * (defender.a.str - p.a.str);
+    const success =
+      edge + 45 * jitter(w) + (t.tackling === 'hard' ? 8 : t.tackling === 'careful' ? -8 : 0) > 0;
+    if (success) {
+      p.ready = w.tick + 24;
+      return gain(w, defender, 'tackle');
+    }
+    defender.ready = w.tick + 36;
+    record(w, 'evade', p, { opponent: defender.id });
+  }
+  if (!w.action && w.tick >= w.next) {
+    const a = decide(w, p),
+      tempo = w.tactics[p.s].tempo;
+    w.next = w.tick + (tempo === 'patient' ? 39 : tempo === 'fast' ? 15 : 24);
+    if (a.kind !== 'carry') {
+      const turn = Math.abs(
+        Math.atan2(
+          Math.sin(Math.atan2(a.y - p.y, a.x - p.x) - p.face),
+          Math.cos(Math.atan2(a.y - p.y, a.x - p.x) - p.face),
+        ),
+      );
+      w.action = { ...a, at: w.tick + Math.ceil(7 + turn * 8 + (100 - p.a.ft) * 0.12) };
+    }
+  }
+  if (w.action && w.tick >= w.action.at && dist(p, b) < 1 && b.z < 0.1) return release(w, p, w.action);
+  // Bounded first touch and touches into stride. Never relocate the ball to the player.
+  const reach = 0.46 + Math.hypot(p.vx, p.vy) * 0.042;
+  const x = p.x + reach * Math.cos(p.face) - b.x,
+    y = p.y + reach * Math.sin(p.face) - b.y;
+  const k = Math.min(1, 0.18 / (Math.hypot(x, y) || 1));
+  b.x += k * x;
+  b.y += k * y;
+  b.z = Math.max(0, b.z - 0.09);
+  b.vx = p.vx;
+  b.vy = p.vy;
+}
+export function step(w) {
+  if (w.ended) return;
+  if (w.tick % 10 === 0) {
+    const targets = [...shape(w, 0), ...shape(w, 1)];
+    w.players.forEach((p, i) => (p.goal = targets[i]));
+  }
+  const old = { ...w.ball };
+  w.tick++;
+  for (const p of w.players) {
+    p.prevX = p.x;
+    p.prevY = p.y;
+    move(p);
+    const focus = p === w.owner ? w.action || p.goal : Math.hypot(p.vx, p.vy) > 4 ? p.goal : w.ball;
+    const delta = Math.atan2(focus.y - p.y, focus.x - p.x) - p.face;
+    p.face += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -0.13, 0.13);
+  }
+  separate(w.players);
+  if (w.owner) {
+    control(w, w.owner);
+    const exit = boundary(old, w.ball);
+    if (exit) finish(w, exit);
+  } else free(w, old);
+}
+export function play(w, seconds = 30) {
+  for (let i = 0; i < seconds * HZ && !w.ended; i++) step(w);
+  return w;
+}
