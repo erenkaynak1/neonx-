@@ -1,3 +1,4 @@
+import { applyRuns } from './combinations.mjs';
 import { arrival, clamp, dist } from './physics.mjs';
 import { farOutlet } from './control-map.mjs';
 import { runValue } from './space.mjs';
@@ -210,14 +211,17 @@ export function coordinate(w, s, goals, line, counter) {
       goals[p.i] = farOutlet(b, p, goals[p.i], limit, known(w, p, 1 - s), [p, ...known(w, p, s)]);
     }
   }
+  applyRuns(w, s, goals, limit);
   // Reserve lanes in tactical priority order. Never displace a player racing for the ball.
   const fixed = [],
     priority = [
       'race',
       'carry',
       'overlap',
-      'run',
       'balance',
+      'oneTwo',
+      'thirdMan',
+      'run',
       'inside',
       'outlet',
       'decoy',

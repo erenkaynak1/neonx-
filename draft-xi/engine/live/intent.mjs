@@ -1,4 +1,5 @@
 // Read-only planning. Convert to team-relative metres only when choosing shape.
+import { combination } from './combinations.mjs';
 import { arrival, clamp, dist, drag } from './physics.mjs';
 import { known, pressureAt } from './perception.mjs';
 import { coverFor, assignMarks, coordinate } from './movement.mjs';
@@ -184,6 +185,7 @@ export function decide(w, p) {
             : t.direction === 'right'
               ? (q.x - 34) * sign(s) > 12
               : false;
+    const pattern = cross ? undefined : combination(w, p, q, space);
     const score =
       3 +
       forward * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26) +
@@ -195,12 +197,14 @@ export function decide(w, p) {
       (cross ? 6 : 0) +
       (through && t.finishing === 'through' ? 2 : 0) -
       len * (t.passing === 'short' ? 0.17 : t.passing === 'long' ? -0.04 : 0.06) +
-      (q.id === w.previous?.id ? -2 : 0) -
+      (pattern ? read * (t.passing === 'short' ? 4 : 2.4) : q.id === w.previous?.id ? -2 : 0) -
       q.age * 1.8 +
       pressure * 2;
     candidates.push({
       kind: 'pass',
       to: q.id,
+      pattern,
+      forward,
       seenAgo: q.age,
       room,
       switchBonus,
@@ -215,6 +219,24 @@ export function decide(w, p) {
       through,
       cross,
     });
+  }
+  if (
+    pressure > 0.32 &&
+    !candidates.some((a) => a.kind === 'pass' && a.forward >= 0 && a.space.risk < 0.25 && a.gap > 0)
+  ) {
+    for (const a of candidates) {
+      if (
+        a.kind === 'pass' &&
+        a.forward < -1 &&
+        a.space.risk < 0.15 &&
+        a.space.window > 0.15 &&
+        a.gap > 0.08 &&
+        a.seenAgo < 0.55
+      ) {
+        a.score += pressure * 5;
+        a.pattern = 'reset';
+      }
+    }
   }
   return { ...candidates.sort((a, b) => b.score - a.score)[0], pressure };
 }

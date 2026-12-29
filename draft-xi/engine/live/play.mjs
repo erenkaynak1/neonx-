@@ -1,3 +1,4 @@
+import { linkPlay } from './combinations.mjs';
 import { FORMATIONS, zonePoint } from '../formations.mjs';
 import { makeRng } from '../core.mjs';
 import { shape, decide, offsideLine, beyond } from './intent.mjs';
@@ -67,11 +68,13 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     receiver: null,
     ended: null,
     previous: null,
+    link: null,
     held: false,
     offside: [],
   };
 }
 function gain(w, p, kind, touch = null) {
+  if (kind !== 'receive' || w.link?.pivot !== p.id) w.link = null;
   if (w.side !== p.s) w.turnover = w.tick;
   w.side = p.s;
   w.owner = p;
@@ -116,7 +119,9 @@ function release(w, p, a) {
   w.receiver = w.players[a.to] || null;
   const line = offsideLine(w.teams[1 - p.s], p.s);
   w.offside = w.teams[p.s].filter((q) => q !== p && beyond(q, b, line));
+  w.link = linkPlay(w, p, a, length);
   record(w, a.kind, p, {
+    pattern: a.pattern,
     to: a.to,
     gap: a.gap,
     space: a.space,
@@ -132,6 +137,7 @@ function release(w, p, a) {
   });
 }
 function finish(w, e) {
+  w.link = null;
   w.ended = e.kind;
   record(w, e.kind, w.previous, { side: e.side });
 }
@@ -165,6 +171,7 @@ function free(w, old) {
   b.vy = touch.vy;
   b.vz = 0;
   if (touch.heavy) {
+    w.link = null;
     p.ready = w.tick + Math.min(16, touch.ticks);
     w.receiver = null;
     record(w, p.s === w.side ? 'heavy' : 'deflect', p, { touch });
@@ -198,6 +205,7 @@ function control(w, p) {
       w.owner = null;
       w.cushion = 0;
       p.ready = w.tick + 5;
+      w.link = null;
       record(w, 'loose', p);
     }
     return;
@@ -231,11 +239,13 @@ function control(w, p) {
     w.action = null;
     w.receiver = null;
     p.ready = w.tick + 4;
+    w.link = null;
     record(w, 'loose', p);
   }
 }
 export function step(w) {
   if (w.ended) return;
+  if (w.link && w.tick >= w.link.until) w.link = null;
   for (const p of w.players) if (!w.tick || (w.tick + p.id) % 5 === 0) scan(w, p);
   if (w.tick % 10 === 0) {
     const targets = [...shape(w, 0), ...shape(w, 1)];

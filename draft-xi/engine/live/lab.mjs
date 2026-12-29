@@ -1,10 +1,15 @@
-import { fixture, wideStart, spaceStart, switchStart } from './squads.mjs';
+import { fixture, comboStart, wideStart, spaceStart, switchStart } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { HZ } from './physics.mjs';
 import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const combo = query.get('test') === 'combo';
+if (combo) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Verkaç';
+  document.querySelector('header small').textContent = 'Sarı halka · İlk pası veren oyuncu　 /　 ½ hız';
+}
 const switchLab = query.get('test') === 'switch';
 if (switchLab) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Yön değiştirme';
@@ -51,19 +56,23 @@ function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
-  if (compareTouch || space || switchLab) {
-    select.value = 'dengeli';
+  if (compareTouch || space || switchLab || combo) {
+    select.value = combo ? 'tikitaka' : 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = switchLab
+    label.textContent = combo
       ? index
-        ? 'Ters kanat kapalı'
-        : 'Ters kanat açık'
-      : space
+        ? 'Dönüş yolu kapalı'
+        : 'Dönüş yolu açık'
+      : switchLab
         ? index
-          ? 'Merkez kapalı'
-          : 'Merkez açık'
-        : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+          ? 'Ters kanat kapalı'
+          : 'Ters kanat açık'
+        : space
+          ? index
+            ? 'Merkez kapalı'
+            : 'Merkez açık'
+          : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -90,14 +99,16 @@ function panel(el, index) {
   function markers() {
     const ctx = canvas.getContext('2d');
     ctx.save();
-    for (const [i, color] of switchLab
-      ? [[4, '#ffdb40']]
-      : space
-        ? [[3, '#ffdb40']]
-        : [
-            [4, '#ffdb40'],
-            [5, '#fff'],
-          ]) {
+    for (const [i, color] of combo
+      ? [[6, '#ffdb40']]
+      : switchLab
+        ? [[4, '#ffdb40']]
+        : space
+          ? [[3, '#ffdb40']]
+          : [
+              [4, '#ffdb40'],
+              [5, '#fff'],
+            ]) {
       const q = renderer.toScreen(view.bodies[space || switchLab ? 1 : 0][i]);
       ctx.beginPath();
       ctx.arc(q.x, q.y, Math.max(7, canvas.clientHeight * 0.022), 0, Math.PI * 2);
@@ -116,6 +127,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (combo) comboStart(w, !!index);
       if (switchLab) switchStart(w, !!index);
       if (space) spaceStart(w, !!index);
       if (overlap) wideStart(w);
@@ -155,20 +167,26 @@ function panel(el, index) {
       const e = w.events.at(-1);
       if (e?.kind === 'goal') info.score[e.side] = 1;
       renderer.draw(1);
-      if (overlap || space || switchLab) markers();
+      if (overlap || space || switchLab || combo) markers();
       el.querySelector('output').textContent = view.time.toFixed(1) + ' sn';
       el.querySelector('p').textContent = !e
         ? overlap
           ? 'Baku · Sağ kanatta topla ilerliyor'
           : 'Hücum başlangıcı'
         : (e.player == null ? '' : short(e.player) + ' · ') +
-          (e.switchBonus > 0
-            ? 'Yön değiştirdi'
-            : e.cross
-              ? 'Orta'
-              : e.through
-                ? 'Ara pası'
-                : words[e.kind]) +
+          (e.pattern === 'oneTwo'
+            ? 'Verkaç pası'
+            : e.pattern === 'thirdMan'
+              ? 'Üçüncü adama pas'
+              : e.pattern === 'reset'
+                ? 'Geri oynadı'
+                : e.switchBonus > 0
+                  ? 'Yön değiştirdi'
+                  : e.cross
+                    ? 'Orta'
+                    : e.through
+                      ? 'Ara pası'
+                      : words[e.kind]) +
           (e.to == null ? '' : ' → ' + short(e.to));
       return !!w.ended;
     },
@@ -205,7 +223,8 @@ function frame(now) {
     tick = Math.min(
       30 * HZ,
       tick +
-        (Math.min(100, now - last) * HZ) / (compareTouch || overlap || space || switchLab ? 2000 : 1000),
+        (Math.min(100, now - last) * HZ) /
+          (compareTouch || overlap || space || switchLab || combo ? 2000 : 1000),
     );
     draw(Math.floor(tick));
   }

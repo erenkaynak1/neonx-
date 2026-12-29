@@ -107,3 +107,38 @@ export function switchStart(w, covered) {
   w.owner.face = 2.08;
   return w;
 }
+
+export function comboStart(w, closed) {
+  const home = [
+    [34, 9],
+    [8, 42],
+    [27, 37],
+    [43, 39],
+    [60, 44],
+    [34, 51],
+    [24, 63],
+    [38, 61],
+    [9, 64],
+    [41, 75],
+    [59, 67],
+  ];
+  const away = [
+    [34, 100],
+    [57, 76],
+    [41, 82],
+    [36, 91],
+    [10, 77],
+    [47, 72],
+    closed ? [24, 74] : [17, 67],
+    [13, 56],
+    [46, 49],
+    [34, 44],
+    [13, 47],
+  ];
+  for (const p of w.players) [p.x, p.y] = (p.s ? away : home)[p.i];
+  w.owner = w.players[6];
+  w.owner.face = 0.55;
+  w.ball.x = w.owner.x;
+  w.ball.y = w.owner.y + 0.48;
+  return w;
+}

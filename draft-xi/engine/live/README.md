@@ -77,9 +77,9 @@ bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar
 
 | Ölçüm | Önce | Sonra |
 |---|---:|---:|
-| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/591|
-| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|221/537|
-| İki ayrı açıda yakın pas desteği |313/507|306/591|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/590|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|220/536|
+| İki ayrı açıda yakın pas desteği |313/507|305/590|
 
 Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
 açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
@@ -89,7 +89,7 @@ Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılm
 `replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
 olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
 Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
-7.216 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+7.161 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
 
 ## Pas tercihi ve koşu alanı
 
@@ -140,3 +140,28 @@ Kaynak incelemesi için kullanılan depo sürümleri references.json içinde.
 footballsim karar ve eylem ayrımı, footballSimulationEngine temas sırası,
 FootballEngine erişim süresi testleri, open-football veri ayrımı ve openengine
 olay tanımları incelendi. Haricî kod, paket veya çalışma zamanı bağımlılığı yok.
+
+## Verkaç ve üçüncü adam
+
+`lab.html?test=combo&seed=1` iki Tiki-taka hücumunda tek savunmacının yerini değiştirir.
+Sarı halka ilk pası vereni gösterir. Sol sahada dönüş pasını 6, sağda ikinci pası
+8 numaralı oyuncu (motor kimliği) kontrol eder. İlk konumlar sabit, kararlar serbesttir.
+
+4–22 m arası uygun paslarda ilk oyuncu ileri boşluğu arar. Başka bir oyuncu
+en erken 0,2 saniye sonra ayrı bir koridora koşabilir. İlk kontrol, gözlem yaşı,
+koşunun ilerlemesi, pas yolu ve alıcının kontrol süresi ikinci kararı etkiler.
+Pas olayı kararın türünü saklar. Başarı için hemen sonraki olayda hedefin
+topu kontrol etmesi gerekir. Pres altında güvenli görünen geri pas da kesilebilir.
+
+`node draft-xi/engine/live/combination-report.mjs` standart başlangıçta her plan
+için 1–24 tohumlarıyla dengeli rakibe karşı ev sahibi deneme ve kontrol sayılarını verir.
+
+|Plan|Pas|Verkaç deneme / kontrol|Üçüncü adam|Baskıda geri pas|
+|---|---:|---:|---:|---:|
+|Dengeli|120|8 / 4|1 / 1|12 / 10|
+|Tiki-taka|122|0 / 0|3 / 2|3 / 3|
+|Kanat|120|0 / 0|0 / 0|11 / 3|
+|Kontra|119|0 / 0|1 / 1|11 / 5|
+
+Özel sahne standart ölçüme dahil değildir. Özellikle kısa pas planında verkaç
+sıklığı ve kanat planında baskıdan çıkış güvenilirliği hâlâ araştırılmalı.
