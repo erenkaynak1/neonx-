@@ -1,6 +1,7 @@
 // Read-only planning. Convert to team-relative metres only when choosing shape.
 import { arrival, clamp, dist, drag } from './physics.mjs';
 import { known, pressureAt } from './perception.mjs';
+import { coverFor, assignMarks, coordinate } from './movement.mjs';
 const sign = (s) => (s ? -1 : 1);
 const depth = (s, y) => (s ? 105 - y : y);
 const aim = (x, y, pace, job) => ({ x: clamp(x, 1, 67), y: clamp(y, 0.6, 104.4), pace, job });
@@ -29,8 +30,8 @@ export function shape(w, s) {
     .map((p) => [p, arrival(p, target) + (p.role === 'CB' && d > 28 ? 0.55 : 0)])
     .sort((a, b) => a[1] - b[1]);
   const hunt = !w.owner || (!attack && (d < (high ? 100 : low ? 38 : 66) || rank[0][1] < 1.05));
-  return team.map((p) => {
-    const wide = Math.abs(p.base.x - 34) > 19;
+  const cover = !attack && hunt ? coverFor(w, s, rank[0][0]) : null;
+  const goals = team.map((p) => {
     if (p.gk) {
       const y = clamp(d * 0.17, 1, t.line === 'high' ? 15 : 10);
       const shot = !attack && !w.owner && b.vy * sign(s) < -3 && d < 25;
@@ -54,7 +55,7 @@ export function shape(w, s) {
         'carry',
       );
     }
-    if (!w.owner && (p === rank[0][0] || p === w.receiver)) {
+    if (!w.owner && (attack && w.receiver ? p === w.receiver : p === rank[0][0])) {
       // Find a reachable point along the rolling ball, accounting for braking.
       const speed = Math.hypot(b.vx, b.vy);
       let target = b;
@@ -76,42 +77,21 @@ export function shape(w, s) {
     }
     if (!attack) {
       if (hunt && p === rank[0][0]) return aim(target.x, target.y, high ? 1 : low ? 0.79 : 0.91, 'press');
-      if (hunt && p === rank[1][0]) return aim(b.x * 0.72 + 34 * 0.28, depth(s, d - 5), 0.87, 'cover');
+      if (p === cover?.p) return aim(cover.target.x, cover.target.y, 0.94, 'cover');
       const base = clamp(d * 0.67 - 5 + (t.line === 'high' ? 9 : t.line === 'low' ? -8 : 0), 5, 51);
       const y = base + (p.def.y - 26) * 0.64;
       const width = t.closed === 'centre' ? 0.54 : t.closed === 'wings' ? 0.88 : 0.7;
       const x = 34 + (p.def.x - 34) * width + (b.x - 34) * 0.36;
-      // Track the dangerous runner on this shoulder without abandoning the block.
-      const mark = known(w, p, 1 - s)
-        .filter((q) => Math.abs(q.x - x) < 7 && Math.abs(depth(s, q.y) - y) < 8)
-        .sort((a, b) => depth(s, a.y) - depth(s, b.y))[0];
-      const k = mark ? clamp((p.a.mar - 25) / 100, 0.1, 0.68) : 0;
-      return aim(
-        x + ((mark?.x ?? x) - x) * k,
-        depth(s, y + ((mark ? depth(s, mark.y) - 2 : y) - y) * k),
-        0.84,
-        'screen',
-      );
+      return aim(x, depth(s, y), 0.84, 'screen');
     }
     const wing = t.direction === 'wings',
       short = t.passing === 'short';
-    const overlap = wide && (p.role === 'LB' || p.role === 'RB') && (b.x - 34) * (p.base.x - 34) > 0;
-    const run = p.base.y > 79 && (counter || d > 53) && line - d < 27;
     const x =
       34 + (p.base.x - 34) * (wing ? 1.12 : short ? 0.74 : 0.95) + (b.x - 34) * (short ? 0.31 : 0.13);
-    const y = clamp(
-      d * 0.69 + (p.base.y - 54) * (short ? 0.57 : 0.79) + 14 + (overlap && wing ? 13 : 0),
-      5,
-      98,
-    );
-    const behind = Math.max(d, line);
-    return aim(
-      x,
-      depth(s, run ? Math.min(99, behind - 1.4 + p.a.posn * 0.009) : Math.min(y, behind - 1)),
-      run || (overlap && wing) ? 1 : 0.72,
-      run ? 'run' : overlap && wing ? 'overlap' : 'support',
-    );
+    const y = clamp(d * 0.69 + (p.base.y - 54) * (short ? 0.57 : 0.79) + 14, 5, 98);
+    return aim(x, depth(s, Math.min(y, Math.max(d, line) - 1)), 0.72, 'support');
   });
+  return attack ? coordinate(w, s, goals, line, counter) : assignMarks(w, s, goals);
 }
 
 // Test interception along the whole corridor instead of comparing endpoint distances.
@@ -169,7 +149,13 @@ export function decide(w, p) {
     const len = dist(p, q);
     if (len < 3 || len > 16 + p.a.vis * 0.42) continue;
     const forward = depth(s, q.y) - d;
-    const through = q.running && forward > 3;
+    const cross =
+      t.finishing === 'cross' &&
+      d > 74 &&
+      Math.abs(p.x - 34) > 15 &&
+      Math.abs(q.x - 34) < 13 &&
+      depth(s, q.y) > 80;
+    const through = !cross && q.running && forward > 3;
     const lead = Math.max(0, Math.min(1.25, len / 16) - q.age);
     const x = clamp(q.x + q.vx * lead, 2.3, 65.7);
     const y = clamp(
@@ -190,17 +176,12 @@ export function decide(w, p) {
             : t.direction === 'right'
               ? (q.x - 34) * sign(s) > 12
               : false;
-    const cross =
-      t.finishing === 'cross' &&
-      d > 76 &&
-      Math.abs(p.x - 34) > 15 &&
-      Math.abs(x - 34) < 12 &&
-      depth(s, y) > 81;
     const score =
       3 +
       forward * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26) +
       clamp(gap, -1, 0.65) * (t.creativity === 'high' ? 3 : 5) +
       (fav ? 3 : 0) +
+      (q.overlap && forward > 0 && gap > 0 ? 2.4 : 0) +
       (cross ? 6 : 0) +
       (through && t.finishing === 'through' ? 2 : 0) -
       len * (t.passing === 'short' ? 0.17 : t.passing === 'long' ? -0.04 : 0.06) +

@@ -1,10 +1,16 @@
-import { fixture } from './squads.mjs';
+import { fixture, wideStart } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { HZ } from './physics.mjs';
 import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const overlap = query.get('test') === 'overlap';
+if (overlap) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Bek bindirmesi';
+  document.querySelector('header small').textContent =
+    'Sarı halka · Pedro Porro　 /　 Beyaz halka · Rico Lewis　 /　 ½ hız';
+}
 const compareTouch = query.get('test') === 'touch';
 if (compareTouch) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 İlk dokunuş';
@@ -48,6 +54,7 @@ function panel(el, index) {
     score: [0, 0],
     dim: 0,
     get focus() {
+      if (overlap) return null;
       if (!compareTouch) return null;
       return { x: view.ball.x, y: view.ball.y, z: 1.7 };
     },
@@ -57,7 +64,25 @@ function panel(el, index) {
       return { windup: !!w?.action };
     },
   };
-  const renderer = createRenderer(el.querySelector('canvas'), view, info);
+  const canvas = el.querySelector('canvas');
+  const renderer = createRenderer(canvas, view, info);
+  // Developer-only highlights, never feed screen coordinates back into the simulation.
+  function markers() {
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    for (const [i, color] of [
+      [4, '#ffdb40'],
+      [5, '#fff'],
+    ]) {
+      const q = renderer.toScreen(view.bodies[0][i]);
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, Math.max(7, canvas.clientHeight * 0.022), 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   return {
     init() {
       w = start({
@@ -67,6 +92,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (overlap) wideStart(w);
       if (compareTouch) w.players[6].a.ft = index ? 92 : 40;
       info.score = [0, 0];
     },
@@ -103,9 +129,12 @@ function panel(el, index) {
       const e = w.events.at(-1);
       if (e?.kind === 'goal') info.score[e.side] = 1;
       renderer.draw(1);
+      if (overlap) markers();
       el.querySelector('output').textContent = view.time.toFixed(1) + ' sn';
       el.querySelector('p').textContent = !e
-        ? 'Hücum başlangıcı'
+        ? overlap
+          ? 'Baku · Sağ kanatta topla ilerliyor'
+          : 'Hücum başlangıcı'
         : (e.player == null ? '' : short(e.player) + ' · ') +
           (e.cross ? 'Orta' : e.through ? 'Ara pası' : words[e.kind]) +
           (e.to == null ? '' : ' → ' + short(e.to));
@@ -141,7 +170,10 @@ reset();
 let last = performance.now();
 function frame(now) {
   if (!paused) {
-    tick = Math.min(30 * HZ, tick + (Math.min(100, now - last) * HZ) / (compareTouch ? 2000 : 1000));
+    tick = Math.min(
+      30 * HZ,
+      tick + (Math.min(100, now - last) * HZ) / (compareTouch || overlap ? 2000 : 1000),
+    );
     draw(Math.floor(tick));
   }
   last = now;

@@ -34,7 +34,7 @@ alırsa iptal edilir. Olay kaydı oyuncu, hedef, tahmini zaman farkı, baskı ve
 vuruş sapmasını taşır. Arayüzün sonuç üzerinde etkisi yoktur.
 
 Yeni kesitlerde 32 eşleşmiş deneme için 4-3-3'te bek ve kanat rollerine
-yöneltilen ev sahibi pasları dengeli 38/156, kanat 134/199. Payda tüm denemelerin
+yöneltilen ev sahibi pasları dengeli 45/109, kanat 111/183. Payda tüm denemelerin
 toplam paslarıdır. Aynı ilk pasta yalnızca pas özellikleri 60'tan 95'e
 değiştiğinde ortalama mutlak yön hatası 1.49° ve 0.29° olmuştur.
 Bunlar parametre duyarlılığı kontrolleridir. Tek kadro, tek başlangıç ve
@@ -59,6 +59,37 @@ Top sürerken dokunuşlar arasında top sürtünmeyle yavaşlar. Kontrol kaybolu
 hazırlanan vuruş iptal edilir. 22 hız ve 9 açıda ilk kontrol 40, 65 ve 92
 için topu açma sayıları sırasıyla 119, 88 ve 54 oldu. Bunlar yapay stres
 denemeleridir. Gerçek maçlardaki hata oranlarını temsil etmez.
+
+## Topsuz hareket ve kademe
+
+`lab.html?test=overlap&seed=1` aynı sağ kanat pozisyonunda iki planı yarı hızda
+gösterir. Sarı halka sağ beki, beyaz halka ön liberoyu takip eder. Başlangıç
+konumları sabit, pas tercihleri ve hareketlerin sonuçları serbesttir.
+Koşu hedefleri hareket önceliğine göre ayrılır. Destek açıları, bek bindirmesi,
+ters bek ve ön libero dengesi, derinlik koşusu ve markajdan uzaklaşan ikinci
+koşu birlikte değerlendirilir. Savunmada her gözlenen koşucu için en fazla
+bir bireysel markaj atanır. Baskıya çıkan oyuncudan farklı bir oyuncu kaleye
+giden koridoru kapatır. Bunlar hedeflerdir, görevin tamamlanacağı garanti edilmez.
+
+`node draft-xi/engine/live/movement-report.mjs` dört planda 1–16 tohumlarını
+çalıştırır. Ev sahibi topa sahipken ve top 45 metreyi geçtiğinde her 10 adımda
+bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar aşağıda.
+
+| Ölçüm | Önce | Sonra |
+|---|---:|---:|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|1/511|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|176/455|
+| İki ayrı açıda yakın pas desteği |313/507|279/511|
+
+Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
+açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
+Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılmalı.
+Örnekler ardışık ve bağımlıdır. Sayılar gerçek maç veya gol oranı değildir.
+
+`replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
+olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
+Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
+7.488 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
 
 ## Kapsam
 

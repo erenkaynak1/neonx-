@@ -95,6 +95,8 @@ function release(w, p, a) {
       a.y = clamp(seen.y + seen.vy * lead + a.runLead, 1, 104);
     }
   }
+  // Keep a cross in the runner's path, clear of the keeper's immediate reach.
+  if (a.cross) a.y = p.s ? Math.max(9, a.y) : Math.min(96, a.y);
   const length = dist(b, a);
   const error = jitter(w) * (0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
   const angle = Math.atan2(a.y - b.y, a.x - b.x) + error;
