@@ -1,6 +1,7 @@
 import {
   fixture,
   finishStart,
+  reboundStart,
   duelStart,
   comboStart,
   wideStart,
@@ -13,6 +14,11 @@ import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const reboundLab = query.get('test') === 'rebound';
+if (reboundLab) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 İkinci top';
+  document.querySelector('header small').textContent = 'Sarı · Kanat oyuncusu　 Beyaz · Stoper　 /　 ½ hız';
+}
 const keeperLab = query.get('test') === 'keeper';
 if (keeperLab) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Karşı karşıya';
@@ -37,8 +43,7 @@ if (switchLab) {
 const space = query.get('test') === 'space';
 if (space) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Boş alan ve pas kararı';
-  document.querySelector('header small').textContent =
-    'Sarı halka · Yeri değişen tek savunmacı　 /　 ½ hız';
+  document.querySelector('header small').textContent = 'Sarı halka · Yeri değişen tek savunmacı　 /　 ½ hız';
 }
 const overlap = query.get('test') === 'overlap';
 if (overlap) {
@@ -81,27 +86,31 @@ function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
-  if (keeperLab || compareTouch || space || switchLab || combo || duel) {
+  if (reboundLab || keeperLab || compareTouch || space || switchLab || combo || duel) {
     select.value = combo ? 'tikitaka' : 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = keeperLab
-      ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
-      : duel
-        ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
-        : combo
-          ? index
-            ? 'Dönüş yolu kapalı'
-            : 'Dönüş yolu açık'
-          : switchLab
+    label.textContent = reboundLab
+      ? index
+        ? 'Stoper 3 m daha genişte'
+        : 'Stoper merkezde'
+      : keeperLab
+        ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
+        : duel
+          ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
+          : combo
             ? index
-              ? 'Ters kanat kapalı'
-              : 'Ters kanat açık'
-            : space
+              ? 'Dönüş yolu kapalı'
+              : 'Dönüş yolu açık'
+            : switchLab
               ? index
-                ? 'Merkez kapalı'
-                : 'Merkez açık'
-              : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+                ? 'Ters kanat kapalı'
+                : 'Ters kanat açık'
+              : space
+                ? index
+                  ? 'Merkez kapalı'
+                  : 'Merkez açık'
+                : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -128,22 +137,29 @@ function panel(el, index) {
   function markers() {
     const ctx = canvas.getContext('2d');
     ctx.save();
-    for (const [i, color] of duel
+    for (const [i, color] of reboundLab
       ? [
-          [10, '#ffdb40'],
-          [1, '#fff'],
+          [8, '#ffdb40'],
+          [3, '#fff'],
         ]
-      : combo
-        ? [[6, '#ffdb40']]
-        : switchLab
-          ? [[4, '#ffdb40']]
-          : space
-            ? [[3, '#ffdb40']]
-            : [
-                [4, '#ffdb40'],
-                [5, '#fff'],
-              ]) {
-      const q = renderer.toScreen(view.bodies[space || switchLab || (duel && i === 1) ? 1 : 0][i]);
+      : duel
+        ? [
+            [10, '#ffdb40'],
+            [1, '#fff'],
+          ]
+        : combo
+          ? [[6, '#ffdb40']]
+          : switchLab
+            ? [[4, '#ffdb40']]
+            : space
+              ? [[3, '#ffdb40']]
+              : [
+                  [4, '#ffdb40'],
+                  [5, '#fff'],
+                ]) {
+      const q = renderer.toScreen(
+        view.bodies[(reboundLab && i === 3) || space || switchLab || (duel && i === 1) ? 1 : 0][i],
+      );
       ctx.beginPath();
       ctx.arc(q.x, q.y, Math.max(7, canvas.clientHeight * 0.022), 0, Math.PI * 2);
       ctx.strokeStyle = color;
@@ -161,6 +177,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (reboundLab) reboundStart(w, !!index);
       if (keeperLab) {
         finishStart(w, 34);
         w.owner.a.fin = 85;
@@ -210,7 +227,7 @@ function panel(el, index) {
       const e = w.events.at(-1);
       if (e?.kind === 'goal') info.score[e.side] = 1;
       renderer.draw(1);
-      if (overlap || space || switchLab || combo || duel) markers();
+      if (reboundLab || overlap || space || switchLab || combo || duel) markers();
       el.querySelector('output').textContent = view.time.toFixed(1) + ' sn';
       el.querySelector('p').textContent = !e
         ? overlap
@@ -271,7 +288,7 @@ function frame(now) {
             ? 5000
             : duel
               ? 3000
-              : compareTouch || overlap || space || switchLab || combo
+              : reboundLab || compareTouch || overlap || space || switchLab || combo
                 ? 2000
                 : 1000),
     );

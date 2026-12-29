@@ -239,3 +239,19 @@ raporda direk olarak sayılır. Çelinen topların devamı da tabloya girmez.
 
 Bu kontrollü pozisyonlar aynı kadroyla başlar. Gerçek maçların gol oranını
 tahmin etmez. Tepki süreleri ve vuruş hata katsayıları deneysel değerlerdir.
+
+## İkinci top
+
+`lab.html?test=rebound&seed=1` aynı şutu iki sahada yarı hızda gösterir.
+Sarı halka kanat oyuncusunu, beyaz halka stoperi izler. Sağ sahada stoper
+3 metre daha geniş başlar. İlk denemede kaleci iki sahada da 52. adımda
+topu çeler. Solda kanat oyuncusu 134. adımda topu alır ve hücum ikinci
+şutla devam eder. Sağda stoper 97. adımda araya girer.
+
+Kaleci topu çeldiğinde veya top direkten döndüğünde her takım bir koşucu
+seçer. Motor topun hareketini aynı fizik hesabıyla en fazla üç saniye
+ileriye taşır. Tahmin saha sınırında veya yeni bir direk temasında biter.
+Oyuncunun hızı, yönü, ivmesi ve yeniden müdahale edebileceği an hesaba
+katılır. Top 1,02 metreden yüksekteyken ayakla kontrol hedefi seçilmez.
+Tahmin yalnızca koşu hedefini belirler. Topu kimin kazandığı fiziksel
+temas sırasında belli olur.

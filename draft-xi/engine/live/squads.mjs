@@ -216,3 +216,13 @@ export function finishStart(w, x = 36, y = 89, keeperDepth = 3) {
   Object.assign(w.ball, { x, y: y + 0.48 });
   return w;
 }
+
+// Same shot and keeper. Only the covering defender's starting width changes.
+export function reboundStart(w, wide = false) {
+  finishStart(w, 34);
+  w.owner.a.fin = 85;
+  w.players[11].a.ref = 95;
+  Object.assign(w.players[8], { x: 24, y: 88, vy: 4 });
+  Object.assign(w.players[14], { x: wide ? 21 : 24, y: 91, vy: 3 });
+  return w;
+}

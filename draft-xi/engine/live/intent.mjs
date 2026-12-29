@@ -1,3 +1,4 @@
+import { secondBall } from './second-ball.mjs';
 import { shotPlan, guard } from './finishing.mjs';
 // Read-only planning. Convert to team-relative metres only when choosing shape.
 import { takeOn } from './duel.mjs';
@@ -32,8 +33,10 @@ export function shape(w, s) {
     .filter((p) => !p.gk)
     .map((p) => [p, arrival(p, target) + (p.role === 'CB' && d > 28 ? 0.55 : 0)])
     .sort((a, b) => a[1] - b[1]);
+  const rebound = w.reboundAt != null && !w.owner ? secondBall(w, team) : null;
+  const hunter = rebound?.p ?? rank[0][0];
   const hunt = !w.owner || (!attack && (d < (high ? 100 : low ? 38 : 66) || rank[0][1] < 1.05));
-  const cover = !attack && hunt ? coverFor(w, s, rank[0][0]) : null;
+  const cover = !attack && hunt ? coverFor(w, s, hunter) : null;
   const goals = team.map((p) => {
     if (p.gk) {
       if (!attack && d < 24 && (w.owner || w.shot)) return guard(w, p);
@@ -59,7 +62,8 @@ export function shape(w, s) {
         'carry',
       );
     }
-    if (!w.owner && (attack && w.receiver ? p === w.receiver : p === rank[0][0])) {
+    if (!w.owner && (attack && w.receiver ? p === w.receiver : p === hunter)) {
+      if (rebound) return aim(rebound.x, rebound.y, 1, 'race');
       // Find a reachable point along the rolling ball, accounting for braking.
       const speed = Math.hypot(b.vx, b.vy);
       let target = b;
@@ -80,7 +84,7 @@ export function shape(w, s) {
       return aim(target.x, target.y, 1, 'race');
     }
     if (!attack) {
-      if (hunt && p === rank[0][0]) return aim(target.x, target.y, high ? 1 : low ? 0.79 : 0.91, 'press');
+      if (hunt && p === hunter) return aim(target.x, target.y, high ? 1 : low ? 0.79 : 0.91, 'press');
       if (p === cover?.p) return aim(cover.target.x, cover.target.y, 0.94, 'cover');
       const base = clamp(d * 0.67 - 5 + (t.line === 'high' ? 9 : t.line === 'low' ? -8 : 0), 5, 51);
       const y = base + (p.def.y - 26) * 0.64;

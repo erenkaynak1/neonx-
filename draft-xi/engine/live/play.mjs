@@ -86,6 +86,7 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     previous: null,
     link: null,
     shot: null,
+    reboundAt: null,
     held: false,
     duel: null,
     offside: [],
@@ -99,6 +100,7 @@ function gain(w, p, kind, touch = null) {
   }
   w.side = p.s;
   w.shot = null;
+  w.reboundAt = null;
   w.owner = p;
   w.held = kind === 'keeper';
   p.nextTouch = w.tick;
@@ -167,6 +169,7 @@ function release(w, p, a) {
 function finish(w, e) {
   w.link = null;
   w.shot = null;
+  w.reboundAt = null;
   w.ended = e.kind;
   record(w, e.kind, w.previous, { side: e.side });
 }
@@ -202,6 +205,7 @@ function free(w, old) {
   for (const k of ['x', 'y', 'z']) b[k] = old[k] + (b[k] - old[k]) * first;
   if (!winner && frame && first === frame.t) {
     rebound(b, frame);
+    w.reboundAt = w.tick;
     if (w.shot && b.vy * (w.players[w.shot.id].s ? 1 : -1) <= 0) w.shot = null;
     if (w.shot) {
       w.shot.react = w.tick + 7;
@@ -219,6 +223,7 @@ function free(w, old) {
   if (p.gk && inArea(p, b)) {
     if (w.shot?.id === p.id && save(w, p) === 'parry') {
       w.shot = null;
+      w.reboundAt = w.tick;
       record(w, 'parry', p, { from: w.previous.id, distance: dist(p, b) });
       return;
     }
@@ -339,7 +344,7 @@ export function step(w) {
   if (w.ended) return;
   if (w.link && w.tick >= w.link.until) w.link = null;
   for (const p of w.players) if (!w.tick || (w.tick + p.id) % 5 === 0) scan(w, p);
-  if (w.tick % 10 === 0) {
+  if (w.tick % 10 === 0 || w.reboundAt === w.tick) {
     const targets = [...shape(w, 0), ...shape(w, 1)];
     w.players.forEach((p, i) => (p.goal = targets[i]));
   }
