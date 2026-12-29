@@ -1,10 +1,15 @@
-import { fixture, comboStart, wideStart, spaceStart, switchStart } from './squads.mjs';
+import { fixture, duelStart, comboStart, wideStart, spaceStart, switchStart } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { HZ } from './physics.mjs';
 import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const duel = query.get('test') === 'duel';
+if (duel) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Bire bir';
+  document.querySelector('header small').textContent = 'Sarı · Hücumcu　 Beyaz · Savunmacı　 /　 ⅓ hız';
+}
 const combo = query.get('test') === 'combo';
 if (combo) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Verkaç';
@@ -38,6 +43,10 @@ let seed = Number(query.get('seed')) || 1,
   paused = false,
   tick = 0;
 const words = {
+  takeOn: 'Vücut çalımı',
+  beat: 'Rakibini geçti',
+  contained: 'Geçiş yolu kapandı',
+  duelLost: 'Topu kaybetti',
   goal: 'Gol',
   out: 'Top dışarıda',
   offside: 'Ofsayt',
@@ -56,23 +65,25 @@ function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
-  if (compareTouch || space || switchLab || combo) {
+  if (compareTouch || space || switchLab || combo || duel) {
     select.value = combo ? 'tikitaka' : 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = combo
-      ? index
-        ? 'Dönüş yolu kapalı'
-        : 'Dönüş yolu açık'
-      : switchLab
+    label.textContent = duel
+      ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
+      : combo
         ? index
-          ? 'Ters kanat kapalı'
-          : 'Ters kanat açık'
-        : space
+          ? 'Dönüş yolu kapalı'
+          : 'Dönüş yolu açık'
+        : switchLab
           ? index
-            ? 'Merkez kapalı'
-            : 'Merkez açık'
-          : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+            ? 'Ters kanat kapalı'
+            : 'Ters kanat açık'
+          : space
+            ? index
+              ? 'Merkez kapalı'
+              : 'Merkez açık'
+            : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -99,17 +110,22 @@ function panel(el, index) {
   function markers() {
     const ctx = canvas.getContext('2d');
     ctx.save();
-    for (const [i, color] of combo
-      ? [[6, '#ffdb40']]
-      : switchLab
-        ? [[4, '#ffdb40']]
-        : space
-          ? [[3, '#ffdb40']]
-          : [
-              [4, '#ffdb40'],
-              [5, '#fff'],
-            ]) {
-      const q = renderer.toScreen(view.bodies[space || switchLab ? 1 : 0][i]);
+    for (const [i, color] of duel
+      ? [
+          [10, '#ffdb40'],
+          [1, '#fff'],
+        ]
+      : combo
+        ? [[6, '#ffdb40']]
+        : switchLab
+          ? [[4, '#ffdb40']]
+          : space
+            ? [[3, '#ffdb40']]
+            : [
+                [4, '#ffdb40'],
+                [5, '#fff'],
+              ]) {
+      const q = renderer.toScreen(view.bodies[space || switchLab || (duel && i === 1) ? 1 : 0][i]);
       ctx.beginPath();
       ctx.arc(q.x, q.y, Math.max(7, canvas.clientHeight * 0.022), 0, Math.PI * 2);
       ctx.strokeStyle = color;
@@ -127,6 +143,10 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (duel) {
+        duelStart(w);
+        w.owner.a.dri = index ? 95 : 72;
+      }
       if (combo) comboStart(w, !!index);
       if (switchLab) switchStart(w, !!index);
       if (space) spaceStart(w, !!index);
@@ -167,7 +187,7 @@ function panel(el, index) {
       const e = w.events.at(-1);
       if (e?.kind === 'goal') info.score[e.side] = 1;
       renderer.draw(1);
-      if (overlap || space || switchLab || combo) markers();
+      if (overlap || space || switchLab || combo || duel) markers();
       el.querySelector('output').textContent = view.time.toFixed(1) + ' sn';
       el.querySelector('p').textContent = !e
         ? overlap
@@ -224,7 +244,7 @@ function frame(now) {
       30 * HZ,
       tick +
         (Math.min(100, now - last) * HZ) /
-          (compareTouch || overlap || space || switchLab || combo ? 2000 : 1000),
+          (duel ? 3000 : compareTouch || overlap || space || switchLab || combo ? 2000 : 1000),
     );
     draw(Math.floor(tick));
   }

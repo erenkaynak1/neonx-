@@ -1,3 +1,4 @@
+import { beginDuel, duelGoals, finishDuel } from './duel.mjs';
 import { linkPlay } from './combinations.mjs';
 import { FORMATIONS, zonePoint } from '../formations.mjs';
 import { makeRng } from '../core.mjs';
@@ -74,6 +75,7 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     previous: null,
     link: null,
     held: false,
+    duel: null,
     offside: [],
   };
 }
@@ -202,7 +204,8 @@ function control(w, p) {
       p.ready = w.tick + 24;
       return gain(w, defender, 'tackle');
     }
-    defender.ready = w.tick + 36;
+    defender.ready =
+      w.tick + (w.duel?.opponent === defender.id ? Math.round(55 - 0.26 * defender.a.tac) : 36);
     record(w, 'evade', p, { opponent: defender.id });
   }
   if (w.cushion > 0) {
@@ -221,6 +224,7 @@ function control(w, p) {
   // During patient build-up a newly observed run can break the usual carry rhythm.
   // Preserve the scheduled full decision if the runner still isn't the best option.
   if (
+    !w.duel &&
     !w.action &&
     w.tick < w.next &&
     w.link?.pivot === p.id &&
@@ -247,7 +251,10 @@ function control(w, p) {
       tempo = w.tactics[p.s].tempo;
     w.next = w.tick + (tempo === 'patient' ? 39 : tempo === 'fast' ? 15 : 24);
     if (w.link) w.link.lookAt = w.tick + Math.round(25 - 0.13 * p.a.vis);
-    if (a.kind !== 'carry') {
+    if (a.kind === 'takeOn') {
+      beginDuel(w, p, a);
+      record(w, 'takeOn', p, { opponent: a.opponent, side: a.side, room: a.room });
+    } else if (a.kind !== 'carry') {
       const turn = Math.abs(
         Math.atan2(
           Math.sin(Math.atan2(a.y - p.y, a.x - p.x) - p.face),
@@ -284,6 +291,7 @@ export function step(w) {
     const targets = [...shape(w, 0), ...shape(w, 1)];
     w.players.forEach((p, i) => (p.goal = targets[i]));
   }
+  duelGoals(w);
   const old = { ...w.ball };
   w.tick++;
   for (const p of w.players) {
@@ -300,6 +308,7 @@ export function step(w) {
     const exit = boundary(old, w.ball);
     if (exit) finish(w, exit);
   } else free(w, old);
+  finishDuel(w);
 }
 export function play(w, seconds = 30) {
   for (let i = 0; i < seconds * HZ && !w.ended; i++) step(w);

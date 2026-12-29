@@ -142,3 +142,39 @@ export function comboStart(w, closed) {
   w.ball.y = w.owner.y + 0.48;
   return w;
 }
+
+// Isolated right winger and a retreating full-back. Only starting geometry is set.
+export function duelStart(w) {
+  const home = [
+    [34, 8],
+    [8, 38],
+    [24, 35],
+    [39, 34],
+    [56, 48],
+    [30, 48],
+    [20, 57],
+    [40, 52],
+    [12, 64],
+    [34, 72],
+    [54, 68],
+  ];
+  const away = [
+    [34, 100],
+    [54, 72.5],
+    [38, 81],
+    [29, 80],
+    [15, 75],
+    [35, 66],
+    [42, 62],
+    [18, 58],
+    [44, 40],
+    [34, 38],
+    [15, 44],
+  ];
+  for (const p of w.players) [p.x, p.y] = (p.s ? away : home)[p.i];
+  w.owner = w.players[10];
+  w.owner.vy = 3;
+  w.ball.x = w.owner.x;
+  w.ball.y = w.owner.y + 0.48;
+  return w;
+}

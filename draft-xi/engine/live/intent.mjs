@@ -1,4 +1,5 @@
 // Read-only planning. Convert to team-relative metres only when choosing shape.
+import { takeOn } from './duel.mjs';
 import { combination } from './combinations.mjs';
 import { arrival, clamp, dist, drag } from './physics.mjs';
 import { known, pressureAt } from './perception.mjs';
@@ -131,6 +132,8 @@ export function decide(w, p) {
         (t.finishing === 'long' ? 3 : 0),
     });
   }
+  const duel = takeOn(w, p, rivals, t);
+  if (duel) candidates.push(duel);
   const mates = known(w, p, s);
   const map = field([p, ...mates], rivals);
   for (const q of mates) {

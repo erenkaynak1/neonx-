@@ -77,9 +77,9 @@ bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar
 
 | Ölçüm | Önce | Sonra |
 |---|---:|---:|
-| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/602|
-| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|224/545|
-| İki ayrı açıda yakın pas desteği |313/507|305/602|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/588|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|214/537|
+| İki ayrı açıda yakın pas desteği |313/507|274/588|
 
 Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
 açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
@@ -89,7 +89,7 @@ Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılm
 `replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
 olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
 Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
-6.710 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+6.606 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
 
 ## Pas tercihi ve koşu alanı
 
@@ -158,10 +158,10 @@ için 1–24 tohumlarıyla dengeli rakibe karşı ev sahibi deneme ve kontrol sa
 
 |Plan|Pas|Verkaç deneme / kontrol|Üçüncü adam|Baskıda geri pas|
 |---|---:|---:|---:|---:|
-|Dengeli|114|9 / 5|0 / 0|9 / 8|
-|Tiki-taka|138|2 / 2|3 / 1|7 / 6|
-|Kanat|125|0 / 0|0 / 0|14 / 5|
-|Kontra|115|0 / 0|1 / 1|9 / 4|
+|Dengeli|118|8 / 4|0 / 0|9 / 7|
+|Tiki-taka|136|2 / 2|2 / 1|5 / 5|
+|Kanat|122|0 / 0|0 / 0|13 / 4|
+|Kontra|109|0 / 0|1 / 1|7 / 2|
 
 Özel sahne standart ölçüme dahil değildir. Özellikle kısa pas planında verkaç
 sıklığı ve kanat planında baskıdan çıkış güvenilirliği hâlâ araştırılmalı.
@@ -180,6 +180,33 @@ markaj puanına göre kayar. Kaleye olan derinliğini korur.
 
 `node draft-xi/engine/live/combination-report.mjs --extended` 25–96 tohumlarını
 Tiki-taka ile çalıştırır. b2c079a sürümüne göre tamamlanan verkaç 2'den 5'e,
-pas 390'dan 403'e, doğrudan kesilen pas 23'ten 27'ye çıktı. Şut 26'dan 24'e
-indi. Toplam adım 95.677 ve 93.273. Kesitler ilk duruşta bittiği ve aynı
+pas 390'dan 395'e, doğrudan kesilen pas 23'ten 28'e çıktı. Şut 26'dan 22'ye
+indi. Toplam adım 95.677 ve 91.951. Kesitler ilk duruşta bittiği ve aynı
 kadrolar kullanıldığı için sayılar farklı maçlara genellenemez.
+
+## Bire bir mücadele
+
+`lab.html?test=duel&seed=1` aynı sağ kanat hücumunu üçte bir hızda oynatır.
+Yalnızca top sürme puanı değişir. Sarı halka hücumcuyu, beyaz halka ilk
+savunmacıyı gösterir. Vücut çalımı yön ve hız değişimiyle temsil edilir.
+Ayrı bir omuz animasyonu yoktur.
+
+Oyuncu yakın zamanda gördüğü rakibin iki yanındaki boşluğu değerlendirir.
+Geri çekilen uzaktaki savunmacıya gereksiz çalım yapmaz. Savunmacı gözlediği
+harekete, markaj yeteneğine ve müdahale talimatına göre yaklaşır. Başarısız
+hamlede toparlanırken yavaşlar. Top kontrol altında kalırsa 84 adım sonunda
+rakibin en az 1 m ilerisinde ve 1,5 m'den uzakta olma koşulları sınanır.
+Aradaki top kaybı girişimi sonlandırır. Topu tutmak tek başına başarı sayılmaz.
+
+`node draft-xi/engine/live/duel-report.mjs` her hücrede üç yatay konum, dört
+mesafe ve 12 tohumla 144 başlangıç dener. Sayılar başarılı geçiş adedidir.
+Top sürme 55 iken her sütunda 12 kez çalım dışında bir karar alınır.
+
+|Top sürme|Müdahale 50|Müdahale 75|Müdahale 95|
+|---|---:|---:|---:|
+|55|98|88|84|
+|72|116|94|89|
+|95|132|122|89|
+
+Güçlü savunmacıya karşı son iki satır eşit. Ayrıcalıklı bir sağ kanat
+pozisyonunun sonuçları maç geneli başarı oranı olarak kullanılamaz.

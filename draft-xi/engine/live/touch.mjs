@@ -33,9 +33,20 @@ export function firstTouch(w, p) {
 export function carryTouch(w, p) {
   const b = w.ball;
   const pace = Math.hypot(p.vx, p.vy);
-  const ticks = w.action ? 6 : Math.round(10 + (100 - p.a.dri) * 0.1 + pace * 0.55);
+  const cut = w.duel?.attacker === p.id && w.tick >= w.duel.cut;
+  const ticks = cut
+    ? Math.round(15 - 0.09 * p.a.dri)
+    : w.action
+      ? 6
+      : Math.round(10 + (100 - p.a.dri) * 0.1 + pace * 0.55);
   const lead = 0.4 + pace * (0.046 + (100 - p.a.dri) * 0.00062);
-  const angle = w.action ? p.face : pace > 1 ? Math.atan2(p.vy, p.vx) : p.face;
+  const angle = cut
+    ? Math.atan2(p.goal.y - p.y, p.goal.x - p.x)
+    : w.action
+      ? p.face
+      : pace > 1
+        ? Math.atan2(p.vy, p.vx)
+        : p.face;
   const x = p.vx + ((p.x + Math.cos(angle) * lead - b.x) * HZ) / ticks;
   const y = p.vy + ((p.y + Math.sin(angle) * lead - b.y) * HZ) / ticks;
   const k = Math.min(1, 10.5 / (Math.hypot(x, y) || 1));
