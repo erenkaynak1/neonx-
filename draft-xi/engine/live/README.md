@@ -34,7 +34,7 @@ alırsa iptal edilir. Olay kaydı oyuncu, hedef, tahmini zaman farkı, baskı ve
 vuruş sapmasını taşır. Arayüzün sonuç üzerinde etkisi yoktur.
 
 Yeni kesitlerde 32 eşleşmiş deneme için 4-3-3'te bek ve kanat rollerine
-yöneltilen ev sahibi pasları dengeli 45/109, kanat 111/183. Payda tüm denemelerin
+yöneltilen ev sahibi pasları dengeli 51/149, kanat 88/160. Payda tüm denemelerin
 toplam paslarıdır. Aynı ilk pasta yalnızca pas özellikleri 60'tan 95'e
 değiştiğinde ortalama mutlak yön hatası 1.49° ve 0.29° olmuştur.
 Bunlar parametre duyarlılığı kontrolleridir. Tek kadro, tek başlangıç ve
@@ -77,9 +77,9 @@ bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar
 
 | Ölçüm | Önce | Sonra |
 |---|---:|---:|
-| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|1/511|
-| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|176/455|
-| İki ayrı açıda yakın pas desteği |313/507|279/511|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|3/614|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|287/565|
+| İki ayrı açıda yakın pas desteği |313/507|338/614|
 
 Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
 açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
@@ -89,7 +89,24 @@ Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılm
 `replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
 olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
 Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
-7.488 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+7.170 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+
+## Pas tercihi ve koşu alanı
+
+`lab.html?test=space&seed=1` aynı kadro ve dengeli planla iki hücum açar.
+Sarı halkalı stoperin başlangıç yeri değişir. Başlangıçta iki pas seçeneği
+eşit uzaklıktadır. Lewis merkez açıkken Šulc'a, kapalıyken Baku'ya oynar.
+Seçim ve gerçek top teması ayrı ayrı test edilir. Koşu yönü testi ayrıca
+markajı sağdan sola taşıyarak santrforun seçtiği boşluğu kontrol eder.
+
+`space.mjs` içindeki opportunity, topun ve oyuncuların varış sürelerini,
+ilk dokunuş süresini, pas yolundaki müdahale riskini, kale açısını ve üç
+muhtemel şut yolunu birleştirir. Oyuncular yalnızca algıladıkları rakipleri
+kullanır. Tahminler vuruş kararı anında olayın space alanına yazılır.
+Değerler gol olasılığı değildir. Havadan ortalar için uçuş süresi yerden
+pas yaklaşımıyla kestirilir. Model tüm sahayı taramak yerine mevcut koşu
+ve pas adaylarını puanlar. Savunma emniyeti ve aldatıcı koşular farklı
+görevler olarak korunur.
 
 ## Kapsam
 

@@ -24,7 +24,7 @@ export function scan(w, p) {
       vx: q.vx,
       vy: q.vy,
       gk: q.gk,
-      a: { pac: q.a.pac },
+      a: { pac: q.a.pac, ft: q.a.ft },
       running: q.goal.job === 'run',
       overlap: q.goal.job === 'overlap',
       tick: w.tick,

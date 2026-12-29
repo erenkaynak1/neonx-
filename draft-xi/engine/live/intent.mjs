@@ -94,24 +94,9 @@ export function shape(w, s) {
   return attack ? coordinate(w, s, goals, line, counter) : assignMarks(w, s, goals);
 }
 
-// Test interception along the whole corridor instead of comparing endpoint distances.
-export function margin(p, target, rivals, speed) {
-  const length = dist(p, target);
-  let gap = 5;
-  for (const r of rivals) {
-    const u = clamp(
-      ((r.x - p.x) * (target.x - p.x) + (r.y - p.y) * (target.y - p.y)) / (length * length || 1),
-      0.1,
-      1,
-    );
-    for (const f of [u, Math.min(1, u + 0.15), 1]) {
-      const point = { x: p.x + (target.x - p.x) * f, y: p.y + (target.y - p.y) * f };
-      const time = (speed - Math.sqrt(Math.max(0, speed * speed - 2 * drag * length * f))) / drag;
-      gap = Math.min(gap, arrival(r, point) - time - 0.18);
-    }
-  }
-  return gap;
-}
+export { margin } from './space.mjs';
+import { opportunity } from './space.mjs';
+
 export function decide(w, p) {
   const s = p.s,
     t = w.tactics[s],
@@ -164,7 +149,12 @@ export function decide(w, p) {
       104,
     );
     const speed = clamp(10 + len * 0.32, 11, 25);
-    const gap = margin(p, { x, y }, rivals, speed);
+    const space = opportunity(p, q, { x, y }, rivals, speed);
+    const gap = space.gap;
+    // Vision and recency limit how much value the passer can recognise.
+    const read = clamp(0.35 + p.a.vis * 0.007 - q.age * 0.24, 0.25, 1);
+    const upside = read * space.value;
+
     const wide = Math.abs(q.x - 34) > 17;
     const fav =
       t.direction === 'wings'
@@ -180,6 +170,8 @@ export function decide(w, p) {
       3 +
       forward * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26) +
       clamp(gap, -1, 0.65) * (t.creativity === 'high' ? 3 : 5) +
+      upside -
+      space.risk * (t.creativity === 'high' ? 3.5 : 5.2) +
       (fav ? 3 : 0) +
       (q.overlap && forward > 0 && gap > 0 ? 2.4 : 0) +
       (cross ? 6 : 0) +
@@ -199,6 +191,7 @@ export function decide(w, p) {
       skill: cross ? p.a.cro : len > 23 ? p.a.lp : p.a.sp,
       score,
       gap,
+      space,
       through,
       cross,
     });

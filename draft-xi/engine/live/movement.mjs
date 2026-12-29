@@ -1,4 +1,5 @@
 import { arrival, clamp, dist } from './physics.mjs';
+import { runValue } from './space.mjs';
 import { known } from './perception.mjs';
 
 const back = (p) => ['LB', 'RB', 'LWB', 'RWB'].includes(p.role);
@@ -102,6 +103,7 @@ function outlets(w, s, goals, free, limit) {
           if (first && angle < 0.58) continue;
           const score =
             angle * 4 +
+            runValue(b, p, point, opponents) +
             Math.min(5, clearance(b, point, opponents)) * 0.7 -
             dist(p, point) * 0.58 -
             dist(goals[p.i], point) * 0.22 +
@@ -164,7 +166,8 @@ export function coordinate(w, s, goals, line, counter) {
       const point = best(
         [-8, -4, 4, 8].map((dx) => ({ x: clamp(runner.base.x + dx, 5, 63), y: depth(s, limit) })),
         (q) =>
-          Math.min(7, clearance(b, q, rivals)) -
+          runValue(b, runner, q, rivals) +
+          Math.min(7, clearance(b, q, rivals)) * 0.62 -
           0.24 * dist(q, runner) -
           0.12 * dist(q, runner.goal) -
           0.13 * Math.abs(q.x - 34),
@@ -187,7 +190,18 @@ export function coordinate(w, s, goals, line, counter) {
       free.filter((p) => p.role === 'CM' && same(p)),
       (p) => -dist(p, b),
     );
-    if (link && goals[link.i].job !== 'balance') set(link, b.x - 11 * flank, d - 3, 'outlet', 0.95);
+    if (link && goals[link.i].job !== 'balance') {
+      const rivals = known(w, link, 1 - s);
+      const point = best(
+        [-9, -3, 4].map((dy) => ({ x: b.x - 11 * flank, y: depth(s, Math.min(limit, d + dy)) })),
+        (q) =>
+          runValue(b, link, q, rivals) +
+          Math.min(5, clearance(b, q, rivals)) * 0.45 -
+          dist(link, q) * 0.28 -
+          dist(link.goal, q) * 0.14,
+      );
+      set(link, point.x, depth(s, point.y), 'outlet', 0.95);
+    }
   }
   // Reserve lanes in tactical priority order. Never displace a player racing for the ball.
   const fixed = [],

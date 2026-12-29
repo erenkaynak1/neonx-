@@ -38,3 +38,37 @@ export function wideStart(w) {
   w.ball.y = p.y + 0.48;
   return w;
 }
+
+// Equal pass distances. The only difference is the position of the central marker.
+export function spaceStart(w, closed) {
+  const home = [
+    [34, 8],
+    [9, 43],
+    [24, 39],
+    [40, 40],
+    [61, 47],
+    [44, 69],
+    [18, 58],
+    [40, 54],
+    [9, 75],
+    [34, 86],
+    [54, 86],
+  ];
+  const away = [
+    [34, 103],
+    [63, 67],
+    [7, 97],
+    closed ? [34, 88] : [13, 90],
+    [6, 80],
+    [24, 62],
+    [30, 56],
+    [53, 52],
+    [16, 46],
+    [34, 43],
+    [57, 40],
+  ];
+  for (const p of w.players) [p.x, p.y] = (p.s ? away : home)[p.i];
+  w.ball.x = w.owner.x;
+  w.ball.y = w.owner.y + 0.48;
+  return w;
+}

@@ -119,6 +119,7 @@ function release(w, p, a) {
   record(w, a.kind, p, {
     to: a.to,
     gap: a.gap,
+    space: a.space,
     seenAgo: a.seenAgo,
     skill: a.skill,
     pressure: a.pressure,
