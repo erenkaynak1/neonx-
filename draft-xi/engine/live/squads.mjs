@@ -281,3 +281,13 @@ export function restartStart(w, attackLast = false) {
   Object.assign(w.ball, { x: 59, y: 96, z: 0.7, vx: 5, vy: 16, vz: 2 });
   return w;
 }
+
+// The winger chooses the action. Only the delivery rating differs across panels.
+export function wingTrial(w, seed, rating) {
+  aerialStart(w, 34 + (seed % 10));
+  w.action = null;
+  w.next = 1;
+  w.owner.y = w.ball.y = 83 + (seed % 12);
+  w.owner.a.cro = rating;
+  return w;
+}

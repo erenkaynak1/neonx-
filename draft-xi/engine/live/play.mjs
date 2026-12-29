@@ -1,3 +1,4 @@
+import { tackleEdge, delivery } from './technique.mjs';
 import { restartAt } from './restarts.mjs';
 import { challenge, whistle, prepare } from './referee.mjs';
 import { readCross, aerialRuns, headContact, redirect, jumpHeight } from './aerial.mjs';
@@ -134,19 +135,24 @@ function release(w, p, a) {
     }
   }
   // Keep a cross in the runner's path, clear of the keeper's immediate reach.
+  if (a.cross) {
+    a.x = clamp(a.x + (a.offsetX ?? 0), 1, 67);
+    a.y = clamp(a.y + (a.offsetY ?? 0), 1, 104);
+  }
   if (a.cross) a.y = p.s ? Math.max(9, a.y) : Math.min(96, a.y);
   const length = dist(b, a);
   const error =
     jitter(w) *
     (a.kind === 'shot' ? shotSpread(p, a) : 0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
-  const angle = Math.atan2(a.y - b.y, a.x - b.x) + error;
-  b.vx = a.speed * Math.cos(angle);
-  b.vy = a.speed * Math.sin(angle);
-  b.vz = a.cross
-    ? launchHeight(length, { ...a, height: 1.9 }, 0)
-    : a.kind === 'shot'
-      ? launchHeight(length, a, w.rng.roll() / 5000 - 1)
-      : 0;
+  const heading = Math.atan2(a.y - b.y, a.x - b.x) + error;
+  const flight = a.cross ? delivery(length, a, jitter(w), jitter(w)) : null;
+  const bend = flight ? (p.s ? -1 : 1) * Math.sign(p.x - 34) * flight.bend : 0;
+  const angle = heading - bend / 2;
+  b.curve = bend / (flight?.arc || 1);
+  const speed = flight?.speed ?? a.speed;
+  b.vx = speed * Math.cos(angle);
+  b.vy = speed * Math.sin(angle);
+  b.vz = a.cross ? flight.vz : a.kind === 'shot' ? launchHeight(length, a, w.rng.roll() / 5000 - 1) : 0;
   w.shot = a.kind === 'shot' ? watchShot(w, p) : null;
   p.ready = w.tick + 15;
   p.kick = p.ready;
@@ -185,6 +191,7 @@ function release(w, p, a) {
     error,
     through: a.through,
     cross: a.cross,
+    ...(flight ? { speed, vz: b.vz, aimX: a.x, aimY: a.y } : {}),
     length,
   });
 }
@@ -241,6 +248,7 @@ function free(w, old) {
   for (const k of ['x', 'y', 'z']) b[k] = old[k] + (b[k] - old[k]) * first;
   if (!winner && frame && first === frame.t) {
     w.crossRuns = null;
+    b.curve = 0;
     rebound(b, frame);
     w.reboundAt = w.tick;
     if (w.shot && b.vy * (w.players[w.shot.id].s ? 1 : -1) <= 0) w.shot = null;
@@ -257,6 +265,7 @@ function free(w, old) {
   if (!winner) return finish(w, exit);
   if (w.directRestart && winner === w.lastTouch) return finish(w, { kind: 'doubleTouch' });
   if (w.offside.includes(winner)) return finish(w, { kind: 'offside' });
+  b.curve = 0;
   const p = winner;
   w.lastTouch = p;
   w.directRestart = null;
@@ -309,7 +318,7 @@ function control(w, p) {
       .sort((a, c) => dist(a, b) - dist(c, b))[0];
   if (defender) {
     const t = w.tactics[defender.s];
-    const edge = defender.a.tac - p.a.dri + 0.35 * (defender.a.str - p.a.str);
+    const edge = tackleEdge(p, defender, b);
     const success =
       edge + 45 * jitter(w) + (t.tackling === 'hard' ? 8 : t.tackling === 'careful' ? -8 : 0) > 0;
     const foul = challenge(w, p, defender, success);
@@ -439,7 +448,7 @@ export function step(w) {
     p.inX = p.vx;
     p.inY = p.vy;
   }
-  separate(w.active, w.crossRuns);
+  separate(w.active, w.crossRuns, w.owner);
   if (w.owner) {
     control(w, w.owner);
     if (w.restart || w.ended) return;

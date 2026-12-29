@@ -79,8 +79,9 @@ export function assignMarks(w, s, goals) {
     taken.add(q.id);
     g.mark = q.id;
     const k = clamp(0.2 + p.a.mar * 0.006 + (q.running ? 0.12 : 0) - 0.24 * q.age, 0.2, 0.91);
-    g.x += (q.x + clamp((34 - q.x) * 0.09, -1, 1) - g.x) * k;
-    g.y = clamp(g.y + (q.y - sign(s) * 1.6 - g.y) * k, 1, 104);
+    const anticipate = q.running ? clamp((p.a.mar - 50) / 45, 0, 1) * clamp(0.42 - q.age, 0, 0.42) : 0;
+    g.x += (q.x + q.vx * anticipate + clamp((34 - q.x) * 0.09, -1, 1) - g.x) * k;
+    g.y = clamp(g.y + (q.y + q.vy * anticipate - sign(s) * 1.6 - g.y) * k, 1, 104);
     g.pace = q.running ? 0.96 : 0.84;
   }
   return goals;
@@ -144,14 +145,7 @@ function outlets(w, s, goals, free, limit) {
 // Keep the opposite wing high. Use the winger's own observations to pick a lane.
 function checkShort(w, s, goals, limit) {
   const p = w.owner;
-  if (
-    !p ||
-    p.s !== s ||
-    !mid(p) ||
-    w.tactics[s].passing !== 'short' ||
-    p.role === 'DM' ||
-    depth(s, p.y) > 76
-  )
+  if (!p || p.s !== s || !mid(p) || w.tactics[s].passing !== 'short' || p.role === 'DM' || depth(s, p.y) > 76)
     return;
   const rivals = known(w, p, 1 - s);
   const pressing = rivals.some((r) => r.age < 0.5 && dist(r, p) < 10);
@@ -188,8 +182,7 @@ function checkShort(w, s, goals, limit) {
     }
   const spot = best(
     options,
-    (q) =>
-      runValue(p, wide, q, seen) - dist(wide, q) * 0.16 - dist(p, q) * 0.18 - dist(wide.goal, q) * 0.12,
+    (q) => runValue(p, wide, q, seen) - dist(wide, q) * 0.16 - dist(p, q) * 0.18 - dist(wide.goal, q) * 0.12,
   );
   if (spot) goals[wide.i] = { ...spot, job: 'check', pace: 0.98 };
 }
@@ -359,10 +352,7 @@ export function coordinate(w, s, goals, line, counter) {
             const q = { x: g.x + dx, y: g.y + dy * sign(s) };
             if (q.x >= 2 && q.x <= 66 && depth(s, q.y) >= 3 && depth(s, q.y) <= limit) candidates.push(q);
           }
-        const spot = best(
-          candidates,
-          (q) => Math.min(6, ...fixed.map((r) => dist(r, q))) * 10 - dist(q, g),
-        );
+        const spot = best(candidates, (q) => Math.min(6, ...fixed.map((r) => dist(r, q))) * 10 - dist(q, g));
         if (spot) Object.assign(g, spot);
       }
       fixed.push(g);

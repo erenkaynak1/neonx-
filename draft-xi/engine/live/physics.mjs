@@ -36,7 +36,7 @@ export function move(p) {
 }
 
 // Equal mass except when bracing for a contested cross. Remove closing speed along the normal, preserve tangential motion.
-export function separate(list, runs) {
+export function separate(list, runs, owner) {
   for (let i = 0; i < list.length; i++)
     for (let j = 0; j < i; j++) {
       const a = list[i],
@@ -48,7 +48,8 @@ export function separate(list, runs) {
         nx = d ? x / d : 1,
         ny = d ? y / d : 0;
       const contested = runs?.length === 2 && runs.every((r) => r.id === a.id || r.id === b.id);
-      const share = contested ? (50 + b.a.str) / (100 + a.a.str + b.a.str) : 0.5;
+      const shoulder = owner && (owner === a || owner === b) && a.s !== b.s && !a.gk && !b.gk;
+      const share = contested || shoulder ? clamp(0.5 + (b.a.str - a.a.str) * 0.004, 0.28, 0.72) : 0.5;
       const impulse = Math.min(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny);
       for (const [p, k] of [
         [a, share],
@@ -65,15 +66,28 @@ export function roll(b) {
   const v = Math.hypot(b.vx, b.vy);
   const loss = b.z > 0 || b.vz > 0 ? 0.012 * v * v : drag;
   const k = Math.max(0, 1 - (loss * dt) / (v || 1));
-  b.x += (b.vx * dt * (1 + k)) / 2;
-  b.y += (b.vy * dt * (1 + k)) / 2;
-  b.vx *= k;
-  b.vy *= k;
+  if (b.curve) {
+    const turn = (b.curve * v * dt * (1 + k)) / 2;
+    const c = Math.cos(turn),
+      s = Math.sin(turn);
+    const vx = b.vx * c - b.vy * s,
+      vy = b.vx * s + b.vy * c;
+    b.x += ((b.vx + vx * k) * dt) / 2;
+    b.y += ((b.vy + vy * k) * dt) / 2;
+    b.vx = vx * k;
+    b.vy = vy * k;
+  } else {
+    b.x += (b.vx * dt * (1 + k)) / 2;
+    b.y += (b.vy * dt * (1 + k)) / 2;
+    b.vx *= k;
+    b.vy *= k;
+  }
   if (b.z > 0 || b.vz > 0) {
     b.z += b.vz * dt - 4.905 * dt * dt;
     b.vz -= 9.81 * dt;
     if (b.z <= 0) {
       b.z = 0;
+      b.curve = 0;
       b.vz = b.vz < -1 ? -b.vz * 0.42 : 0;
       b.vx *= 0.86;
       b.vy *= 0.86;

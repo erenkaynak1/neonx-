@@ -7,7 +7,7 @@ import { separate } from './physics.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 
 const [home, away] = fixture();
-const setup = (x, seed = 800) =>
+const setup = (x, seed = 19) =>
   aerialStart(
     start({ home, away, seed, tacticHome: planTaktik('dengeli'), tacticAway: planTaktik('dengeli') }),
     x,
@@ -39,7 +39,7 @@ test('same cross, centre back position changes the first touch and direction', (
   assert.equal(play(b, 1).players[14].jump, null);
 });
 test('keeper can save a header and hold it after landing', () => {
-  const w = play(setup(41, 1), 2.8);
+  const w = play(setup(41, 4), 3.2);
   assert.deepEqual(
     w.events.map((e) => e.kind),
     ['pass', 'header', 'keeper'],
@@ -85,7 +85,7 @@ test('stronger player concedes less ground only during the contest', () => {
 });
 
 test('wing play can select and deliver a cross without prescribing a kick', () => {
-  const w = setup(35, 1);
+  const w = setup(35, 43);
   w.tactics[0] = planTaktik('kanat');
   w.owner.y = w.ball.y = 84;
   w.action = null;

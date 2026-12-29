@@ -33,7 +33,7 @@ test('both ends and either side use the last touch to select the restart', () =>
 });
 test('identical exit after different touches: corner cross vs keeper outlet', () => {
   for (const attackLast of [true, false]) {
-    const w = restartStart(setup(), attackLast);
+    const w = restartStart(start({ home, away, continuous: true, seed: 1 }), attackLast);
     play(w, 1);
     assert.equal(w.events[0].kind, 'out');
     assert.equal(w.events[0].player, attackLast ? 10 : 12);

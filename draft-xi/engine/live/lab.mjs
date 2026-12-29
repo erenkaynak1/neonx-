@@ -1,5 +1,6 @@
 import {
   fixture,
+  wingTrial,
   restartStart,
   finishStart,
   reboundStart,
@@ -17,6 +18,11 @@ import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const skillLab = query.get('test') === 'crossing';
+if (skillLab) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Orta kalitesi';
+  document.querySelector('header small').textContent = 'Kanat oyunu　 /　 Aynı pozisyon　 /　 ½ hız';
+}
 const restartLab = query.get('test') === 'restart';
 const continuous = restartLab || (!query.has('test') && !query.has('touch') && !query.has('overlap'));
 const duration = continuous ? 180 : 30;
@@ -77,7 +83,7 @@ if (compareTouch) {
   document.querySelector('header small').textContent =
     'Zaïre-Emery · Sadece ilk kontrol puanı değişiyor · ½ hız';
 }
-let seed = Number(query.get('seed')) || (foulLab ? 5 : 1),
+let seed = Number(query.get('seed')) || (skillLab ? 122 : aerialLab ? 19 : foulLab ? 5 : 1),
   paused = false,
   tick = 0;
 const words = {
@@ -122,6 +128,7 @@ function panel(el, index) {
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
   if (
+    skillLab ||
     restartLab ||
     foulLab ||
     aerialLab ||
@@ -133,42 +140,44 @@ function panel(el, index) {
     combo ||
     duel
   ) {
-    select.value = combo ? 'tikitaka' : 'dengeli';
+    select.value = skillLab ? 'kanat' : combo ? 'tikitaka' : 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = restartLab
-      ? index
-        ? 'Son temas · Hücum'
-        : 'Son temas · Savunma'
-      : foulLab
+    label.textContent = skillLab
+      ? 'Orta  ' + (index ? 90 : 60) + ' / 100'
+      : restartLab
         ? index
-          ? 'Ceza sahası içi'
-          : 'Ceza sahası dışı'
-        : aerialLab
+          ? 'Son temas · Hücum'
+          : 'Son temas · Savunma'
+        : foulLab
           ? index
-            ? 'Stoper forvete yakın'
-            : 'Stoper kanada açılmış'
-          : reboundLab
+            ? 'Ceza sahası içi'
+            : 'Ceza sahası dışı'
+          : aerialLab
             ? index
-              ? 'Stoper 3 m daha genişte'
-              : 'Stoper merkezde'
-            : keeperLab
-              ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
-              : duel
-                ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
-                : combo
-                  ? index
-                    ? 'Dönüş yolu kapalı'
-                    : 'Dönüş yolu açık'
-                  : switchLab
+              ? 'Stoper forvete yakın'
+              : 'Stoper kanada açılmış'
+            : reboundLab
+              ? index
+                ? 'Stoper 3 m daha genişte'
+                : 'Stoper merkezde'
+              : keeperLab
+                ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
+                : duel
+                  ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
+                  : combo
                     ? index
-                      ? 'Ters kanat kapalı'
-                      : 'Ters kanat açık'
-                    : space
+                      ? 'Dönüş yolu kapalı'
+                      : 'Dönüş yolu açık'
+                    : switchLab
                       ? index
-                        ? 'Merkez kapalı'
-                        : 'Merkez açık'
-                      : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+                        ? 'Ters kanat kapalı'
+                        : 'Ters kanat açık'
+                      : space
+                        ? index
+                          ? 'Merkez kapalı'
+                          : 'Merkez açık'
+                        : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -239,6 +248,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (skillLab) wingTrial(w, seed, index ? 90 : 60);
       if (restartLab) restartStart(w, !!index);
       if (foulLab) foulStart(w, !!index);
       if (aerialLab) aerialStart(w, index ? 36 : 41);
@@ -385,7 +395,14 @@ function frame(now) {
               ? 5000
               : duel
                 ? 3000
-                : aerialLab || reboundLab || compareTouch || overlap || space || switchLab || combo
+                : skillLab ||
+                    aerialLab ||
+                    reboundLab ||
+                    compareTouch ||
+                    overlap ||
+                    space ||
+                    switchLab ||
+                    combo
                   ? 2000
                   : 1000),
     );

@@ -23,12 +23,25 @@ export function readCross(w) {
       if (p.gk || p === w.previous || w.offside.includes(p) || p.ready > w.tick + n) continue;
       const time = n / HZ,
         eta = arrival(p, b);
-      if (eta > time + 0.17) continue;
+      // The intended runner already knows the route. Other players need to read
+      // the flight before committing to a jump, especially on a fast cross.
+      const reaction = p === w.receiver ? 0 : 0.08 + 0.004 * (100 - (p.s === w.side ? p.a.posn : p.a.mar));
+      if (eta + reaction > time + 0.17) continue;
       const skill = p.s === w.side ? p.a.posn : p.a.mar;
       const cost =
-        Math.abs(b.z - 1.57 - lift(p)) + Math.max(0, eta - time + 0.18) * 2 + 0.13 * eta - 0.003 * skill;
+        Math.abs(b.z - 1.57 - lift(p)) +
+        Math.max(0, eta + reaction - time + 0.18) * 2 +
+        0.13 * eta -
+        0.003 * skill;
       if (!options[p.s] || cost < options[p.s].cost)
-        options[p.s] = { id: p.id, x: b.x, y: b.y, at: w.tick + n, cost };
+        options[p.s] = {
+          id: p.id,
+          x: b.x,
+          y: b.y,
+          at: w.tick + n,
+          readAt: w.tick + Math.round(reaction * HZ),
+          cost,
+        };
     }
   }
   const runs = options.filter(Boolean);
@@ -42,6 +55,7 @@ export function aerialRuns(w) {
     return;
   }
   for (const r of w.crossRuns) {
+    if (w.tick < r.readAt) continue;
     const p = w.players[r.id];
     const remaining = (r.at - w.tick) / HZ;
     if (remaining < -0.13) continue;

@@ -21,7 +21,11 @@ export function firstTouch(w, p) {
     Math.max(0, speed - cushion) * (1 + 0.18 * (1 - facing)) + Math.abs(b.vz) * 0.36 + 2 * pressure;
   const excess = load - (6.5 + 0.16 * p.a.ft);
   const nearest = opponents.sort((a, c) => dist(a, p) - dist(c, p))[0];
-  const escape = nearest ? Math.sign(p.x - nearest.x) * pressure : 0;
+  // An accurate first touch can take the ball across the body away from pressure.
+  const control = clamp((p.a.ft - 45) / 50, 0, 1);
+  const close = clamp((pressure - 0.5) * 2, 0, 1);
+  const escape = nearest ? Math.sign(p.x - nearest.x) * pressure * (1 + close * (1.1 * control - 0.65)) : 0;
+  const touchSpeed = 1.45 + close * (0.6 - control) * 1.2;
   const error = clamp(excess / 10, 0, 1);
   const direction = Math.atan2(p.s ? -1 : 1, escape + clamp((34 - p.x) / 35, -0.55, 0.55));
   const heavy = excess > 2.6;
@@ -32,8 +36,8 @@ export function firstTouch(w, p) {
     load,
     skill: p.a.ft,
     ticks: Math.round(7 + (100 - p.a.ft) * 0.29 + pressure * 5 + error * 8),
-    vx: p.vx + dx * residual + (heavy ? 0 : 1.45 * Math.cos(direction)),
-    vy: p.vy + dy * residual + (heavy ? 0 : 1.45 * Math.sin(direction)),
+    vx: p.vx + dx * residual + (heavy ? 0 : touchSpeed * Math.cos(direction)),
+    vy: p.vy + dy * residual + (heavy ? 0 : touchSpeed * Math.sin(direction)),
   };
 }
 

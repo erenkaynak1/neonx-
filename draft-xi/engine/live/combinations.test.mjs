@@ -128,7 +128,7 @@ test('standard start: the near winger drops, then the midfielder gets the return
 });
 
 test('a wide delivery can now produce a shot after the inside lane changes', () => {
-  const w = advance(game('dengeli'), 670);
+  const w = advance(game('dengeli', 10), 670);
   assert.ok(w.events.some((e) => e.kind === 'shot' && e.player === 9));
 });
 

@@ -8,8 +8,7 @@ export function takeOn(w, p, rivals, tactic) {
   if (w.held || p.gk || p.duelReady > w.tick || d < 53 || d > 97 || p.vy * dir < -0.5) return;
   const front = rivals
     .filter(
-      (q) =>
-        !q.gk && q.age < 0.25 && (q.y - p.y) * dir > 1.7 && Math.abs(q.x - p.x) < 2.6 && dist(q, p) < 6,
+      (q) => !q.gk && q.age < 0.25 && (q.y - p.y) * dir > 1.7 && Math.abs(q.x - p.x) < 2.6 && dist(q, p) < 6,
     )
     .sort((a, b) => dist(a, p) - dist(b, p))[0];
   if (!front) return;
@@ -37,8 +36,7 @@ export function takeOn(w, p, rivals, tactic) {
       (inside ? 0.55 : 0) +
       (tactic.finishing === 'dribble' ? 2 : 0) -
       (tactic.passing === 'short' ? 1.3 : 0);
-    if (!best || score > best.score + 1e-6)
-      best = { kind: 'takeOn', score, side, opponent: front.id, room };
+    if (!best || score > best.score + 1e-6) best = { kind: 'takeOn', score, side, opponent: front.id, room };
   }
   return best;
 }
@@ -85,12 +83,22 @@ export function duelGoals(w) {
   const careful = w.tactics[q.s].tackling === 'careful';
   const standOff = w.tactics[q.s].tackling === 'hard' ? 0.2 : careful ? 1.2 : 0.7;
   const gap = (q.y - seen.y) * dir;
-  if (gap < 0.6 || dist(q, w.ball) < 1.15) return;
+  if (gap < 0.6 || dist(q, w.ball) < 1.15) {
+    // Match the runner's lateral movement instead of chasing the last ball position.
+    const lead = 0.06 + discipline * 0.17;
+    q.goal = {
+      x: clamp(seen.x + seen.vx * lead, 1, 67),
+      y: clamp(seen.y + seen.vy * lead + dir * standOff * 0.5, 0, 105),
+      pace: 0.75 + 0.2 * discipline,
+      job: 'press',
+    };
+    return;
+  }
   const cue = seen.lean ?? 0;
-  const targetX = seen.x + seen.vx * 0.22 + cue * (1 - discipline) * 2.6;
+  const targetX = seen.x + seen.vx * (0.13 + discipline * 0.18) + cue * (1 - discipline) * 3.2;
   q.goal = {
     x: clamp(targetX, 1, 67),
-    y: seen.y + dir * standOff,
+    y: seen.y + dir * standOff + seen.vy * 0.12 * discipline,
     pace: gap > 3 ? 0.95 : 0.64,
     job: 'press',
   };

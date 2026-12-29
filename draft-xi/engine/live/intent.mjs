@@ -1,3 +1,4 @@
+import { crossTarget } from './technique.mjs';
 import { secondBall } from './second-ball.mjs';
 import { shotPlan, guard } from './finishing.mjs';
 // Read-only planning. Convert to team-relative metres only when choosing shape.
@@ -94,8 +95,7 @@ export function shape(w, s) {
     }
     const wing = t.direction === 'wings',
       short = t.passing === 'short';
-    const x =
-      34 + (p.base.x - 34) * (wing ? 1.12 : short ? 0.74 : 0.95) + (b.x - 34) * (short ? 0.31 : 0.13);
+    const x = 34 + (p.base.x - 34) * (wing ? 1.12 : short ? 0.74 : 0.95) + (b.x - 34) * (short ? 0.31 : 0.13);
     const y = clamp(d * 0.69 + (p.base.y - 54) * (short ? 0.57 : 0.79) + 14, 5, 98);
     return aim(x, depth(s, Math.min(y, Math.max(d, line) - 1)), 0.72, 'support');
   });
@@ -155,11 +155,15 @@ export function decide(w, p) {
     const through = !cross && q.running && forward > 3;
     const lead = Math.max(0, Math.min(1.25, len / 16) - q.age);
     const x = clamp(q.x + q.vx * lead, 2.3, 65.7);
-    const y = clamp(
-      q.y + q.vy * lead + (through ? sign(s) * (t.finishing === 'through' ? 6 : 3) : 0),
-      1,
-      104,
-    );
+    // A through ball can stretch a fast run further, but only as far as the
+    // passer can judge from a recent sighting. Reuse the same lead at release.
+    const runLead = through
+      ? sign(s) *
+        (t.finishing === 'through'
+          ? 6 * clamp(1 + (q.a.pac - 75) * 0.014 * clamp(p.a.vis / 100 - q.age, 0, 1), 0.7, 1.25)
+          : 3)
+      : 0;
+    const y = clamp(q.y + q.vy * lead + runLead, 1, 104);
     let speed = clamp(10 + len * 0.32, 11, 25);
     let space = opportunity(p, q, { x, y }, rivals, speed);
     // Use a softer delivery across an uncontested corridor only if it stays safe.
@@ -216,7 +220,7 @@ export function decide(w, p) {
       seenAgo: q.age,
       room,
       switchBonus,
-      runLead: through ? sign(s) * (t.finishing === 'through' ? 6 : 3) : 0,
+      runLead,
       x,
       y,
       speed,
@@ -246,5 +250,7 @@ export function decide(w, p) {
       }
     }
   }
-  return { ...candidates.sort((a, b) => b.score - a.score)[0], pressure };
+  const choice = { ...candidates.sort((a, b) => b.score - a.score)[0], pressure };
+  if (choice.cross) crossTarget(w, p, choice, rivals);
+  return choice;
 }

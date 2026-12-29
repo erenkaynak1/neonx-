@@ -16,7 +16,7 @@ export function resetPlay(w) {
   w.held = false;
   w.offside = [];
   w.directRestart = null;
-  Object.assign(w.ball, { vx: 0, vy: 0, vz: 0, z: 0 });
+  Object.assign(w.ball, { vx: 0, vy: 0, vz: 0, z: 0, curve: 0 });
   for (const p of w.active) {
     p.jump = null;
     p.memory = [];

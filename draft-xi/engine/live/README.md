@@ -201,15 +201,15 @@ Aradaki top kaybı girişimi sonlandırır. Topu tutmak tek başına başarı sa
 
 `node draft-xi/engine/live/duel-report.mjs` her hücrede üç yatay konum, dört
 mesafe ve 12 tohumla 144 başlangıç dener. Sayılar başarılı geçiş adedidir.
-Top sürme 55 iken her sütunda 12 kez çalım dışında bir karar alınır.
+Faul nedeniyle kesilen girişimler başarılı geçiş sayılmaz.
 
 |Top sürme|Müdahale 50|Müdahale 75|Müdahale 95|
 |---|---:|---:|---:|
-|55|98|88|84|
-|72|116|94|89|
-|95|132|122|89|
+|55|96|85|84|
+|72|115|97|88|
+|95|128|123|85|
 
-Güçlü savunmacıya karşı son iki satır eşit. Ayrıcalıklı bir sağ kanat
+Güçlü savunmacıya karşı son iki satır birbirine yakın. Tek bir sağ kanat
 pozisyonunun sonuçları maç geneli başarı oranı olarak kullanılamaz.
 
 ## Şut ve kaleci
@@ -259,10 +259,10 @@ temas sırasında belli olur.
 
 ## Ortalar ve kafa vuruşları
 
-`lab.html?test=aerial&seed=800` iki sahada aynı ortayı yarı hızda gösterir.
+`lab.html?test=aerial&seed=19` iki sahada aynı ortayı yarı hızda gösterir.
 İlk orta deney için önceden seçilir. Stoperin başlangıç konumu 5 metre
 değişir. Sarı halka forveti, beyaz halka stoperi izler. Bu örnekte solda
-forvet gol atar, sağda stoper uzaklaştırır. `seed=1` ile soldaki vuruşu
+forvet gol atar, sağda stoper uzaklaştırır. `seed=4` ile soldaki vuruşu
 kaleci tutar.
 
 Her takım düşen top için bir saha oyuncusu seçer. Ofsayt konumundakiler
@@ -276,7 +276,7 @@ Bu sürüm yalnızca orta olarak seçilen paslarda hava mücadelesi başlatır.
 `node draft-xi/engine/live/aerial-report.mjs` iki kontrollü deneyi tekrarlar.
 
 - Kanat oyuncusu ilk kararı kendisi verir. 96 farklı başlangıçta altı
-  saniyelik kesitlerde 71 orta, 46 kafa şutu ve 16 kafayla uzaklaştırma görüldü.
+  saniyelik kesitlerde 63 orta, 30 kafa şutu ve 11 kafayla uzaklaştırma görüldü.
 - Daha gerideki aynı kanat başlangıcında 96 farklı tohumla ilk pası
   karşılayan oyuncu 50 kez kontrol etti, 46 kez topu ayağından açtı.
   Önceki sürümde 96 denemede de top açılmıştı. Yerden gelen uzun paslarda
@@ -323,7 +323,47 @@ aut verilir. Sağ sahada atak ilerledikten sonra taç da izlenebilir.
   dokunuşu endirekt vuruşla sonuçlanır. Gol sonrası golü yiyen takım başlar.
 
 `node draft-xi/engine/live/continuous-report.mjs` kanat oyunuyla dengeli
-rakibi 36 ayrı üç dakikalık kesitte karşılaştırır. Bu sürümde 29 gol,
-29 santra, 110 taç, 35 aut, 6 korner ve 5 serbest vuruş gözlendi.
-En uzun hazırlık 9,4 saniye sürdü. Deneyler aynı başlangıç hücumuyla
+rakibi 36 ayrı üç dakikalık kesitte karşılaştırır. Bu sürümde 31 gol,
+31 santra, 121 taç, 38 aut, 7 korner ve 7 serbest vuruş gözlendi.
+En uzun hazırlık yaklaşık 9 saniye sürdü. Deneyler aynı başlangıç hücumuyla
 başladığından bu toplamlar tam maç sıklıklarını temsil etmez.
+
+## Taktik ve oyuncu özellikleri
+
+`lab.html?test=crossing&seed=122` aynı kanat hücumunda sadece orta puanını
+değiştirir. Solda savunmacı topu uzaklaştırır. Sağda forvetin kafa vuruşunu
+kaleci tutar. İki kanat oyuncusu da aynı anda aynı takım arkadaşına orta açar.
+
+Taktik, pas ve koşu tercihlerini yönlendirir. Taktik adına göre kadro bonusu
+verilmez. Mevcut havuzdan gelen özellikler şu hesaplara girer.
+
+- Orta ve vizyon, görülen savunmacıdan uzağa bırakılacak topun hedefini
+  etkiler. Orta puanı ayrıca falsoyu, vuruş hızını ve yükseklik hatasını
+  değiştirir. Topla ilk temas veya sekme falsonun etkisini bitirir.
+- Ara pası talimatında koşucunun hızı, pasörün görüşü ve son gözlemin yaşı
+  pasın ne kadar öne atılacağını belirler.
+- Markaj, rakibin yanal hareketine uyumu ve hava topuna tepki süresini
+  etkiler. Güç, yakın temasta yer kaybını ve topu koruma becerisini değiştirir.
+- İlk kontrol, yakın baskıda topun rakipten uzağa hangi açıyla ve hızla
+  alınacağını etkiler.
+
+`node draft-xi/engine/live/technique-benchmark.mjs` eşleştirilmiş denemeleri
+çalıştırır. Tek bir grubu çalıştırmak için komutun sonuna örneğin
+`kanat`, `tikitaka`, `cross`, `a_str` veya `d_mar` eklenebilir.
+
+| Ölçüm | 60 | 75 | 90 |
+|---|---:|---:|---:|
+| Kanat oyununda ilk tercih orta olduğunda kafa şutu | 39/86 | 44/86 | 50/86 |
+| Tiki-taka ile iki pasın peş peşe tamamlanması | 66/144 | 83/144 | 101/144 |
+| Hedefi sabit ortada kafa şutu | 97/720 | 153/720 | 244/720 |
+| Hücumcunun fizik gücüne göre topu kaptırması | 163/946 | 135/946 | 96/946 |
+| Savunmacının markajına göre çalımla geçilmesi | 775/946 | 732/946 | 552/946 |
+
+Kanat deneyinde 144 pozisyonda sadece orta puanı değişir. İlk aksiyonu
+motor seçer ve altı saniye içinde ortanın ardından gelen ilk olay sayılır.
+Tiki-taka deneyinde hücum takımının kısa pas ve ilk kontrol puanları birlikte
+değişir. İlk dört olayın 4,5 saniyede pas, kontrol, pas ve kontrol olması aranır.
+Sabit hedef deneyi ayrı bir ölçümdür. Beş stoper konumu, üç orta noktası ve
+48 tohumla vuruş önceden seçilir. Bire bir deneyinde 960 başlangıçtan ilk
+20 adımda çalım seçilenler değerlendirilir. Bu sayılar kontrollü pozisyonları
+anlatır. Maç kazanma olasılığı veya oyunculara verilen sabit bonuslar değildir.
