@@ -7,10 +7,11 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const top = (a) => 4.6 + 0.049 * a.pac;
 export const accel = (a) => 3.2 + 0.042 * a.pac;
 export function arrival(p, q) {
-  const d = Math.max(0.001, dist(p, q)),
-    v = top(p.a),
-    a = accel(p.a);
-  const along = ((q.x - p.x) * p.vx + (q.y - p.y) * p.vy) / d;
+  return travelTime(q.x - p.x, q.y - p.y, p.vx, p.vy, top(p.a), accel(p.a));
+}
+export function travelTime(dx, dy, vx, vy, v, a) {
+  const d = Math.max(0.001, Math.sqrt(dx * dx + dy * dy));
+  const along = (dx * vx + dy * vy) / d;
   const t = Math.max(0, (v - along) / a);
   const s = ((v + along) * t) / 2;
   return d < s ? (Math.sqrt(along * along + 2 * a * d) - along) / a : t + (d - s) / v;

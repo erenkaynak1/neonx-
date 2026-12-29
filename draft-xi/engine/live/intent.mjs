@@ -95,6 +95,7 @@ export function shape(w, s) {
 }
 
 export { margin } from './space.mjs';
+import { field, roomAhead, switchValue } from './control-map.mjs';
 import { opportunity } from './space.mjs';
 
 export function decide(w, p) {
@@ -129,7 +130,9 @@ export function decide(w, p) {
         (t.finishing === 'long' ? 3 : 0),
     });
   }
-  for (const q of known(w, p, s)) {
+  const mates = known(w, p, s);
+  const map = field([p, ...mates], rivals);
+  for (const q of mates) {
     if (q === p || beyond(q, w.ball, line)) continue;
     const len = dist(p, q);
     if (len < 3 || len > 16 + p.a.vis * 0.42) continue;
@@ -148,12 +151,27 @@ export function decide(w, p) {
       1,
       104,
     );
-    const speed = clamp(10 + len * 0.32, 11, 25);
-    const space = opportunity(p, q, { x, y }, rivals, speed);
+    let speed = clamp(10 + len * 0.32, 11, 25);
+    let space = opportunity(p, q, { x, y }, rivals, speed);
+    // Use a softer delivery across an uncontested corridor only if it stays safe.
+    if (len > 30 && !cross && !through && space.gap > 0.4 && space.window > 0.45) {
+      const arrivalSpeed = 10 + 0.055 * q.a.ft;
+      const soft = Math.sqrt(arrivalSpeed ** 2 + 2 * drag * dist(p, { x, y }));
+      if (soft < speed) {
+        const slower = opportunity(p, q, { x, y }, rivals, soft);
+        if (slower.gap > 0.2 && slower.window > 0.32) {
+          speed = soft;
+          space = slower;
+        }
+      }
+    }
     const gap = space.gap;
     // Vision and recency limit how much value the passer can recognise.
     const read = clamp(0.35 + p.a.vis * 0.007 - q.age * 0.24, 0.25, 1);
-    const upside = read * space.value;
+    const room = roomAhead(map, { x, y }, s);
+    const switchBonus = switchValue(p, q, { x, y }, rivals, map, space, t);
+    const progress = clamp((depth(s, y) - 40) / 20, 0, 1) * clamp((80 - depth(s, y)) / 13, 0, 1);
+    const upside = read * (space.value + room * (1 - space.risk) * progress * 0.62 + switchBonus);
 
     const wide = Math.abs(q.x - 34) > 17;
     const fav =
@@ -184,6 +202,8 @@ export function decide(w, p) {
       kind: 'pass',
       to: q.id,
       seenAgo: q.age,
+      room,
+      switchBonus,
       runLead: through ? sign(s) * (t.finishing === 'through' ? 6 : 3) : 0,
       x,
       y,

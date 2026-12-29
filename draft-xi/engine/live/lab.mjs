@@ -1,10 +1,16 @@
-import { fixture, wideStart, spaceStart } from './squads.mjs';
+import { fixture, wideStart, spaceStart, switchStart } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { HZ } from './physics.mjs';
 import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const switchLab = query.get('test') === 'switch';
+if (switchLab) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Yön değiştirme';
+  document.querySelector('header small').textContent =
+    'Sarı halka · Sol kanadı kapatan savunmacı　 /　 ½ hız';
+}
 const space = query.get('test') === 'space';
 if (space) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Boş alan ve pas kararı';
@@ -45,15 +51,19 @@ function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
-  if (compareTouch || space) {
+  if (compareTouch || space || switchLab) {
     select.value = 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = space
+    label.textContent = switchLab
       ? index
-        ? 'Merkez kapalı'
-        : 'Merkez açık'
-      : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+        ? 'Ters kanat kapalı'
+        : 'Ters kanat açık'
+      : space
+        ? index
+          ? 'Merkez kapalı'
+          : 'Merkez açık'
+        : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -80,13 +90,15 @@ function panel(el, index) {
   function markers() {
     const ctx = canvas.getContext('2d');
     ctx.save();
-    for (const [i, color] of space
-      ? [[3, '#ffdb40']]
-      : [
-          [4, '#ffdb40'],
-          [5, '#fff'],
-        ]) {
-      const q = renderer.toScreen(view.bodies[space ? 1 : 0][i]);
+    for (const [i, color] of switchLab
+      ? [[4, '#ffdb40']]
+      : space
+        ? [[3, '#ffdb40']]
+        : [
+            [4, '#ffdb40'],
+            [5, '#fff'],
+          ]) {
+      const q = renderer.toScreen(view.bodies[space || switchLab ? 1 : 0][i]);
       ctx.beginPath();
       ctx.arc(q.x, q.y, Math.max(7, canvas.clientHeight * 0.022), 0, Math.PI * 2);
       ctx.strokeStyle = color;
@@ -104,6 +116,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (switchLab) switchStart(w, !!index);
       if (space) spaceStart(w, !!index);
       if (overlap) wideStart(w);
       if (compareTouch) w.players[6].a.ft = index ? 92 : 40;
@@ -142,14 +155,20 @@ function panel(el, index) {
       const e = w.events.at(-1);
       if (e?.kind === 'goal') info.score[e.side] = 1;
       renderer.draw(1);
-      if (overlap || space) markers();
+      if (overlap || space || switchLab) markers();
       el.querySelector('output').textContent = view.time.toFixed(1) + ' sn';
       el.querySelector('p').textContent = !e
         ? overlap
           ? 'Baku · Sağ kanatta topla ilerliyor'
           : 'Hücum başlangıcı'
         : (e.player == null ? '' : short(e.player) + ' · ') +
-          (e.cross ? 'Orta' : e.through ? 'Ara pası' : words[e.kind]) +
+          (e.switchBonus > 0
+            ? 'Yön değiştirdi'
+            : e.cross
+              ? 'Orta'
+              : e.through
+                ? 'Ara pası'
+                : words[e.kind]) +
           (e.to == null ? '' : ' → ' + short(e.to));
       return !!w.ended;
     },
@@ -185,7 +204,8 @@ function frame(now) {
   if (!paused) {
     tick = Math.min(
       30 * HZ,
-      tick + (Math.min(100, now - last) * HZ) / (compareTouch || overlap || space ? 2000 : 1000),
+      tick +
+        (Math.min(100, now - last) * HZ) / (compareTouch || overlap || space || switchLab ? 2000 : 1000),
     );
     draw(Math.floor(tick));
   }

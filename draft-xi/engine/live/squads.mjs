@@ -72,3 +72,38 @@ export function spaceStart(w, closed) {
   w.ball.y = w.owner.y + 0.48;
   return w;
 }
+
+// Identical attacking positions, either a compact press or a covered far wing.
+export function switchStart(w, covered) {
+  const home = [
+    [34, 9],
+    [11, 35],
+    [25, 38],
+    [40, 38],
+    [61, 46],
+    [51, 56],
+    [24, 48],
+    [42, 65],
+    [12, 68],
+    [34, 78],
+    [59, 73],
+  ];
+  const away = [
+    [34, 99],
+    [60, 79],
+    [39, 85],
+    [25, 82],
+    covered ? [13, 71] : [53, 67],
+    [47, 66],
+    [52, 60],
+    [57, 63],
+    [44, 48],
+    [34, 39],
+    [16, 43],
+  ];
+  for (const p of w.players) [p.x, p.y] = (p.s ? away : home)[p.i];
+  w.ball.x = w.owner.x;
+  w.ball.y = w.owner.y + 0.48;
+  w.owner.face = 2.08;
+  return w;
+}

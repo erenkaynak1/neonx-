@@ -120,6 +120,8 @@ function release(w, p, a) {
     to: a.to,
     gap: a.gap,
     space: a.space,
+    room: a.room,
+    switchBonus: a.switchBonus,
     seenAgo: a.seenAgo,
     skill: a.skill,
     pressure: a.pressure,

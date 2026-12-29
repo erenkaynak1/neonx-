@@ -1,4 +1,5 @@
 import { arrival, clamp, dist } from './physics.mjs';
+import { farOutlet } from './control-map.mjs';
 import { runValue } from './space.mjs';
 import { known } from './perception.mjs';
 
@@ -203,9 +204,26 @@ export function coordinate(w, s, goals, line, counter) {
       set(link, point.x, depth(s, point.y), 'outlet', 0.95);
     }
   }
+  if (Math.abs(b.x - 34) > 11 && d < 88) {
+    for (const p of spare()) {
+      if (same(p) || p.base.y < 73 || Math.abs(p.base.x - 34) < 17) continue;
+      goals[p.i] = farOutlet(b, p, goals[p.i], limit, known(w, p, 1 - s), [p, ...known(w, p, s)]);
+    }
+  }
   // Reserve lanes in tactical priority order. Never displace a player racing for the ball.
   const fixed = [],
-    priority = ['race', 'carry', 'overlap', 'run', 'balance', 'inside', 'outlet', 'decoy', 'support'];
+    priority = [
+      'race',
+      'carry',
+      'overlap',
+      'run',
+      'balance',
+      'inside',
+      'outlet',
+      'decoy',
+      'wideOutlet',
+      'support',
+    ];
   for (const job of priority)
     for (const g of goals) {
       if (g.job !== job) continue;

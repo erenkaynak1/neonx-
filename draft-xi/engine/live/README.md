@@ -34,7 +34,7 @@ alırsa iptal edilir. Olay kaydı oyuncu, hedef, tahmini zaman farkı, baskı ve
 vuruş sapmasını taşır. Arayüzün sonuç üzerinde etkisi yoktur.
 
 Yeni kesitlerde 32 eşleşmiş deneme için 4-3-3'te bek ve kanat rollerine
-yöneltilen ev sahibi pasları dengeli 51/149, kanat 88/160. Payda tüm denemelerin
+yöneltilen ev sahibi pasları dengeli 73/162, kanat 123/159. Payda tüm denemelerin
 toplam paslarıdır. Aynı ilk pasta yalnızca pas özellikleri 60'tan 95'e
 değiştiğinde ortalama mutlak yön hatası 1.49° ve 0.29° olmuştur.
 Bunlar parametre duyarlılığı kontrolleridir. Tek kadro, tek başlangıç ve
@@ -46,7 +46,7 @@ doğrudan karşılaştırılmamalıdır.
 `lab.html?test=touch&seed=1` iki dengeli takımla aynı pası yarı hızda gösterir.
 Yalnızca ev sahibinin sol iç oyuncusunun ilk kontrol puanı 40 ve 92 olarak
 değiştirilir. Kaynak veri korunur. İlk temas 86. adımda, sonraki paslar
-207. ve 126. adımda gerçekleşir. 60 Hz'de fark 1,35 saniyedir.
+215. ve 126. adımda gerçekleşir. 60 Hz'de fark yaklaşık 1,48 saniyedir.
 
 Her oyuncu saniyede 12 kez gözlem yapar. Görüş dışındaki oyuncunun son hızı
 en fazla 0,55 saniye ileri taşınır. Görüş puanı tarama sıklığını, görüş
@@ -77,9 +77,9 @@ bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar
 
 | Ölçüm | Önce | Sonra |
 |---|---:|---:|
-| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|3/614|
-| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|287/565|
-| İki ayrı açıda yakın pas desteği |313/507|338/614|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/591|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|221/537|
+| İki ayrı açıda yakın pas desteği |313/507|306/591|
 
 Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
 açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
@@ -89,7 +89,7 @@ Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılm
 `replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
 olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
 Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
-7.170 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+7.216 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
 
 ## Pas tercihi ve koşu alanı
 
@@ -104,9 +104,29 @@ ilk dokunuş süresini, pas yolundaki müdahale riskini, kale açısını ve ü�
 muhtemel şut yolunu birleştirir. Oyuncular yalnızca algıladıkları rakipleri
 kullanır. Tahminler vuruş kararı anında olayın space alanına yazılır.
 Değerler gol olasılığı değildir. Havadan ortalar için uçuş süresi yerden
-pas yaklaşımıyla kestirilir. Model tüm sahayı taramak yerine mevcut koşu
-ve pas adaylarını puanlar. Savunma emniyeti ve aldatıcı koşular farklı
+pas yaklaşımıyla kestirilir. İnce hesap yalnızca koşu ve pas adayları için yapılır. Savunma emniyeti ve aldatıcı koşular farklı
 görevler olarak korunur.
+
+## Saha kontrolü ve yön değiştirme
+
+`lab.html?test=switch&seed=1` sağ tarafta baskı altındaki Lewis'in seçeneklerini
+gösterir. İki pozisyon arasında sadece bir savunmacının başlangıcı değişir.
+İlkinde Diomandé 40,3 m, ikincisinde Llorente 12,4 m mesafedeki pası kontrol eder.
+Kısa pas sonrası top kaybı da maçın fiziksel akışından doğar.
+
+`control-map.mjs` her karar anında pasörün gözlemleriyle 9 × 15 hücrede iki
+takımın en erken erişim sürelerini karşılaştırır. Gözlemin yaşı belirsizliği
+artırır. Görülen rakip yoksa alan avantajı nötrdür. Alıcının önünde ilerleme
+alanı özellikle orta bölgede değer kazanır. Ters kanat seçeneğinde yakın baskı,
+alıcı çevresindeki alan, topun yolda kesilme riski, oyuncunun görüş ve uzun
+pas becerisi ile taktik dikkate alınır. Uzun pasın şiddeti yalnızca yavaş pasın
+yolu ve alıcının kontrol süresi uygunsa azaltılır. Uzak kanat oyuncusu kendi
+gözlemleriyle yakın hücreleri tarar. Pasörün bilgisine erişmez.
+
+Yerel Node ölçümünde önceki sürümle (6069030) aynı 12 tohum, 1.500 adım veya
+ilk duruş, bir ısınma turu ve sırayla altı ölçüm kullanıldı. Adım başına
+medyan işlemci süresi 40,6 µs'den 44,2 µs'ye çıktı. Koşular değişkendir ve
+pozisyonlar farklı gelişir. Telefon performansı doğrulanmadı.
 
 ## Kapsam
 
