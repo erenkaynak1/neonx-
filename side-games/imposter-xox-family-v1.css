@@ -307,7 +307,7 @@ body:not(.sg-skin) .nx-imp-active::before{
 }
 .imp-turn .top-paper-front{
   border-color:#ffffff26;background:linear-gradient(180deg,transparent 50%,#02050991),linear-gradient(90deg,#01050847,transparent 34%,transparent 68%,#01050870),
-  url("./assets/imposter/imp-kapak-v2.webp?v=20261229-tunnel") center/cover no-repeat,#06160e
+  url("./assets/imposter/imp-kapak-v2.webp?v=20261229-beam") center/cover no-repeat,#06160e
 }
 .imp-turn .top-paper-front::before{display:none}
 .imp-turn .paper-body{pointer-events:none}
