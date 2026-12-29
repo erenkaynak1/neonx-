@@ -1,6 +1,5 @@
 /* NEON XI — avatar pool.
-   16 original cyberpunk HD pixel-art footballer portraits (assets/avatars/px/aNN.webp, built by
-   scripts/build_avatar_pixel_v1.py; no real players) plus two restricted photo avatars (a17 Admin, a18 Karaboğa).
+   16 original illustrated footballers (assets/avatars/portraits/aNN.webp) plus two restricted photo avatars (a17 Admin, a18 Karaboğa).
    window.NEON_AVATARS.html(id) returns the markup; pick(uid) gives a stable default so nobody shows bare
    initials before choosing one. Pure presentation: no Firebase access here. */
 (() => {
@@ -8,13 +7,13 @@
   if (window.NEON_AVATARS) return;
   // Resolve the portrait relative to this script, not the current page route.
   const BASE = document.currentScript?.src || location.href;
-  const PX_VERSION = '20261128-px1';
-  // Photo avatars (personal portraits) plus the generated pixel-art pool, all served as files.
+  const PORTRAIT_VERSION = '20261229-portraits1';
+  // Photo avatars (personal portraits) plus the illustrated portrait pool, all served as files.
   const IMAGE_AVATARS = {
     a17: new URL('../assets/avatars/admin.jpg?v=20261115-admin3', BASE).href,
     a18: new URL('../assets/avatars/karaboga.jpg?v=20261116-karaboga2', BASE).href
   };
-  // name, skin, hair style, hair colour, kit, number, extras, cyber detail (mirrored in build_avatar_pixel_v1.py)
+  // name, skin, hair style, hair colour, kit, number, extras, cyber detail
   const LIST = [
     ['Volt', 1, 'quiff', 'black', 'lime', 9, '', 'visor'],
     ['Kaptan', 2, 'buzz', 'black', 'cyan', 4, 'band', 'lines'],
@@ -36,7 +35,7 @@
     ['Karaboğa', 0, 'side', 'black', 'lime', 1, 'beard', 'eye']
   ];
   const ids = LIST.map((_, i) => 'a' + String(i + 1).padStart(2, '0'));
-  ids.forEach(id => { if (!IMAGE_AVATARS[id]) IMAGE_AVATARS[id] = new URL(`../assets/avatars/px/${id}.webp?v=${PX_VERSION}`, BASE).href; });
+  ids.forEach(id => { if (!IMAGE_AVATARS[id]) IMAGE_AVATARS[id] = new URL(`../assets/avatars/portraits/${id}.webp?v=${PORTRAIT_VERSION}`, BASE).href; });
   // Restricted avatars are never handed out as defaults and only appear in the picker for allowed accounts
   // (see neon-profile-v1.js). The authoritative check must live in the Firebase Database rules.
   const RESTRICTED = new Set(['a17', 'a18']);
@@ -49,7 +48,8 @@
   // `size` is kept for API compatibility; every avatar is a single image file.
   const html = id => {
     const key = valid(id) ? id : ids[0];
-    return `<img class="nx-avatar-img" src="${IMAGE_AVATARS[key]}" alt="${LIST[ids.indexOf(key)][0]} avatarı" draggable="false" decoding="async">`;
+    const shape = RESTRICTED.has(key) ? '' : ' style="border-radius:50%;image-rendering:auto"';
+    return `<img class="nx-avatar-img"${shape} src="${IMAGE_AVATARS[key]}" alt="${LIST[ids.indexOf(key)][0]} avatarı" draggable="false" decoding="async">`;
   };
   window.NEON_AVATARS = Object.freeze({ ids, publicIds, restricted: id => RESTRICTED.has(id), names: Object.fromEntries(ids.map((id, i) => [id, LIST[i][0]])), html, pick, valid, resolve });
 })();
