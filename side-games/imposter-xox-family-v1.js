@@ -4,6 +4,8 @@
   'use strict';
   if(typeof render!=='function'||typeof el!=='function'||typeof state==='undefined') return;
   const icons={
+    shirt:'<path d="M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 0 1-8 0Z"/><path d="M10 11h4m-2 0v5"/>',
+    mask:'<path d="M2 7q5-2 10 1 5-3 10-1l-1 7q-1 6-9 1-8 5-9-1Z"/><path d="m6 11 3 1m9-1-3 1"/>',
     phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/>',
     friends:'<circle cx="9" cy="8.5" r="3.1"/><path d="M3.5 20v-2c0-3.5 2.3-5.4 5.5-5.4s5.5 1.9 5.5 5.4v2M17 6a3 3 0 0 1 0 5.8m1.2 2c2 .6 3 2.2 3 4.6V20"/>',
     search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M8 10.5h5m-2.5-2.5v5"/>',
@@ -34,11 +36,12 @@
     const title=make('div','title-wrap nx-imp-hero');
     title.append(make('div','crest','NEON XI · YAN OYUN'));
     const headline=make('h1','title');headline.innerHTML='FUTBOL <span>IMPOSTER</span>';
-    title.append(headline,make('div','subtitle','Bir kişi gerçeği bilmiyor. Aranızdaki imposteri bul.'));
+    title.append(headline,make('div','subtitle','Bir kişi futbolcuyu bilmiyor. İpuçlarını dinle, imposteri bul.'));
     root.append(title);
     const symbol=make('img','nx-imp-symbol');
     symbol.src='./assets/imposter-emblem-v2.svg';symbol.alt='';symbol.decoding='async';symbol.draggable=false;
     symbol.setAttribute('aria-hidden','true');root.append(symbol);
+    root.append(make('span','imp-count-tag','3–12 OYUNCU'));
     const panel=make('section','nx-imp-menu-panel');
     panel.setAttribute('aria-label','Oyun modu seç');
     panel.append(make('h2','nx-imp-menu-heading','OYUN MODUNU SEÇ'));
@@ -58,7 +61,7 @@
     root.classList.add('nx-imp-setup');
     const frame=make('div','sgm');
     frame.innerHTML='<a class="sgm-logo" href="./index.html" aria-label="Yan oyunlara dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"><span>YAN OYUNLAR</span></a>'+
-      '<div class="sgm-hero"><h1>FUTBOL<br><span>IMPOSTER</span></h1><p>Bir kişi gerçeği bilmiyor. Aranızdaki imposteri bul.</p></div>'+
+      '<div class="sgm-hero"><h1>FUTBOL<br><span>IMPOSTER</span></h1><p>Bir kişi futbolcuyu bilmiyor. İpuçlarını dinle, imposteri bul.</p></div>'+
       '<img class="sgm-emblem" src="./assets/imposter-emblem-v2.svg" alt="" aria-hidden="true" decoding="async" draggable="false">';
     const panel=make('section','sgm-panel');panel.setAttribute('aria-label','Tek telefon');
     const head=make('h2','sgm-heading','TEK TELEFON');
@@ -91,9 +94,55 @@
     nf.append(grid);sheet.append(nf);
     const go=make('button','sgm-btn primary','OYUNU BAŞLAT');go.type='button';go.onclick=()=>startLocalGame();
     sheet.append(go);
-    sheet.append(make('p','sgm-note','Telefon sırayla elden ele geçer: herkes kendi kartına tek başına bakar.'));
+    sheet.append(make('p','sgm-note','Telefonu sırayla elden ele verin. Herkes kendi kartına gizlice baksın.'));
     panel.append(sheet);frame.append(panel);root.append(frame);
   };
+  // The hint lives on the opaque cover. It never calls the game's drag handlers
+  // or animates the real fold, even when the card is recreated by an online update.
+  function addSwipeGuide(wrap){
+    const front=wrap.querySelector('.top-paper-front');
+    const art=make('div','imp-swipe');
+    art.setAttribute('aria-hidden','true');
+    art.innerHTML=`<svg viewBox="0 0 144 144" fill="none">
+      <path d="M116 116 17 17" stroke="#02060a" stroke-width="5" stroke-linecap="round"/>
+      <path d="M116 116 17 17" stroke="currentColor" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <path d="M12 34V12H34" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="116" cy="116" r="19" fill="#0b120c" stroke="currentColor" stroke-width="2"/>
+      <circle cx="116" cy="116" r="7" fill="currentColor"/>
+      <g class="imp-finger">
+        <circle cx="116" cy="116" r="15" fill="currentColor" fill-opacity=".36"/>
+        <path d="M112 130v-13a4 4 0 0 1 8 0v6a4 4 0 0 1 7 2 4 4 0 0 1 7 2q7-1 7 6v7l-5 10h-19l-14-17q-2-5 3-6z" fill="white" stroke="#0c151b" stroke-width="2" stroke-linejoin="round" transform="rotate(-22 116 116)"/>
+      </g></svg>`;
+    front.append(art);
+    // The desktop peel intercepts pointerdown at the target. Observe its parent.
+    wrap.addEventListener('pointerdown',e=>{
+      if(e.target.closest('.peel-hit-zone')&&e.button===0)wrap.classList.add('imp-drag');
+    },true);
+  }
+  function syncCard(wrap,opened){
+    wrap.classList.remove('imp-drag');
+    wrap.classList.toggle('imp-open',opened);
+    wrap.querySelector('.bottom-paper').setAttribute('aria-hidden',String(!opened));
+    wrap.querySelector('.top-paper-front').setAttribute('aria-hidden',String(opened));
+    const caption=wrap.parentElement?.querySelector('.peel-caption');
+    if(caption)caption.textContent=opened?'Rolünü kimseye gösterme.':'Sağ alt köşeden sol üste kaydır';
+  }
+  function decorateTurn(root,local){
+    const wrap=root.querySelector('.peel-wrap');
+    if(!wrap)return;
+    root.classList.add('imp-turn');
+    const heading=root.querySelector('.title-wrap');
+    if(local){
+      const {order,idx}=state.local;
+      heading.querySelector('.crest').textContent='SIRA SENDE  ·  '+(idx+1)+' / '+order.length;
+      heading.querySelector('.subtitle').textContent='Ekrana yalnızca sen bak.';
+      const dots=root.querySelector('.progress-dots');
+      if(dots)heading.before(dots);
+      const next=root.querySelector('.btn.solid');
+      if(next)next.textContent=idx+1===order.length?'KARTI KAPAT VE TARTIŞMAYA GEÇ':'KARTI KAPAT VE SIRAYI VER';
+    }
+    syncCard(wrap,wrap.classList.contains('imp-open'));
+  }
   const coreRender=render;
   render=function(...args){
     const result=coreRender.apply(this,args);
@@ -103,15 +152,16 @@
     document.body.classList.toggle('sg-skin',screen==='local-setup');   // the shared menu skin only on the setup sheet
     const root=document.querySelector('#app > .screen');
     if(root&&screen!=='menu')root.classList.add('nx-imp-active');
+    if(root&&root.querySelector('.peel-wrap'))decorateTurn(root,screen==='local-reveal');
     return result;
   };
-  // The role card (AI-rendered cover, see the CSS): when it is fully opened, an imposter gets a red burst and a shake,
-  // a footballer a lime burst (../nx-fx-v1.js). Once per card; the card itself and its secret are untouched.
+  // Keep existing once-per-card effects and pass the original reveal callback through.
   if(typeof buildPeelCard==='function'){
     const corePeel=buildPeelCard;
     buildPeelCard=function(revealed,isImposter,footballer,onChange){
       let wrap=null;
       wrap=corePeel.call(this,revealed,isImposter,footballer,function(opened){
+        if(wrap)syncCard(wrap,opened);
         const F=window.NXFX;
         if(opened&&F&&wrap&&!wrap.dataset.nxFx){
           wrap.dataset.nxFx='1';
@@ -121,6 +171,14 @@
         }
         return typeof onChange==='function'?onChange.apply(this,arguments):undefined;
       });
+      const badge=make('span','imp-role-icon');
+      badge.innerHTML=glyph(isImposter?'mask':'shirt');
+      wrap.querySelector('.bottom-paper').prepend(badge);
+      const title=wrap.querySelector('.paper-top-title');
+      title.textContent='ROLÜNÜ AÇ';
+      wrap.querySelector('.paper-top-hint').textContent='GİZLİ KART';
+      if(!revealed)addSwipeGuide(wrap);
+      syncCard(wrap,revealed);
       return wrap;
     };
   }
