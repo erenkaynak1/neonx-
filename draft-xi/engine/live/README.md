@@ -1,7 +1,35 @@
 # Draft XI · Açık oyun deneyi
 
-Bu dal maç ekranıyla aynı çizim kodunu ve veri havuzunu kullanır. Maç sonucunu,
-turnuva kaydını, çevrim içi sürümü ve mevcut oyun akışını değiştirmez.
+## Draft XI ile deneme
+
+Yerel draft sonrası maç önünde **Canlı Motor · Test** seçilir. Doğrudan takım seçimi için
+`/draft-xi/mac.html?izle=canli&tohum=1` açılabilir. Deneme maçı 180 saniye ve 10.800 fizik adımı
+sürer. Tabela süreyi 90 dakikaya ölçekler. Kadro, diziliş, taktik ve kimya maç ekranından gelir.
+İzleme ve sonuca atlama aynı motoru kullanır. Klasik özetler, spiker modu, çevrim içi
+sonuçlar ve turnuva eski motorla devam eder.
+
+## Taktik deneyi
+
+`draft-xi/engine/live` içinde `node balance.mjs | node balance-report.mjs` çalıştırılır.
+Sabit iki 4-3-3 kadrosuyla 36 sıralı eşleşme ve 60 farklı tohum kullanıldı. Her plan her iki
+kadroda da denendi. Ev sahibi her zaman santrayı yapar. Sonuçlar diğer kadrolara genellenemez.
+2.160 test maçında 1.287 gol oldu. 1.177 maç golsüz bitti. Aşağıda satırdaki planın
+galibiyet/beraberlik/mağlubiyet sayıları var. Her hücre 120 maçı kapsar.
+
+| Plan | Dengeli | Tiki-taka | Kontra | Kanat | Pres | Otobüs |
+|---|---:|---:|---:|---:|---:|---:|
+| Dengeli | — | 14/79/27 | 37/57/26 | 36/67/17 | 16/61/43 | 22/75/23 |
+| Tiki-taka | 27/79/14 | — | 46/60/14 | 32/80/8 | 16/83/21 | 31/77/12 |
+| Kontra | 26/57/37 | 14/60/46 | — | 23/79/18 | 12/56/52 | 31/58/31 |
+| Kanat | 17/67/36 | 8/80/32 | 18/79/23 | — | 9/75/36 | 8/81/31 |
+| Pres | 43/61/16 | 21/83/16 | 52/56/12 | 36/75/9 | — | 43/66/11 |
+| Otobüs | 23/75/22 | 12/77/31 | 31/58/31 | 31/81/8 | 11/66/43 | — |
+
+Pres bu kadrolarla her rakibe karşı daha çok kazandı. Kanat oyunu özellikle merkezi kapatan
+otobüs planına karşı zayıf kaldı. Bu sonuçlar, üç dakikalık modun rekabetçi maçlara
+açılmasından önce farklı kadrolarla tekrar ölçülmeli.
+
+## Laboratuvar
 
 Depo kökünde `python3 -m http.server 4173 --bind 127.0.0.1` çalıştırılıp sunucunun gösterdiği adreste
 `/draft-xi/engine/live/lab.html?seed=1` açılır. İki alan aynı kadrolar ve

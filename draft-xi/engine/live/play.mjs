@@ -321,6 +321,8 @@ function control(w, p) {
     const edge = tackleEdge(p, defender, b);
     const success =
       edge + 45 * jitter(w) + (t.tackling === 'hard' ? 8 : t.tackling === 'careful' ? -8 : 0) > 0;
+    defender.poseKind = success ? 'lunge' : 'slide';
+    defender.poseUntil = w.tick + 27;
     const foul = challenge(w, p, defender, success);
     if (foul) return whistle(w, p, defender, foul);
     if (success) {

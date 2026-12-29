@@ -1,3 +1,4 @@
+import { project } from './view.mjs';
 import {
   fixture,
   wingTrial,
@@ -271,40 +272,7 @@ function panel(el, index) {
     },
     draw(n) {
       while (w.tick < n && !w.ended) step(w);
-      view.time = w.tick / HZ;
-      view.bodies = [0, 1].map((side) =>
-        w.players.slice(side * 11, side * 11 + 11).map((p) =>
-          p.sentOff
-            ? null
-            : {
-                ...p,
-                x: p.x / 0.68,
-                y: p.y / 1.05,
-                px: p.prevX / 0.68 || p.x / 0.68,
-                py: p.prevY / 1.05 || p.y / 1.05,
-                vx: p.vx / 0.68,
-                vy: p.vy / 1.05,
-                state: p.jump ? 'jump' : p.kick > w.tick ? 'kick' : '',
-                stateT: p.jump
-                  ? 0.55 * (1 - (w.tick - p.jump.start) / (2 * HZ * p.jump.rise))
-                  : Math.max(0, p.kick - w.tick) / HZ,
-              },
-        ),
-      );
-      const b = w.ball,
-        x = b.x / 0.68,
-        y = b.y / 1.05;
-      Object.assign(view.ball, {
-        x,
-        y,
-        z: b.z,
-        px: x,
-        py: y,
-        pz: b.z,
-        vx: b.vx / 0.68,
-        vy: b.vy / 1.05,
-        owner: w.owner ? [w.owner.s, w.owner.id % 11] : null,
-      });
+      project(w, view);
       const e = w.events.at(-1);
       info.score = w.score;
       renderer.draw(1);

@@ -35,8 +35,7 @@ export function shotPlan(p, rivals, skill, pressure) {
       if (r.gk) gap = Math.min(4, space);
       else block = Math.max(block, clamp((1.1 - space) / 0.75, 0, 1));
     }
-    const value =
-      (chip ? 0 : gap) - block * 3 - Math.abs(offset) * (0.11 + pressure * 0.18) - length * 0.025;
+    const value = (chip ? 0 : gap) - block * 3 - Math.abs(offset) * (0.11 + pressure * 0.18) - length * 0.025;
     if (!best || value > best.value + 1e-6) best = { x, y, value, block };
   }
   return {
@@ -110,6 +109,8 @@ export function respond(w) {
     const t = clamp((p.y - b.y) / (b.vy || 0.001), 0, 0.8);
     const x = clamp(b.x + b.vx * t, 29.7, 38.3);
     shot.target = { x, y: p.y, pace: 1, job: 'dive' };
+    p.poseKind = Math.abs(x - p.x) <= 0.65 ? 'set' : x < p.x ? 'diveL' : 'diveR';
+    p.poseUntil = w.tick + 42;
     if (Math.abs(x - p.x) > 0.65 && t > 0) {
       const impulse = Math.sign(x - p.x) * Math.min(4.8, Math.abs(x - p.x) / Math.max(0.15, t));
       p.vx = clamp(p.vx * 0.32 + impulse, -5, 5);

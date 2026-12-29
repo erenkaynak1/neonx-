@@ -1,3 +1,4 @@
+import { outlet } from './matchup.mjs';
 import { crossTarget } from './technique.mjs';
 import { secondBall } from './second-ball.mjs';
 import { shotPlan, guard } from './finishing.mjs';
@@ -184,7 +185,12 @@ export function decide(w, p) {
     const room = roomAhead(map, { x, y }, s);
     const switchBonus = switchValue(p, q, { x, y }, rivals, map, space, t);
     const progress = clamp((depth(s, y) - 40) / 20, 0, 1) * clamp((80 - depth(s, y)) / 13, 0, 1);
-    const upside = read * (space.value + room * (1 - space.risk) * progress * 0.62 + switchBonus);
+    const upside =
+      read *
+      (space.value +
+        room * (1 - space.risk) * progress * 0.62 +
+        switchBonus +
+        (1 - space.risk) * outlet(t, rivals, pressure, line, forward, len, through, x, y, s));
 
     const wide = Math.abs(q.x - 34) > 17;
     const fav =

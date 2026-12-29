@@ -333,3 +333,12 @@ body{font-family:var(--body)}
   .paneller .saha-panel{width:100%;aspect-ratio:auto;box-sizing:content-box;padding-block:7px;margin-block:-7px}
   #saha{position:absolute;inset:0}
 }
+
+@media (max-width:899px) and (orientation:landscape) {
+  .canli-test .paneller{grid-template-columns:minmax(0,1.7fr) minmax(195px,1fr);grid-template-rows:minmax(0,1fr)}
+  .canli-test .paneller .saha-panel{height:100%;padding:0;margin:0}
+  .canli-test .ist-panel,.canli-test .spiker-panel{grid-column:2;grid-row:1;min-height:0;overflow-y:auto}
+  .canli-test .tabela{padding-block:max(2px,env(safe-area-inset-top)) 5px}
+  .canli-test .kontrol{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+  .canli-test .kontrol button{min-height:40px;padding-block:4px}
+}
