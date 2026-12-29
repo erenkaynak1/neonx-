@@ -1,3 +1,4 @@
+import { resetPlay, resume } from './restarts.mjs';
 import { clamp, dist, HZ, move, separate } from './physics.mjs';
 import { inArea } from './finishing.mjs';
 
@@ -67,26 +68,11 @@ export function whistle(w, p, q, incident) {
       : [];
   w.restart = { kind, spot, dir, goalY, taker, keeper, wall, direct, card, start: w.tick };
   w.events.push({ tick: w.tick, kind, player: taker.id, offender: q.id, card, ...spot });
-  w.owner =
-    w.action =
-    w.duel =
-    w.link =
-    w.shot =
-    w.receiver =
-    w.crossRuns =
-    w.reboundAt =
-    w.groundPassAt =
-      null;
-  w.cushion = 0;
-  w.held = false;
-  w.offside = [];
-  Object.assign(w.ball, { vx: 0, vy: 0, vz: 0, z: 0 });
+  resetPlay(w);
   const len = Math.hypot(34 - spot.x, goalY - spot.y) || 1;
   const nx = (34 - spot.x) / len,
     ny = (goalY - spot.y) / len;
   for (const a of w.active) {
-    a.jump = null;
-    a.memory = [];
     let { x, y } = a,
       job = 'wait';
     const i = wall.indexOf(a);
@@ -184,12 +170,35 @@ export function prepare(w) {
   for (const p of w.active) {
     p.prevX = p.x;
     p.prevY = p.y;
+    // Two players moving to opposite spots can meet head-on. Step around a
+    // stationary blocker instead of pushing indefinitely along the same axis.
+    const target = p.goal;
+    const d = dist(p, target);
+    if (w.tick - r.start > 2 * HZ && d > 0.9 && Math.hypot(p.vx, p.vy) < 0.4) {
+      const dx = (target.x - p.x) / d,
+        dy = (target.y - p.y) / d;
+      const blocked = w.active.some(
+        (q) => q !== p && dist(q, p) < 0.98 && (q.x - p.x) * dx + (q.y - p.y) * dy > 0.3,
+      );
+      if (blocked) {
+        const sign =
+          p.x - dy * 1.4 < 0 || p.x - dy * 1.4 > 68 || p.y + dx * 1.4 < 0 || p.y + dx * 1.4 > 105 ? -1 : 1;
+        p.detour = { x: p.x - sign * dy * 1.4, y: p.y + sign * dx * 1.4, pace: 0.65, until: w.tick + 20 };
+      }
+    }
+    if (p.detour?.until > w.tick) p.goal = p.detour;
     move(p);
+    p.goal = target;
     const angle = p === r.taker ? (r.dir * Math.PI) / 2 : Math.atan2(b.y - p.y, b.x - p.x);
     p.face += clamp(Math.atan2(Math.sin(angle - p.face), Math.cos(angle - p.face)), -0.15, 0.15);
   }
   separate(w.active);
   if (w.tick - r.start < 1.25 * HZ || dist(b, r.spot) > 0.001 || dist(r.taker, b) > 0.9) return;
+  if (r.open) {
+    const action = resume(w, r);
+    if (action) w.restart = null;
+    return action;
+  }
   if (r.wall.some((a) => dist(a, a.goal) > 0.48) || dist(r.keeper, r.keeper.goal) > 0.22) return;
   for (const a of w.active) {
     if (a === r.taker || a === r.keeper) continue;

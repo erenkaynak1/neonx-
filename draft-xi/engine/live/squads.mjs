@@ -265,3 +265,19 @@ export function foulStart(w, inside = false) {
   w.tactics[1] = { ...w.tactics[1], tackling: 'hard' };
   return w;
 }
+
+// Same ball travelling over the goal line, only the last touch differs.
+export function restartStart(w, attackLast = false) {
+  finishStart(w, 34, 94);
+  Object.assign(w.players[10], { x: 60, y: 95 });
+  Object.assign(w.players[12], { x: 57, y: 94 });
+  Object.assign(w.players[8], { x: 26, y: 88 });
+  Object.assign(w.players[7], { x: 38, y: 88 });
+  Object.assign(w.players[13], { x: 37, y: 95 });
+  Object.assign(w.players[14], { x: 31, y: 94 });
+  w.owner = null;
+  w.previous = w.players[10];
+  w.lastTouch = w.players[attackLast ? 10 : 12];
+  Object.assign(w.ball, { x: 59, y: 96, z: 0.7, vx: 5, vy: 16, vz: 2 });
+  return w;
+}

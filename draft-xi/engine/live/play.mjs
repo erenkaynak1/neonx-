@@ -1,3 +1,4 @@
+import { restartAt } from './restarts.mjs';
 import { challenge, whistle, prepare } from './referee.mjs';
 import { readCross, aerialRuns, headContact, redirect, jumpHeight } from './aerial.mjs';
 import {
@@ -28,7 +29,7 @@ const record = (w, kind, p, detail = {}) => w.events.push({ tick: w.tick, kind, 
 const jitter = (w) => (w.rng.roll() + w.rng.roll() - 9999) / 10000;
 
 // Controlled open-play fixture, not a kickoff or a replacement for tournament results.
-export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }) {
+export function start({ home, away, seed = 1, continuous = false, tacticHome = {}, tacticAway = {} }) {
   const teams = [home, away].map((squad, s) =>
     FORMATIONS[squad.formation].map(([slot, , role, pos, def], i) => {
       const player = squad.players[slot],
@@ -68,6 +69,9 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
   // One stable preference per possession. Keep movement choices independent of kick error.
   const supportRng = makeRng(seed ^ 0x9e3779b9);
   return {
+    continuous,
+    score: [0, 0],
+    lastTouch: owner,
     referee: makeRng(seed ^ 0x31adc542),
     active: players,
     restart: null,
@@ -107,6 +111,7 @@ function gain(w, p, kind, touch = null) {
   w.side = p.s;
   w.shot = null;
   w.reboundAt = null;
+  w.lastTouch = p;
   w.owner = p;
   w.held = kind === 'keeper';
   p.nextTouch = w.tick;
@@ -145,20 +150,29 @@ function release(w, p, a) {
   w.shot = a.kind === 'shot' ? watchShot(w, p) : null;
   p.ready = w.tick + 15;
   p.kick = p.ready;
-  w.previous = p;
+  w.previous = w.lastTouch = p;
+  w.directRestart = a.restart;
+  if (a.restart === 'throwIn') {
+    b.z = 1.85;
+    const flight = Math.expm1(0.012 * length) / (0.012 * a.speed);
+    b.vz = 4.905 * flight - 1.45 / flight;
+    p.kick = 0;
+  }
   w.owner = null;
   w.held = false;
   w.action = null;
   w.receiver = w.players[a.to] || null;
-  w.groundPassAt = a.kind === 'pass' && !a.cross ? w.tick : null;
+  w.groundPassAt = a.kind === 'pass' && !a.cross && a.restart !== 'throwIn' ? w.tick : null;
   const line = offsideLine(w.teams[1 - p.s], p.s);
   w.offside = w.teams[p.s].filter((q) => q !== p && beyond(q, b, line));
+  if (['throwIn', 'corner', 'goalKick'].includes(a.restart)) w.offside = [];
   w.crossRuns = a.cross ? readCross(w) : null;
   w.link = linkPlay(w, p, a, length);
   record(w, a.kind, p, {
     ...(w.shot
       ? { style: a.style, aimX: a.x, vz: b.vz, react: w.shot.react, screened: w.shot.screened }
       : {}),
+    restart: a.restart,
     pattern: a.pattern,
     to: a.to,
     gap: a.gap,
@@ -179,8 +193,16 @@ function finish(w, e) {
   w.shot = null;
   w.reboundAt = null;
   w.crossRuns = null;
+  const last = w.owner ?? w.lastTouch ?? w.previous;
+  if (
+    e.kind === 'goal' &&
+    (['throwIn', 'indirect'].includes(w.directRestart) || (w.directRestart && last.s !== e.side))
+  )
+    e = { kind: 'out', line: 'y' };
+  if (e.kind === 'goal') w.score[e.side]++;
+  record(w, e.kind, last, { side: e.side });
+  if (w.continuous) return restartAt(w, e, last.s);
   w.ended = e.kind;
-  record(w, e.kind, w.previous, { side: e.side });
 }
 function free(w, old) {
   const b = w.ball;
@@ -233,8 +255,11 @@ function free(w, old) {
     return;
   }
   if (!winner) return finish(w, exit);
+  if (w.directRestart && winner === w.lastTouch) return finish(w, { kind: 'doubleTouch' });
   if (w.offside.includes(winner)) return finish(w, { kind: 'offside' });
   const p = winner;
+  w.lastTouch = p;
+  w.directRestart = null;
   if (header) {
     const { kind, ...detail } = redirect(w, p);
     record(w, kind, p, { from: w.previous.id, ...detail });

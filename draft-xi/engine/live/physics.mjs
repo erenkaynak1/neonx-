@@ -115,5 +115,5 @@ export function boundary(a, b) {
   const x = a.x + (b.x - a.x) * t,
     z = a.z + (b.z - a.z) * t;
   const goal = line === 'y' && Math.abs(x - 34) < 3.55 && z < 2.22;
-  return { t, kind: goal ? 'goal' : 'out', side: goal ? Number(b.y < 0) : null };
+  return { t, line, kind: goal ? 'goal' : 'out', side: goal ? Number(b.y < 0) : null };
 }

@@ -6,8 +6,9 @@ turnuva kaydını, çevrim içi sürümü ve mevcut oyun akışını değiştirm
 Depo kökünde `python3 -m http.server 4173 --bind 127.0.0.1` çalıştırılıp sunucunun gösterdiği adreste
 `/draft-xi/engine/live/lab.html?seed=1` açılır. İki alan aynı kadrolar ve
 başlangıçlarla ilerler. Seçimler iki sahayı da baştan başlatır. Mavi takım dengeli
-oynar. Sahalar ilk gol, dışarı çıkış, tespit edilen ofsayt veya 30. saniyede durur.
-Bu bir hücum kesiti. Saatler ilk duruşa kadar eşzamanlıdır.
+oynar. Ana deney üç dakika sürer. Skor ve süre her sahanın üstünde görünür.
+Tek pozisyona odaklanan eski testler ilk gol, dışarı çıkış, ofsayt ya da
+30. saniyede biter.
 
 ## Ölçme
 
@@ -299,8 +300,30 @@ Kaleci ihraç edilirse en yakın saha oyuncusu kaleye geçer.
 Yakın ve uygun açılı serbest vuruşlarda üç kişilik baraj kurulur. Diğer
 serbest vuruşlar pasla başlar. Penaltıda bitiriciliği en yüksek saha
 oyuncusu vuruşu yapar. Sonucu normal top ve kaleci fiziği belirler.
-Bu kesitte korner, taç ve aut atışı oynatılmaz. Top dışarı çıkınca kesit biter.
+Hakem karşılaştırması tek pozisyonla sınırlıdır.
 
 `node draft-xi/engine/live/referee-report.mjs` aynı riskli müdahaleyi
 her talimat için 96 tohumda tekrarlar. Dikkatli oyunda 23, normalde 29,
 sert oyunda 34 faul gözlendi. Bu ölçüm maç başına faul tahmini değildir.
+
+## Kesintisiz oyun
+
+`lab.html?test=restart&seed=5` aynı topun aynı çizgiden çıkışını gösterir.
+Solda top savunmaya dokunduğu için korner, sağda hücumdan çıktığı için
+aut verilir. Sağ sahada atak ilerledikten sonra taç da izlenebilir.
+`start({home, away, continuous: true})` ile motor bu akışı kullanır.
+
+- Taç, korner ve aut kararında son fiziksel temas esas alınır. Kalecinin
+  çelmesi ve savunmadan seken toplar bu kaydı değiştirir. Direk değiştirmez.
+- Kornerde dört oyuncu ceza sahasına koşar. Savunma eşleşir, kaleci
+  konum alır ve orta hava topu hesabına girer.
+- Taç için yakın pas seçenekleri oluşur. Autta rakipler ceza sahasından çıkar.
+  Bu üç başlangıçta ilk pasın alıcısına doğrudan ofsayt verilmez.
+- Ofsayt ve yeniden başlatan oyuncunun araya başka oyuncu girmeden ikinci
+  dokunuşu endirekt vuruşla sonuçlanır. Gol sonrası golü yiyen takım başlar.
+
+`node draft-xi/engine/live/continuous-report.mjs` kanat oyunuyla dengeli
+rakibi 36 ayrı üç dakikalık kesitte karşılaştırır. Bu sürümde 29 gol,
+29 santra, 110 taç, 35 aut, 6 korner ve 5 serbest vuruş gözlendi.
+En uzun hazırlık 9,4 saniye sürdü. Deneyler aynı başlangıç hücumuyla
+başladığından bu toplamlar tam maç sıklıklarını temsil etmez.
