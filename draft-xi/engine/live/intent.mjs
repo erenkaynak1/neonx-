@@ -1,5 +1,6 @@
 // Read-only planning. Convert to team-relative metres only when choosing shape.
 import { arrival, clamp, dist, drag } from './physics.mjs';
+import { known, pressureAt } from './perception.mjs';
 const sign = (s) => (s ? -1 : 1);
 const depth = (s, y) => (s ? 105 - y : y);
 const aim = (x, y, pace, job) => ({ x: clamp(x, 1, 67), y: clamp(y, 0.6, 104.4), pace, job });
@@ -42,7 +43,7 @@ export function shape(w, s) {
       );
     }
     if (p === w.owner) {
-      const near = rival
+      const near = known(w, p, 1 - s)
         .filter((r) => dist(r, p) < 5 && depth(s, r.y) > d)
         .sort((a, b) => dist(a, p) - dist(b, p))[0];
       const avoid = near ? (near.x > p.x ? -1 : 1) * 3 : 0;
@@ -54,8 +55,24 @@ export function shape(w, s) {
       );
     }
     if (!w.owner && (p === rank[0][0] || p === w.receiver)) {
-      const lead = clamp(arrival(p, b) * 0.6, 0.08, 0.75);
-      return aim(b.x + b.vx * lead, b.y + b.vy * lead, 1, 'race');
+      // Find a reachable point along the rolling ball, accounting for braking.
+      const speed = Math.hypot(b.vx, b.vy);
+      let target = b;
+      for (let i = 1; i <= 28; i++) {
+        const time = Math.min(i * 0.1, speed / drag);
+        const factor = time * (1 - (0.5 * drag * time) / (speed || 1));
+        target = { x: b.x + b.vx * factor, y: b.y + b.vy * factor };
+        if (
+          arrival(p, target) <= time + 0.12 ||
+          time >= speed / drag ||
+          target.x < 0 ||
+          target.x > 68 ||
+          target.y < 0 ||
+          target.y > 105
+        )
+          break;
+      }
+      return aim(target.x, target.y, 1, 'race');
     }
     if (!attack) {
       if (hunt && p === rank[0][0]) return aim(target.x, target.y, high ? 1 : low ? 0.79 : 0.91, 'press');
@@ -65,7 +82,7 @@ export function shape(w, s) {
       const width = t.closed === 'centre' ? 0.54 : t.closed === 'wings' ? 0.88 : 0.7;
       const x = 34 + (p.def.x - 34) * width + (b.x - 34) * 0.36;
       // Track the dangerous runner on this shoulder without abandoning the block.
-      const mark = rival
+      const mark = known(w, p, 1 - s)
         .filter((q) => Math.abs(q.x - x) < 7 && Math.abs(depth(s, q.y) - y) < 8)
         .sort((a, b) => depth(s, a.y) - depth(s, b.y))[0];
       const k = mark ? clamp((p.a.mar - 25) / 100, 0.1, 0.68) : 0;
@@ -118,21 +135,24 @@ export function margin(p, target, rivals, speed) {
 export function decide(w, p) {
   const s = p.s,
     t = w.tactics[s],
-    rivals = w.teams[1 - s],
+    rivals = known(w, p, 1 - s),
     d = depth(s, p.y);
-  const pressure = clamp(1 - Math.min(...rivals.map((r) => dist(r, p))) / 5, 0, 1);
+  const pressure = pressureAt(p, rivals);
   const goalDist = Math.hypot(105 - d, 34 - p.x),
-    line = offsideLine(rivals, s);
+    line = rivals.length >= 2 ? offsideLine(rivals, s) : 105;
   const rush = t.tempo === 'fast' || (t.onWin === 'counter' && w.tick - w.turnover < 300);
   const candidates = [
-    { kind: 'carry', score: 3.4 + p.a.dri * 0.025 - pressure * 6 + (t.finishing === 'dribble' ? 2 : 0) },
+    {
+      kind: 'carry',
+      score: w.held ? -100 : 3.4 + p.a.dri * 0.025 - pressure * 6 + (t.finishing === 'dribble' ? 2 : 0),
+    },
   ];
   if (goalDist < (t.finishing === 'long' ? 32 : 25) && d < 104) {
     const skill = goalDist > 18 ? p.a.lon : p.a.fin;
     const keeper = rivals.find((r) => r.gk);
     candidates.push({
       kind: 'shot',
-      x: 34 + (keeper.x >= 34 ? -2.65 : 2.65),
+      x: 34 + ((keeper?.x ?? p.x) >= 34 ? -2.65 : 2.65),
       y: depth(s, 106),
       speed: 19 + skill * 0.1,
       skill,
@@ -144,14 +164,14 @@ export function decide(w, p) {
         (t.finishing === 'long' ? 3 : 0),
     });
   }
-  for (const q of w.teams[s]) {
+  for (const q of known(w, p, s)) {
     if (q === p || beyond(q, w.ball, line)) continue;
     const len = dist(p, q);
     if (len < 3 || len > 16 + p.a.vis * 0.42) continue;
     const forward = depth(s, q.y) - d;
-    const through = q.goal.job === 'run' && forward > 3;
-    const lead = Math.min(1.25, len / 16);
-    const x = clamp(q.x + q.vx * lead, 1, 67);
+    const through = q.running && forward > 3;
+    const lead = Math.max(0, Math.min(1.25, len / 16) - q.age);
+    const x = clamp(q.x + q.vx * lead, 2.3, 65.7);
     const y = clamp(
       q.y + q.vy * lead + (through ? sign(s) * (t.finishing === 'through' ? 6 : 3) : 0),
       1,
@@ -184,11 +204,14 @@ export function decide(w, p) {
       (cross ? 6 : 0) +
       (through && t.finishing === 'through' ? 2 : 0) -
       len * (t.passing === 'short' ? 0.17 : t.passing === 'long' ? -0.04 : 0.06) +
-      (q === w.previous ? -2 : 0) +
+      (q.id === w.previous?.id ? -2 : 0) -
+      q.age * 1.8 +
       pressure * 2;
     candidates.push({
       kind: 'pass',
       to: q.id,
+      seenAgo: q.age,
+      runLead: through ? sign(s) * (t.finishing === 'through' ? 6 : 3) : 0,
       x,
       y,
       speed,

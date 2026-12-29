@@ -11,7 +11,7 @@ Bu bir hücum kesiti. Saatler ilk duruşa kadar eşzamanlıdır.
 
 ## Ölçme
 
-- `node --test draft-xi/engine/live/live.test.mjs` fizik, tekrar ve karar kontrollerini çalıştırır.
+- `node --test draft-xi/engine/live/*.test.mjs` fizik, tekrar ve karar kontrollerini çalıştırır.
 - `node draft-xi/engine/live/baseline.mjs` eski motoru altı planla 192 tam maçta çalıştırır.
 
 Eski 0.8.0 sürümünde 1–32 tohumları için sabit dengeli rakibe karşı
@@ -34,20 +34,39 @@ alırsa iptal edilir. Olay kaydı oyuncu, hedef, tahmini zaman farkı, baskı ve
 vuruş sapmasını taşır. Arayüzün sonuç üzerinde etkisi yoktur.
 
 Yeni kesitlerde 32 eşleşmiş deneme için 4-3-3'te bek ve kanat rollerine
-yöneltilen ev sahibi pasları dengeli 78/133, kanat 97/142. Payda tüm denemelerin
+yöneltilen ev sahibi pasları dengeli 38/156, kanat 134/199. Payda tüm denemelerin
 toplam paslarıdır. Aynı ilk pasta yalnızca pas özellikleri 60'tan 95'e
 değiştiğinde ortalama mutlak yön hatası 1.49° ve 0.29° olmuştur.
 Bunlar parametre duyarlılığı kontrolleridir. Tek kadro, tek başlangıç ve
 kısa kesitten genel futbol gerçekçiliği çıkarılamaz. Eski tam maç ortalamalarıyla
 doğrudan karşılaştırılmamalıdır.
 
+## Görüş ve ilk dokunuş
+
+`lab.html?test=touch&seed=1` iki dengeli takımla aynı pası yarı hızda gösterir.
+Yalnızca ev sahibinin sol iç oyuncusunun ilk kontrol puanı 40 ve 92 olarak
+değiştirilir. Kaynak veri korunur. İlk temas 86. adımda, sonraki paslar
+207. ve 126. adımda gerçekleşir. 60 Hz'de fark 1,35 saniyedir.
+
+Her oyuncu saniyede 12 kez gözlem yapar. Görüş dışındaki oyuncunun son hızı
+en fazla 0,55 saniye ileri taşınır. Görüş puanı tarama sıklığını, görüş
+alanını ve bilginin ne zaman silineceğini etkiler. Pas, ilk temas, çalım yönü
+ve bireysel markaj bu bilgilere dayanır. Ortak savunma hattı ve pres görevi
+seçimi henüz gerçek saha durumunu kullanır. Ofsayt denetimi vuruş anındaki
+gerçek konumları alır.
+
+Top sürerken dokunuşlar arasında top sürtünmeyle yavaşlar. Kontrol kaybolunca
+hazırlanan vuruş iptal edilir. 22 hız ve 9 açıda ilk kontrol 40, 65 ve 92
+için topu açma sayıları sırasıyla 119, 88 ve 54 oldu. Bunlar yapay stres
+denemeleridir. Gerçek maçlardaki hata oranlarını temsil etmez.
+
 ## Kapsam
 
-Sıradaki çalışmalar algı ve hafıza, taşıma dokunuşları, hava topu, kaleci
-uzanışı, sekme yönü, direk çarpışmaları, ayrıntılı ofsayt, fauller ve yeniden
-başlamalar. Taktik katsayıları geçici. Oyuncular şu anda tüm gerçek konumlara
-erişir. 90 dakika, mobil yük, cihazlar arası eşitlik ve ağ uyumluluğu henüz
-doğrulanmadı. Yayına alınmamalı.
+Sıradaki çalışmalar hava topu, kaleci uzanışı, sekme yönü, direk çarpışmaları,
+ayrıntılı ofsayt, fauller ve yeniden başlamalar. Katsayılar, özellikle kanat
+oyunundaki belirgin tercih farkı, kalibrasyon bekliyor. 90 dakika, mobil
+yük, cihazlar arası eşitlik ve ağ uyumluluğu henüz doğrulanmadı.
+Yayına alınmamalı.
 
 Kaynak incelemesi için kullanılan depo sürümleri references.json içinde.
 footballsim karar ve eylem ayrımı, footballSimulationEngine temas sırası,

@@ -3,6 +3,8 @@ import { makeRng } from '../core.mjs';
 import { shape, decide, offsideLine, beyond } from './intent.mjs';
 import { move, roll, contact, boundary, separate, dist, clamp, HZ } from './physics.mjs';
 
+import { scan } from './perception.mjs';
+import { firstTouch, carryTouch } from './touch.mjs';
 const point = (zone) => {
   const p = zonePoint(zone);
   return { x: p.x / 10, y: p.y / 10 };
@@ -37,8 +39,10 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
         vy: 0,
         face: s ? -Math.PI / 2 : Math.PI / 2,
         stride: 0,
+        memory: [],
         ready: 0,
         kick: 0,
+        nextTouch: 0,
         goal: { x, y, pace: 0, job: 'hold' },
       };
     }),
@@ -63,22 +67,35 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     receiver: null,
     ended: null,
     previous: null,
+    held: false,
     offside: [],
   };
 }
-function gain(w, p, kind) {
+function gain(w, p, kind, touch = null) {
   if (w.side !== p.s) w.turnover = w.tick;
   w.side = p.s;
   w.owner = p;
+  w.held = kind === 'keeper';
+  p.nextTouch = w.tick;
   w.receiver = null;
   w.action = null;
   w.offside = [];
-  w.next = w.tick + Math.round(9 + (100 - p.a.ft) * 0.4);
-  record(w, kind, p, { from: w.previous?.id, distance: dist(p, w.ball) });
+  w.next = w.tick + (touch?.ticks ?? Math.round(9 + (100 - p.a.ft) * 0.4));
+  w.cushion = touch ? Math.min(7, touch.ticks) : 0;
+  record(w, kind, p, { from: w.previous?.id, distance: dist(p, w.ball), touch });
 }
 function release(w, p, a) {
-  const b = w.ball,
-    length = dist(b, a);
+  const b = w.ball;
+  // The passing choice is committed. Refine aim only with a fresh sighting.
+  if (a.kind === 'pass') {
+    const seen = p.memory[a.to];
+    if (seen && w.tick - seen.tick <= 6) {
+      const lead = Math.min(1.2, dist(p, seen) / a.speed);
+      a.x = clamp(seen.x + seen.vx * lead, 2.3, 65.7);
+      a.y = clamp(seen.y + seen.vy * lead + a.runLead, 1, 104);
+    }
+  }
+  const length = dist(b, a);
   const error = jitter(w) * (0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
   const angle = Math.atan2(a.y - b.y, a.x - b.x) + error;
   b.vx = a.speed * Math.cos(angle);
@@ -92,6 +109,7 @@ function release(w, p, a) {
   p.kick = p.ready;
   w.previous = p;
   w.owner = null;
+  w.held = false;
   w.action = null;
   w.receiver = w.players[a.to] || null;
   const line = offsideLine(w.teams[1 - p.s], p.s);
@@ -99,6 +117,7 @@ function release(w, p, a) {
   record(w, a.kind, p, {
     to: a.to,
     gap: a.gap,
+    seenAgo: a.seenAgo,
     skill: a.skill,
     pressure: a.pressure,
     error,
@@ -130,25 +149,31 @@ function free(w, old) {
   for (const k of ['x', 'y', 'z']) b[k] = old[k] + (b[k] - old[k]) * first;
   if (!winner) return finish(w, exit);
   if (w.offside.includes(winner)) return finish(w, { kind: 'offside' });
-  const p = winner,
-    v = Math.hypot(b.vx, b.vy);
-  if (!p.gk && v > 11 + p.a.ft * 0.13) {
-    b.vx *= 0.29;
-    b.vy *= 0.29;
-    b.vz = 0;
-    p.ready = w.tick + 9;
-    w.receiver = null;
-    record(w, 'deflect', p);
+  const p = winner;
+  if (p.gk && Math.abs(p.x - 34) < 20 && (p.s ? 105 - p.y : p.y) < 16.5) {
+    b.vx = b.vy = b.vz = 0;
+    gain(w, p, 'keeper');
     return;
   }
-  b.vx = b.vy = b.vz = 0;
-  gain(w, p, p.gk ? 'keeper' : p.s === w.side ? 'receive' : 'intercept');
+  const touch = firstTouch(w, p);
+  b.vx = touch.vx;
+  b.vy = touch.vy;
+  b.vz = 0;
+  if (touch.heavy) {
+    p.ready = w.tick + Math.min(16, touch.ticks);
+    w.receiver = null;
+    record(w, p.s === w.side ? 'heavy' : 'deflect', p, { touch });
+    return;
+  }
+  gain(w, p, p.s === w.side ? 'receive' : 'intercept', touch);
 }
 function control(w, p) {
   const b = w.ball;
-  const defender = w.teams[1 - p.s]
-    .filter((q) => q.ready <= w.tick && dist(q, b) < 0.61 + q.a.tac * 0.004)
-    .sort((a, c) => dist(a, b) - dist(c, b))[0];
+  const defender =
+    !w.held &&
+    w.teams[1 - p.s]
+      .filter((q) => q.ready <= w.tick && dist(q, b) < 0.61 + q.a.tac * 0.004)
+      .sort((a, c) => dist(a, b) - dist(c, b))[0];
   if (defender) {
     const t = w.tactics[defender.s];
     const edge = defender.a.tac - p.a.dri + 0.35 * (defender.a.str - p.a.str);
@@ -160,6 +185,17 @@ function control(w, p) {
     }
     defender.ready = w.tick + 36;
     record(w, 'evade', p, { opponent: defender.id });
+  }
+  if (w.cushion > 0) {
+    w.cushion--;
+    roll(b);
+    if (dist(p, b) > 1.12) {
+      w.owner = null;
+      w.cushion = 0;
+      p.ready = w.tick + 5;
+      record(w, 'loose', p);
+    }
+    return;
   }
   if (!w.action && w.tick >= w.next) {
     const a = decide(w, p),
@@ -176,19 +212,26 @@ function control(w, p) {
     }
   }
   if (w.action && w.tick >= w.action.at && dist(p, b) < 1 && b.z < 0.1) return release(w, p, w.action);
-  // Bounded first touch and touches into stride. Never relocate the ball to the player.
-  const reach = 0.46 + Math.hypot(p.vx, p.vy) * 0.042;
-  const x = p.x + reach * Math.cos(p.face) - b.x,
-    y = p.y + reach * Math.sin(p.face) - b.y;
-  const k = Math.min(1, 0.18 / (Math.hypot(x, y) || 1));
-  b.x += k * x;
-  b.y += k * y;
-  b.z = Math.max(0, b.z - 0.09);
-  b.vx = p.vx;
-  b.vy = p.vy;
+  if (w.held) {
+    const k = Math.min(1, 0.14 / (dist(p, b) || 1));
+    b.x += (p.x - b.x) * k;
+    b.y += (p.y - b.y) * k;
+    b.z = Math.max(0, b.z - 0.09);
+    return;
+  }
+  if (w.tick >= p.nextTouch && dist(p, b) < 1.15 && b.z < 0.4) carryTouch(w, p);
+  roll(b);
+  if (dist(p, b) > 1.32) {
+    w.owner = null;
+    w.action = null;
+    w.receiver = null;
+    p.ready = w.tick + 4;
+    record(w, 'loose', p);
+  }
 }
 export function step(w) {
   if (w.ended) return;
+  for (const p of w.players) if (!w.tick || (w.tick + p.id) % 5 === 0) scan(w, p);
   if (w.tick % 10 === 0) {
     const targets = [...shape(w, 0), ...shape(w, 1)];
     w.players.forEach((p, i) => (p.goal = targets[i]));

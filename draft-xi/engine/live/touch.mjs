@@ -1,0 +1,45 @@
+import { clamp, dist, HZ } from './physics.mjs';
+import { known, pressureAt } from './perception.mjs';
+
+// Incoming relative velocity, angle and pressure determine how much momentum survives.
+export function firstTouch(w, p) {
+  const b = w.ball;
+  const dx = b.vx - p.vx,
+    dy = b.vy - p.vy,
+    speed = Math.hypot(dx, dy);
+  const opponents = known(w, p, 1 - p.s);
+  const pressure = pressureAt(p, opponents);
+  const facing = -(dx * Math.cos(p.face) + dy * Math.sin(p.face)) / (speed || 1);
+  const load = speed * (1 + 0.18 * (1 - facing)) + Math.abs(b.vz) * 0.36 + 2 * pressure;
+  const excess = load - (6.5 + 0.16 * p.a.ft);
+  const nearest = opponents.sort((a, c) => dist(a, p) - dist(c, p))[0];
+  const escape = nearest ? Math.sign(p.x - nearest.x) * pressure : 0;
+  const error = clamp(excess / 10, 0, 1);
+  const direction = Math.atan2(p.s ? -1 : 1, escape + clamp((34 - p.x) / 35, -0.55, 0.55));
+  const heavy = excess > 2.6;
+  const residual = heavy ? clamp(0.23 + error * 0.3, 0.23, 0.55) : 0;
+  return {
+    heavy,
+    pressure,
+    load,
+    skill: p.a.ft,
+    ticks: Math.round(7 + (100 - p.a.ft) * 0.29 + pressure * 5 + error * 8),
+    vx: p.vx + dx * residual + (heavy ? 0 : 1.45 * Math.cos(direction)),
+    vy: p.vy + dy * residual + (heavy ? 0 : 1.45 * Math.sin(direction)),
+  };
+}
+
+// One short impulse per stride, then let the ball roll freely until the next touch.
+export function carryTouch(w, p) {
+  const b = w.ball;
+  const pace = Math.hypot(p.vx, p.vy);
+  const ticks = w.action ? 6 : Math.round(10 + (100 - p.a.dri) * 0.1 + pace * 0.55);
+  const lead = 0.4 + pace * (0.046 + (100 - p.a.dri) * 0.00062);
+  const angle = w.action ? p.face : pace > 1 ? Math.atan2(p.vy, p.vx) : p.face;
+  const x = p.vx + ((p.x + Math.cos(angle) * lead - b.x) * HZ) / ticks;
+  const y = p.vy + ((p.y + Math.sin(angle) * lead - b.y) * HZ) / ticks;
+  const k = Math.min(1, 10.5 / (Math.hypot(x, y) || 1));
+  b.vx = x * k;
+  b.vy = y * k;
+  p.nextTouch = w.tick + ticks;
+}

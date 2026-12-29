@@ -5,6 +5,12 @@ import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const compareTouch = query.get('test') === 'touch';
+if (compareTouch) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 İlk dokunuş';
+  document.querySelector('header small').textContent =
+    'Zaïre-Emery · Sadece ilk kontrol puanı değişiyor · ½ hız';
+}
 let seed = Number(query.get('seed')) || 1,
   paused = false,
   tick = 0;
@@ -19,12 +25,21 @@ const words = {
   keeper: 'Kaleci kontrol etti',
   shot: 'Şut',
   deflect: 'Sekti',
+  heavy: 'İlk dokunuşta topu açtı',
+  loose: 'Top kontrolünden çıktı',
   evade: 'Baskıdan çıktı',
 };
 function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
+  if (compareTouch) {
+    select.value = 'dengeli';
+    select.hidden = true;
+    const label = document.createElement('b');
+    label.textContent = 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+    select.after(label);
+  }
   select.onchange = reset;
   const view = { bodies: [[], []], ball: { trail: [] }, time: 0, minute: 0 };
   let w;
@@ -32,6 +47,10 @@ function panel(el, index) {
   const info = {
     score: [0, 0],
     dim: 0,
+    get focus() {
+      if (!compareTouch) return null;
+      return { x: view.ball.x, y: view.ball.y, z: 1.7 };
+    },
     name: ([s, i]) => short(s * 11 + i),
     number: (s, i) => String([1, 3, 5, 4, 2, 6, 10, 8, 11, 9, 7][i]),
     get ctl() {
@@ -48,6 +67,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (compareTouch) w.players[6].a.ft = index ? 92 : 40;
       info.score = [0, 0];
     },
     draw(n) {
@@ -111,7 +131,7 @@ function reset() {
   draw(0);
   document.querySelector('#seed').textContent = 'Deneme ' + seed + ' · İlk duruşa kadar, en çok 30 sn';
 }
-pause.onclick = () => finished ? reset() : stop(!paused);
+pause.onclick = () => (finished ? reset() : stop(!paused));
 document.querySelector('#again').onclick = reset;
 document.querySelector('#next').onclick = () => {
   seed++;
@@ -121,7 +141,7 @@ reset();
 let last = performance.now();
 function frame(now) {
   if (!paused) {
-    tick = Math.min(30 * HZ, tick + (Math.min(100, now - last) * HZ) / 1000);
+    tick = Math.min(30 * HZ, tick + (Math.min(100, now - last) * HZ) / (compareTouch ? 2000 : 1000));
     draw(Math.floor(tick));
   }
   last = now;
