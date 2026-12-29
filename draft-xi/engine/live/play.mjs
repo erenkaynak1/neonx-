@@ -1,3 +1,4 @@
+import { challenge, whistle, prepare } from './referee.mjs';
 import { readCross, aerialRuns, headContact, redirect, jumpHeight } from './aerial.mjs';
 import {
   frameHit,
@@ -67,6 +68,9 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
   // One stable preference per possession. Keep movement choices independent of kick error.
   const supportRng = makeRng(seed ^ 0x9e3779b9);
   return {
+    referee: makeRng(seed ^ 0x31adc542),
+    active: players,
+    restart: null,
     supportRng,
     supportRoll: supportRng.roll(),
     teams,
@@ -187,7 +191,7 @@ function free(w, old) {
     header = false;
   const frame = frameHit(old, b);
   if (frame && frame.t < first) first = frame.t;
-  for (const p of w.players) {
+  for (const p of w.active) {
     if (w.tick < p.ready) continue;
     const hands = p.gk && inArea(p, old);
     let t =
@@ -283,6 +287,8 @@ function control(w, p) {
     const edge = defender.a.tac - p.a.dri + 0.35 * (defender.a.str - p.a.str);
     const success =
       edge + 45 * jitter(w) + (t.tackling === 'hard' ? 8 : t.tackling === 'careful' ? -8 : 0) > 0;
+    const foul = challenge(w, p, defender, success);
+    if (foul) return whistle(w, p, defender, foul);
     if (success) {
       p.ready = w.tick + 24;
       return gain(w, defender, 'tackle');
@@ -368,18 +374,24 @@ function control(w, p) {
 }
 export function step(w) {
   if (w.ended) return;
+  if (w.restart) {
+    const { taker } = w.restart;
+    const action = prepare(w);
+    if (action) release(w, taker, action);
+    return;
+  }
   if (w.link && w.tick >= w.link.until) w.link = null;
-  for (const p of w.players) if (!w.tick || (w.tick + p.id) % 5 === 0) scan(w, p);
+  for (const p of w.active) if (!w.tick || (w.tick + p.id) % 5 === 0) scan(w, p);
   if (w.tick % 10 === 0 || w.reboundAt === w.tick) {
     const targets = [...shape(w, 0), ...shape(w, 1)];
-    w.players.forEach((p, i) => (p.goal = targets[i]));
+    w.active.forEach((p, i) => (p.goal = targets[i]));
   }
   duelGoals(w);
   respond(w);
   aerialRuns(w);
   const old = { ...w.ball };
   w.tick++;
-  for (const p of w.players) {
+  for (const p of w.active) {
     if (p.jump && !jumpHeight(p, w.tick)) p.jump = null;
     p.prevX = p.x;
     p.prevY = p.y;
@@ -398,9 +410,14 @@ export function step(w) {
     const delta = Math.atan2(focus.y - p.y, focus.x - p.x) - p.face;
     p.face += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -0.13, 0.13);
   }
-  separate(w.players, w.crossRuns);
+  for (const p of w.active) {
+    p.inX = p.vx;
+    p.inY = p.vy;
+  }
+  separate(w.active, w.crossRuns);
   if (w.owner) {
     control(w, w.owner);
+    if (w.restart || w.ended) return;
     const exit = boundary(old, w.ball);
     if (exit) finish(w, exit);
   } else free(w, old);

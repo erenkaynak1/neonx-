@@ -19,7 +19,7 @@ export function readCross(w) {
     roll(b);
     if (boundary(old, b) || frameHit(old, b) || b.z <= 0) break;
     if (b.vz >= 0 || b.z > 2.4 || b.z < 1.35) continue;
-    for (const p of w.players) {
+    for (const p of w.active ?? w.players) {
       if (p.gk || p === w.previous || w.offside.includes(p) || p.ready > w.tick + n) continue;
       const time = n / HZ,
         eta = arrival(p, b);

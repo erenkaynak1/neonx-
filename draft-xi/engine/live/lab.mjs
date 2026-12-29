@@ -3,6 +3,7 @@ import {
   finishStart,
   reboundStart,
   aerialStart,
+  foulStart,
   duelStart,
   comboStart,
   wideStart,
@@ -15,6 +16,11 @@ import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const foulLab = query.get('test') === 'foul';
+if (foulLab) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Hakem kararı';
+  document.querySelector('header small').textContent = 'Aynı müdahale　 /　 4 metre fark';
+}
 const aerialLab = query.get('test') === 'aerial';
 if (aerialLab) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Hava topu';
@@ -63,10 +69,16 @@ if (compareTouch) {
   document.querySelector('header small').textContent =
     'Zaïre-Emery · Sadece ilk kontrol puanı değişiyor · ½ hız';
 }
-let seed = Number(query.get('seed')) || 1,
+let seed = Number(query.get('seed')) || (foulLab ? 5 : 1),
   paused = false,
   tick = 0;
 const words = {
+  foul: 'Faul',
+  yellow: 'Sarı kart',
+  red: 'Kırmızı kart',
+  penalty: 'Penaltı',
+  freeKick: 'Serbest vuruş',
+  abandoned: 'Maç tatil edildi',
   header: 'Kafa vuruşu',
   clearance: 'Kafayla uzaklaştırdı',
   nod: 'Kafayla indirdi',
@@ -95,35 +107,49 @@ function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
-  if (aerialLab || reboundLab || keeperLab || compareTouch || space || switchLab || combo || duel) {
+  if (
+    foulLab ||
+    aerialLab ||
+    reboundLab ||
+    keeperLab ||
+    compareTouch ||
+    space ||
+    switchLab ||
+    combo ||
+    duel
+  ) {
     select.value = combo ? 'tikitaka' : 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = aerialLab
+    label.textContent = foulLab
       ? index
-        ? 'Stoper forvete yakın'
-        : 'Stoper kanada açılmış'
-      : reboundLab
+        ? 'Ceza sahası içi'
+        : 'Ceza sahası dışı'
+      : aerialLab
         ? index
-          ? 'Stoper 3 m daha genişte'
-          : 'Stoper merkezde'
-        : keeperLab
-          ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
-          : duel
-            ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
-            : combo
-              ? index
-                ? 'Dönüş yolu kapalı'
-                : 'Dönüş yolu açık'
-              : switchLab
+          ? 'Stoper forvete yakın'
+          : 'Stoper kanada açılmış'
+        : reboundLab
+          ? index
+            ? 'Stoper 3 m daha genişte'
+            : 'Stoper merkezde'
+          : keeperLab
+            ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
+            : duel
+              ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
+              : combo
                 ? index
-                  ? 'Ters kanat kapalı'
-                  : 'Ters kanat açık'
-                : space
+                  ? 'Dönüş yolu kapalı'
+                  : 'Dönüş yolu açık'
+                : switchLab
                   ? index
-                    ? 'Merkez kapalı'
-                    : 'Merkez açık'
-                  : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+                    ? 'Ters kanat kapalı'
+                    : 'Ters kanat açık'
+                  : space
+                    ? index
+                      ? 'Merkez kapalı'
+                      : 'Merkez açık'
+                    : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -192,6 +218,7 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (foulLab) foulStart(w, !!index);
       if (aerialLab) aerialStart(w, index ? 36 : 41);
       if (reboundLab) reboundStart(w, !!index);
       if (keeperLab) {
@@ -213,20 +240,24 @@ function panel(el, index) {
     draw(n) {
       while (w.tick < n && !w.ended) step(w);
       view.time = w.tick / HZ;
-      view.bodies = w.teams.map((team) =>
-        team.map((p) => ({
-          ...p,
-          x: p.x / 0.68,
-          y: p.y / 1.05,
-          px: p.prevX / 0.68 || p.x / 0.68,
-          py: p.prevY / 1.05 || p.y / 1.05,
-          vx: p.vx / 0.68,
-          vy: p.vy / 1.05,
-          state: p.jump ? 'jump' : p.kick > w.tick ? 'kick' : '',
-          stateT: p.jump
-            ? 0.55 * (1 - (w.tick - p.jump.start) / (2 * HZ * p.jump.rise))
-            : Math.max(0, p.kick - w.tick) / HZ,
-        })),
+      view.bodies = [0, 1].map((side) =>
+        w.players.slice(side * 11, side * 11 + 11).map((p) =>
+          p.sentOff
+            ? null
+            : {
+                ...p,
+                x: p.x / 0.68,
+                y: p.y / 1.05,
+                px: p.prevX / 0.68 || p.x / 0.68,
+                py: p.prevY / 1.05 || p.y / 1.05,
+                vx: p.vx / 0.68,
+                vy: p.vy / 1.05,
+                state: p.jump ? 'jump' : p.kick > w.tick ? 'kick' : '',
+                stateT: p.jump
+                  ? 0.55 * (1 - (w.tick - p.jump.start) / (2 * HZ * p.jump.rise))
+                  : Math.max(0, p.kick - w.tick) / HZ,
+              },
+        ),
       );
       const b = w.ball,
         x = b.x / 0.68,
@@ -240,7 +271,7 @@ function panel(el, index) {
         pz: b.z,
         vx: b.vx / 0.68,
         vy: b.vy / 1.05,
-        owner: w.owner ? [w.owner.s, w.owner.i] : null,
+        owner: w.owner ? [w.owner.s, w.owner.id % 11] : null,
       });
       const e = w.events.at(-1);
       if (e?.kind === 'goal') info.score[e.side] = 1;
@@ -266,6 +297,17 @@ function panel(el, index) {
                       ? 'Ara pası'
                       : words[e.kind]) +
           (e.to == null ? '' : ' → ' + short(e.to));
+      if (w.restart) {
+        const r = w.restart;
+        const line = el.querySelector('p');
+        line.textContent = words[r.kind] + ' · ' + short(r.taker.id);
+        if (r.card) {
+          const tag = document.createElement('span');
+          tag.style.color = r.card === 'red' ? '#ff665a' : '#ffda46';
+          tag.textContent = '　▮ ' + words[r.card] + ' · ' + short(e.offender);
+          line.append(tag);
+        }
+      }
       return !!w.ended;
     },
   };
@@ -286,7 +328,7 @@ function reset() {
   tick = 0;
   stop(false);
   draw(0);
-  document.querySelector('#seed').textContent = 'Deneme ' + seed + ' · İlk duruşa kadar, en çok 30 sn';
+  document.querySelector('#seed').textContent = 'Deneme ' + seed + ' · En çok 30 sn';
 }
 pause.onclick = () => (finished ? reset() : stop(!paused));
 document.querySelector('#again').onclick = reset;
@@ -302,13 +344,15 @@ function frame(now) {
       30 * HZ,
       tick +
         (Math.min(100, now - last) * HZ) /
-          (keeperLab
-            ? 5000
-            : duel
-              ? 3000
-              : aerialLab || reboundLab || compareTouch || overlap || space || switchLab || combo
-                ? 2000
-                : 1000),
+          (foulLab
+            ? 1500
+            : keeperLab
+              ? 5000
+              : duel
+                ? 3000
+                : aerialLab || reboundLab || compareTouch || overlap || space || switchLab || combo
+                  ? 2000
+                  : 1000),
     );
     draw(Math.floor(tick));
   }

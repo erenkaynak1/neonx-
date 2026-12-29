@@ -250,3 +250,18 @@ export function aerialStart(w, markerX = 36) {
   };
   return w;
 }
+
+// A closing defender reaches the carrier near the edge of the box.
+export function foulStart(w, inside = false) {
+  const y = inside ? 89.5 : 85.5;
+  finishStart(w, 34, y);
+  const q = w.players[14];
+  Object.assign(q, { x: 37, y: y + 3.25, vx: -6.9, vy: 0, face: Math.PI });
+  q.a.tac = 48;
+  w.owner.a.dri = 90;
+  w.owner.vy = 1.8;
+  w.ball.y = y + 0.2;
+  w.next = 90;
+  w.tactics[1] = { ...w.tactics[1], tackling: 'hard' };
+  return w;
+}

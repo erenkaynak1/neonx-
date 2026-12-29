@@ -83,7 +83,7 @@ export function watchShot(w, shooter) {
   const b = w.ball,
     dx = b.x - keeper.x,
     dy = b.y - keeper.y;
-  const screened = w.players.some((q) => {
+  const screened = (w.active ?? w.players).some((q) => {
     if (q === keeper || q === shooter) return false;
     const t = ((q.x - keeper.x) * dx + (q.y - keeper.y) * dy) / (dx * dx + dy * dy || 1);
     return t > 0.04 && t < 0.96 && Math.hypot(q.x - keeper.x - t * dx, q.y - keeper.y - t * dy) < 0.55;

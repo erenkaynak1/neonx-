@@ -10,7 +10,7 @@ export function scan(w, p) {
   const limit = Math.cos(1.12 + skill * 0.39);
   const fx = Math.cos(look),
     fy = Math.sin(look);
-  for (const q of w.players) {
+  for (const q of w.active ?? w.players) {
     if (p === q) continue;
     const dx = q.x - p.x,
       dy = q.y - p.y,

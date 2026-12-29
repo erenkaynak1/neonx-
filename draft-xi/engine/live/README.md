@@ -283,3 +283,24 @@ Bu sürüm yalnızca orta olarak seçilen paslarda hava mücadelesi başlatır.
   özelliği ve rakip baskısı sert pası yumuşatma kapasitesini belirler.
 
 Bu sayılar tam maç istatistiği veya gerçek futbol için bir başarı hedefi değildir.
+
+## Faul, kart ve duran top
+
+`lab.html?test=foul&seed=5` aynı müdahaleyi dört metre arayla gösterir.
+İlk sahada hakem serbest vuruş verir, ikinci sahada penaltı verir.
+Faul anında oyun durur. Bekleyen pas, şut ve bire bir hareketleri iptal edilir.
+Avantaj uygulanmaz. Top ve oyuncular yerlerini aldıktan sonra oyun devam eder.
+
+Hakem kararı yaklaşma hızı, müdahale yönü, topa mesafe, müdahale becerisi
+ve taktik talimatıyla değişir. Sertlik eşikleri deneyseldir. İkinci sarı
+veya doğrudan kırmızı alan oyuncu saha, temas ve karar hesaplarından çıkar.
+Kaleci ihraç edilirse en yakın saha oyuncusu kaleye geçer.
+
+Yakın ve uygun açılı serbest vuruşlarda üç kişilik baraj kurulur. Diğer
+serbest vuruşlar pasla başlar. Penaltıda bitiriciliği en yüksek saha
+oyuncusu vuruşu yapar. Sonucu normal top ve kaleci fiziği belirler.
+Bu kesitte korner, taç ve aut atışı oynatılmaz. Top dışarı çıkınca kesit biter.
+
+`node draft-xi/engine/live/referee-report.mjs` aynı riskli müdahaleyi
+her talimat için 96 tohumda tekrarlar. Dikkatli oyunda 23, normalde 29,
+sert oyunda 34 faul gözlendi. Bu ölçüm maç başına faul tahmini değildir.
