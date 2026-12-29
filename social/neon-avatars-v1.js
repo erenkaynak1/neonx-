@@ -7,7 +7,7 @@
   if (window.NEON_AVATARS) return;
   // Resolve the portrait relative to this script, not the current page route.
   const BASE = document.currentScript?.src || location.href;
-  const PORTRAIT_VERSION = '20261229-portraits2';
+  const PORTRAIT_VERSION = '20261229-portraits1';
   // Photo avatars (personal portraits) plus the illustrated portrait pool, all served as files.
   const IMAGE_AVATARS = {
     a17: new URL('../assets/avatars/admin.jpg?v=20261115-admin3', BASE).href,
