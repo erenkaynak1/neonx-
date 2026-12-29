@@ -35,8 +35,8 @@ export function move(p) {
   p.stride += Math.hypot(p.vx, p.vy) * dt * 1.8;
 }
 
-// Equal mass contact. Remove closing speed along the normal, preserve tangential motion.
-export function separate(list) {
+// Equal mass except when bracing for a contested cross. Remove closing speed along the normal, preserve tangential motion.
+export function separate(list, runs) {
   for (let i = 0; i < list.length; i++)
     for (let j = 0; j < i; j++) {
       const a = list[i],
@@ -47,13 +47,15 @@ export function separate(list) {
       const d = Math.hypot(x, y),
         nx = d ? x / d : 1,
         ny = d ? y / d : 0;
-      const impulse = Math.min(0, ((a.vx - b.vx) * nx + (a.vy - b.vy) * ny) / 2);
+      const contested = runs?.length === 2 && runs.every((r) => r.id === a.id || r.id === b.id);
+      const share = contested ? (50 + b.a.str) / (100 + a.a.str + b.a.str) : 0.5;
+      const impulse = Math.min(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny);
       for (const [p, k] of [
-        [a, 1],
-        [b, -1],
+        [a, share],
+        [b, share - 1],
       ]) {
-        p.x = clamp(p.x + (k * nx * (0.8 - d)) / 2, 0, 68);
-        p.y = clamp(p.y + (k * ny * (0.8 - d)) / 2, 0, 105);
+        p.x = clamp(p.x + k * nx * (0.8 - d), 0, 68);
+        p.y = clamp(p.y + k * ny * (0.8 - d), 0, 105);
         p.vx -= k * impulse * nx;
         p.vy -= k * impulse * ny;
       }

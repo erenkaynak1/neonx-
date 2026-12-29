@@ -226,3 +226,27 @@ export function reboundStart(w, wide = false) {
   Object.assign(w.players[14], { x: wide ? 21 : 24, y: 91, vy: 3 });
   return w;
 }
+
+// Controlled delivery. Everything from the kick onwards is simulated.
+export function aerialStart(w, markerX = 36) {
+  finishStart(w, 34, 94);
+  Object.assign(w.players[10], { x: 61, y: 89, face: Math.PI });
+  Object.assign(w.players[9], { vy: 0 });
+  Object.assign(w.players[14], { x: markerX, y: 95, face: 0 });
+  Object.assign(w.players[13], { x: 28, y: 97 });
+  w.owner = w.players[10];
+  Object.assign(w.ball, { x: 60.5, y: 89 });
+  w.action = {
+    kind: 'pass',
+    cross: true,
+    to: 9,
+    x: 34,
+    y: 94,
+    runLead: 0,
+    speed: 18,
+    skill: w.owner.a.cro,
+    pressure: 0,
+    at: 1,
+  };
+  return w;
+}

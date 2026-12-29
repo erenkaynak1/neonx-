@@ -255,3 +255,31 @@ Oyuncunun hızı, yönü, ivmesi ve yeniden müdahale edebileceği an hesaba
 katılır. Top 1,02 metreden yüksekteyken ayakla kontrol hedefi seçilmez.
 Tahmin yalnızca koşu hedefini belirler. Topu kimin kazandığı fiziksel
 temas sırasında belli olur.
+
+## Ortalar ve kafa vuruşları
+
+`lab.html?test=aerial&seed=800` iki sahada aynı ortayı yarı hızda gösterir.
+İlk orta deney için önceden seçilir. Stoperin başlangıç konumu 5 metre
+değişir. Sarı halka forveti, beyaz halka stoperi izler. Bu örnekte solda
+forvet gol atar, sağda stoper uzaklaştırır. `seed=1` ile soldaki vuruşu
+kaleci tutar.
+
+Her takım düşen top için bir saha oyuncusu seçer. Ofsayt konumundakiler
+aday listesinden çıkarılır. Kaleci müdahalesi ve çizgi geçişi de fiziksel
+temas sırasına göre değerlendirilir. Oyuncu havadayken kalkış hızını
+korur. Güç, omuz omuza temasta kimin ne kadar yer kaybettiğini etkiler.
+Boy verisi olmadığı için oyuncuların ayakta kafa yüksekliği sabit
+varsayılır. Sıçrama yüksekliği güç ve kafa becerisine bağlıdır.
+Bu sürüm yalnızca orta olarak seçilen paslarda hava mücadelesi başlatır.
+
+`node draft-xi/engine/live/aerial-report.mjs` iki kontrollü deneyi tekrarlar.
+
+- Kanat oyuncusu ilk kararı kendisi verir. 96 farklı başlangıçta altı
+  saniyelik kesitlerde 71 orta, 46 kafa şutu ve 16 kafayla uzaklaştırma görüldü.
+- Daha gerideki aynı kanat başlangıcında 96 farklı tohumla ilk pası
+  karşılayan oyuncu 50 kez kontrol etti, 46 kez topu ayağından açtı.
+  Önceki sürümde 96 denemede de top açılmıştı. Yerden gelen uzun paslarda
+  oyuncunun hazırlanabildiği süre, yüzünün topa dönük olması, ilk kontrol
+  özelliği ve rakip baskısı sert pası yumuşatma kapasitesini belirler.
+
+Bu sayılar tam maç istatistiği veya gerçek futbol için bir başarı hedefi değildir.

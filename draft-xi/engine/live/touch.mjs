@@ -10,7 +10,15 @@ export function firstTouch(w, p) {
   const opponents = known(w, p, 1 - p.s);
   const pressure = pressureAt(p, opponents);
   const facing = -(dx * Math.cos(p.face) + dy * Math.sin(p.face)) / (speed || 1);
-  const load = speed * (1 + 0.18 * (1 - facing)) + Math.abs(b.vz) * 0.36 + 2 * pressure;
+  // With time to set, draw the foot back into a hard incoming pass.
+  // A blind-side interception or a bouncing ball gives no such preparation.
+  const setup =
+    w.receiver === p && w.groundPassAt != null && b.z < 0.1
+      ? clamp((w.tick - w.groundPassAt - 0.75 * HZ) / (0.75 * HZ), 0, 1)
+      : 0;
+  const cushion = setup * Math.max(0, facing) * (1 - pressure) * (p.a.ft / 100) * 5;
+  const load =
+    Math.max(0, speed - cushion) * (1 + 0.18 * (1 - facing)) + Math.abs(b.vz) * 0.36 + 2 * pressure;
   const excess = load - (6.5 + 0.16 * p.a.ft);
   const nearest = opponents.sort((a, c) => dist(a, p) - dist(c, p))[0];
   const escape = nearest ? Math.sign(p.x - nearest.x) * pressure : 0;

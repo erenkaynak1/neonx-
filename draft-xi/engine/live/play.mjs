@@ -1,3 +1,4 @@
+import { readCross, aerialRuns, headContact, redirect, jumpHeight } from './aerial.mjs';
 import {
   frameHit,
   rebound,
@@ -61,8 +62,7 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     }),
   );
   const players = teams.flat();
-  const owner =
-    teams[0].find((p) => p.role === 'DM') || teams[0].find((p) => p.role === 'CM') || teams[0][5];
+  const owner = teams[0].find((p) => p.role === 'DM') || teams[0].find((p) => p.role === 'CM') || teams[0][5];
   const ball = { x: owner.x, y: owner.y + 0.48, z: 0, vx: 0, vy: 0, vz: 0 };
   // One stable preference per possession. Keep movement choices independent of kick error.
   const supportRng = makeRng(seed ^ 0x9e3779b9);
@@ -82,10 +82,12 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     next: 18,
     action: null,
     receiver: null,
+    groundPassAt: null,
     ended: null,
     previous: null,
     link: null,
     shot: null,
+    crossRuns: null,
     reboundAt: null,
     held: false,
     duel: null,
@@ -132,7 +134,7 @@ function release(w, p, a) {
   b.vx = a.speed * Math.cos(angle);
   b.vy = a.speed * Math.sin(angle);
   b.vz = a.cross
-    ? clamp((4.9 * length) / a.speed, 3, 10)
+    ? launchHeight(length, { ...a, height: 1.9 }, 0)
     : a.kind === 'shot'
       ? launchHeight(length, a, w.rng.roll() / 5000 - 1)
       : 0;
@@ -144,8 +146,10 @@ function release(w, p, a) {
   w.held = false;
   w.action = null;
   w.receiver = w.players[a.to] || null;
+  w.groundPassAt = a.kind === 'pass' && !a.cross ? w.tick : null;
   const line = offsideLine(w.teams[1 - p.s], p.s);
   w.offside = w.teams[p.s].filter((q) => q !== p && beyond(q, b, line));
+  w.crossRuns = a.cross ? readCross(w) : null;
   w.link = linkPlay(w, p, a, length);
   record(w, a.kind, p, {
     ...(w.shot
@@ -170,6 +174,7 @@ function finish(w, e) {
   w.link = null;
   w.shot = null;
   w.reboundAt = null;
+  w.crossRuns = null;
   w.ended = e.kind;
   record(w, e.kind, w.previous, { side: e.side });
 }
@@ -178,7 +183,8 @@ function free(w, old) {
   roll(b);
   const exit = boundary(old, b);
   let first = exit?.t ?? Infinity,
-    winner = null;
+    winner = null,
+    header = false;
   const frame = frameHit(old, b);
   if (frame && frame.t < first) first = frame.t;
   for (const p of w.players) {
@@ -196,7 +202,11 @@ function free(w, old) {
           );
     if (hands && t <= 1 && !inArea(p, { x: old.x + (b.x - old.x) * t, y: old.y + (b.y - old.y) * t }))
       t = contact(p, b, old, 0.46 + p.a.ft * 0.004, 1.02);
-    if (t < first) {
+    if (p.jump) t = Infinity;
+    const head = headContact(w, p, old);
+    if (Math.min(t, head) < first) {
+      header = head < t;
+      t = Math.min(t, head);
       first = t;
       winner = p;
     }
@@ -204,6 +214,7 @@ function free(w, old) {
   if (first === Infinity) return;
   for (const k of ['x', 'y', 'z']) b[k] = old[k] + (b[k] - old[k]) * first;
   if (!winner && frame && first === frame.t) {
+    w.crossRuns = null;
     rebound(b, frame);
     w.reboundAt = w.tick;
     if (w.shot && b.vy * (w.players[w.shot.id].s ? 1 : -1) <= 0) w.shot = null;
@@ -220,6 +231,21 @@ function free(w, old) {
   if (!winner) return finish(w, exit);
   if (w.offside.includes(winner)) return finish(w, { kind: 'offside' });
   const p = winner;
+  if (header) {
+    const { kind, ...detail } = redirect(w, p);
+    record(w, kind, p, { from: w.previous.id, ...detail });
+    w.previous = p;
+    if (p.s !== w.side) {
+      w.turnover = w.tick;
+      w.supportRoll = w.supportRng.roll();
+    }
+    w.side = p.s;
+    w.crossRuns = w.link = w.receiver = null;
+    const line = offsideLine(w.teams[1 - p.s], p.s);
+    w.offside = w.teams[p.s].filter((q) => q !== p && beyond(q, b, line));
+    return;
+  }
+  w.crossRuns = null;
   if (p.gk && inArea(p, b)) {
     if (w.shot?.id === p.id && save(w, p) === 'parry') {
       w.shot = null;
@@ -250,7 +276,7 @@ function control(w, p) {
   const defender =
     !w.held &&
     w.teams[1 - p.s]
-      .filter((q) => q.ready <= w.tick && dist(q, b) < 0.61 + q.a.tac * 0.004)
+      .filter((q) => !q.jump && q.ready <= w.tick && dist(q, b) < 0.61 + q.a.tac * 0.004)
       .sort((a, c) => dist(a, b) - dist(c, b))[0];
   if (defender) {
     const t = w.tactics[defender.s];
@@ -350,17 +376,29 @@ export function step(w) {
   }
   duelGoals(w);
   respond(w);
+  aerialRuns(w);
   const old = { ...w.ball };
   w.tick++;
   for (const p of w.players) {
+    if (p.jump && !jumpHeight(p, w.tick)) p.jump = null;
     p.prevX = p.x;
     p.prevY = p.y;
-    move(p);
-    const focus = p === w.owner ? w.action || p.goal : Math.hypot(p.vx, p.vy) > 4 ? p.goal : w.ball;
+    if (p.jump) {
+      // No steering in mid-air. Keep take-off momentum until landing.
+      p.x = clamp(p.x + p.vx / HZ, 0, 68);
+      p.y = clamp(p.y + p.vy / HZ, 0, 105);
+    } else move(p);
+    const focus = p.jump
+      ? w.ball
+      : p === w.owner
+        ? w.action || p.goal
+        : Math.hypot(p.vx, p.vy) > 4
+          ? p.goal
+          : w.ball;
     const delta = Math.atan2(focus.y - p.y, focus.x - p.x) - p.face;
     p.face += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -0.13, 0.13);
   }
-  separate(w.players);
+  separate(w.players, w.crossRuns);
   if (w.owner) {
     control(w, w.owner);
     const exit = boundary(old, w.ball);

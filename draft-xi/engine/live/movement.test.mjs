@@ -134,3 +134,10 @@ test('cover shifts toward a visible inside run and ignores stale sightings', () 
   w.tick = 30;
   assert.deepEqual(coverFor(w, 1, press).target, target);
 });
+
+test('a prepared winger can cushion the switch before the touchline', () => {
+  const w = play(setup(), 5.2);
+  assert.equal(w.events[0].to, 8);
+  assert.equal(w.events[1].kind, 'receive');
+  assert.equal(w.owner?.id, 8);
+});
