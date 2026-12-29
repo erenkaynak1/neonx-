@@ -52,7 +52,11 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
   const owner =
     teams[0].find((p) => p.role === 'DM') || teams[0].find((p) => p.role === 'CM') || teams[0][5];
   const ball = { x: owner.x, y: owner.y + 0.48, z: 0, vx: 0, vy: 0, vz: 0 };
+  // One stable preference per possession. Keep movement choices independent of kick error.
+  const supportRng = makeRng(seed ^ 0x9e3779b9);
   return {
+    supportRng,
+    supportRoll: supportRng.roll(),
     teams,
     players,
     ball,
@@ -75,7 +79,10 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
 }
 function gain(w, p, kind, touch = null) {
   if (kind !== 'receive' || w.link?.pivot !== p.id) w.link = null;
-  if (w.side !== p.s) w.turnover = w.tick;
+  if (w.side !== p.s) {
+    w.turnover = w.tick;
+    w.supportRoll = w.supportRng.roll();
+  }
   w.side = p.s;
   w.owner = p;
   w.held = kind === 'keeper';
@@ -210,10 +217,36 @@ function control(w, p) {
     }
     return;
   }
-  if (!w.action && w.tick >= w.next) {
-    const a = decide(w, p),
+  let early;
+  // During patient build-up a newly observed run can break the usual carry rhythm.
+  // Preserve the scheduled full decision if the runner still isn't the best option.
+  if (
+    !w.action &&
+    w.tick < w.next &&
+    w.link?.pivot === p.id &&
+    w.tactics[p.s].passing === 'short' &&
+    w.link.lookAt <= w.tick
+  ) {
+    w.link.lookAt = w.tick + Math.round(25 - 0.13 * p.a.vis);
+    if (
+      p.memory.some(
+        (q) =>
+          q &&
+          q.s === p.s &&
+          w.tick - q.tick <= 10 &&
+          q.tick >= w.link.start &&
+          (q.job === 'oneTwo' || q.job === 'thirdMan'),
+      )
+    ) {
+      const option = decide(w, p);
+      if (option.pattern === 'oneTwo' || option.pattern === 'thirdMan') early = option;
+    }
+  }
+  if (!w.action && (early || w.tick >= w.next)) {
+    const a = early ?? decide(w, p),
       tempo = w.tactics[p.s].tempo;
     w.next = w.tick + (tempo === 'patient' ? 39 : tempo === 'fast' ? 15 : 24);
+    if (w.link) w.link.lookAt = w.tick + Math.round(25 - 0.13 * p.a.vis);
     if (a.kind !== 'carry') {
       const turn = Math.abs(
         Math.atan2(

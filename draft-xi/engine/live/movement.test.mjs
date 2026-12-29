@@ -102,3 +102,35 @@ test('all formation templates produce finite planning targets on both sides', ()
     }
   }
 });
+
+test('a wide carrier near the box gets a trailing option separate from the front runner', () => {
+  const w = setup();
+  Object.assign(w.owner, { x: 56, y: 88 });
+  Object.assign(w.ball, { x: 56, y: 88 });
+  Object.assign(w.players[7], { x: 45, y: 76 });
+  w.players[13].y = 98;
+  w.players[9].y = 91;
+  const g = shape(w, 0);
+  const late = g.filter((a) => a.job === 'late');
+  assert.equal(late.length, 1);
+  const run = g.find((a) => a.job === 'run');
+  assert.ok(late[0].y < run.y && dist(late[0], run) >= 7);
+  assert.notEqual(g[5].job, 'late');
+  w.ball.y = w.owner.y = 79;
+  assert.ok(!shape(w, 0).some((a) => a.job === 'late'));
+});
+
+test('cover shifts toward a visible inside run and ignores stale sightings', () => {
+  const w = setup();
+  Object.assign(w.ball, { x: 54, y: 89 });
+  const press = w.teams[1][1];
+  const { p, target } = coverFor(w, 1, press);
+  p.a.mar = 90;
+  p.memory[7] = { id: 7, s: 0, x: 41, y: 91, vx: 0, vy: 4, tick: 0 };
+  const tracking = coverFor(w, 1, press);
+  assert.equal(tracking.p, p);
+  assert.ok(tracking.target.x < target.x);
+  assert.equal(tracking.target.y, target.y);
+  w.tick = 30;
+  assert.deepEqual(coverFor(w, 1, press).target, target);
+});

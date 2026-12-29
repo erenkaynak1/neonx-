@@ -6,8 +6,8 @@ import { applyRuns, combination } from './combinations.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 
 const [home, away] = fixture();
-const game = (plan = 'tikitaka') =>
-  start({ home, away, seed: 1, tacticHome: planTaktik(plan), tacticAway: planTaktik('dengeli') });
+const game = (plan = 'tikitaka', seed = 1) =>
+  start({ home, away, seed, tacticHome: planTaktik(plan), tacticAway: planTaktik('dengeli') });
 function advance(w, tick) {
   while (!w.ended && w.tick < tick) step(w);
   return w;
@@ -90,8 +90,55 @@ test('a short link ends on expiry or a successful tackle', () => {
   }
 });
 test('a pressured carrier can recycle through a visible lower-risk outlet', () => {
-  const w = advance(game('dengeli'), 670);
+  // Isolate this choice from changes in the preceding attack.
+  const w = game('dengeli');
+  w.owner = w.players[7];
+  for (const p of w.players) {
+    p.x = p.i * 5 + 5;
+    p.y = p.s ? 96 : 12;
+  }
+  Object.assign(w.owner, { x: 34, y: 56, face: 0 });
+  Object.assign(w.ball, { x: 34, y: 56.4 });
+  Object.assign(w.players[5], { x: 43, y: 49 });
+  Object.assign(w.players[16], { x: 35, y: 58 });
+  w.next = 1;
+  advance(w, 105);
+  assert.equal(w.events[1].kind, 'receive');
+  assert.equal(w.events[1].player, 5);
   const e = w.events.find((e) => e.pattern === 'reset');
   assert.ok(e.pressure > 0.32 && e.gap > 0 && e.space.window > 0.15 && e.seenAgo < 0.55);
   assert.equal(e.to, 5);
+});
+
+test('standard start: the near winger drops, then the midfielder gets the return past the press', () => {
+  const match = game('tikitaka', 2);
+  advance(match, 146);
+  const wing = match.players[10];
+  assert.equal(wing.goal.job, 'check');
+  assert.ok(wing.goal.y < wing.y);
+  assert.notEqual(match.players[8].goal.job, 'check');
+  advance(match, 355);
+  const passes = match.events.filter((e) => e.kind === 'pass');
+  assert.equal(passes[1].to, 10);
+  assert.ok(passes[1].length < 16);
+  assert.equal(passes[2].pattern, 'oneTwo');
+  assert.equal(passes[2].to, 7);
+  assert.equal(match.events[5].kind, 'receive');
+  assert.equal(match.events[5].player, 7);
+});
+
+test('a wide delivery can now produce a shot after the inside lane changes', () => {
+  const w = advance(game('dengeli'), 670);
+  assert.ok(w.events.some((e) => e.kind === 'shot' && e.player === 9));
+});
+
+test('the same press can leave depth intact, with no extra draw from the kick stream', () => {
+  const a = game('tikitaka', 2),
+    b = game('tikitaka', 2);
+  b.supportRoll = 9999;
+  advance(a, 146);
+  advance(b, 146);
+  assert.equal(a.players[10].goal.job, 'check');
+  assert.notEqual(b.players[10].goal.job, 'check');
+  assert.equal(a.rng.roll(), b.rng.roll());
 });

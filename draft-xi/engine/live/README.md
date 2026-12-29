@@ -77,9 +77,9 @@ bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar
 
 | Ölçüm | Önce | Sonra |
 |---|---:|---:|
-| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/590|
-| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|220/536|
-| İki ayrı açıda yakın pas desteği |313/507|305/590|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/602|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|224/545|
+| İki ayrı açıda yakın pas desteği |313/507|305/602|
 
 Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
 açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
@@ -89,7 +89,7 @@ Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılm
 `replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
 olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
 Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
-7.161 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+6.710 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
 
 ## Pas tercihi ve koşu alanı
 
@@ -158,10 +158,28 @@ için 1–24 tohumlarıyla dengeli rakibe karşı ev sahibi deneme ve kontrol sa
 
 |Plan|Pas|Verkaç deneme / kontrol|Üçüncü adam|Baskıda geri pas|
 |---|---:|---:|---:|---:|
-|Dengeli|120|8 / 4|1 / 1|12 / 10|
-|Tiki-taka|122|0 / 0|3 / 2|3 / 3|
-|Kanat|120|0 / 0|0 / 0|11 / 3|
-|Kontra|119|0 / 0|1 / 1|11 / 5|
+|Dengeli|114|9 / 5|0 / 0|9 / 8|
+|Tiki-taka|138|2 / 2|3 / 1|7 / 6|
+|Kanat|125|0 / 0|0 / 0|14 / 5|
+|Kontra|115|0 / 0|1 / 1|9 / 4|
 
 Özel sahne standart ölçüme dahil değildir. Özellikle kısa pas planında verkaç
 sıklığı ve kanat planında baskıdan çıkış güvenilirliği hâlâ araştırılmalı.
+
+## Baskıda kısa destek ve ceza sahası koşuları
+
+Kısa pas planında yakın kanat, baskıdaki orta sahaya yaklaşabilir. Rakipler
+önünü kapatıyorsa veya taşıyıcıyı iki kişi sıkıştırıyorsa bu tercih güçlenir.
+Aynı hücum boyunca sabit kalan eşik, vuruş hatasından bağımsız bir rastgele
+sayı dizisinden gelir. Pasör gördüğü yeni koşuyu görüş puanına bağlı aralıklarla
+tekrar değerlendirir. Uygun pas çıkmazsa normal karar zamanı korunur.
+
+Kanat hücumunda biri derine koştuğunda orta saha arkadan boş bir noktaya
+girebilir. Savunmada kademeye giren oyuncu yakın zamanda gördüğü iç koşuya
+markaj puanına göre kayar. Kaleye olan derinliğini korur.
+
+`node draft-xi/engine/live/combination-report.mjs --extended` 25–96 tohumlarını
+Tiki-taka ile çalıştırır. b2c079a sürümüne göre tamamlanan verkaç 2'den 5'e,
+pas 390'dan 403'e, doğrudan kesilen pas 23'ten 27'ye çıktı. Şut 26'dan 24'e
+indi. Toplam adım 95.677 ve 93.273. Kesitler ilk duruşta bittiği ve aynı
+kadrolar kullanıldığı için sayılar farklı maçlara genellenemez.

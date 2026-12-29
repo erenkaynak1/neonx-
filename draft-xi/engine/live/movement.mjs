@@ -37,6 +37,24 @@ export function coverFor(w, s, press) {
       q.a.mar * 0.008 +
       (q.goal.job === 'cover' ? 0.45 : 0),
   );
+  // Shade toward a recently seen runner without abandoning the goal side.
+  if (w.owner && Math.abs(b.x - 34) > 14 && d < 20) {
+    const runs = known(w, p, 1 - s).filter(
+      (q) =>
+        q.age < 0.35 &&
+        q.id !== w.owner.id &&
+        !q.gk &&
+        sign(s) * q.vy < -1.5 &&
+        Math.abs(q.x - 34) < Math.abs(b.x - 34) &&
+        depth(s, q.y) < 17 &&
+        dist(q, b) < 16,
+    );
+    const cut = best(runs, (q) => -dist(q, target) - q.age * 5);
+    if (cut) {
+      const weight = clamp((p.a.mar - 35) / 65, 0, 1);
+      target.x += weight * clamp((cut.x + cut.vx * 0.35 - target.x) * 0.65, -4, 4);
+    }
+  }
   return { p, target };
 }
 
@@ -120,6 +138,105 @@ function outlets(w, s, goals, free, limit) {
       chosen.push(p);
     }
   }
+}
+
+// The ball-side winger checks toward the midfielder as the first presser closes.
+// Keep the opposite wing high. Use the winger's own observations to pick a lane.
+function checkShort(w, s, goals, limit) {
+  const p = w.owner;
+  if (
+    !p ||
+    p.s !== s ||
+    !mid(p) ||
+    w.tactics[s].passing !== 'short' ||
+    p.role === 'DM' ||
+    depth(s, p.y) > 76
+  )
+    return;
+  const rivals = known(w, p, 1 - s);
+  const pressing = rivals.some((r) => r.age < 0.5 && dist(r, p) < 10);
+  if (!pressing) return;
+  const flank = p.x > 34 ? 1 : -1;
+  const wide = best(
+    w.teams[s].filter(
+      (q) =>
+        q.base.y > 72 &&
+        (q.base.x - 34) * flank > 15 &&
+        dist(p, q) < 26 &&
+        ['support', 'outlet', 'check'].includes(goals[q.i].job),
+    ),
+    (q) => -dist(q, p),
+  );
+  if (!wide || (wide.goal.job !== 'check' && depth(s, wide.y) - depth(s, p.y) < 8)) return;
+  const seen = known(w, wide, 1 - s);
+  // Keep depth when the winger has a free path. Once committed, finish the check.
+  if (wide.goal.job !== 'check') {
+    const ahead = { x: wide.x, y: wide.y + sign(s) * 6 };
+    const blocked = seen.some((r) => r.age < 0.5 && dist(r, ahead) < 4);
+    const trapped = rivals.filter((r) => r.age < 0.5 && dist(r, p) < 8).length > 1;
+    const weight = 0.12 + 0.002 * wide.a.posn + (blocked ? 0.36 : 0) + (trapped ? 0.32 : 0);
+    if (w.supportRoll >= weight * 10000) return;
+  }
+  const options = [];
+  for (const width of [9, 12, 15])
+    for (const advance of [1, 4, 7]) {
+      const x = p.x + flank * width,
+        y = depth(s, p.y) + advance;
+      if (x < 3 || x > 65 || y > limit) continue;
+      const point = { x, y: depth(s, y) };
+      if (clearance(p, point, seen) > 1.8) options.push(point);
+    }
+  const spot = best(
+    options,
+    (q) =>
+      runValue(p, wide, q, seen) - dist(wide, q) * 0.16 - dist(p, q) * 0.18 - dist(wide.goal, q) * 0.12,
+  );
+  if (spot) goals[wide.i] = { ...spot, job: 'check', pace: 0.98 };
+}
+
+// Leave the first runner high. A midfielder arrives behind the front line for a cutback.
+function lateArrival(w, s, goals, limit) {
+  const b = w.ball,
+    d = depth(s, b.y);
+  if (
+    !w.owner ||
+    Math.abs(b.x - 34) < 16 ||
+    d < 83 ||
+    limit < 88 ||
+    !goals.some((g) => g.job === 'run' || g.job === 'oneTwo')
+  )
+    return;
+  const runner = best(
+    w.teams[s].filter(
+      (p) =>
+        ['CM', 'AM'].includes(p.role) &&
+        ['support', 'outlet'].includes(goals[p.i].job) &&
+        depth(s, p.y) > 64 &&
+        depth(s, p.y) < d &&
+        dist(p, b) < 29,
+    ),
+    (p) => p.a.posn * 0.04 - dist(p, { x: 34, y: depth(s, 89) }) * 0.25 + (p.goal.job === 'late' ? 2 : 0),
+  );
+  if (!runner) return;
+  const targets = [];
+  for (const x of [28, 34, 40])
+    for (const y of [87, 90, 93]) {
+      if (y > limit || y > d + 4) continue;
+      const point = { x, y: depth(s, y) };
+      if (goals.some((g) => ['run', 'oneTwo', 'thirdMan', 'carry'].includes(g.job) && dist(point, g) < 7))
+        continue;
+      targets.push(point);
+    }
+  const rivals = known(w, runner, 1 - s);
+  const target = best(
+    targets,
+    (q) =>
+      runValue(b, runner, q, rivals) +
+      0.5 * Math.min(5, clearance(b, q, rivals)) -
+      0.18 * dist(runner, q) -
+      0.12 * dist(runner.goal, q),
+  );
+  if (target) goals[runner.i] = { ...target, job: 'late', pace: 0.95 };
 }
 
 export function coordinate(w, s, goals, line, counter) {
@@ -211,7 +328,9 @@ export function coordinate(w, s, goals, line, counter) {
       goals[p.i] = farOutlet(b, p, goals[p.i], limit, known(w, p, 1 - s), [p, ...known(w, p, s)]);
     }
   }
+  checkShort(w, s, goals, limit);
   applyRuns(w, s, goals, limit);
+  lateArrival(w, s, goals, limit);
   // Reserve lanes in tactical priority order. Never displace a player racing for the ball.
   const fixed = [],
     priority = [
@@ -222,6 +341,8 @@ export function coordinate(w, s, goals, line, counter) {
       'oneTwo',
       'thirdMan',
       'run',
+      'late',
+      'check',
       'inside',
       'outlet',
       'decoy',
