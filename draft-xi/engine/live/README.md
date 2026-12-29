@@ -77,9 +77,9 @@ bir örnek alır. Kanat planında önceki sürüm (87af4d3) ve güncel sonuçlar
 
 | Ölçüm | Önce | Sonra |
 |---|---:|---:|
-| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/588|
-| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|214/537|
-| İki ayrı açıda yakın pas desteği |313/507|274/588|
+| İki topsuz saha oyuncusunun hedefi 5 m'den yakın |105/507|0/617|
+| Pres sırasında kademe oyuncusu topun kale tarafında ve 11 m içinde |38/471|231/561|
+| İki ayrı açıda yakın pas desteği |313/507|303/617|
 
 Yakın destek iki oyuncunun topa 4–19 m mesafede olması ve iki yönün arasındaki
 açının mutlak sinüsünün 0,6'yı aşmasıdır. Açık pas yolunu garanti etmez.
@@ -89,7 +89,7 @@ Bu ölçüm geriledi. Bindirme sırasında iç bağlantı üzerinde çalışılm
 `replay-check.mjs` içindeki `replayCheck()` iki ortamda karşılaştırılabilen
 olay dizileri ve 10 adım aralıklı santimetre cinsinden konumlar üretir.
 Node ve Chromium karşılaştırmasında altı plan ve sekiz tohumla 48 kesit,
-6.606 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
+6.806 örnek eşleşti. Farklı mobil cihazlar ve bit düzeyinde eşitlik kapsam dışıdır.
 
 ## Pas tercihi ve koşu alanı
 
@@ -158,10 +158,10 @@ için 1–24 tohumlarıyla dengeli rakibe karşı ev sahibi deneme ve kontrol sa
 
 |Plan|Pas|Verkaç deneme / kontrol|Üçüncü adam|Baskıda geri pas|
 |---|---:|---:|---:|---:|
-|Dengeli|118|8 / 4|0 / 0|9 / 7|
-|Tiki-taka|136|2 / 2|2 / 1|5 / 5|
-|Kanat|122|0 / 0|0 / 0|13 / 4|
-|Kontra|109|0 / 0|1 / 1|7 / 2|
+|Dengeli|116|8 / 4|0 / 0|12 / 6|
+|Tiki-taka|127|2 / 2|2 / 1|5 / 5|
+|Kanat|134|0 / 0|0 / 0|16 / 7|
+|Kontra|108|0 / 0|1 / 1|9 / 2|
 
 Özel sahne standart ölçüme dahil değildir. Özellikle kısa pas planında verkaç
 sıklığı ve kanat planında baskıdan çıkış güvenilirliği hâlâ araştırılmalı.
@@ -179,9 +179,9 @@ girebilir. Savunmada kademeye giren oyuncu yakın zamanda gördüğü iç koşuy
 markaj puanına göre kayar. Kaleye olan derinliğini korur.
 
 `node draft-xi/engine/live/combination-report.mjs --extended` 25–96 tohumlarını
-Tiki-taka ile çalıştırır. b2c079a sürümüne göre tamamlanan verkaç 2'den 5'e,
-pas 390'dan 395'e, doğrudan kesilen pas 23'ten 28'e çıktı. Şut 26'dan 22'ye
-indi. Toplam adım 95.677 ve 91.951. Kesitler ilk duruşta bittiği ve aynı
+Tiki-taka ile çalıştırır. b2c079a sürümüne göre tamamlanan verkaç 2'den 4'e,
+pas 390'dan 394'e, doğrudan kesilen pas 23'ten 28'e çıktı. Şut 26'dan 24'e
+indi. Toplam adım 95.677 ve 91.551. Kesitler ilk duruşta bittiği ve aynı
 kadrolar kullanıldığı için sayılar farklı maçlara genellenemez.
 
 ## Bire bir mücadele
@@ -210,3 +210,32 @@ Top sürme 55 iken her sütunda 12 kez çalım dışında bir karar alınır.
 
 Güçlü savunmacıya karşı son iki satır eşit. Ayrıcalıklı bir sağ kanat
 pozisyonunun sonuçları maç geneli başarı oranı olarak kullanılamaz.
+
+## Şut ve kaleci
+
+`lab.html?test=keeper&seed=1` ile iki sahada aynı vuruşu beşte bir hızda
+izleyebilirsin. Bitiricilik 85, kaleci refleksi solda 45 ve sağda 95.
+İlk vuruş 29. adımda yapılır. Kaleciler sırasıyla 44. ve 38. adımda
+yöne tepki verir. Sağda çelinen top canlı kalır.
+
+Hücumcu gözlemlediği savunmacılar ve kaleciye göre beş hedefi karşılaştırır.
+Öne çıkan kaleciye karşı aşırtma seçebilir. Vuruş açısındaki hata, baskı,
+koşu ve vücut yönüne bağlıdır. Mesafe ve hedef yüksekliği dikey çıkış hızını
+belirler. Serbest topun kale çerçevesine, oyunculara ve çizgiye ulaşma
+zamanları karşılaştırılır. Direk dönüşünde temas adımının kalan süresi
+atılır. Kalecinin uzanışı, yatay yönde genişleyen bir temas alanıyla
+temsil edilir. Görüşü kapanan kaleci beş adım geç tepki verir.
+
+`node draft-xi/engine/live/finishing-report.mjs` üç yatay konum, üç derinlik
+ve 16 tohumla her hücrede 144 karşı karşıya pozisyonu çalıştırır. Tablo
+doğrudan gol sayısını gösterir. İlk temas direkse, devamında gol olsa bile
+raporda direk olarak sayılır. Çelinen topların devamı da tabloya girmez.
+
+|Bitiricilik|Refleks 45|Refleks 75|Refleks 95|
+|---|---:|---:|---:|
+|55|68|41|34|
+|75|87|67|57|
+|95|105|84|72|
+
+Bu kontrollü pozisyonlar aynı kadroyla başlar. Gerçek maçların gol oranını
+tahmin etmez. Tepki süreleri ve vuruş hata katsayıları deneysel değerlerdir.

@@ -1,3 +1,4 @@
+import { shotPlan, guard } from './finishing.mjs';
 // Read-only planning. Convert to team-relative metres only when choosing shape.
 import { takeOn } from './duel.mjs';
 import { combination } from './combinations.mjs';
@@ -35,6 +36,7 @@ export function shape(w, s) {
   const cover = !attack && hunt ? coverFor(w, s, rank[0][0]) : null;
   const goals = team.map((p) => {
     if (p.gk) {
+      if (!attack && d < 24 && (w.owner || w.shot)) return guard(w, p);
       const y = clamp(d * 0.17, 1, t.line === 'high' ? 15 : 10);
       const shot = !attack && !w.owner && b.vy * sign(s) < -3 && d < 25;
       const intercept = shot ? clamp((d - y) / Math.abs(b.vy), 0, 0.65) : 0;
@@ -117,15 +119,14 @@ export function decide(w, p) {
   ];
   if (goalDist < (t.finishing === 'long' ? 32 : 25) && d < 104) {
     const skill = goalDist > 18 ? p.a.lon : p.a.fin;
-    const keeper = rivals.find((r) => r.gk);
+    const plan = shotPlan(p, rivals, skill, pressure);
     candidates.push({
       kind: 'shot',
-      x: 34 + ((keeper?.x ?? p.x) >= 34 ? -2.65 : 2.65),
-      y: depth(s, 106),
-      speed: 19 + skill * 0.1,
+      ...plan,
       skill,
       score:
         16 -
+        plan.block * 2.5 -
         goalDist * 0.54 +
         (skill - 70) * 0.06 -
         Math.abs(34 - p.x) * 0.24 +

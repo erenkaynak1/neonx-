@@ -1,3 +1,14 @@
+import {
+  frameHit,
+  rebound,
+  shotSpread,
+  launchHeight,
+  watchShot,
+  respond,
+  saveContact,
+  save,
+  inArea,
+} from './finishing.mjs';
 import { beginDuel, duelGoals, finishDuel } from './duel.mjs';
 import { linkPlay } from './combinations.mjs';
 import { FORMATIONS, zonePoint } from '../formations.mjs';
@@ -74,6 +85,7 @@ export function start({ home, away, seed = 1, tacticHome = {}, tacticAway = {} }
     ended: null,
     previous: null,
     link: null,
+    shot: null,
     held: false,
     duel: null,
     offside: [],
@@ -86,6 +98,7 @@ function gain(w, p, kind, touch = null) {
     w.supportRoll = w.supportRng.roll();
   }
   w.side = p.s;
+  w.shot = null;
   w.owner = p;
   w.held = kind === 'keeper';
   p.nextTouch = w.tick;
@@ -110,15 +123,18 @@ function release(w, p, a) {
   // Keep a cross in the runner's path, clear of the keeper's immediate reach.
   if (a.cross) a.y = p.s ? Math.max(9, a.y) : Math.min(96, a.y);
   const length = dist(b, a);
-  const error = jitter(w) * (0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
+  const error =
+    jitter(w) *
+    (a.kind === 'shot' ? shotSpread(p, a) : 0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
   const angle = Math.atan2(a.y - b.y, a.x - b.x) + error;
   b.vx = a.speed * Math.cos(angle);
   b.vy = a.speed * Math.sin(angle);
   b.vz = a.cross
     ? clamp((4.9 * length) / a.speed, 3, 10)
     : a.kind === 'shot'
-      ? 2 + w.rng.int(360) / 100
+      ? launchHeight(length, a, w.rng.roll() / 5000 - 1)
       : 0;
+  w.shot = a.kind === 'shot' ? watchShot(w, p) : null;
   p.ready = w.tick + 15;
   p.kick = p.ready;
   w.previous = p;
@@ -130,6 +146,9 @@ function release(w, p, a) {
   w.offside = w.teams[p.s].filter((q) => q !== p && beyond(q, b, line));
   w.link = linkPlay(w, p, a, length);
   record(w, a.kind, p, {
+    ...(w.shot
+      ? { style: a.style, aimX: a.x, vz: b.vz, react: w.shot.react, screened: w.shot.screened }
+      : {}),
     pattern: a.pattern,
     to: a.to,
     gap: a.gap,
@@ -147,6 +166,7 @@ function release(w, p, a) {
 }
 function finish(w, e) {
   w.link = null;
+  w.shot = null;
   w.ended = e.kind;
   record(w, e.kind, w.previous, { side: e.side });
 }
@@ -156,10 +176,23 @@ function free(w, old) {
   const exit = boundary(old, b);
   let first = exit?.t ?? Infinity,
     winner = null;
+  const frame = frameHit(old, b);
+  if (frame && frame.t < first) first = frame.t;
   for (const p of w.players) {
     if (w.tick < p.ready) continue;
-    const hands = p.gk && Math.abs(p.x - 34) < 20 && (p.s ? 105 - p.y : p.y) < 16.5;
-    const t = contact(p, b, old, hands ? 1 + p.a.ref * 0.009 : 0.46 + p.a.ft * 0.004, hands ? 2.55 : 1.02);
+    const hands = p.gk && inArea(p, old);
+    let t =
+      hands && w.shot?.id === p.id
+        ? saveContact(w, p, b, old)
+        : contact(
+            p,
+            b,
+            old,
+            hands ? 1 + (p.a.ref ?? 50) * 0.009 : 0.46 + p.a.ft * 0.004,
+            hands ? 2.55 : 1.02,
+          );
+    if (hands && t <= 1 && !inArea(p, { x: old.x + (b.x - old.x) * t, y: old.y + (b.y - old.y) * t }))
+      t = contact(p, b, old, 0.46 + p.a.ft * 0.004, 1.02);
     if (t < first) {
       first = t;
       winner = p;
@@ -167,14 +200,33 @@ function free(w, old) {
   }
   if (first === Infinity) return;
   for (const k of ['x', 'y', 'z']) b[k] = old[k] + (b[k] - old[k]) * first;
+  if (!winner && frame && first === frame.t) {
+    rebound(b, frame);
+    if (w.shot && b.vy * (w.players[w.shot.id].s ? 1 : -1) <= 0) w.shot = null;
+    if (w.shot) {
+      w.shot.react = w.tick + 7;
+      w.shot.target = null;
+      w.shot.hold = { ...w.players[w.shot.id].goal };
+    }
+    w.receiver = null;
+    w.link = null;
+    record(w, frame.axis === 'x' ? 'post' : 'bar', w.previous);
+    return;
+  }
   if (!winner) return finish(w, exit);
   if (w.offside.includes(winner)) return finish(w, { kind: 'offside' });
   const p = winner;
-  if (p.gk && Math.abs(p.x - 34) < 20 && (p.s ? 105 - p.y : p.y) < 16.5) {
+  if (p.gk && inArea(p, b)) {
+    if (w.shot?.id === p.id && save(w, p) === 'parry') {
+      w.shot = null;
+      record(w, 'parry', p, { from: w.previous.id, distance: dist(p, b) });
+      return;
+    }
     b.vx = b.vy = b.vz = 0;
     gain(w, p, 'keeper');
     return;
   }
+  w.shot = null;
   const touch = firstTouch(w, p);
   b.vx = touch.vx;
   b.vy = touch.vy;
@@ -292,6 +344,7 @@ export function step(w) {
     w.players.forEach((p, i) => (p.goal = targets[i]));
   }
   duelGoals(w);
+  respond(w);
   const old = { ...w.ball };
   w.tick++;
   for (const p of w.players) {

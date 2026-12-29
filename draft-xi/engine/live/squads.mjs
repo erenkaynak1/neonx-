@@ -178,3 +178,41 @@ export function duelStart(w) {
   w.ball.y = w.owner.y + 0.48;
   return w;
 }
+
+// Central breakaway. No scripted action or result.
+export function finishStart(w, x = 36, y = 89, keeperDepth = 3) {
+  const home = [
+    [34, 9],
+    [12, 44],
+    [25, 41],
+    [42, 42],
+    [58, 45],
+    [34, 55],
+    [21, 63],
+    [42, 67],
+    [9, 71],
+    [x, y],
+    [57, 71],
+  ];
+  const away = [
+    [34, 105 - keeperDepth],
+    [57, 79],
+    [39, 76],
+    [28, 77],
+    [13, 78],
+    [34, 60],
+    [45, 61],
+    [19, 59],
+    [53, 44],
+    [31, 42],
+    [14, 43],
+  ];
+  for (const p of w.players) {
+    [p.x, p.y] = (p.s ? away : home)[p.i];
+    p.goal = { ...p.goal, x: p.x, y: p.y };
+  }
+  w.owner = w.players[9];
+  w.owner.vy = 3;
+  Object.assign(w.ball, { x, y: y + 0.48 });
+  return w;
+}

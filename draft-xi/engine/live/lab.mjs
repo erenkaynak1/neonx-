@@ -1,10 +1,23 @@
-import { fixture, duelStart, comboStart, wideStart, spaceStart, switchStart } from './squads.mjs';
+import {
+  fixture,
+  finishStart,
+  duelStart,
+  comboStart,
+  wideStart,
+  spaceStart,
+  switchStart,
+} from './squads.mjs';
 import { start, step } from './play.mjs';
 import { HZ } from './physics.mjs';
 import { createRenderer } from '../../ui/mac/cizim.mjs';
 import { PLANLAR, planTaktik, kisaAd } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const query = new URLSearchParams(location.search);
+const keeperLab = query.get('test') === 'keeper';
+if (keeperLab) {
+  document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Karşı karşıya';
+  document.querySelector('header small').textContent = 'Aynı vuruş　 /　 Bitiricilik 85　 /　 ⅕ hız';
+}
 const duel = query.get('test') === 'duel';
 if (duel) {
   document.querySelector('strong').innerHTML = '<b>NEON XI</b>　 /　 Bire bir';
@@ -47,6 +60,9 @@ const words = {
   beat: 'Rakibini geçti',
   contained: 'Geçiş yolu kapandı',
   duelLost: 'Topu kaybetti',
+  parry: 'Topu çeldi',
+  bar: 'Üst direkten döndü',
+  post: 'Direkten döndü',
   goal: 'Gol',
   out: 'Top dışarıda',
   offside: 'Ofsayt',
@@ -65,25 +81,27 @@ function panel(el, index) {
   const select = el.querySelector('select');
   for (const [id, label] of PLANLAR) select.add(new Option(label, id));
   select.value = index ? 'kanat' : 'dengeli';
-  if (compareTouch || space || switchLab || combo || duel) {
+  if (keeperLab || compareTouch || space || switchLab || combo || duel) {
     select.value = combo ? 'tikitaka' : 'dengeli';
     select.hidden = true;
     const label = document.createElement('b');
-    label.textContent = duel
-      ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
-      : combo
-        ? index
-          ? 'Dönüş yolu kapalı'
-          : 'Dönüş yolu açık'
-        : switchLab
+    label.textContent = keeperLab
+      ? 'Refleks ' + (index ? 95 : 45) + ' / 100'
+      : duel
+        ? 'Top sürme ' + (index ? 95 : 72) + ' / 100'
+        : combo
           ? index
-            ? 'Ters kanat kapalı'
-            : 'Ters kanat açık'
-          : space
+            ? 'Dönüş yolu kapalı'
+            : 'Dönüş yolu açık'
+          : switchLab
             ? index
-              ? 'Merkez kapalı'
-              : 'Merkez açık'
-            : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
+              ? 'Ters kanat kapalı'
+              : 'Ters kanat açık'
+            : space
+              ? index
+                ? 'Merkez kapalı'
+                : 'Merkez açık'
+              : 'İlk kontrol  ' + (index ? 92 : 40) + ' / 100';
     select.after(label);
   }
   select.onchange = reset;
@@ -143,6 +161,11 @@ function panel(el, index) {
         tacticHome: planTaktik(select.value),
         tacticAway: planTaktik('dengeli'),
       });
+      if (keeperLab) {
+        finishStart(w, 34);
+        w.owner.a.fin = 85;
+        w.players[11].a.ref = index ? 95 : 45;
+      }
       if (duel) {
         duelStart(w);
         w.owner.a.dri = index ? 95 : 72;
@@ -244,7 +267,13 @@ function frame(now) {
       30 * HZ,
       tick +
         (Math.min(100, now - last) * HZ) /
-          (duel ? 3000 : compareTouch || overlap || space || switchLab || combo ? 2000 : 1000),
+          (keeperLab
+            ? 5000
+            : duel
+              ? 3000
+              : compareTouch || overlap || space || switchLab || combo
+                ? 2000
+                : 1000),
     );
     draw(Math.floor(tick));
   }
