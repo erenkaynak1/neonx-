@@ -7,12 +7,20 @@ async function test(src) {
  let earned=false, panel, active, exits=0;
  const window={Capacitor:{getPlatform:()=> 'android',nativePromise:async (name,method,args)=>{calls.push({method,args}); if(method==='policy')return config;return {ok:!args.reward||earned}}},addEventListener:(k,v)=>handlers[k]=v};
  window.top=window;
+ let consent=null;
+ window.NEON_CONSENT={get:()=>consent};
  const document={addEventListener:window.addEventListener,querySelector:s=>s===active?panel:null,createElement:()=>({style:{},setAttribute(){},remove(){}}),body:{append(){}}};
  const location={pathname:'/side-games/football-xox/index.html'};
  const boot=new Function('window','document','location','localStorage','setInterval','setTimeout',src);
  boot(window,document,location,localStorage,()=>{},()=>{});
  const assert=(test,msg)=>{if(!test)throw Error(msg)};
  handlers.DOMContentLoaded();await Promise.resolve();await Promise.resolve();
+ assert(!calls.length && !window.NXAds.rewards,'pre-login silence');
+ consent={ads:false};handlers['nx-consent-change']();
+ assert(!calls.length,'reject without SDK');
+ consent={ads:true};handlers['nx-consent-change']();
+ await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ assert(calls.some(x=>x.method==='start'),'start after acceptance');
  const click=async(game,screen,button)=>{
    panel={isConnected:true};active=screen;
    const target={matches:s=>s.split(',').includes(button),click:()=>exits++,isConnected:true};
@@ -28,6 +36,9 @@ async function test(src) {
  earned=true;assert(await window.NXAds.reward({isTrusted:true}),'earn');
  assert(!await window.NXAds.reward({isTrusted:false}),'synthetic click');
  await click('xox','.matchResult','.reviewToggle');assert(exits===10,'review');
+ consent={ads:false};handlers['nx-consent-change']();
+ assert(!window.NXAds.rewards && !await window.NXAds.reward({isTrusted:true}),'withdraw');
+ consent={ads:true};
  config.enabled=false;memory.clear();handlers.DOMContentLoaded();await Promise.resolve();await Promise.resolve();await Promise.resolve();
  assert(!window.NXAds.rewards,'remote off');await click(...cases[0]);assert(exits===10,'off');
  const web={Capacitor:{getPlatform:()=> 'web'}};boot(web,{},location,localStorage);assert(!web.NXAds,'web');

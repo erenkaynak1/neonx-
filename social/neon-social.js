@@ -483,7 +483,18 @@ function bindUser(user){
   top('social/higherLower/allTime','best','hlAll');top('social/leaderboards/allTime','hlBest','hlBoard');own(`social/higherLower/allTime/${user.uid}`,'hl');
   watch(`social/userParty/${user.uid}`,s=>{state.partyId=s.val()||'';state.partyOff?.();state.party=null;if(!state.partyId){render();return}state.partyOff=onValue(ref(db,`social/parties/${state.partyId}`),p=>{state.party=p.val();const l=state.party?.launch;if(l?.mode&&l?.nonce)navigateParty(l);render()})});
 }
-function bind(){onAuthStateChanged(auth,user=>{if(user)bindUser(user);else{stopPresence();clearUserBindings();state.user=null;button.textContent='GİRİŞ';button.dataset.count='0';render()}})}
+function bind(){onAuthStateChanged(auth,user=>{
+  // The music frame changes on navigation. The top page owns the active consent.
+  try {
+    if (window.top.NEON_CONSENT) window.top.NEON_CONSENT.account(user?.uid);
+    else if (window === window.top) {
+      const tag = document.createElement('script');
+      tag.src = new URL('../neon-consent-v1.js?v=20261229-account', import.meta.url).href;
+      tag.onload = () => window.NEON_CONSENT?.account(auth.currentUser?.uid);
+      document.head.appendChild(tag);
+    }
+  } catch (error) { console.warn('Privacy settings unavailable', error.name); }
+  if(user)bindUser(user);else{stopPresence();clearUserBindings();state.user=null;button.textContent='GİRİŞ';button.dataset.count='0';render()}})}
 
 shell();bind();
 // Player card: opens from any leaderboard place ([data-lb-player]) with avatar, stats, head-to-head and
