@@ -84,3 +84,36 @@ test('possession loss cancels the duel and holding the ball alone does not count
     assert.equal(w.duel, null);
   }
 });
+
+test('the same clean contact can be trapped or rebound into a live race', () => {
+  for (const ft of [55, 90]) {
+    const w = game(1);
+    const attacker = w.owner, defender = w.players[12];
+    Object.assign(defender, { x: attacker.x, y: attacker.y + 1.29, vy: -2 });
+    Object.assign(attacker.a, { str: 75, dri: 75, pac: 75 });
+    Object.assign(defender.a, { str: 75, tac: 75, ft });
+    w.ball.vy = 9;
+    const y = w.ball.y;
+    step(w);
+    assert.equal(w.lastTouch, defender);
+    assert.equal(w.ball.y, y);
+    if (ft === 90) {
+      assert.equal(w.events[0].kind, 'tackle');
+      assert.equal(w.owner, defender);
+      assert.equal(w.reboundAt, null);
+      continue;
+    }
+    assert.equal(w.events[0].kind, 'deflect');
+    assert.equal(w.owner, null);
+    assert.equal(w.reboundAt, w.tick);
+    assert.ok(w.ball.vy < 0);
+    assert.equal(w.receiver, null);
+    step(w);
+    assert.ok(w.ball.y < y);
+    for (const team of w.teams) assert.ok(team.some((p) => p.goal.job === 'race'));
+    for (let i = 0; i < 180 && !w.owner; i++) step(w);
+    assert.equal(w.owner, attacker);
+    assert.equal(w.reboundAt, null);
+    assert.ok(!w.events.some((e) => e.kind === 'tackle'));
+  }
+});

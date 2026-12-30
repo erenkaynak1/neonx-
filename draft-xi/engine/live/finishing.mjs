@@ -38,6 +38,21 @@ export function shotPlan(p, rivals, skill, pressure) {
     const value = (chip ? 0 : gap) - block * 3 - Math.abs(offset) * (0.11 + pressure * 0.18) - length * 0.025;
     if (!best || value > best.value + 1e-6) best = { x, y, value, block };
   }
+  // A recent sighting of a keeper off the line can justify trading pace
+  // for a higher arc. Leave the finish to ball flight, frame and save contact.
+  const dip = keeper && !chip && best.block < 0.4
+    ? clamp((0.4 - keeper.age) / 0.25, 0, 1) *
+      clamp((Math.abs(keeper.y - y) - 1.5) / 1.5, 0, 1) *
+      clamp((range - 21) / 3, 0, 1) *
+      clamp((skill - 60) / 30, 0, 1) *
+      clamp(1 - pressure / 0.35, 0, 1)
+    : 0;
+  if (dip > 0) {
+    const flight = 1.16 + clamp((range - 21) * 0.013, 0, 0.14);
+    const arcSpeed = Math.expm1(0.012 * dist(p, best)) / (0.012 * flight);
+    return { x: best.x, y, speed: speed + (Math.min(speed, arcSpeed) - speed) * dip,
+      style: 'dip', height: 0.55 + 1.23 * dip, block: best.block };
+  }
   return {
     x: best.x,
     y,

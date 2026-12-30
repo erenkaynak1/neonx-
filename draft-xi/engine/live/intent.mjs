@@ -1,6 +1,6 @@
-import { weightPass, sprintLane } from './transition.mjs';
-import { outlet } from './matchup.mjs';
-import { crossTarget } from './technique.mjs';
+import { weightPass, sprintLane, approach } from './transition.mjs';
+import { outlet, escapeValue, releaseWindow } from './matchup.mjs';
+import { crossTarget, shotSkill, passSkill } from './technique.mjs';
 import { secondBall } from './second-ball.mjs';
 import { shotPlan, guard } from './finishing.mjs';
 // Read-only planning. Convert to team-relative metres only when choosing shape.
@@ -121,7 +121,7 @@ export function shape(w, s) {
 
 export { margin } from './space.mjs';
 import { field, roomAhead, switchValue } from './control-map.mjs';
-import { opportunity } from './space.mjs';
+import { opportunity, threat } from './space.mjs';
 
 export function decide(w, p) {
   const s = p.s,
@@ -140,13 +140,14 @@ export function decide(w, p) {
         ? -100
         : 3.4 +
           (d > 35 && d < 80 && line < 73 ? sprintLane(p, rivals) * 4 : 0) +
-          p.a.dri * 0.025 -
+          p.a.dri * 0.025 +
+          approach(p, rivals) * 4 -
           pressure * 6 +
           (t.finishing === 'dribble' ? 2 : 0),
     },
   ];
   if (goalDist < (t.finishing === 'long' ? 32 : 25) && d < 104) {
-    const skill = goalDist > 18 ? p.a.lon : p.a.fin;
+    const skill = shotSkill(p.a, goalDist);
     const plan = shotPlan(p, rivals, skill, pressure);
     candidates.push({
       kind: 'shot',
@@ -167,6 +168,9 @@ export function decide(w, p) {
   }
   const duel = takeOn(w, p, rivals, t);
   if (duel) candidates.push(duel);
+  // Compare a low cutback with shooting from the byline, using only recent sightings.
+  const byline = d > 96 && Math.abs(p.x - 34) > 7 && !w.held;
+  const ownAngle = byline ? threat(s, p, rivals) : 0;
   const mates = known(w, p, s);
   const map = field([p, ...mates], rivals);
   for (const q of mates) {
@@ -174,7 +178,7 @@ export function decide(w, p) {
     const len = dist(p, q);
     if (len < 3 || len > 16 + p.a.vis * 0.42) continue;
     const forward = depth(s, q.y) - d;
-    const cross =
+    let cross =
       t.finishing === 'cross' &&
       d > 74 &&
       Math.abs(p.x - 34) > 15 &&
@@ -192,15 +196,16 @@ export function decide(w, p) {
           : 3)
       : 0;
     const y = clamp(q.y + q.vy * lead + runLead, 1, 104);
+    const service = passSkill(p.a, len);
     let speed = clamp(10 + len * 0.32, 11, 25);
     // A driven ground pass beats a closing marker. Allow time to receive it.
     if (d < 60 && !cross && !through && pressure > 0.25 && len < 26) {
-      const quality = clamp(((len > 23 ? p.a.lp : p.a.sp) - 60) / 32, 0, 1);
+      const quality = clamp((service - 60) / 32, 0, 1);
       const control = 6.5 + 0.16 * q.a.ft;
       speed += clamp(control - speed, 0, 3) * quality * pressure;
     }
     if (through && line < 76 && d < 60)
-      speed = weightPass(p, q, { x, y }, rivals, speed, len > 23 ? p.a.lp : p.a.sp);
+      speed = weightPass(p, q, { x, y }, rivals, speed, service);
     let space = opportunity(p, q, { x, y }, rivals, speed);
     // Use a softer delivery across an uncontested corridor only if it stays safe.
     if (len > 30 && !cross && !through && space.gap > 0.4 && space.window > 0.45) {
@@ -214,6 +219,12 @@ export function decide(w, p) {
         }
       }
     }
+    const cutback =
+      byline && !q.gk && q.age < 0.6 && len < 25 &&
+      depth(s, y) < d - 1 && depth(s, y) > 87 && Math.abs(x - 34) < 9 &&
+      space.gap > 0.08 && space.window > 0.15 && space.risk < 0.1 &&
+      space.danger > ownAngle + 0.15 && forward < 0;
+    if (cutback) cross = false;
     const gap = space.gap;
     // Vision and recency limit how much value the passer can recognise.
     const read = clamp(0.35 + p.a.vis * 0.007 - q.age * 0.24, 0.25, 1);
@@ -256,7 +267,10 @@ export function decide(w, p) {
       3 +
       aerialLane * clamp(-gap * 4, 0, 4) +
       breakaway * 4 +
-      forward * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26) +
+      (cross ? 0 : escapeValue(p, q, { x, y }, rivals, space, service)) +
+      (cutback
+        ? (space.danger - ownAngle) * read * clamp((p.a.sp - 40) / 15, 0, 3)
+        : forward * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26)) +
       clamp(gap, -1, 0.65) * (t.creativity === 'high' ? 3 : 5) +
       upside -
       space.risk * (t.creativity === 'high' ? 3.5 : 5.2) +
@@ -271,16 +285,17 @@ export function decide(w, p) {
     candidates.push({
       kind: 'pass',
       to: q.id,
-      pattern,
+      pattern: cutback ? 'cutback' : pattern,
       forward,
       seenAgo: q.age,
+      urgency: through ? releaseWindow(p, q, line, space, service) : 0,
       room,
       switchBonus,
       runLead,
       x,
       y,
       speed,
-      skill: cross ? p.a.cro : len > 23 ? p.a.lp : p.a.sp,
+      skill: cross ? p.a.cro : service,
       score,
       gap,
       space,

@@ -27,3 +27,21 @@ export function sprintLane(p, rivals) {
   if (!Number.isFinite(margin)) return 0;
   return clamp((margin - 0.1) / 0.65, 0, 1) * clamp((p.a.pac + p.a.dri - 110) / 65, 0, 1);
 }
+
+// Estimate one more stride towards goal. Do not run into a sweeping keeper
+// or treat an empty memory as an empty penalty area.
+export function approach(p, rivals) {
+  const d = p.s ? 105 - p.y : p.y;
+  if (d < 76 || d >= 89 || Math.abs(p.x - 34) > 13) return 0;
+  const keeper = rivals.find((r) => r.gk && r.age < 0.45);
+  if (!keeper || Math.abs(keeper.y - (p.s ? 0 : 105)) > 6) return 0;
+  const point = { x: p.x + (34 - p.x) * 0.17, y: p.y + (p.s ? -4 : 4) };
+  const time = arrival(p, point) + 0.10 + (100 - p.a.dri) * 0.003;
+  let edge = Infinity;
+  for (const r of rivals) {
+    if (r.age > 0.65) continue;
+    if (dist(r, p) < 4 || dist(r, point) < 3) return 0;
+    edge = Math.min(edge, arrival(r, point) - time);
+  }
+  return clamp((edge - 0.12) / 0.45, 0, 1);
+}

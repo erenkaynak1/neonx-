@@ -438,3 +438,136 @@ Sabit hedef deneyi ayrı bir ölçümdür. Beş stoper konumu, üç orta noktas�
 48 tohumla vuruş önceden seçilir. Bire bir deneyinde 960 başlangıçtan ilk
 20 adımda çalım seçilenler değerlendirilir. Bu sayılar kontrollü pozisyonları
 anlatır. Maç kazanma olasılığı veya oyunculara verilen sabit bonuslar değildir.
+
+## Çizgiden geriye pas
+
+Oyuncu son dokuz metrede dar açıdaysa, gerideki takım arkadaşının tahmini
+buluşma noktasını kendi şut açısıyla karşılaştırır. Yerden pas için topun
+geçeceği koridor ve alıcının ilk kontrolü için yeterli zaman gerekir.
+Son görüş 0,6 saniyeden eskiyse bu seçeneğe ek değer verilmez. Oyuncunun
+görüşü ve kısa pas becerisi tercihi etkiler. Pas yine fizik motorunda oynanır.
+Kanat planında yerden pas yolu kapanırsa havadan orta seçeneği korunur.
+
+`node --test space.test.mjs` iki kanadı, iki hücum yönünü ve aynı 11'e 11
+pozisyonda tek bir savunmacının yer değiştirmesini sınar.
+`node decision-report.mjs 6` altı başlangıç değeriyle 216 maç oynatır.
+Duran top dışındaki paslarda ilk sonraki olay hedef oyuncunun kontrolüyse
+`directReceives`, ardından aynı oyuncu üç saniye içinde araya başka olay
+girmeden şut çekerse `directShots` sayılır. Hedef oyuncunun doğrudan kafa
+vuruşu ayrı sayılır. Seken toplar veya ikinci aksiyonlar bu sayılara girmez.
+
+405d486 tabanındaki aynı iki kadro ve aynı 2.160 eşleşmede toplam gol
+1.629'dan 1.631'e, golsüz maç sayısı 986'dan 983'e, kafa vuruşları hariç
+şut sayısı 9.577'den 9.557'ye geldi. İlk altı başlangıç değerinde 9 geriye
+çıkarma, 4 doğrudan kontrol ve bunlardan 3 şut görüldü. Bu küçük örneklem
+gol veriminde genel bir artış göstermez.
+
+## Pres sonrası ikinci koşu
+
+Topun gerisinde yakın zamanda görülmüş bir rakip ve ileride boşluk varsa
+ikinci hücumcu ayrı bir koridor arar. Rakipten önce yetişemiyorsa o koşuyu
+başlatmaz. Kaleci çizgiye yakınken merkezdeki hücumcu, dört metre ilerideki
+noktaya güvenle ulaşabiliyorsa şuttan önce topu sürmeyi de değerlendirir.
+
+669d272 ile karşılaştırmada ilk 16 tohum ve 36 sıralı eşleşmede (576 maç)
+gol sayısı 421'den 431'e, kafa hariç şutlar 2.482'den 2.576'ya çıktı.
+Golsüz maçlar 265'ten 262'ye düştü. Kanat planı farklı planlara karşı
+33 galibiyet ve 36 yenilgiden 27 galibiyet ve 41 yenilgiye geriledi.
+Bu iki sabit kadroyla genel taktik dengesi hakkında kesin sonuç çıkarılamaz.
+
+## Kanat koşuları ve merkez güvenliği
+
+Kanat planında ikinci koşucu iç koridora ulaşamıyorsa kendi tarafında
+çizgiye yakın iki seçenek arar. İki koşucu ve kaleci dışında topun en az
+üç metre gerisinde merkezde üç oyuncu yoksa bu ek koşuyu başlatmaz.
+
+`node width-report.mjs` ilk 16 başlangıç değerinde en az bir kanat takımı
+olan 176 maçı oynatır. Her kanat takımı için bir satır üretir. Sütunlar
+sırasıyla başlangıç değeri, iki plan, takım tarafı, iki skor, örnek sayısı,
+genişte topsuz kanat bulunan örnekler, içe koşu hedefli örnekler, açık oyun
+ortaları ve kafa dahil şutlardır. Örnekleme saniyede beş kez, takım topa
+sahipken hücum derinliği 34–76 metre arasındayken yapılır.
+
+dd17a2b ile aynı kadro ve başlangıç değerlerinde, kanadın farklı planlara
+karşı oynadığı 160 maçta atılan goller 40'tan 48'e, yenilen goller 59'dan
+66'ya çıktı. 27 galibiyet, 92 beraberlik, 41 yenilgi yerine 30 galibiyet,
+88 beraberlik ve 42 yenilgi görüldü. Aynı örneklem geliştirme sırasında
+kullanıldığı için bu sonuçlar bağımsız bir denge testi sayılmaz.
+
+## Savunma arkasına pas ve kademe
+
+Topa giden oyuncunun arkasındaki savunmacı, yerden gelen hızlı pas kendi
+hizasına ulaşacaksa son 0,45 saniyede gördüğü koşuyu değerlendirir. Markajı
+45 ve 95 olan oyuncuların tepki eşikleri sırasıyla 20 ve 9 fizik adımıdır.
+Takımın hareket kararı 10 adımda bir güncellenir. Müdahale ve ilk kontrol
+topla fiziksel temasa bağlıdır. Pasın hedef oyuncusu savunmacıya bildirilmez.
+
+`node cover-report.mjs` ilk altı başlangıç değeri ve 36 taktik eşleşmesi
+için başlangıç değeri, iki taktik, iki skor, açık oyundaki ara pasları,
+hemen sonraki olayda kontrol edilerek kesilenler ve hedefe ulaşanları yazar.
+8d91272 ile aynı 216 maçta ara pası 1.137'den 1.123'e, doğrudan kesilen
+paslar 145'ten 148'e, hedefte kontrol 611'den 577'ye geldi. Goller 145'ten
+140'a geriledi. Aynı pozisyonu tekrarlayan hız testi
+`movement.test.mjs` dosyasındadır. Bu karşılaştırma iki sabit kadroyla sınırlıdır.
+
+## İkili mücadelede seken top
+
+Topa müdahale başarılı olduğunda savunmacının ilk kontrolü, müdahale becerisi,
+topa uzanma mesafesi ve göreli hız topu tutup tutamayacağını belirler. Sekme
+durumunda top temastan sonra serbestçe yuvarlanır. İki oyuncunun toparlanma
+süreleri ayrı hesaplanır. Top kazanma istatistiği ilk temasta artırılmaz.
+
+`node challenge-report.mjs` aynı temas konumunda dört top hızı ve 100 tohum
+kullanır. Her karşılaştırmada tek bir özellik 55 veya 90 yapılır. İlk kontrol
+deneyinde her iki grupta 196 başarılı temas görülür. Topun doğrudan kontrol
+edildiği durumların sayısı 98'den 147'ye çıkar. Bu oranlar yalnızca bu deneyin
+başlangıç koşulları için geçerlidir.
+
+`node cover-report.mjs` son iki sütunda doğrudan kazanılan ve seken müdahaleleri
+verir. 216 maçta 862 doğrudan kazanım ve 159 sekme görüldü. 8b461e2 ile aynı
+maçlarda toplam gol 140'tan 153'e çıktı. Golsüz maç sayısı 106'da kaldı.
+
+## Mesafeye göre teknik ve şut seçimi
+
+15–21 metrede bitiricilikten uzak şuta, 19–27 metrede kısa pastan uzun pasa
+kademeli geçilir. Ortalar kendi becerisini kullanır. Uzaktan şut çeken oyuncu
+kaleciyi önde görmüşse baskı, görüşün güncelliği ve vuruş becerisine göre
+topu yükseltip hızını azaltabilir. Golü topun uçuşu, kale ve kaleci belirler.
+
+`node skill-report.mjs` yedi beceriyi 55 ve 90 puanda, her biri için 96 eş
+koşulda karşılaştırır. Görüş deneyinde oyuncunun bakış açısı değişir.
+Diğer deneylerde vuruş önceden seçilir ve uygulama ölçülür. Serbest pas
+deneyinde her iki seviyede de 96 pas hedefine ulaştı. Ortalama mutlak açı
+hatası 1,67 dereceden 0,46 dereceye düştü. Kafa vuruşu
+sayacı ortanın hemen ardından hedef oyuncunun yaptığı kafa vuruşlarını sayar.
+
+6c1758a ile aynı iki kadro, 36 taktik eşleşmesi ve altı başlangıç değerinde
+toplam gol 153'ten 163'e çıktı. Golsüz maç sayısı 106'dan 98'e indi. Bu
+örneklem tüm kadrolardaki gol dağılımını temsil etmez.
+
+## Baskıyı geçen pas ve savunma arkasına koşu
+
+Pasör yakındaki bir oyuncunun baskısını ve pasın en az iki rakibi geride
+bırakacağını gördüğünde alıcının kontrol süresine ve pas yoluna bakar.
+Merkezde üç rakip toplanmışsa boş kanada açılmak da seçenekler arasındadır.
+Öne çıkan savunmanın arkasına koşan oyuncu ofsayt çizgisine yaklaşırken
+görüş, pas ve ilk kontrol becerileri hazırlık süresini kısaltabilir.
+Ofsayt kararı yine vuruş anındaki konumlara göre verilir.
+
+- `node cover-report.mjs` ilk kadro çiftiyle 216 maç oynatır.
+- `node plan-report.mjs` 7–12 numaralı başlangıç değerlerinin her biri için
+  farklı bir kadro çifti kurar. Her çift 36 sıralı taktik eşleşmesini oynar.
+  Her satırda başlangıç değeri, iki plan, iki skor, kafa hariç şutlar ve
+  simülasyon adımlarının sayısı bulunur.
+- `node press-report.mjs 18 | node press-summary.mjs` kontra oynayan
+  takımın kaleci dışındaki oyuncularının hızını, kısa ve uzun pasını veya
+  ikisini birden 65 ve 90 yapar. Her ayar için 18 başlangıç değeri ve iki
+  tarafla 36 maç oynanır. Bu deney normal kadro sonuçlarından ayrı tutulur.
+
+43f4a35 ile aynı 432 eşleşmede yüksek pres farklı planlara karşı 40
+galibiyet ve 21 yenilgiden 35 galibiyet ve 23 yenilgiye, kontra ise 21
+galibiyet ve 36 yenilgiden 29 galibiyet ve 31 yenilgiye geçti. Doğrudan
+eşleşmede kontra 24 maçın dördünü kazandı, sekizini kaybetti. Toplam gol
+294'ten 285'e indi ve golsüz maçlar 214'ten 225'e çıktı. Bu denemelerde
+takım ve başlangıç değerleri tekrar kullanıldı. Sonuçlar genel üstünlük
+kanıtı sayılmaz. Gol üretimi ve yüksek pres dengesi hâlâ açık konulardır.

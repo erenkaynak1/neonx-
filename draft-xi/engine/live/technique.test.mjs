@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { fixture, wingTrial, spaceStart } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
-import { delivery, tackleEdge, crossTarget } from './technique.mjs';
+import { delivery, tackleEdge, crossTarget, shotSkill, passSkill } from './technique.mjs';
 import { roll, separate } from './physics.mjs';
 import { duels, deliveries, tactic } from './technique-report.mjs';
 const [home, away] = fixture();
@@ -104,4 +104,19 @@ test('wing plan keeps the same number of first crosses and the better winger cre
   assert.ok(low.crosses > 0 && low.crosses < low.trials);
   assert.equal(low.crosses, high.crosses);
   assert.ok(high.headers > low.headers && high.headers < high.crosses);
+});
+
+test('distance blends short and long technique without a sudden change at the old boundary', () => {
+  const a = { fin: 92, lon: 52, sp: 52, lp: 92 };
+  for (const [skill, centre, width, near, far] of [
+    [shotSkill, 18, 3, a.fin, a.lon],
+    [passSkill, 23, 4, a.sp, a.lp],
+  ]) {
+    assert.equal(skill(a, centre - width), near);
+    assert.equal(skill(a, centre + width), far);
+    assert.equal(skill(a, centre), 72);
+    assert.ok(Math.abs(skill(a, centre - 0.01) - skill(a, centre + 0.01)) < 0.21);
+    assert.equal(skill(a, 0), near);
+    assert.equal(skill(a, 45), far);
+  }
 });

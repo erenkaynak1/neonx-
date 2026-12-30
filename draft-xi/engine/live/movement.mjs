@@ -1,5 +1,5 @@
 import { applyRuns } from './combinations.mjs';
-import { arrival, clamp, dist } from './physics.mjs';
+import { arrival, clamp, dist, drag, HZ } from './physics.mjs';
 import { farOutlet } from './control-map.mjs';
 import { runValue } from './space.mjs';
 import { known } from './perception.mjs';
@@ -37,6 +37,26 @@ export function coverFor(w, s, press) {
       q.a.mar * 0.008 +
       (q.goal.job === 'cover' ? 0.45 : 0),
   );
+  // Read a rolling ball only after release. Do not inspect its intended receiver.
+  if (!w.owner && w.groundPassAt != null && !w.shot && w.reboundAt == null &&
+      b.z < 0.12 && d > 10 && d < 52 && -sign(s) * b.vy > 8) {
+    const skill = clamp((p.a.mar - 45) / 50, 0, 1);
+    if (w.tick - w.groundPassAt >= Math.ceil(HZ * (0.32 - skill * 0.18))) {
+      const speed = Math.hypot(b.vx, b.vy);
+      const time = Math.min(0.65 + 0.35 * skill, (d - 4) / Math.abs(b.vy));
+      const travel = time * (1 - 0.5 * drag * time / speed);
+      const lane = { x: b.x + b.vx * travel, y: b.y + b.vy * travel };
+      const threat = known(w, p, 1 - s).some((q) =>
+        !q.gk && q.age < 0.45 && sign(s) * q.vy < -1.5 &&
+        dist(q, lane) < 11 && arrival(q, lane) < time + 0.65
+      );
+      if (threat && Math.abs(lane.x - 34) < 23 && depth(s, lane.y) <= depth(s, p.y) + 2) {
+        const blend = 0.45 + 0.45 * skill;
+        target.x += (lane.x - target.x) * blend;
+        target.y = depth(s, Math.max(2, Math.min(d - 5.5, depth(s, lane.y) - 1.5)));
+      }
+    }
+  }
   // Shade toward a recently seen runner without abandoning the goal side.
   if (w.owner && Math.abs(b.x - 34) > 14 && d < 20) {
     const runs = known(w, p, 1 - s).filter(
@@ -232,6 +252,42 @@ function lateArrival(w, s, goals, limit) {
   if (target) goals[runner.i] = { ...target, job: 'late', pace: 0.95 };
 }
 
+function channelRun(w, s, front, runner, point, limit) {
+  const b = w.ball;
+  const seen = known(w, w.owner, 1 - s);
+  if (!seen.some((r) => r.age < 0.55 && sign(s) * (b.y - r.y) > 1 && dist(b, r) < 16)) return;
+  const options = [];
+  for (const p of front) {
+    if (p === runner || depth(s, p.y) > limit + 1) continue;
+    const rivals = known(w, p, 1 - s).filter((r) => r.age < 0.65);
+    if (!rivals.length) continue;
+    const targetDepth = limit - 1 - (100 - p.a.posn) * 0.04;
+    // An overlapping full-back already releases the near winger inside.
+    // The remaining wide forward can stretch the back line in his own lane.
+    const wide = w.tactics[s].direction === 'wings' && Math.abs(p.base.x - 34) > 17;
+    // Avoid committing a second wide runner without central cover behind the ball.
+    if (wide) {
+      const cover = w.teams[s].filter((q) =>
+        q !== p && q !== runner && !q.gk && sign(s) * (b.y - q.y) > 3 && Math.abs(q.x - 34) < 18
+      );
+      if (cover.length < 3) continue;
+    }
+    const lanes = wide ? (p.base.x < 34 ? [18, 26, 14, 7] : [50, 42, 54, 61]) : [18, 26, 42, 50];
+    const start = options.length;
+    for (const x of lanes) {
+      // Keep a viable inside run. Use the touchline when the inside lanes are closed.
+      if (wide && Math.abs(x - 34) > 17 && options.length > start) break;
+      if (Math.abs(x - point.x) < 12 || Math.abs(x - p.x) > 13) continue;
+      const target = { x, y: depth(s, targetDepth) };
+      const time = arrival(p, target);
+      if (time > 2.6 || rivals.some((r) => arrival(r, target) < time + 0.12)) continue;
+      if (clearance(b, target, rivals) < 1.8) continue;
+      options.push({ p, x, depth: targetDepth, value: runValue(b, p, target, rivals) - time });
+    }
+  }
+  return best(options, (q) => q.value);
+}
+
 export function coordinate(w, s, goals, line, counter) {
   const b = w.ball,
     d = depth(s, b.y),
@@ -287,7 +343,13 @@ export function coordinate(w, s, goals, line, counter) {
           0.13 * Math.abs(q.x - 34),
       );
       set(runner, point.x, limit - (100 - runner.a.posn) * 0.027, 'run', 1);
-      const decoy = best(
+      // When the first wave is behind the ball, attack a second channel.
+      // A free runner still needs to reach it before the nearest observed marker.
+      const second = w.owner && d > 34 && d < 76 && line < 79 && limit - d < 25
+        ? channelRun(w, s, front, runner, point, limit)
+        : null;
+      if (second) set(second.p, second.x, second.depth, 'run', 1);
+      const decoy = !second && best(
         front.filter((p) => p !== runner && known(w, p, 1 - s).some((q) => dist(p, q) < 6)),
         (p) => p.a.posn,
       );

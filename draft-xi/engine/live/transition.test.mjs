@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture } from './squads.mjs';
 import { start, step } from './play.mjs';
-import { shape } from './intent.mjs';
+import { shape, decide } from './intent.mjs';
 import { sprintLane, weightPass } from './transition.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 
@@ -90,4 +90,80 @@ test('The same pass is released earlier under pressure only after a good read', 
   assert.ok(high.tick < low.tick);
   assert.ok(Math.abs(high.error) < Math.abs(low.error));
   assert.equal(strike(65, 12).tick, strike(90, 12).tick);
+});
+
+function breakShape({ age = 0, blocked = false, side = 0, wide = false, right = false, outside = false, cover = true } = {}) {
+  const w = start({ home, away });
+  const team = w.teams[side];
+  const other = w.teams[1 - side];
+  if (wide) w.tactics[side] = planTaktik('kanat');
+  const winger = team[right ? 10 : 8];
+  const x = (v) => right ? 68 - v : v;
+  const y = (d) => side ? 105 - d : d;
+  w.side = side;
+  w.owner = team[5];
+  if (!cover) for (const p of team) if (!p.gk) p.y = y(50);
+  Object.assign(w.ball, { x: 34, y: y(50) });
+  Object.assign(w.owner, { x: 34, y: y(50) });
+  for (const p of other) Object.assign(p, { x: 34, y: y(p.gk ? 99 : 66) });
+  Object.assign(team[9], { x: 34, y: y(64) });
+  Object.assign(winger, { x: x(wide ? 15 : 18), y: y(wide ? 63 : 55) });
+  Object.assign(team[right ? 8 : 10], { x: x(65), y: y(29) });
+  winger.a.pac = 92;
+  const remember = (p, r, x, d, ticks) => {
+    p.memory[r.id] = { ...runner(x, y(d)), s: 1 - side, id: r.id, tick: w.tick - ticks };
+  };
+  remember(w.owner, other[7], 35, 46, age);
+  remember(winger, other[3], blocked ? x(18) : 34, 63.5, 0);
+  if (blocked) remember(winger, other[2], x(26), 63.5, 0);
+  if (outside) {
+    remember(winger, other[4], x(7), 63.5, 0);
+    remember(winger, other[5], x(14), 63.5, 0);
+  }
+  return shape(w, side).filter((g) => g.job === 'run');
+}
+
+test('a beaten presser opens a second onside run only when a channel is free', () => {
+  for (const side of [0, 1]) {
+    const runs = breakShape({ side });
+    assert.equal(runs.length, 2);
+    assert.ok(Math.abs(runs[0].x - runs[1].x) >= 12);
+    assert.ok(runs.every((g) => (side ? 105 - g.y : g.y) < 66));
+    assert.equal(breakShape({ side, blocked: true }).length, 1);
+    assert.equal(breakShape({ side, age: 50 }).length, 1);
+  }
+});
+
+test('a free striker closes in, but shoots when the keeper rushes or a marker closes', () => {
+  const w = start({ home, away });
+  const p = w.owner = w.players[9];
+  Object.assign(p, { x: 34, y: 86, vy: 5 });
+  Object.assign(w.ball, { x: 34, y: 86.5 });
+  const keeper = { ...runner(34, 103), gk: true, tick: 0, id: 11, s: 1 };
+  p.memory[11] = keeper;
+  assert.equal(decide(w, p).kind, 'carry');
+  keeper.y = 97;
+  assert.equal(decide(w, p).kind, 'shot');
+  keeper.y = 103;
+  p.memory[12] = { ...runner(37, 87), tick: 0, id: 12, s: 1 };
+  assert.equal(decide(w, p).kind, 'shot');
+  p.memory = [];
+  assert.equal(decide(w, p).kind, 'shot');
+  p.memory[11] = keeper;
+  p.y = 90;
+  assert.equal(decide(w, p).kind, 'shot');
+});
+
+test('wide second runs stretch either flank and respect a closed channel', () => {
+  for (const side of [0, 1]) for (const right of [false, true]) {
+    const opts = { side, right, wide: true, blocked: true };
+    const runs = breakShape(opts);
+    assert.equal(runs.length, 2);
+    assert.ok(runs.some((g) => right ? g.x >= 54 : g.x <= 14));
+    assert.equal(breakShape({ ...opts, outside: true }).length, 1);
+    assert.equal(breakShape({ ...opts, cover: false }).length, 1);
+    const inside = breakShape({ ...opts, outside: true, blocked: false });
+    assert.equal(inside.length, 2);
+    assert.ok(inside.every((g) => Math.abs(g.x - 34) <= 16));
+  }
 });
