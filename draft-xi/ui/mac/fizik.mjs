@@ -1,10 +1,9 @@
-import { PHYSICS, agility, controlTime, eta, maxForce, maxSpeed, reactionTime } from '../../engine/duels.mjs?v=1';
 // Draft XI 2D — physics (prompt §1 Physics Engine, §3 movement, §5 ball).
 // Runs with a fixed time step in match seconds; rendering interpolates between steps. Players are bodies with
 // position, velocity, acceleration limits and a top speed from their Hız (pace); they steer towards a target the
 // tactical engine gives them and brake before they reach it (no teleporting, no snapping). The ball has its own
 // state: at a player's feet, in flight along the ground or in the air (with height), rolling free, or dead.
-import { MX, MY, clamp, metres } from './saha.mjs?v=2';
+import { MX, MY, clamp } from './saha.mjs?v=2';
 
 export const DT = 1 / 50;                       // 50 physics steps per match second
 // paces in m/s as measured on footballers (GPS): walking < 2, jogging 2–4, running 4–5.5, high-speed 5.5–7, sprint ≥ 7;
@@ -21,12 +20,12 @@ const BRAKE = 6.0, TURN = 5.0;   // m/s²: hardest braking, hardest sideways (co
  * A player body. pac / age come from the player data; gk changes nothing but the drawing. posn (positioning) sets how
  * quickly he reads a change of play (reaction 0.13–0.32 s), dri how close he keeps the ball when he runs with it.
  */
-export function makeBody({ x, y, pac = 70, age = 26, gk = false, posn = 65, dri = 65, attrs = {} }) {
-  const top = maxSpeed(pac);
-  const react = reactionTime({ posn, ...attrs });
+export function makeBody({ x, y, pac = 70, age = 26, gk = false, posn = 65, dri = 65, seed = 0 }) {
+  const top = 6.1 + (3.4 * clamp(pac, 1, 99)) / 99;           // 6.1–9.5 m/s (same range as the engine)
+  const react = clamp(0.32 - (0.17 * clamp(posn, 1, 99)) / 99 + ((seed * 0.618) % 1) * 0.05, 0.12, 0.34);
   // acceleration–speed profile (in-situ A-S profile, Morin et al.): the push-off falls linearly with speed,
   // a(v) = A0 · (1 − v / S0); A0 ≈ 5.8–7.6 m/s² from Hız, S0 a little above the top speed he reaches in a match
-  return { x, y, vx: 0, vy: 0, px: x, py: y, tx: x, ty: y, face: 0, mode: 'jog', top, acc: maxForce(attrs.acceleration ?? pac), turn: agility({ dri, ...attrs }), touch: controlTime(attrs.ft), s0: top * 1.08,
+  return { x, y, vx: 0, vy: 0, px: x, py: y, tx: x, ty: y, face: 0, mode: 'jog', top, acc: 5.8 + (1.8 * pac) / 99, s0: top * 1.08,
     age, gk, stride: 0, state: '', stateT: 0, lookX: 50, lookY: 50, react, dri, clock: 0 };
 }
 /** The forward push-off a man has at speed v (m/s²). */
@@ -48,13 +47,11 @@ export function stepBody(b, dt, minute) {
   b.px = b.x; b.py = b.y;
   b.clock = (b.clock || 0) + dt;
   const tired = 1 - 0.10 * (minute / 90) * (b.age >= 31 ? 1.35 : 1);
-  // A change in ball trajectory supersedes the old tactical intention.
-  // Keep steering towards the old point until the perception delay expires.
-  if (b.notice > 0 && b.qx != null) {
-    b.notice -= dt;
-    b.qT = null;
-    if (b.notice <= 0) { b.qx = b.tx; b.qy = b.ty; }
-  } else if (b.qx == null || b.urgent || !b.react) { b.qx = b.tx; b.qy = b.ty; b.qT = null; }
+  // reaction: a new intention — a target in a clearly different direction, or one that jumped — is taken up only after
+  // the man's reaction time (0.13–0.32 s, from his positioning); a target drifting along is followed at once. So a
+  // turnover or a switch of play does not set eleven men off in the same frame. The men in the action (b.urgent: the
+  // ball, the press, a pass to receive) react at once — their timing is the director's.
+  if (b.qx == null || b.urgent || !b.react) { b.qx = b.tx; b.qy = b.ty; b.qT = null; }
   else {
     const jump = Math.hypot((b.tx - b.qx) * MX, (b.ty - b.qy) * MY);
     if (jump < 0.05) b.qT = null;
@@ -95,13 +92,12 @@ export function stepBody(b, dt, minute) {
   let cx = b.vx * MX, cy = b.vy * MY;
   // the change of velocity he wants, split along his run (speeding up / braking) and across it (turning): each has
   // its own limit, and speeding up follows the A-S profile — so a man at full tilt cannot jink like a man standing
-  // Mix avoidance into desired velocity BEFORE acceleration and turn caps.
-  let ax = dx - cx + (b.avoidX || 0), ay = dy - cy + (b.avoidY || 0);
+  let ax = dx - cx, ay = dy - cy;
   const v = Math.hypot(cx, cy);
   if (v > 0.3) {
     const ux = cx / v, uy = cy / v;
     let along = ax * ux + ay * uy, side = -ax * uy + ay * ux;
-    const up = pushAt(b, v, b.mode) * dt, down = BRAKE * dt, turnMax = (b.turn ?? TURN) * dt;
+    const up = pushAt(b, v, b.mode) * dt, down = BRAKE * dt, turnMax = TURN * dt;
     along = clamp(along, -down, up);
     side = clamp(side, -turnMax, turnMax);
     ax = along * ux - side * uy; ay = along * uy + side * ux;
@@ -110,9 +106,6 @@ export function stepBody(b, dt, minute) {
     if (a > amax) { ax *= amax / a; ay *= amax / a; }
   }
   cx += ax; cy += ay;
-  b.effectiveSpeed = b.top * tired;
-  const ceiling = b.effectiveSpeed, magnitude = Math.hypot(cx,cy);
-  if (magnitude > ceiling) { cx *= ceiling/magnitude; cy *= ceiling/magnitude; }
   b.vx = cx / MX; b.vy = cy / MY;
   b.x += b.vx * dt; b.y += b.vy * dt;
   const sp = Math.hypot(cx, cy);
@@ -123,47 +116,6 @@ export function stepBody(b, dt, minute) {
   if (b.stateT > 0) { b.stateT -= dt; if (b.stateT <= 0) b.state = ''; }
   return sp;
 }
-// Closest approach of two moving bodies. Symmetric impulses give each
-// player the opposite side of a collision, including exact head-on runs.
-export function anticipate(teams, ball, off = false) {
-  const list = [];
-  for (const team of teams) for (const b of team) {
-    if (!b) continue;
-    b.avoidX = b.avoidY = 0;
-    if (!off && !b.state) list.push(b);
-  }
-  for (let i=0; i<list.length; i++) for (let j=i+1; j<list.length; j++) {
-    const a=list[i], b=list[j];
-    const dx=(b.x-a.x)*MX, dy=(b.y-a.y)*MY;
-    if (Math.abs(dx)>14 || Math.abs(dy)>14) continue;
-    const vx=(b.vx-a.vx)*MX, vy=(b.vy-a.vy)*MY;
-    const t=-(dx*vx+dy*vy)/(vx*vx+vy*vy || 1);
-    if (t<=0 || t>PHYSICS.lookahead) continue;
-    const x=dx+t*vx, y=dy+t*vy, gap=Math.hypot(x,y);
-    if (gap>=PHYSICS.avoid) continue;
-    // Do not steer challengers away from the ball.
-    if (ball && metres(a,ball)<2.2 && metres(b,ball)<2.2) continue;
-    const sign = vx*y-vy*x < 0 ? -1 : 1;
-    const k = sign*PHYSICS.lateral*(1-gap/PHYSICS.avoid)*(1-t/PHYSICS.lookahead)/Math.hypot(vx,vy);
-    a.avoidX+=vy*k; a.avoidY-=vx*k; b.avoidX-=vy*k; b.avoidY+=vx*k;
-  }
-}
-
-// Earliest physical touch in this fixed step, with ETA breaking simultaneous
-// contests. The passer is not a receiver, and a grounded keeper is eligible.
-export function contactWinner(ball, teams, side, receiver) {
-  if (ball.z >= PHYSICS.height || ball.x<0 || ball.x>100 || ball.y<0 || ball.y>100) return null;
-  const arrival = b => eta(metres(b,ball), b.effectiveSpeed ?? b.top);
-  const target = teams[side][receiver];
-  let best = target ? arrival(target) : Infinity, winner = null;
-  teams[1-side].forEach((b,i) => {
-    if (!b || ['beaten','slide','dive'].includes(b.state) || metres(b,ball)>PHYSICS.radius) return;
-    const t = arrival(b);
-    if (t < best) { winner = [1-side,i]; best=t; }
-  });
-  return winner;
-}
-
 // players are bodies, not ghosts: two men closer than a shoulder's width steer apart (team-mates keep a bit more room,
 // so two of them never share one spot). The push goes into their velocity — a sidestep that their legs carry out —
 // and only men actually overlapping are also nudged in position; pushing positions straight away (as before) made
@@ -211,9 +163,9 @@ export function makeBall() {
 export function kick(ball, to, dur, kind = 'ground', h = 0, onEnd = null, z1 = 0, bend = null) {
   globalThis.__kickLog?.push({ x: ball.x, y: ball.y, z: ball.z, kind, state: ball.state }); // test aid (touch audit)
   ball.flight = { fx: ball.x, fy: ball.y, fz: ball.z || 0, z1, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.15, dur), kind, h, onEnd, bend };
-  ball.race = null; ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.hop = null; ball.dv = null; ball.pin = false;
+  ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.hop = null; ball.dv = null; ball.pin = false;
 }
-export function stepBall(ball, dt, bodies, contest) {
+export function stepBall(ball, dt, bodies) {
   if (ball.fresh > 0) ball.fresh = Math.max(0, ball.fresh - dt);
   ball.px = ball.x; ball.py = ball.y; ball.pz = ball.z;
   if (ball.state === 'held' && ball.owner) {
@@ -241,12 +193,11 @@ export function stepBall(ball, dt, bodies, contest) {
     ball.z = f.kind === 'air' ? base + 4 * f.h * u * (1 - u) : f.kind === 'shot' ? base + f.h * Math.sin(Math.PI * u) : f.fz * (1 - u) * (1 - u);
     if (ball.trail.length > 14) ball.trail.shift();
     ball.trail.push([ball.x, ball.y, ball.z]);
-    if (f.race && contest?.(f.race)) return;
     if (u >= 1) {
       const vx = (f.tx - f.fx) / f.dur, vy = (f.ty - f.fy) / f.dur;
       // hand over to the roll at the speed the flight ended with (ground 45 %, drive 75 %); a lofted ball bounces
       const keep = f.z1 > 0.2 ? 0.1 : f.kind === 'ground' ? 0.45 : f.kind === 'drive' ? 0.75 : 0.35;   // met in the air: it drops where it is
-      ball.race = f.race; ball.flight = null; ball.state = 'roll'; ball.vx = vx * keep; ball.vy = vy * keep; ball.z = f.z1;
+      ball.flight = null; ball.state = 'roll'; ball.vx = vx * keep; ball.vy = vy * keep; ball.z = f.z1;
       // a ball still in the air drops to the grass; a lofted ball that lands bounces once
       ball.hop = f.z1 > 0.2 ? { t: 0, dur: 0.3 + 0.15 * f.z1, h: 0.15, z0: f.z1 }
         : f.kind === 'air' && f.h > 2 ? { t: 0, dur: 0.18 + Math.min(f.h, 12) * 0.03, h: Math.min(f.h, 12) * 0.1, z0: 0 } : null;
@@ -258,10 +209,8 @@ export function stepBall(ball, dt, bodies, contest) {
     ball.x += ball.vx * travel; ball.y += ball.vy * travel;
     ball.vx *= k; ball.vy *= k;
     if (ball.hop) { const H = ball.hop; H.t += dt; const u = H.t / H.dur; if (u >= 1) { ball.hop = null; ball.z = 0; } else ball.z = H.z0 * (1 - u) + 4 * H.h * u * (1 - u); }
-    if (ball.race && contest?.(ball.race)) return;
     if (Math.hypot(ball.vx * MX, ball.vy * MY) < 0.2 && !ball.hop) ball.state = 'dead';
-  } else if (ball.state === 'dead' && ball.race && contest?.(ball.race)) return;
-  else if (ball.hop || ball.z) { ball.hop = null; ball.z = 0; }
+  } else if (ball.hop || ball.z) { ball.hop = null; ball.z = 0; }
 }
 /**
  * A player takes the ball. First touch: a ball arriving with pace keeps a little of it (cushion share) and dies at his
@@ -270,7 +219,7 @@ export function stepBall(ball, dt, bodies, contest) {
 export const giveBall = (ball, id, cushion = 0.28) => {
   const moving = ball.state === 'roll';
   ball.dv = moving ? { x: (ball.vx || 0) * MX * cushion, y: (ball.vy || 0) * MY * cushion } : { x: 0, y: 0 };
-  ball.race = null; ball.owner = id; ball.state = 'held'; ball.flight = null; ball.trail = []; ball.hop = null; ball.vx = ball.vy = 0; ball.tt = 0; ball.pin = false;
+  ball.owner = id; ball.state = 'held'; ball.flight = null; ball.trail = []; ball.hop = null; ball.vx = ball.vy = 0; ball.tt = 0; ball.pin = false;
 };
 // the ball with a player (state 'held'), in metres. Standing or walking with it, it is under control at the foot he
 // plays it with. Running with it, he plays it ahead with a touch — the ball rolls into his stride, he catches it up and
