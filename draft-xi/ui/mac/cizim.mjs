@@ -2,7 +2,7 @@
 // Canvas renderer, independent of the simulation: it reads body and ball state and interpolates between the last
 // two physics steps (alpha), so motion stays smooth at any frame rate. The pitch is drawn once into an offscreen
 // canvas and reused; the stands update separately at 16 Hz. Coordinates come in 0–100 pitch units.
-import { athletes } from './futbolcu.mjs?v=1';
+import { athletes } from './futbolcu.mjs?v=2';
 import { football } from './top.mjs?v=1';
 import { net } from './file.mjs?v=1';
 import { labels } from './isim.mjs?v=1';
