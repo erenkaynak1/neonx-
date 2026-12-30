@@ -50,19 +50,19 @@
 .e11f .e11i-lead{color:#f3f6f8;font-size:22px;letter-spacing:.06em}
 .e11f-target{animation:e11iStamp .5s cubic-bezier(.2,.8,.2,1) .6s both!important;font-size:24px!important}
 .e11f-teams{display:grid;gap:16px;width:100%;margin-top:6px;animation:e11iUp .5s cubic-bezier(.2,.8,.2,1) 1s both}
-.e11f-team{--c:var(--neon-primary,#baff18);display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px 10px;padding:14px 14px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);text-align:left;transition:opacity .5s,border-color .4s,box-shadow .4s,transform .4s}
+.e11f-team{--c:var(--neon-primary,#baff18);display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px 10px;padding:14px 14px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);text-align:left;transition:opacity .5s,border-color .4s,box-shadow .4s,transform .4s}
 .e11f-team.t1{--c:var(--neon-cyan,#00eaff)}
 .e11f-name{color:var(--c);font:800 16px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.1em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .e11f-num{color:#fff;font:italic 900 34px/1 var(--nxu-display,"Barlow Condensed",sans-serif);font-variant-numeric:tabular-nums;text-shadow:0 0 14px var(--c)}
 .e11f-track{grid-column:1/-1;position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.08);overflow:visible}
 .e11f-track i{display:block;width:0;height:100%;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,transparent),var(--c));box-shadow:0 0 12px var(--c)}
 .e11f-track span{position:absolute;top:-6px;bottom:-6px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px #fff}
-.e11f-track span::after{content:"HEDEF";position:absolute;left:50%;top:-13px;transform:translateX(-50%);color:#aab6c0;font:800 8px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.2em}
-.e11f-gap{grid-column:1/-1;min-height:14px;color:#aab6c0;font:700 13px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:opacity .4s}
+.e11f-track span::after{content:"HEDEF";position:absolute;left:50%;top:-14px;transform:translateX(-50%);color:#aab6c0;font:800 11px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.12em}
+.e11f-gap{grid-column:1/-1;min-height:14px;margin-top:-10px;color:#aab6c0;font:700 13px/1 var(--nxu-display,"Barlow Condensed",sans-serif);letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:opacity .4s}
 .e11f-gap.in{opacity:1}
 .e11f-team.won{border-color:var(--c);box-shadow:0 0 28px color-mix(in srgb,var(--c) 35%,transparent),inset 0 0 22px color-mix(in srgb,var(--c) 12%,transparent);transform:scale(1.03)}
 .e11f-team.won .e11f-gap{color:var(--c)}.e11f-team.lost{opacity:.5}
-.e11f-winner{font:italic 900 clamp(30px,9vw,42px)/1 var(--nxu-display,"Barlow Condensed",sans-serif);text-transform:uppercase;color:#fff;text-shadow:0 0 14px var(--neon-primary,#baff18),0 0 40px rgba(186,255,24,.5);animation:e11iStamp .6s cubic-bezier(.2,.8,.2,1) both}
+.e11f-winner{font:italic 900 clamp(30px,9vw,42px)/1 var(--nxu-display,"Barlow Condensed",sans-serif);text-transform:uppercase;color:#fff;text-shadow:0 0 14px var(--c,var(--neon-primary,#baff18)),0 0 40px color-mix(in srgb,var(--c,var(--neon-primary,#baff18)) 50%,transparent);animation:e11iStamp .6s cubic-bezier(.2,.8,.2,1) both}
 .e11f-go{animation:e11iUp .4s ease both!important}
 @media (prefers-reduced-motion:reduce){.e11i,.e11i *,.e11i::after{animation-duration:.01s!important;animation-delay:0s!important}.e11i-line{width:min(70%,260px)}}
 `;
@@ -136,6 +136,7 @@
       setTimeout(() => {
         if (!el.isConnected) return;
         const w = el.querySelector('.e11f-winner'); w.hidden = false;
+        if (info.winner === 1) w.style.setProperty('--c', 'var(--neon-cyan,#00eaff)');
         w.textContent = info.winner == null ? 'BERABERE' : info.names[info.winner] + ' KAZANDI';
         if (info.winner != null) { el.querySelector('.e11f-team.t' + info.winner).classList.add('won'); el.querySelector('.e11f-team.t' + (1 - info.winner)).classList.add('lost'); }
         try { navigator.vibrate?.([30, 40, 80]); } catch {}

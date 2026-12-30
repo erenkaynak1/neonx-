@@ -1,10 +1,182 @@
-/* EN 11 — the draft pitch is an AI-rendered night pitch (assets/en11-saha-v1.webp, its own white lines) instead of
-   the drawn stripes and lines; the team colour stays as a light tint and the frame. Effects: ../nx-fx-v1.js.
-   ../sidegame-skin-v2.css styles the pitch with !important (body.sg-en11 #app .pitch), hence the html prefix. */
+/* EN 11 — everything outside the shared menu: match, result, lobby and loading screens.
+   Same language as Kariyer İkizi and Higher or Lower: lime = first player, cyan = second, gold = target / draw,
+   dark glass cards on the night stadium, Barlow type. Tokens (--sg-*) come from ../sidegame-skin-v2.css.
+   The pitch is an AI-rendered night pitch with its own white lines (assets/en11-saha-v1.webp).
+   Display type needs !important: the skin sets the body font on every element of a side game with it. */
+body.sg-en11{
+  --p1:var(--sg-lime);--p1-rgb:186,255,24;
+  --p2:var(--neon-cyan,#00eaff);--p2-rgb:0,234,255;
+  --gold:#ffd34d;--gold-rgb:255,211,77;
+  --glass:linear-gradient(180deg,rgba(18,24,29,.88),rgba(9,13,16,.92));
+}
+body.sg-en11 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body.sg-en11{margin:0;min-height:100svh;overflow-x:hidden}
+:where(body.sg-en11) :where(button,input){font:inherit}
+:where(body.sg-en11) :where(button){color:inherit;cursor:pointer}
+/* night stadium behind the match, as in the menu but dimmed (the menu draws its own) */
+html body.sg-en11:not(:has(.sgm))::before{
+  content:"";display:block!important;position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,9,11,.8),rgba(5,8,10,.93) 46%,#050708),
+    url("../football-xox/assets/xox-stadium-approved-v3.webp") center top/cover no-repeat;
+}
+#app{width:min(100%,590px);margin:0 auto}
+#app:not(:has(.sgm)){display:grid;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 20px}
+#app :is(.geri,.mini,.oy small,.oy b,.tur,.tur b,.yon,.roleLabel,.slotName,.slotValue,.slotTap,.rollNumber,.araUst,.araUst h3,.araUst span,.sec,.resultSource,.etiket,.winner,.skor b,.btn,.vs,.lobi h1,.hiddenValue){font-family:var(--sg-display)!important}
+
+/* who is being looked at: pitch frame, cards and values take that player's colour */
+#app{--team:var(--p1);--team-rgb:var(--p1-rgb)}
+#app[data-team-color="1"]{--team:var(--p2);--team-rgb:var(--p2-rgb)}
+#app .p1{--c:var(--p1);--c-rgb:var(--p1-rgb)}
+#app .p2{--c:var(--p2);--c-rgb:var(--p2-rgb)}
+
+/* ---------- header ---------- */
+#app .ust{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+#app .geri{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 14px 0 12px;border:1px solid var(--sg-line-2);border-radius:12px;background:rgba(10,14,17,.78);
+  color:var(--sg-ink);font-weight:700;font-size:14px;letter-spacing:.1em;text-decoration:none}
+#app .geri span{color:var(--sg-lime);font-size:20px;line-height:1;transform:translateY(-1px)}
+#app .mini{color:var(--sg-ink);font-style:italic;font-weight:800;font-size:26px;line-height:1;letter-spacing:.01em}
+#app .mini span{color:var(--sg-lime);font-family:inherit!important}
+
+/* ---------- scoreboard: one card per player, tap to see that squad ---------- */
+#app .skorlar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+#app .oy{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:4px 8px;min-height:60px;padding:8px 12px;
+  border:1px solid var(--sg-line);border-radius:14px;background:var(--glass);text-align:left;transition:border-color .2s}
+#app .oy .ad{color:var(--sg-ink);font-weight:600;font-size:15px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .oy small{color:var(--sg-muted);font-weight:700;font-size:11px;line-height:1;letter-spacing:.12em;white-space:nowrap}
+#app .oy b{grid-area:1/2/3/3;color:var(--c);font-weight:800;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+#app .oy b.uzun{font-size:21px}
+#app .oy.p2{grid-template-columns:auto minmax(0,1fr);text-align:right}
+#app .oy.p2 :is(.ad,small){grid-column:2}#app .oy.p2 b{grid-area:1/1/3/2}
+#app .oy.sira{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 18px rgba(var(--c-rgb),.22)}
+#app .oy.sira small{color:var(--c)}
+/* the open squad: a tab mark towards the pitch */
+#app .oy::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--c);transform:scaleX(0);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+#app .oy.acik::after{transform:none}
+#app .tur{display:grid;justify-items:center;align-content:center;gap:4px;min-width:52px}
+#app .tur span{color:var(--sg-muted);font-weight:700;font-size:11px;line-height:1;letter-spacing:.14em}
+#app .tur b{color:var(--sg-ink);font-weight:800;font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+#app .tur em{color:var(--sg-muted);font-style:normal;font-size:15px;font-family:inherit!important}
+/* after the match only the squad switch is left of it */
+#app .skorlar.sekme{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .sekme .oy,#app .sekme .oy.p2{display:block;min-height:46px;text-align:center}#app .sekme .ad{display:block}
+#app .sekme .oy.acik{border-color:rgba(var(--c-rgb),.6)}#app .sekme .oy.acik .ad{color:var(--c)}
+
+/* ---------- the task and whose turn it is ---------- */
+#app .gorev{padding:10px 12px;border:1px solid var(--sg-line);border-radius:14px;background:var(--glass)}
+#app .gorevUst{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#app .gorev h2{margin:0;color:var(--sg-ink);font-weight:600;font-size:17px;line-height:1.15;letter-spacing:-.01em}
+#app .yon{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.08);color:var(--sg-ink);font-weight:700;font-size:13px;line-height:1;letter-spacing:.08em;white-space:nowrap}
+#app .yon i{font-style:normal;font-size:10px}
+#app .yon.hedef{background:rgba(var(--gold-rgb),.14);color:var(--gold)}#app .yon.hedef i{font-size:13px}
+#app .gorev p{margin:6px 0 0;color:var(--sg-muted);font-size:14px;line-height:1.35}
+#app .gorev p b{color:var(--team);font-weight:600}
+
+/* ---------- pitch ---------- */
 html body.sg-en11 #app .pitch{
-  background:linear-gradient(180deg,rgba(var(--team-rgb,49,255,118),.16),rgba(4,10,8,.1) 35%,rgba(4,10,8,.32)),
+  background:linear-gradient(180deg,rgba(4,8,7,.5),rgba(4,8,7,.22) 35%,rgba(4,8,7,.5)),
     url("./assets/en11-saha-v1.webp") center/cover no-repeat,#06180e!important}
-html body.sg-en11 #app .pitch::after,html body.sg-en11 #app :is(.pitchBox,.centerCircle){display:none!important}
-html body.sg-en11 #app .pitch::before{border:2px solid rgba(var(--team-rgb,49,255,118),.45)!important;border-radius:14px!important;inset:5px!important}
-/* the slots sit on real grass now: a touch more glass so the names stay readable */
-html body.sg-en11 #app .pitch .slot{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#app .pitch{position:relative;overflow:hidden;min-height:clamp(420px,calc(100svh - 326px),620px);display:grid;padding:14px 16px 16px;border:1px solid var(--sg-line-2);border-radius:20px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+#app .pitch::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--team)}
+#app .formation{display:grid;grid-template-rows:repeat(4,1fr);gap:8px;min-width:0}
+#app .formationRow{display:grid;align-content:center;justify-items:center;gap:7px;min-width:0}
+#app .roleLabel{padding:4px 10px;border-radius:7px;background:rgba(5,9,8,.72);color:var(--sg-ink);font-weight:700;font-size:12px;line-height:1;letter-spacing:.16em}
+#app .slots{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%}
+#app .formationRow:last-child .slots{width:62%}
+#app .slot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;height:56px;padding:0 8px 0 12px;overflow:hidden;
+  border:1px solid var(--sg-line-2);border-radius:13px;background:rgba(10,14,17,.9);color:var(--sg-ink)}
+#app .slot.occupied::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--team)}
+#app .slotName{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;font-weight:700;font-size:16px;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
+#app .slotValue{flex:none;min-width:32px;padding:6px 7px;border-radius:7px;background:rgba(var(--team-rgb),.14);color:var(--team);font-weight:800;font-size:15px;line-height:1;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#app .slotValue:has(.hiddenValue){background:rgba(255,255,255,.08);color:var(--sg-muted)}
+#app .slotTap{justify-content:center;padding:0;border:1.5px dashed rgba(255,255,255,.3);background:rgba(6,10,12,.62);color:var(--sg-muted);font-weight:600;font-size:30px;line-height:1}
+#app .slotEntry{border-color:var(--team);background:rgba(8,12,15,.96);box-shadow:0 0 0 1px var(--team),0 0 22px rgba(var(--team-rgb),.28)}
+#app .slotEntry svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--team);stroke-width:2;stroke-linecap:round}
+/* 16 px: iOS zooms the page into smaller inputs */
+#app .slotInput{flex:1;width:100%;min-width:0;height:100%;padding:0;border:0;outline:0;background:transparent;color:var(--sg-ink);font-weight:600;font-size:16px;-webkit-appearance:none;appearance:none}
+#app .slotInput::placeholder{color:var(--sg-muted);opacity:1}
+#app .slotInput::-webkit-search-cancel-button{display:none}
+
+/* the drawn value rolls, then lands */
+#app .rollNumber{display:inline-block;min-width:3ch;color:inherit}
+#app .rollNumber.rolling{animation:en11Roll .12s linear infinite}
+@keyframes en11Roll{0%,100%{transform:translateY(-2px);opacity:.65}50%{transform:translateY(2px);opacity:1}}
+/* target match: values stay shut until the finale, then open line by line */
+#app.valuesPending .slot.occupied .slotValue{visibility:hidden}
+#app.valuesReveal .slot.occupied .slotValue{animation:en11Pop .45s cubic-bezier(.2,.8,.2,1) both}
+#app.valuesReveal .formationRow:nth-child(2) .slotValue{animation-delay:.25s}
+#app.valuesReveal .formationRow:nth-child(3) .slotValue{animation-delay:.5s}
+#app.valuesReveal .formationRow:nth-child(4) .slotValue{animation-delay:.75s}
+@keyframes en11Pop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:none}}
+
+/* ---------- search ---------- */
+#app .ara{padding:14px 12px 12px;border:1px solid var(--sg-line);border-radius:16px;background:var(--glass)}
+#app .araUst{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#app .araUst h3{margin:0;color:var(--sg-ink);font-weight:800;font-size:15px;line-height:1;letter-spacing:.14em}
+#app .araUst span{color:var(--sg-muted);font-weight:700;font-size:12px;line-height:1;letter-spacing:.12em}
+#app .results{display:grid;gap:6px;max-height:300px;margin-top:10px;overflow:auto;overscroll-behavior:contain}
+#app .resultRow{display:grid;align-items:center;gap:4px}
+/* one source link in the list: every row keeps its column, so the SEÇ buttons line up */
+#app .results:has(.resultSource) .resultRow{grid-template-columns:minmax(0,1fr) 58px}
+#app .result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;width:100%;min-height:54px;padding:8px 10px 8px 14px;border:1px solid var(--sg-line);border-radius:12px;background:rgba(255,255,255,.04);text-align:left}
+#app .result strong{color:var(--sg-ink);font-weight:600;font-size:16px;line-height:1.15}
+#app .result small{grid-row:2;color:var(--sg-muted);font-size:13px;line-height:1.2}
+#app .sec{grid-area:1/2/3/3;padding:7px 12px;border-radius:999px;background:var(--team);color:#0b1005;font-weight:800;font-size:13px;line-height:1;letter-spacing:.1em}
+#app .resultSource{display:grid;place-items:center;min-width:58px;min-height:44px;color:var(--sg-muted);font-weight:700;font-size:12px;letter-spacing:.08em;text-decoration:none}
+#app .emptyResults{padding:12px 14px;border:1px solid var(--sg-line);border-radius:12px;background:rgba(255,255,255,.03);color:var(--sg-muted);font-size:14px;line-height:1.4;text-align:center}
+#app .emptyResults.error{color:var(--nxu-danger,#ff7a8a)}
+
+/* ---------- result ---------- */
+#app .finalPanel.esit{--c:var(--gold);--c-rgb:var(--gold-rgb)}
+#app .finalPanel{position:relative;display:grid;justify-items:center;gap:10px;padding:22px 16px 16px;overflow:hidden;border:1px solid rgba(var(--c-rgb),.45);border-radius:20px;text-align:center;
+  background:linear-gradient(180deg,rgba(5,9,8,.5),rgba(5,8,9,.86) 62%),url("../football-xox/assets/xox-stadium-approved-v3.webp") center 18%/cover no-repeat;box-shadow:0 18px 40px rgba(0,0,0,.5);animation:en11In .35s ease both}
+#app .etiket{color:var(--sg-muted);font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.12em}
+#app .winner{color:var(--c);font-style:italic;font-weight:800;font-size:clamp(30px,9.4vw,44px);line-height:1;letter-spacing:.01em;text-shadow:0 0 22px rgba(var(--c-rgb),.4);text-wrap:balance;overflow-wrap:anywhere}
+#app .skor{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:14px;width:100%}
+#app .skor span{display:grid;gap:5px;justify-items:center;min-width:0}
+#app .skor b{color:var(--c);font-weight:800;font-size:52px;line-height:1;font-variant-numeric:tabular-nums}#app .skor b.uzun{font-size:34px;line-height:52px}
+#app .skor small{max-width:100%;overflow:hidden;color:var(--sg-ink);font-weight:600;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
+#app .skor em{color:var(--sg-muted);font-style:normal;font-size:13px}
+#app .skor i{color:var(--sg-muted);font-style:normal;font-size:28px;line-height:52px}
+#app .skor .kaybeden b{color:var(--sg-muted)}
+#app .finalPanel p{margin:0;color:var(--sg-muted);font-size:14px;line-height:1.4}
+@keyframes en11In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+#app .btn{width:100%;min-height:50px;padding:0 16px;border:1px solid var(--sg-line-2);border-radius:12px;background:var(--sg-tile);color:var(--sg-ink);font-weight:800;font-size:16px;line-height:1;letter-spacing:.08em}
+#app .btn.primary{border-color:transparent;background:var(--sg-lime);color:#0b1005;box-shadow:0 0 22px rgba(186,255,24,.22)}
+#app .btn:disabled{opacity:.55;cursor:default}
+
+/* ---------- lobby and loading ---------- */
+#app .lobi{display:grid;gap:14px;margin-top:min(12svh,96px);padding:22px 16px 16px;border:1px solid var(--sg-line);border-radius:20px;background:var(--glass);text-align:center}
+#app .lobi h1{margin:0;color:var(--sg-ink);font-style:italic;font-weight:800;font-size:clamp(28px,8.4vw,38px);line-height:1;letter-spacing:.01em}
+#app .lobiKadro{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+#app .lobiOyuncu{display:grid;place-items:center;min-height:76px;padding:8px 22px 8px 12px;border:1px solid rgba(var(--c-rgb),.55);border-radius:14px;background:rgba(var(--c-rgb),.07);color:var(--c);font-weight:600;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+#app .lobiOyuncu.p2{padding:8px 12px 8px 22px}
+#app .lobiOyuncu.bos{border-style:dashed;background:none;color:var(--sg-muted);font-size:14px}
+/* half lime, half cyan: the same disc as Higher or Lower's OR */
+#app .vs{position:relative;z-index:1;display:grid;place-items:center;width:46px;height:46px;margin:0 -14px;border:3px solid transparent;border-radius:50%;
+  background:linear-gradient(#14191d,#0b0f13) padding-box,linear-gradient(90deg,var(--p1) 50%,var(--p2) 50%) border-box;color:var(--sg-ink);font-style:italic;font-weight:800;font-size:17px}
+#app .lobi p{margin:0;color:var(--sg-muted);font-size:14px;line-height:1.45}
+#app .lobi .hata{color:var(--nxu-danger,#ff7a8a)}#app .lobi .hata:empty{display:none}
+#app .yukleniyor{margin:30svh 0 0;color:var(--sg-muted);font-size:15px;text-align:center}
+
+/* ---------- input feedback ---------- */
+#app :is(.geri,.oy,.slotTap,.result,.resultSource,.btn):focus-visible{outline:2px solid var(--sg-lime-2);outline-offset:2px}
+#app :is(.oy,.slotTap,.result,.btn):active:not(:disabled){transform:scale(.985)}
+@media (hover:hover) and (pointer:fine){
+  #app .geri:hover{border-color:rgba(186,255,24,.55)}
+  #app .oy:hover{border-color:rgba(var(--c-rgb),.6)}
+  #app .slotTap:hover{border-color:rgba(var(--team-rgb),.8);color:var(--team)}
+  #app .result:hover{border-color:rgba(var(--team-rgb),.6)}
+  #app .resultSource:hover{color:var(--sg-ink)}
+  #app .btn:hover:not(:disabled){border-color:rgba(186,255,24,.55)}
+  #app .btn.primary:hover:not(:disabled){background:var(--sg-lime-2)}
+}
+@media (min-width:700px){
+  #app .pitch{min-height:560px;padding:20px 24px 22px}
+  #app .slot{height:62px;padding:0 10px 0 16px}#app .slotName{font-size:19px}#app .slotValue{padding:6px 9px;font-size:17px}
+}
+@media (max-width:379px){#app .slotName{font-size:15px}#app .slotValue{padding:6px 5px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){
+  #app .oy,#app .oy::after{transition:none}
+  #app .finalPanel,#app .rollNumber.rolling,#app.valuesReveal .slot.occupied .slotValue{animation:none}
+}
