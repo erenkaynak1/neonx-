@@ -1,5 +1,5 @@
 // Draft XI 2D — director: engine events → physical actions on the pitch (prompt §4–§6 visualised, §1 separation).
-// The match engine has already decided everything; the director turns each logged event into an action. Rules that
+// Open-play passes stay provisional until physical contact. Rules that
 // keep it believable:
 //   • the ball only moves when a player touches it: a pass, cross, clearance or shot waits until the kicker is at
 //     the ball (he runs to it first); headers are struck by the player who won the header; loose balls are run onto,
@@ -10,8 +10,8 @@
 // Several engine events can share one timestamp (cross → header → miss); durations therefore come from the action
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
-import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
-import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=16';
+import { kick, giveBall, setState, runDistance, contactWinner } from './fizik.mjs?v=12';
+import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=17';
 import { applyChanges } from './durum.mjs?v=7';
 
 // m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
@@ -52,6 +52,7 @@ export function createDirector(S, W, hooks) {
       beats.push(k);
     }
     bi = -1; bt = 0; timers.length = 0;
+    W.ball.race = null; W.ball.settle = 0;
     W.ts = null;                       // the team state (line height, block, runs) starts afresh with the move
     applyChanges(S, W.lineup, h.a - 1); hooks.reshape?.();   // positions changed by a red card in the cut before
     const first = S.E[h.a];
@@ -68,6 +69,7 @@ export function createDirector(S, W, hooks) {
       if (off.has(W.lineup[s][i].id)) { W.bodies[s][i] = null; return; }
       const q = f.p[s][i];
       if (q && !kickoff) { b.x = b.px = b.tx = q.x; b.y = b.py = b.ty = q.y; }
+      b.notice = 0; b.qx = b.sx = null;
       b.vx = b.vy = 0; b.state = '';
     });
     const prev = h.a > 0 ? S.holder[h.a - 1] : null;
@@ -103,7 +105,42 @@ export function createDirector(S, W, hooks) {
     next();
   }
   // a player takes the ball in open play: he has it, and his side has it
-  function take(key) { giveBall(W.ball, key); ctl.holder = key; ctl.claim = null; ctl.poss = key[0]; }
+  function notice() {
+    for (const team of W.bodies) for (const b of team) if (b) b.notice = b.react;
+  }
+  function take(key) {
+    const touch = body(key)?.touch ?? 0.2;
+    if (ctl.poss !== key[0]) notice();
+    if (W.ball.state === 'roll') W.ball.settle = touch;
+    giveBall(W.ball,key,0.04 + 0.62*touch);
+    ctl.holder = key; ctl.claim = null; ctl.poss = key[0];
+  }
+
+  // Interrupt both the flight callback and the pending event/gate queue.
+  // While the worker rebuilds the future, the winner already has the ball.
+  let resolving = false, pending = -1, continuation = null;
+  function contest(race) {
+    if (resolving || race.k !== W.k || !hooks.replan) return false;
+    const winner = contactWinner(W.ball,W.bodies,race.side,race.receiver);
+    if (!winner) return false;
+    const k = W.k, ev = S.E[k];
+    const point = { x: Math.round(W.ball.x * MX * 10), y: Math.round(W.ball.y * MY * 10) };
+    const id = W.lineup[winner[0]][winner[1]].id;
+    resolving = true; pending = -1; timers.length = 0; beats.length = 0;
+    ctl = { poss:race.side, next:[], set:null, dead:false };
+    W.ball.z = 0; take(winner); W.ball.settle = body(winner).touch;
+    retarget();
+    hooks.replan(k,{from:ev.p, kind:ev.type === 'through' ? 'through' : ev.kind, point, id}, end => {
+      hooks.event(k);
+      for (let j=k+1;j<=end;j++) {
+        if (OUTCOME.has(S.E[j].type) && S.E[j-1].type === 'shot') continue;
+        beats.push(j);
+      }
+      bi = -1;
+      continuation = next;
+    });
+    return true;
+  }
   // the next engine events, read ahead for the shape: who is about to receive a pass (he shows for it), who runs onto a
   // through ball (he starts his run), a cross coming (the box fills)
   function lookahead(k) {
@@ -119,9 +156,11 @@ export function createDirector(S, W, hooks) {
     }
     return out;
   }
-  function resetBall(p, fresh = false) { const b = W.ball; b.x = b.px = p.x; b.y = b.py = p.y; b.z = b.pz = 0; b.flight = null; b.trail = []; b.state = 'dead'; b.owner = null; b.vx = b.vy = 0; if (fresh) b.fresh = 0.45; }
+  function resetBall(p, fresh = false) { const b = W.ball; b.race = null; b.settle = 0; b.x = b.px = p.x; b.y = b.py = p.y; b.z = b.pz = 0; b.flight = null; b.trail = []; b.state = 'dead'; b.owner = null; b.vx = b.vy = 0; if (fresh) b.fresh = 0.45; }
 
   function next() {
+    if (pending >= 0) { hooks.event(pending); pending = -1; }
+    W.ball.race = null;
     bi++;
     if (bi >= beats.length) { const d = onDone; onDone = null; beats = []; d?.(); return; }
     bt = 0; timers.length = 0;
@@ -203,7 +242,8 @@ export function createDirector(S, W, hooks) {
   // ── event → action ──
   function begin(k) {
     const e = S.E[k], fN = S.F[k + 1] || S.F[k];
-    hooks.event(k);
+    if (e.ball) pending = k;
+    else hooks.event(k);
     const to = fN.b;
     const actor = id2(e.p);
     const nextE = S.E[k + 1];
@@ -232,6 +272,7 @@ export function createDirector(S, W, hooks) {
       // a ball in the air averages at most 26 m/s over the ground (a driven corner), a ground ball 22 m/s (it leaves the
       // foot at 1.3×). The engine times a set-piece delivery from where the taker stood, not from the flag, and a long ball
       // was capped at 2.8 s: a 40 m corner flew 0.6 s at 70 m/s, a 70 m roll at 36 m/s
+      if (e.ball) dur /= e.ball.speed;
       dur = Math.max(dur, dist / (kind === 'air' ? 26 : 22));
       // a ball met in the air hangs long enough for the men going for it to get there (an engine delivery at most a
       // second longer than it gave it: the engine already checked who could get there in its time)
@@ -243,6 +284,10 @@ export function createDirector(S, W, hooks) {
       const apex = kind === 'air' ? Math.min(h, dist * 0.24, 9.81 * dur * dur / 8) : h;
       kick(W.ball, dest, dur, kind, apex, () => { if (rcv) claim(rcv); end?.(); }, z1, plan?.spin ? swing(W.ball, dest, plan.spin, plan.goalY) : null);
       ctl.holder = null;
+      notice();
+      if (e.ball && hooks.replan) {
+        W.ball.flight.race = { k, side:e.team, receiver:id2(e.to)?.[1] };
+      }
       return dur + (rcv ? 0.25 : 0.1);
     }));
     // aerial duel: both go up, the winner heads it on to the next toucher (or keeps it)
@@ -754,7 +799,8 @@ export function createDirector(S, W, hooks) {
     if (!taker || !body(taker) || (!force && metres(body(taker), spot) < CUT_FAR)) return;
     hooks.fade?.(0.9);
     later(() => {
-      W.ts = null;
+      W.ball.race = null; W.ball.settle = 0;
+    W.ts = null;
       updateTargets(W, ctl);
       const put = (b, p) => { b.x = b.px = b.tx = b.sx = p.x; b.y = b.py = b.ty = b.sy = p.y; b.vx = b.vy = 0; };
       for (const team of W.bodies) for (const b of team) if (b) put(b, { x: b.tx, y: b.ty });
@@ -893,7 +939,19 @@ export function createDirector(S, W, hooks) {
 
   // ── per physics step ──
   function step(dt) {
+    if (resolving) {
+      // Give every machine the same number of first-touch physics ticks,
+      // irrespective of when its worker delivers the replacement sequence.
+      if (W.ball.settle > 0) { W.ball.settle -= dt; return; }
+      if (!continuation) return;
+      resolving = false;
+      const resume = continuation;
+      continuation = null;
+      resume();
+      return;
+    }
     if (!beats.length) return;
+    if (W.ball.settle > 0) { W.ball.settle -= dt; return; }
     bt += dt; tick += dt;
     for (let n = timers.length - 1; n >= 0; n--) if (timers[n].at <= bt) { const t = timers.splice(n, 1)[0]; t.fn(); }
     if (ctl.gate) {
@@ -913,7 +971,7 @@ export function createDirector(S, W, hooks) {
     keepLive();
     if (tick >= 0.2) { tick = 0; retarget(); }
     drive();
-    if (bt >= beatDur) {
+    if (bt >= beatDur && !(W.ball.settle > 0)) {
       if (ctl.afterFlight) { const f = ctl.afterFlight; ctl.afterFlight = null; const d = f(); beatDur = d == null ? Infinity : bt + d; return; }
       next();
     }
@@ -996,6 +1054,6 @@ export function createDirector(S, W, hooks) {
   // dead time (a set piece being set up, a player walking to a restart) is played faster, never skipped
   // (a man running to a ball in open play is not dead time: speeding the clock up then made him look like he flew)
   const hurry = () => !!(ctl && ctl.gate && (ctl.set || ctl.dead));
-  return { play, step, get active() { return beats.length > 0; }, get ctl() { return ctl; }, get hurry() { return hurry(); } };
+  return { play, step, contest, get waiting() { return resolving && !continuation && W.ball.settle <= 0; }, get active() { return beats.length > 0; }, get ctl() { return ctl; }, get hurry() { return hurry(); } };
 }
 export { MX, MY };

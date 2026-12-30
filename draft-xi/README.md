@@ -1,10 +1,17 @@
 # Draft XI v2 — prototype engine
 
+## 0.9.0 · 2D maç ve pas mücadelesi
+
+- `engine/duels.mjs` içindeki `PHYSICS` ve `UTILITY` değerleri temas, tepki, pas sapması ve karar ağırlıklarını belirler. Fizik metre ve saniye, olay koordinatları desimetre kullanır. Pas hatası maçın tohumundan üretilir ve desimetreye yuvarlanır.
+- `ui/mac/fizik.mjs` yaklaşan çarpışmaları öngörür. Yerel 2D maçta izlenen pas sırasında savunmacı alıcıdan önce topa erişirse yönetmen eski akışı keser. `ui/mac/replan.mjs` maç girdileri ve olay numarasıyla kaydedilen temasları kullanarak simülasyonu tekrar çalıştırır. Yalnızca izlenmemiş bölüm değiştirilir. Modül işçisi desteklenmiyorsa hesaplama ana iş parçacığında yapılır.
+- Aynı yerel maçı yeniden üretmek için tohumun yanında temas kayıtları da gerekir. Özet uzunluğu ve sonuca atlama hangi pasların ek fizik kontrolünden geçtiğini etkileyebilir. Çevrim içi maç, turnuva ve spiker modunda sonucu ortak motorun pas hattı hesabı belirler. Şutlar, ortalar ve duran toplar kendi kurallarını korur.
+- Kök dizinde `node scripts/test_draft_xi_feedback.mjs` ile hareket, temas, karar ve yeniden hesaplama kontrollerini çalıştırın.
+
 Headless match engine for the Draft XI rebuild. The design and every rule it implements are in
 [`docs/draft-xi-v2-tasarim.md`](../docs/draft-xi-v2-tasarim.md); lab results are in
 [`docs/draft-xi-v2-lab-raporu.md`](../docs/draft-xi-v2-lab-raporu.md).
 
-- `engine/core.mjs`: integer maths (seeded RNG, logistic lookup, tactic combination, event-log hash). No `Math.exp`/`Math.random`, so every browser computes the same match.
+- `engine/core.mjs`: integer maths (seeded RNG, logistic lookup, tactic combination, event-log hash).
 - `engine/logistic-table.mjs`: precomputed logistic table.
 - `engine/formations.mjs`: all 17 formation templates from the design doc (section 15).
 - `engine/sample-players.mjs`: 44 sample players in four squads. First-pass values for testing, not reviewed.

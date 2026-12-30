@@ -3,7 +3,7 @@
 // relevant attributes of our and the opponent's players in the match-up it sets up; the pitch draws what the focused setting changes. Bots keep the plan of their draft style.
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W } from '../engine/formations.mjs?v=2';
-import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD, kisaAd } from './ortak.mjs?v=7';
+import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD, kisaAd } from './ortak.mjs?v=8';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -108,28 +108,40 @@ function render() {
   const t = order[step], tm = TEAMS[t], T = tac[t], plan = hangiPlan(T);
   window.NXFX?.turnSound('draft-tactics', t, t === 0);
   document.body.dataset.taraf = t ? 'b' : 'a';
-  $('planEkran').hidden = view !== 'plan'; $('ince').hidden = view !== 'ince';
-  $('inceBtn').textContent = view === 'plan' ? 'İNCE AYAR' : '← HAZIR PLANLAR';
+  const fine = view === 'ince';
+  $('hazirPlanlar').hidden = fine;
+  $('ince').hidden = !fine;
+  $('inceBtn').textContent = fine ? '‹ HAZIR PLANLAR' : 'İNCE AYAR';
+  $('inceBtn').setAttribute('aria-expanded', String(fine));
   $('hazir').textContent = order.length > 1 && step === 0 ? 'HAZIR · SIRA OYUNCU 2' : 'DEVAM ET →';
-  if (view === 'plan') { planRender(); return; }
-  $('baslik').innerHTML = `TAKTİK · <span>${esc(tm.name)}</span>`;
-  $('alt').textContent = `${tm.formation} · rakip: ${TEAMS[1 - t].name} (${TEAMS[1 - t].formation})`;
-  $('planlar').innerHTML = PLANLAR.map(([id, ad, s]) => {
-    const ozet = TAKTIK.filter((x) => s[x.k]).slice(0, 3).map((x) => x.o.find((o) => o[0] === s[x.k])[1]).join(' · ') || 'Her ayar orta';
-    return `<button type="button" class="plan" data-plan="${id}" aria-pressed="${plan === id}"><b>${ad}</b><small>${esc(ozet)}</small></button>`;
-  }).join('') + `<span class="plan ozel" aria-hidden="${plan !== null}"${plan === null ? '' : ' hidden'}><b>Özel</b><small>Kendi ayarların</small></span>`;
-  let grup = '';
-  $('ayarlar').innerHTML = TAKTIK.map((s) => {
-    const head = s.grup !== grup ? `${grup ? '</div>' : ''}<h2>${s.grup === 'TOPLA' ? 'TOP BİZDEYKEN' : s.grup === 'GEÇİŞ' ? 'GEÇİŞ' : 'TOP RAKİPTEYKEN'}</h2><div class="kart">` : '';
-    grup = s.grup;
-    const v = T[s.k], sec = s.o.find((o) => o[0] === v), n = sayilar(s.k, v, t);
-    const chips = s.o.map(([id, ad]) => `<button type="button" class="cip" data-k="${s.k}" data-v="${id}" aria-pressed="${id === v}">${ad}</button>`).join('');
-    const detay = n ? `<div class="sayi"><div class="yan biz"><em>BİZ</em>${n.biz.map(grupHtml).join('')}</div><div class="yan rakip"><em>RAKİP</em>${n.rakip.map(grupHtml).join('')}</div></div>` : '';
-    return `${head}<section class="ayar${focus === s.k ? ' odak' : ''}" data-ayar="${s.k}"><div class="ayar-ust"><b>${s.ad}</b></div>
-      <div class="cipler" role="group" aria-label="${s.ad}">${chips}</div><p class="etki">${esc(sec[2])}</p>${detay}</section>`;
-  }).join('') + '</div>';
+  $('pBaslik').textContent = tm.name;
+  $('pAvatar').innerHTML = window.NEON_AVATARS.html(tm.avatar || (t ? 'a06' : 'a02'));
+  $('pAlt').textContent = tm.formation + (fine ? ' · ' + (PLANLAR.find(([id]) => id === plan)?.[1] || 'Özel plan') : '');
+  if (!fine) { planRender(); return; }
+  if (anim) cancelAnimationFrame(anim.raf);
+  anim = null;
+  const setting = TAKTIK.find(s => s.k === focus);
+  const phases = { TOPLA: 'Hücum', 'GEÇİŞ': 'Geçiş', TOPSUZ: 'Savunma' };
+  $('evreler').innerHTML = Object.entries(phases).map(([group, name]) =>
+    `<button type="button" data-phase="${group}" aria-pressed="${setting.grup === group}">${name}</button>`).join('');
+  $('ayarlar').innerHTML = TAKTIK.filter(s => s.grup === setting.grup).map(s => {
+    const value = s.o.find(([key]) => key === T[s.k])[1];
+    const icon = planIcons[settingIcons[s.k]];
+    return `<button class="pk" type="button" data-ayar="${s.k}" aria-pressed="${focus === s.k}">
+      <svg viewBox="0 0 38 25" aria-hidden="true"><path d="${icon}"/></svg>
+      <span><small>${s.ad}</small><b>${value}</b></span></button>`;
+  }).join('');
+  const current = T[focus], n = sayilar(focus, current, t);
+  const choices = setting.o.map(([id, name]) =>
+    `<button type="button" class="cip" data-k="${focus}" data-v="${id}" aria-pressed="${id === current}">${name}</button>`).join('');
+  const compare = n ? `<div class="sayi"><div class="yan biz"><em>${esc(tm.name)}</em>${n.biz.map(grupHtml).join('')}</div>
+    <div class="yan rakip"><em>${esc(TEAMS[1-t].name)} · ${esc(TEAMS[1-t].formation)}</em>${n.rakip.map(grupHtml).join('')}</div></div>` : '';
+  $('secenekler').innerHTML = `<h2>${setting.ad}</h2><div class="cipler" role="group" aria-label="${setting.ad}">${choices}</div>
+    <p class="etki" aria-live="polite">${esc(setting.o.find(([id]) => id === current)[2])}</p>${compare}`;
   ciz();
 }
+const settingIcons = { direction:'kanat', passing:'tikitaka', tempo:'kontra', finishing:'dengeli', creativity:'pres',
+  onWin:'kontra', line:'otobus', press:'pres', closed:'kanat', tackling:'dengeli' };
 const grupHtml = (g) => `<div class="g"><small>${esc(g.ad)}${g.xs.length ? ` · ${g.xs.map((x) => esc(kisaAd(x.p))).join(', ')}` : ''}</small>
   <div class="vals">${g.keys.map(([a, n]) => `<span>${ATTR[a]} <b>${n ?? '—'}</b></span>`).join('')}</div></div>`;
 
@@ -137,27 +149,18 @@ const grupHtml = (g) => `<div class="g"><small>${esc(g.ad)}${g.xs.length ? ` · 
 function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; }
 const Y = (y) => PITCH_L - y;
 function ciz() {
-  const t = order[step], T = tac[t], xi = TEAMS[t].xi, svg = $('saha');
+  const t = order[step], T = tac[t], xi = TEAMS[t].xi, svg = $('pSaha');
   svg.innerHTML = '';
   const s = TAKTIK.find((x) => x.k === focus), topsuz = s.grup === 'TOPSUZ';
-  const line = 'rgba(236,255,228,.32)';
-  for (let i = 0; i < 6; i++) el('rect', { x: 0, y: i * 175, width: PITCH_W, height: 175, fill: i % 2 ? '#11391d' : '#0e3119' }, svg);
-  el('rect', { x: 4, y: 4, width: PITCH_W - 8, height: PITCH_L - 8, fill: 'none', stroke: line, 'stroke-width': 3 }, svg);
-  el('line', { x1: 0, y1: PITCH_L / 2, x2: PITCH_W, y2: PITCH_L / 2, stroke: line, 'stroke-width': 3 }, svg);
-  el('circle', { cx: PITCH_W / 2, cy: PITCH_L / 2, r: 91, fill: 'none', stroke: line, 'stroke-width': 3 }, svg);
-  for (const yy of [0, PITCH_L]) {
-    const top = yy === 0;
-    el('rect', { x: 138, y: top ? 4 : PITCH_L - 169, width: 404, height: 165, fill: 'none', stroke: line, 'stroke-width': 3 }, svg);
-    el('rect', { x: 248, y: top ? 4 : PITCH_L - 59, width: 184, height: 55, fill: 'none', stroke: line, 'stroke-width': 3 }, svg);
-  }
+  drawPitch(svg);
   const fx = el('g', {}, svg), pl = el('g', {}, svg);
-  const shift = topsuz ? (T.line === 'low' ? -175 : T.line === 'high' ? 175 : 0) : 0;
+  const shift = topsuz ? (T.line === 'low' ? -100 : T.line === 'high' ? 120 : 0) : 0;
   const pts = xi.map((x) => {
     const p = topsuz ? x.def : x.pos, fb = !topsuz && ['LB', 'RB', 'LWB', 'RWB'].includes(x.mevki);
     const y = fb ? x.def.y + Math.trunc((x.pos.y - x.def.y) * (T.direction === 'wings' ? 0.6 : 0.25)) : p.y;
     return { x, X: p.x, Yv: Y(x.mevki === 'GK' ? p.y : Math.max(60, y + shift)) };
   });
-  const A = 'var(--tk)', ylw = t ? '#9adfff' : '#dcff72';
+  const ylw = t ? '#9adfff' : '#dcff72';
   const arrow = (x1, y1, x2, y2, c = ylw, w = 8, dash) => {
     el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', ...(dash ? { 'stroke-dasharray': dash } : {}), opacity: 0.85 }, fx);
     const a = Math.atan2(y2 - y1, x2 - x1), h = 28;
@@ -206,15 +209,38 @@ function ciz() {
     const r = { careful: 40, normal: 52, hard: 66 }[v];
     pts.filter((p) => DEFN.includes(p.x.mevki) || p.x.mevki === 'DM').forEach((p) => el('circle', { cx: p.X, cy: p.Yv, r, fill: v === 'hard' ? '#ff6b7d' : ylw, opacity: v === 'hard' ? 0.22 : 0.14 }, fx));
   }
-  for (const { x, X, Yv } of pts) {
-    const g = el('g', {}, pl);
-    el('circle', { cx: X, cy: Yv, r: 34, fill: A, opacity: 0.16 }, g);
-    el('circle', { cx: X, cy: Yv, r: 25, fill: '#050708', stroke: A, 'stroke-width': 5 }, g);
-    const m = el('text', { x: X, y: Yv + 8, 'text-anchor': 'middle', fill: '#f3f6f8', 'font-size': 21, 'font-weight': 800, 'font-family': 'Barlow Condensed, sans-serif', 'letter-spacing': 1 }, g); m.textContent = x.mevki;
-    const n = el('text', { x: X, y: Yv + 58, 'text-anchor': 'middle', fill: '#f3f6f8', 'font-size': 23, 'font-weight': 700, 'font-family': 'Barlow, sans-serif', stroke: '#050708', 'stroke-width': 6, 'paint-order': 'stroke' }, g);
-    const sn = kisaAd(x.p); n.textContent = sn.length > 9 ? sn.slice(0, 8) + '.' : sn;
+  drawPlayers(pl, pts.map(({x, X, Yv}) => ({ x, X, Y: Math.min(975, Math.max(75, Yv)) })));
+  svg.setAttribute('aria-label', s.ad + ' · ' + s.o.find(([key]) => key === v)[1]);
+}
+
+function drawPitch(svg) {
+  const line = 'rgba(236,255,228,.35)';
+  for (let i = 0; i < 10; i++) el('rect', { x: 0, y: i * 105, width: PITCH_W, height: 105, fill: i % 2 ? '#0b2915' : '#0d3019' }, svg);
+  el('rect', { x: 14, y: 14, width: PITCH_W - 28, height: PITCH_L - 28, fill: 'none', stroke: line, 'stroke-width': 4, rx: 4 }, svg);
+  el('line', { x1: 14, y1: PITCH_L / 2, x2: PITCH_W - 14, y2: PITCH_L / 2, stroke: line, 'stroke-width': 4 }, svg);
+  el('circle', { cx: PITCH_W / 2, cy: PITCH_L / 2, r: 88, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
+  for (const top of [true, false]) {
+    el('rect', { x: 140, y: top ? 14 : PITCH_L - 180, width: 400, height: 166, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
+    el('rect', { x: 250, y: top ? 14 : PITCH_L - 70, width: 180, height: 56, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
   }
-  $('sahaEtiket').textContent = `${s.ad}: ${s.o.find((o) => o[0] === v)[1]} · ${topsuz ? 'top rakipteyken' : 'top bizdeyken'}`;
+}
+function drawPlayers(pl, pts) {
+  for (const { x, X, Y: yy } of pts) {
+    const o = lastPos[x.slot] || [X, yy];
+    const g = el('g', { class: 'nokta', style: `transform:translate(${o[0]}px,${o[1]}px)` }, pl);
+    requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `translate(${X}px,${yy}px)`; }));
+    lastPos[x.slot] = [X, yy];
+    const shirt = el('g', { transform: 'translate(0 -8) scale(1 2.12)' }, g);
+    el('path', { d:'M-12 -23L-28 -17L-37 -2L-24 5L-20 -2V22H20V-2L24 5L37 -2L28 -17L12 -23Q0 -13 -12 -23Z', fill:x.mevki === 'GK' ? '#eef3f4' : 'var(--tk)', stroke:'#07100b', 'stroke-width':2 }, shirt);
+    el('path', { d:'M-12 -23Q0 -7 12 -23M-34 -5L-24 0M34 -5L24 0', fill:'none', stroke:'#111', 'stroke-width':2 }, shirt);
+    el('path',{d:'M-19 -6L-11 20H-19ZM19 -8L8 20H19Z',fill:'#000',opacity:0.17},shirt);
+    const n = el('text', { y: 48, 'text-anchor':'middle', fill:'#fff', 'font-size':28, 'font-weight':700, stroke:'#050708', 'stroke-width':5, 'paint-order':'stroke', transform:'scale(1 1.65)' },g);
+    const sn = kisaAd(x.p); n.textContent = sn.length > 10 ? sn.slice(0, 9) + '.' : sn;
+    if (n.getComputedTextLength() > 118) {
+      n.setAttribute('textLength',118);
+      n.setAttribute('lengthAdjust','spacingAndGlyphs');
+    }
+  }
 }
 
 // ── plan screen (first view): big pitch with the team's own players, the ball acting out the chosen plan ──
@@ -288,9 +314,6 @@ const planIcons = {
 };
 function planRender() {
   const t = order[step], tm = TEAMS[t], T = tac[t], plan = hangiPlan(T), id = plan || 'dengeli';
-  $('pBaslik').textContent = tm.name;
-  $('pAvatar').innerHTML = window.NEON_AVATARS.html(tm.avatar || (t ? 'a06' : 'a02'));
-  $('pAlt').textContent = tm.formation;
   $('pKartlar').innerHTML = PLANLAR.map(([pid, ad]) => `<button type="button" class="pk" data-plan="${pid}" aria-pressed="${plan === pid}"><svg aria-hidden="true" viewBox="-2 -1 42 28"><path d="${planIcons[pid]}"/></svg><b>${ad}</b></button>`).join('');
   const m = PLAN_METIN[id];
   $('pOzet').innerHTML = plan
@@ -301,15 +324,8 @@ function planRender() {
 }
 function planSaha(xi, id, T, animate) {
   const svg = $('pSaha'); svg.innerHTML = '';
-  const line = 'rgba(236,255,228,.35)';
-  for (let i = 0; i < 10; i++) el('rect', { x: 0, y: i * 105, width: PITCH_W, height: 105, fill: i % 2 ? '#0b2915' : '#0d3019' }, svg);
-  el('rect', { x: 14, y: 14, width: PITCH_W - 28, height: PITCH_L - 28, fill: 'none', stroke: line, 'stroke-width': 4, rx: 4 }, svg);
-  el('line', { x1: 14, y1: PITCH_L / 2, x2: PITCH_W - 14, y2: PITCH_L / 2, stroke: line, 'stroke-width': 4 }, svg);
-  el('circle', { cx: PITCH_W / 2, cy: PITCH_L / 2, r: 88, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
-  for (const top of [true, false]) {
-    el('rect', { x: 140, y: top ? 14 : PITCH_L - 180, width: 400, height: 166, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
-    el('rect', { x: 250, y: top ? 14 : PITCH_L - 70, width: 180, height: 56, fill: 'none', stroke: line, 'stroke-width': 4 }, svg);
-  }
+  drawPitch(svg);
+  svg.setAttribute('aria-label', $('pEtiket').textContent + ' · Plan görünümü');
   const pts = planNoktalar(xi, id, T);
   const fx = el('g', {}, svg), pl = el('g', {}, svg);
   const defs = el('defs', {}, svg), gr = el('linearGradient', { id: 'okg', x1: 0, y1: 1, x2: 0, y2: 0 }, defs);
@@ -321,22 +337,7 @@ function planSaha(xi, id, T, animate) {
   if (id === 'kanat') { ok(90, 690, 270); ok(PITCH_W - 90, 690, 270); }
   if (id === 'pres') pts.slice().sort((a, b) => a.Y - b.Y).slice(0, 3).forEach((p) => ok(p.X, p.Y - 30, p.Y - 180));
   if (id === 'otobus') { const yy = Math.max(...by((x) => DEFN.includes(x.mevki)).map((p) => p.Y)); el('rect', { x: 120, y: yy - 120, width: PITCH_W - 240, height: PITCH_L - 30 - (yy - 120), fill: 'var(--tk)', opacity: 0.07, rx: 18 }, fx); }
-  for (const { x, X, Y: yy } of pts) {
-    const o = lastPos[x.slot] || [X, yy];
-    const g = el('g', { class: 'nokta', style: `transform:translate(${o[0]}px,${o[1]}px)` }, pl);
-    requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `translate(${X}px,${yy}px)`; }));
-    lastPos[x.slot] = [X, yy];
-    const shirt = el('g', { transform: 'translate(0 -8) scale(1 2.12)' }, g);
-    el('path', { d:'M-12 -23L-28 -17L-37 -2L-24 5L-20 -2V22H20V-2L24 5L37 -2L28 -17L12 -23Q0 -13 -12 -23Z', fill:x.mevki === 'GK' ? '#eef3f4' : 'var(--tk)', stroke:'#07100b', 'stroke-width':2 }, shirt);
-    el('path', { d:'M-12 -23Q0 -7 12 -23M-34 -5L-24 0M34 -5L24 0', fill:'none', stroke:'#111', 'stroke-width':2 }, shirt);
-    el('path',{d:'M-19 -6L-11 20H-19ZM19 -8L8 20H19Z',fill:'#000',opacity:0.17},shirt);
-    const n = el('text', { y: 48, 'text-anchor':'middle', fill:'#fff', 'font-size':28, 'font-weight':700, stroke:'#050708', 'stroke-width':5, 'paint-order':'stroke', transform:'scale(1 1.65)' },g);
-    const sn = kisaAd(x.p); n.textContent = sn.length > 10 ? sn.slice(0, 9) + '.' : sn;
-    if (n.getComputedTextLength() > 118) {
-      n.setAttribute('textLength',118);
-      n.setAttribute('lengthAdjust','spacingAndGlyphs');
-    }
-  }
+  drawPlayers(pl, pts);
   // ball: follows the plan's route in a loop (fades in at the start and out at the goal)
   if (anim) cancelAnimationFrame(anim.raf);
   anim = null;
@@ -367,15 +368,28 @@ function planSaha(xi, id, T, animate) {
 $('pKartlar').addEventListener('click', (e) => { const b = e.target.closest('[data-plan]'); if (!b) return; tac[order[step]] = planTaktik(b.dataset.plan); render(); });
 
 // ── events ──
-$('planlar').addEventListener('click', (e) => { const b = e.target.closest('[data-plan]'); if (!b) return; tac[order[step]] = planTaktik(b.dataset.plan); render(); });
-$('ayarlar').addEventListener('click', (e) => {
-  const c = e.target.closest('[data-k]');
-  if (c) { tac[order[step]][c.dataset.k] = c.dataset.v; focus = c.dataset.k; render(); return; }
-  const a = e.target.closest('[data-ayar]'); if (a && focus !== a.dataset.ayar) { focus = a.dataset.ayar; render(); }
+$('ince').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const { phase, ayar, k, v } = button.dataset;
+  if (phase) {
+    if (TAKTIK.find(s => s.k === focus).grup === phase) return;
+    focus = TAKTIK.find(s => s.grup === phase).k;
+  } else if (ayar) focus = ayar;
+  else if (k) tac[order[step]][k] = v;
+  render();
+  // Keep the choices above the fixed action bar on short screens.
+  if (ayar || phase) {
+    const gap = $('secenekler').querySelector('.cipler').getBoundingClientRect().bottom
+      - document.querySelector('.alt-bar').getBoundingClientRect().top;
+    if (gap > 0) window.scrollBy(0, gap + 10);
+  }
+  const selector = phase ? '[data-phase]' : ayar ? '[data-ayar]' : '[data-v]';
+  $('ince').querySelector(selector + '[aria-pressed=true]')?.focus({ preventScroll: true });
 });
 $('hazir').addEventListener('click', () => {
   window.NXFX?.playSound('lock');
-  if (step < order.length - 1) { step++; focus = 'direction'; $('ekran').hidden = true; $('devir').hidden = false; $('devirAd').textContent = TEAMS[order[step]].name; window.scrollTo(0, 0); return; }
+  if (step < order.length - 1) { step++; lastPos = {}; focus = 'direction'; $('ekran').hidden = true; $('devir').hidden = false; $('devirAd').textContent = TEAMS[order[step]].name; window.scrollTo(0, 0); return; }
   const out = { ...D, home: { ...D.home, tactic: tac[0], plan: hangiPlan(tac[0]) || 'ozel' }, away: { ...D.away, tactic: tac[1], plan: hangiPlan(tac[1]) || 'ozel' } };
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(out)); } catch { /* the match screen falls back to plan ids */ }
   location.href = './mac.html?draft=1';

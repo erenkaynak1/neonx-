@@ -1,3 +1,4 @@
+import { spread } from '../../engine/duels.mjs?v=1';
 // Draft XI 2D — tactical engine (prompt §1 Tactical Engine, §3, §7, §8).
 // Gives every player a target and a pace each decision tick (every 0.2 s). The match engine has already decided what
 // happens; this layer only shows *how* — so the eleven men of a side move as one team:
@@ -125,6 +126,15 @@ export function updateTargets(W, P) {
           const a = (o.back ? 0.3 : 0.6) * (1 - d / 4), ph = side * 5.1 + i * 1.9;
           o.x += (a * Math.sin(now * (0.47 + 0.06 * (i % 5)) + ph)) / MX;
           o.y += (0.7 * a * Math.cos(now * (0.39 + 0.05 * (i % 4)) + ph * 1.3)) / MY;
+        }
+      }
+      // Pitch depth is y here. Line height is already set in defend();
+      // widen the lateral anchor and compact the rest of the block.
+      if (!P.set && !P.celebrate && !o.free && !o.run && !o.mark && W.lineup[side][i].mevki !== 'GK') {
+        o.x = 50 + (o.x-50)*spread(C.T);
+        if (!has) {
+          o.x += (C.ball.x-o.x)*0.06;
+          o.y += clamp(C.ball.y-o.y,-12,12)*0.06;
         }
       }
       const goal = onPitch(o, o.free ? -1 : 0.8);
@@ -334,7 +344,13 @@ function defend(W, P, side, out, C) {
       if (prev >= 0 && !skip.has(prev) && bodies[prev]) { const c = cost(prev, spot); if (c < bc * 1.3 + 2) { best = prev; bc = c; } }
       return [best, bc];
     };
-    let [f1, c1] = forced >= 0 ? [forced, 0] : pick(tgt, pr.first, new Set());
+    const closest = [];
+    bodies.forEach((b,i) => {
+      if (b && L[i].mevki !== 'GK' && b.state !== 'beaten' && b.state !== 'slide') closest.push(i);
+    });
+    closest.sort((a,b) => dM(bodyT(a),raw)-dM(bodyT(b),raw));
+    const f = forced >= 0 ? forced : closest[0] ?? -1;
+    let f1 = f, c1 = f < 0 ? Infinity : dM(bodyT(f),raw);
     if (forced < 0 && c1 > (own3 || cpWin ? 30 : R1)) f1 = -1;              // too far: the block waits
     pr.first = f1;
     if (f1 >= 0) {
@@ -347,11 +363,12 @@ function defend(W, P, side, out, C) {
       const spot = { X: tgt.X + toGoal.x * J + inside * 0.7, Y: tgt.Y + toGoal.y * J };
       const hs = hb ? Math.hypot((hb.vx || 0) * MX, (hb.vy || 0) * MY) : 0;
       out[f1] = { ...pf(side, spot.X, spot.Y), mode: d1 > 9 || hs > 5 ? 'sprint' : d1 > 3.5 ? 'run' : 'jog', press: 1, free: true, look: hb ? { x: hb.x, y: hb.y } : null };
-      const need2 = pressMode !== 'low' || own3 || raw.Y < 45 || hs > 4 || cpWin;
+      const need2 = pressMode === 'high';
       if (need2) {
-        // cover: behind the first defender on the way to goal, on the inside — or, in a counter-press, the other side of the man
-        const cs = cpWin && !own3 ? { X: tgt.X - inside * 2.6, Y: tgt.Y + 1.2 } : { X: tgt.X + toGoal.x * 7 + inside * 2, Y: tgt.Y + toGoal.y * 7 };
-        const [f2, c2] = pick(cs, pr.second, engaged);
+        // High pressing only: second nearest closes from the opposite side.
+        const cs = { X: tgt.X - inside * 2.3, Y: tgt.Y + 0.7 };
+        const f2 = closest.find(i => i !== f1) ?? -1;
+        const c2 = f2 < 0 ? Infinity : dM(bodyT(f2),raw);
         if (f2 >= 0 && c2 < 22) { engaged.add(f2); pr.second = f2; const d2 = dM(bodyT(f2), cs); out[f2] = { ...pf(side, cs.X, cs.Y), mode: d2 > 12 ? 'sprint' : d2 > 4 ? 'run' : 'jog', press: 2, free: true }; }
         else pr.second = -1;
       } else pr.second = -1;
@@ -371,7 +388,7 @@ function defend(W, P, side, out, C) {
             ? (() => { const g = norm({ x: goal.X - opt.X, y: goal.Y - opt.Y }); return { X: opt.X + g.x * 1.6, Y: opt.Y + g.y * 1.6 }; })()
             : { X: lerp(tgt.X, opt.X, 0.62), Y: lerp(tgt.Y, opt.Y, 0.62) };
           const [f3, c3] = pick(lane, pr.third, engaged);
-          if (f3 >= 0 && c3 < 20) { engaged.add(f3); pr.third = f3; const d3 = dM(bodyT(f3), lane); out[f3] = { ...pf(side, lane.X, lane.Y), mode: d3 > 10 ? 'sprint' : d3 > 4 ? 'run' : 'jog', press: 3, free: true }; }
+          if (f3 >= 0 && c3 < 20) { engaged.add(f3); pr.third = f3; const d3 = dM(bodyT(f3), lane); out[f3] = { ...pf(side, lane.X, lane.Y), mode: d3 > 10 ? 'sprint' : d3 > 4 ? 'run' : 'jog', mark: true, free: true }; }
           else pr.third = -1;
         } else pr.third = -1;
       } else pr.third = -1;

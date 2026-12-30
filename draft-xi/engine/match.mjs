@@ -7,7 +7,9 @@ import { CONTEST_PIVOT, makeRng, prob, bForBase, combineTactics, weightedC as we
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
 import { resolveCrossDuel } from './cross-duel.mjs?v=4';
 
-export const ENGINE_VERSION = '0.8.0';   // carrier movement, recycling, set pieces and shot accounting
+import { opportunity, passUtility, delivery, firstContact, eta, maxSpeed, reactionTime, spread, tactics } from './duels.mjs?v=1';
+
+export const ENGINE_VERSION = '0.9.0';   // physical pass contests and spatial decisions
 // 0.7.1: xG of every shot, fewer clean 1v1s, box shots, offside trap, box fouls, set pieces from the flag, fewer header attempts. 0.7: ratings by difficulty, stoppage time, set-piece / discipline rates, own goals, attribute and plan balance, side symmetry, cross duel re-centred
 // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
 /** every attribute × (1000 + chemistry × CHEM_BOOST) / 1000 (draft-xi/ui/ortak.mjs KIMYA_BINDE shows the same number) */
@@ -35,7 +37,7 @@ const REF = {
   // 0.7: in the box 2880 → 3400 (10 % of such shots scored, real ~14 %), one on one 3450 → 5000 (14 %, real ~35 %), long
   // shots 2500 → 2300 with their accuracy 3000 → 3900 (21 % on target, real ~30 %); direct free kicks 1760 → 1500
   goalB: bForBase(3400) - 20, goalHeadB: bForBase(2110) - 20, goalOneB: bForBase(5000) - 20, goalOutB: bForBase(2300) - 20,
-  penB: bForBase(7600), interceptB: bForBase(3800), blockB: bForBase(2000), crossBlockB: bForBase(2500),
+  penB: bForBase(7600), blockB: bForBase(2000), crossBlockB: bForBase(2500),
   fkWallB: bForBase(2200), fkOnB: bForBase(3000), fkGoalB: bForBase(1500),
 };
 
@@ -55,7 +57,7 @@ const DEFAULT_TACTIC = { direction: 'balanced', passing: 'mixed', finishing: 'mi
 
 // Attack direction: left (-1) / right (+1) / both wings ('wings') / balanced or centre (0). `onDirSide(T, xFromCentre)`
 // tells whether a lateral position lies in the chosen corridor(s).
-const CRE_PASS_B = 380, CRE_SAFE_B = 250, CRE_SHAPE_B = 350; // 0.5: free play's passes 250 → 380 (riskier) // creativity: pass difficulty / defensive shape (milli-logit)
+const CRE_PASS_B = 380, CRE_SAFE_B = 250; // 0.5: free play's passes 250 → 380 (riskier) // creativity: pass difficulty (milli-logit)
 const dirOf = (T) => (T.direction === 'left' ? -1 : T.direction === 'right' ? 1 : T.direction === 'wings' ? 'wings' : T.direction === 'centre' ? 'centre' : 0);
 const onDirSide = (dir, dx) => (dir === 'wings' ? dx !== 0 : dir === 'centre' ? false : !!dir && Math.sign(dx) === dir);
 
@@ -65,7 +67,6 @@ const W = {
   control: { ft: 70, str: 20, dri: 10 },
   short: { sp: 80, vis: 20 },
   long: { lp: 75, vis: 25 },
-  intercept: { tac: 70, vis: 20, mar: 10 },
   runner: { pac: 60, posn: 40 },
   chaser: { pac: 60, mar: 40 },
   cross: { cro: 85, vis: 15 },
@@ -128,7 +129,7 @@ function buildTeam(side, squad, tactic) {
     if (!player) throw new Error(`slot ${slot} empty in ${squad.name}`);
     return { slot, label, mevki, player, homePoss: zonePoint(zPoss), homeDef: zonePoint(zDef), cur: null, off: false, yellow: 0 };
   });
-  const team = { side, name: squad.name, formation: squad.formation, tactic: { ...DEFAULT_TACTIC, ...(tactic || {}) }, players };
+  const team = { side, name: squad.name, formation: squad.formation, tactic: tactics({ ...DEFAULT_TACTIC, ...tactic }), players };
   const chem = chemistry(team);
   players.forEach((p, i) => {
     p.chem = chem[i];
@@ -142,8 +143,8 @@ function buildTeam(side, squad, tactic) {
 const toAbs = (side, p) => (side === 0 ? { x: p.x, y: p.y } : { x: PITCH_W - p.x, y: PITCH_L - p.y });
 const toRel = toAbs; // the mirror is its own inverse
 
-export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, log: wantLog = true, frames: wantFrames = false }) {
-  const rng = makeRng(seed);
+export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, log: wantLog = true, frames: wantFrames = false, contacts = null }) {
+  const rng = makeRng(seed), errors = makeRng(seed ^ 0x5e283d);
   const teams = [buildTeam(0, home, tacticHome), buildTeam(1, away, tacticAway)];
   const events = [];
   // optional playback frames for the 2D pitch: every logged event also stores where the ball and all players are.
@@ -290,6 +291,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
             }
           }
         } else if (!has && T.line === 'high') base.y += 50;
+        if (p.mevki !== 'GK') base.x = Math.round(340 + (base.x - 340) * spread(T));
         // pull towards the ball (16.5)
         const d = dist(base, ballRel);
         const pull = d < 150 ? 30 : d < 300 ? 10 : 0;
@@ -313,7 +315,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
         const target = toAbs(s, base);
         if (!p.cur) { p.cur = target; continue; }
         // speed-limited movement: 6–9.5 m/s from Hız (16.5 / 4.5.10)
-        const speed = 60 + Math.trunc((35 * p.a.pac) / 99); // dm per second
+        const speed = Math.round(10 * maxSpeed(p.a.pac)); // dm per second
         let maxStep = Math.trunc((speed * st.lastDt) / 10);
         const dd = dist(p.cur, target);
         // 0.5.2: the man on the ball takes it with him (up to HOLDER_STEP in one go): he used to walk to his spot without
@@ -745,9 +747,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   // 0.7: how closely the defence watches a man: his shots so far, and a goal counts as five more (hat-tricks came every
   // eighth match, real every thirtieth)
   const heat = (p) => (p.shotsN || 0) + 5 * (p.goalsN || 0);
-  function chooseAction(side, h) {
+  function chooseAction(side, h, chance) {
     if (st.restart === 'throw' || st.restart === 'corner') return 'short';
     if (st.restart === 'freekick') return rng.int(100) < (rel(side, h.cur).y < PITCH_L / 2 ? 30 : 15) ? 'long' : 'short';
+    if (chance.one) return 'shotIn';
     const z = zoneOf(side, h.cur); const T = tac(side);
     const wing = z.col === 0 || z.col === 4; const box = z.row === 6 && !wing;
     let opts; // [name, base weight]
@@ -821,6 +824,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (pres === 'yakin') v = Math.trunc(v * ({ carry: 0.55, shotOut: 0.7, shotIn: 0.85, dribble: 1.3, through: 1.1 }[n] ?? 1));
       else if (pres === 'serbest') v = Math.trunc(v * ({ carry: 1.3, shotOut: 1.15, through: 1.15, dribble: 0.7, shotIn: 2 }[n] ?? 1));
       else if (n === 'shotIn') v = Math.trunc((v * 14) / 10);   // 0.7: free in the box he shoots (×2 at 8 m free, ×1.4 with a man 2.5–8 m off)
+      // The plan and player skill are priors. Apply spatial utility before
+      // seeded exploration; never sample away a clear one-on-one.
+      if (n === 'shotIn' || n === 'shotOut') v = Math.round(v*(0.65 + chance.shoot/85));
       return v;
     });
     return opts[pickWeighted(rng, weights)][0];
@@ -828,6 +834,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
 
   function passTargets(side, h, kind) {
     const T = tac(side); const hr = rel(side, h.cur);
+    const { danger } = opportunity(h.cur, goalPt(side), teams[opp(side)].players);
     const dirSide = dirOf(T);
     const cre = T.creativity === 'high' ? 1 : T.creativity === 'low' ? -1 : 0;
     const out = [];
@@ -860,22 +867,33 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       // a plan that asks for a corridor still plays into it when the lane is tight (retain some preference while respecting blockers)
       const istenen = dirSide && dirSide !== 'centre' && onDirSide(dirSide, Math.sign(mr.x - PITCH_W / 2)) && Math.abs(mr.x - PITCH_W / 2) > COL_W / 2;
       // … and a wings plan commits fewer men centrally, so its central lanes are more crowded (lane counts twice)
+      const utility = passUtility(open, mr.y - hr.y, lane, danger);
+      if (danger && mr.y <= hr.y) { out.push([m, utility]); continue; }
+      w *= (45 + utility)/100;
       out.push([m, Math.max(5, Math.trunc(w * (istenen ? (1 + 2 * laneF) / 3 : dirSide === 'wings' ? laneF * laneF : laneF)))]);
     }
     return out;
   }
 
-  function interceptRun(side, passer, from, to, S, kindName) {
-    const ds = opp(side);
-    const cands = active(ds).filter(p => p.mevki !== 'GK').map(p => ({ p, d: segDist(p.cur, from, to) })).filter(o => o.d < 100).sort((a, b) => a.d - b.d).slice(0, 2);
-    for (const { p, d } of cands) {
-      const pts = defPoints(ds, p.cur, 'intercept');
-      // a disciplined team keeps its shape without the ball: passing lanes are better covered
-      const shape = tac(ds).creativity === 'low' ? CRE_SHAPE_B : 0;
-      const pI = Math.trunc((prob(weighted(p.a, W.intercept), S, K.duel, REF.interceptB - pts * PT - shape - (kindName === 'through' ? 300 : 0) /* 0.4: through balls are easier to read */) * (100 - d)) / 100);
-      if (rng.roll() < pI) { duel(p, passer, pI); log('intercept', ds, p, { from: passer.player.id, kind: kindName }); return p; }
-    }
-    return null;
+  // Contacts are replay inputs keyed by event index. A live correction
+  // replaces the provisional pass BEFORE success stats, assists or shots.
+  function interceptRun(side, passer, receiver, to, kind, ball) {
+    const defenders = teams[opp(side)].players;
+    const live = contacts?.get(events.length);
+    const hit = live?.from === passer.player.id && live.kind === kind
+      ? { p: defenders.find(d => !d.off && d.player.id === live.id), point: live.point }
+      : firstContact(passer.cur, to, defenders, receiver, kind, ball.speed);
+    if (!hit?.p) return false;
+    const { p, point } = hit;
+    p.cur = { ...point }; st.ball = { ...point }; st.lastPasser = null;
+    duel(p,passer,5000);
+    log('intercept', opp(side), p, { from: passer.player.id, kind, cut: xy(point) });
+    setPoss(opp(side),p,point,'intercept');
+    return true;
+  }
+
+  function passPoint(target, ball) {
+    return { x: clamp(target.x+ball.dx,1,PITCH_W-1), y: clamp(target.y+ball.dy,1,PITCH_L-1) };
   }
 
   function control(side, receiver) {
@@ -933,12 +951,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const pOk = prob(S, kind === 'long' ? REF.longFixed : REF.shortFixed, kind === 'long' ? K.long : K.short, B + creB);
     stats[side].passes++; if (kind === 'long') stats[side].longPasses++;
     advance(kind === 'long' ? durOf(30, 50, Math.trunc((d - 250) / 3), side) : durOf(20, 40, Math.trunc((d - 40) / 2.4), side));
-    const from = { ...h.cur };
+    const ball = delivery(h.a,kind,d,errors);
+    const landing = passPoint(m.cur,ball);
+    if (interceptRun(side,h,m,landing,kind,ball)) return;
     // a flank attack is the ball played into a wide lane of the final third from outside the box (0.5: passes inside the box no longer count)
     const zr = zoneOf(side, m.cur); if (zr.row >= 5 && zoneOf(side, h.cur).row < 6) { if (zr.col >= 3) stats[side].rightCorridorAttacks++; else if (zr.col <= 1) stats[side].leftCorridorAttacks++; }
     if (rng.roll() >= pOk) {
       // inaccurate: nearest opponent to the target picks it up
-      log('pass_bad', side, h, { to: m.player.id, kind, p: pOk }); rate(h, -Math.trunc(pOk / 80));   // 0.7: an easy pass lost costs most
+      log('pass_bad', side, h, { to: m.player.id, kind, p: pOk, ball }); rate(h, -Math.trunc(pOk / 80));   // 0.7: an easy pass lost costs most
       const rr = rng.int(100);
       if (rr < 35) { // out of play: throw-in for the opponent (16.11)
         const mr = rel(side, m.cur); const tp = toAbs(side, { x: mr.x < PITCH_W / 2 ? 5 : PITCH_W - 5, y: mr.y });
@@ -948,11 +968,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const [o] = nearest(opp(side), m.cur);
       setPoss(opp(side), o, m.cur, 'loose'); return;
     }
-    const thief = interceptRun(side, h, from, m.cur, S, kind);
-    if (thief) { setPoss(opp(side), thief, thief.cur, 'intercept'); return; }
+    m.cur = landing;
     stats[side].passesOk++; if (kind === 'long') stats[side].longOk++; rate(h, Math.trunc((10000 - pOk) / 60));   // a hard one found earns most
     st.lastPasser = h; st.ball = { ...m.cur };
-    log('pass', side, h, { to: m.player.id, kind });
+    log('pass', side, h, { to: m.player.id, kind, ball });
     if (kind === 'long' && rng.int(2)) { // aerial reception
       const [df, dd] = nearest(opp(side), m.cur);
       if (df && dd < 40) {
@@ -1048,11 +1067,11 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const late = tac(ds).line === 'high' ? 0 : tac(ds).line === 'low' ? 6 : 4;   // 0.7: 6 / 3 → 4 / 2 (offsides 1.2 a team, real ~2); 0.7.1: → 6 / 4 (with twice the balls in behind they were 3.0)
       if (e > late) { stats[side].offsides++; log('offside', side, run, { by: e }); st.ball = toAbs(side, { x: runRel.x, y: lineY }); return freeKickRestart(ds); }
     }
-    const S = weighted(h.a, { vis: 50, ...(dist(run.cur, h.cur) > 250 ? { lp: 50 } : { sp: 50 }) });
     // 0.5: a wide runner bends his run in towards goal
-    const target = toAbs(side, { x: runRel.x + Math.trunc(((PITCH_W / 2 - runRel.x) * 45) / 100), y: clamp(lineY + 100, 0, PITCH_L - 60) });
-    const thief = interceptRun(side, h, h.cur, target, S, 'through');
-    if (thief) { setPoss(ds, thief, thief.cur, 'intercept'); return; }
+    const aim = toAbs(side, { x: runRel.x + Math.trunc(((PITCH_W / 2 - runRel.x) * 45) / 100), y: clamp(lineY + 100, 0, PITCH_L - 60) });
+    const ball = delivery(h.a,'through',dist(h.cur,aim),errors);
+    const target = passPoint(aim,ball);
+    if (interceptRun(side,h,run,target,'through',ball)) return;
     // keeper rush vs high line (16.9)
     const dT = tac(ds);
     const gk = keeper(ds);
@@ -1069,7 +1088,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       // 0.7.1: the ball is played first, then the chaser brings him down where he collects it (the foul used to be logged
       // before the pass: on screen the ball was still at the passer's feet and the free kick was shot from there)
       stats[side].throughsOk++; run.cur = target; st.ball = { ...target }; st.lastPasser = h;
-      log('through', side, h, { to: run.player.id, p: pR });
+      log('through', side, h, { to: run.player.id, p: pR, ball });
       if (foulCheck(chaser, run, target, 'race')) return;
       // 0.5: clean through he runs on into the box before he shoots (behind a high line the ball is collected 35–40 m
       // out; shooting from there made a through ball against a high line almost worthless)
@@ -1095,10 +1114,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
   function looseBall(side, pt) {
     st.ball = { ...pt }; advance(20); layout();
-    const [a, da] = nearest(side, pt); const [d, dd] = nearest(opp(side), pt);
-    const pA = prob(weighted(a.a, W.runner), weighted(d.a, W.chaser), K.duel, (da - dd) * 15);
-    if (rng.roll() < pA) { log('loose_ball', side, a); return setPoss(side, a, pt, 'loose'); }
-    log('loose_ball', opp(side), d); return setPoss(opp(side), d, pt, 'loose');
+    let winner, best = Infinity;
+    for (const team of teams) for (const player of team.players) {
+      if (player.off) continue;
+      const time = reactionTime(player.a) + eta(dist(player.cur,pt)/10,maxSpeed(player.a.pac));
+      if (time < best) { winner = [team.side,player]; best = time; }
+    }
+    log('loose_ball', ...winner);
+    return setPoss(...winner, pt, 'loose');
   }
   function freeKickRestart(side) { advance(150); const [p] = nearest(side, st.ball); setPoss(side, p, st.ball, 'freekick'); }
 
@@ -1170,8 +1193,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     st.ball = { ...h.cur };   // 0.5.2: the ball is where the man on it is
     if (!st.restart && pressCheck(side, h)) continue;
     const z = zoneOf(side, h.cur);
-    const choice = chooseAction(side, h);
-    const outlets = choice === 'shotIn' || choice === 'shotOut' ? recycle(side, h) : null;
+    const chance = opportunity(h.cur, goalPt(side), teams[opp(side)].players);
+    const choice = chooseAction(side, h, chance);
+    const outlets = !chance.danger && (choice === 'shotIn' || choice === 'shotOut') ? recycle(side, h) : null;
     const action = outlets ? 'short' : choice;
     st.restart = null;
     st.lastAction = action;
