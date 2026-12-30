@@ -443,6 +443,18 @@ function loop(now) {
 
 // ── stats ──────────────────────────────────────────────────────────────────────────────────────────
 // short labels for the narrow stats column on phones
+const reportButtons = document.querySelectorAll('.son-sec button');
+function showReport(id) {
+  for (const button of reportButtons) {
+    const panel = button.getAttribute('aria-controls');
+    button.setAttribute('aria-pressed', String(panel === id));
+    $(panel).classList.toggle('secili', panel === id);
+  }
+}
+for (const button of reportButtons) {
+  button.addEventListener('click', () => showReport(button.getAttribute('aria-controls')));
+}
+
 const KISA = { 'Topla oynama': 'Top %', 'İsabetli şut': 'İsabetli', 'Pas isabeti': 'Pas %', 'Başarılı çalım': 'Çalım', 'Top kazanma': 'Kazanma', 'Kurtarış': 'Kurtarış' };
 function statRows(T) {
   const p = T[0].possession + T[1].possession || 1;
@@ -450,7 +462,7 @@ function statRows(T) {
   const rows = [
     ['Topla oynama', `${Math.round((T[0].possession / p) * 100)}%`, `${Math.round((T[1].possession / p) * 100)}%`, T[0].possession, T[1].possession],
     ['Şut', T[0].shots, T[1].shots], ['İsabetli şut', T[0].onTarget, T[1].onTarget],
-    ['Pas', T[0].passes, T[1].passes], ['Pas isabeti', pct(T[0].passesOk, T[0].passes), pct(T[1].passesOk, T[1].passes), T[0].passesOk, T[1].passesOk],
+    ['Pas', T[0].passes, T[1].passes], ['Pas isabeti', pct(T[0].passesOk, T[0].passes), pct(T[1].passesOk, T[1].passes), ...T.map(t => t.passes ? Math.round(100 * t.passesOk / t.passes) : 0)],
     ['Başarılı çalım', T[0].dribbles, T[1].dribbles], ['Top kazanma', T[0].wins, T[1].wins],
     ['Kurtarış', T[0].saves, T[1].saves], ['Korner', T[0].corners, T[1].corners], ['Ofsayt', T[0].offsides, T[1].offsides],
     ['Faul', T[0].fouls, T[1].fouls], ['Kart', T[0].yellows + T[0].reds, T[1].yellows + T[1].reds],
@@ -474,14 +486,12 @@ function classicResult() {
   M.stats.add(M.S.E.length - 1);
   for (let k = M.shown + 1; k < M.S.E.length; k++) if (M.S.E[k].type === 'goal') scoreGoal(M.S.E[k]);
   const r = M.r, P = M.stats.P;
-
   // post-match analysis: cause → effect from the engine's own numbers and both tactics
   try {
     const an = maçAnalizi(r, M.names, (id) => M.short(id)), ikon = { iyi: '✓', kotu: '✕', not: '•' };
     $('sonAnaliz').innerHTML = `<h3>MAÇ ANALİZİ</h3><p class="an-baslik">${esc(an.baslik)}</p><div class="an-grid">${an.taraf.map((list, s) => `<div class="an-taraf ${s ? 'b' : 'a'}"><b>${esc(M.names[s])}</b>
       ${list.length ? `<ul>${list.map((x) => `<li class="${x.ton}"><i aria-hidden="true">${ikon[x.ton]}</i><span>${esc(x.metin)}</span></li>`).join('')}</ul>` : '<p class="an-bos">Planın belirgin bir artısı ya da eksisi öne çıkmadı.</p>'}</div>`).join('')}</div>`;
-  } catch (e) { console.warn('analiz', e); $('sonAnaliz').innerHTML = ''; }
-
+  } catch (e) { console.warn('analiz', e); $('sonAnaliz').innerHTML = '<p>Maç analizi hazırlanamadı.</p>'; }
   const all = r.ratings.flatMap((list, side) => list.map((x) => ({ ...x, side }))).sort((a, b) => b.rating - a.rating);
   const line = (x) => { const s = P[x.id] || {}; const bits = [s.goals ? `${s.goals} gol` : '', s.assists ? `${s.assists} asist` : '', s.shots ? `${s.shots} şut` : '', s.passes ? `pas %${Math.round(((s.passesOk || 0) / s.passes) * 100)}` : '', s.wins ? `${s.wins} top kazanma` : '', s.saves ? `${s.saves} kurtarış` : ''].filter(Boolean).join(' · '); return bits; };
   // players: the man of the match on top, then both teams side by side, one compact row each (best first); the
@@ -511,8 +521,10 @@ function finish() {
     classicResult();
   }
   const r = M.r;
-  $('sonSkor').innerHTML = `<span class="a">${esc(M.names[0])}</span><strong>${r.score[0]} – ${r.score[1]}</strong><span class="b">${esc(M.names[1])}</span>`;
-  $('sonIst').innerHTML = `<h2>İSTATİSTİK</h2>${statRows(M.stats.T)}`;
+  $('sonSkor').innerHTML = `<span class="a">${esc(M.names[0])}</span><strong>${r.score[0]} <i>–</i> ${r.score[1]}</strong><span class="b">${esc(M.names[1])}</span>`;
+  showReport('sonAnaliz');
+  $('sonIst').innerHTML = `<h2>İSTATİSTİKLER</h2><div class="son-legend"><span class="a">${esc(M.names[0])}</span><span class="b">${esc(M.names[1])}</span></div>${statRows(M.stats.T)}`;
+  document.querySelector('[aria-controls="sonPuan"]').textContent = M.sim ? 'Goller' : 'Oyuncular';
   window.NXAds?.watch(false);
   $('mac').hidden = true; $('son').hidden = false;
   const match = M, fx = window.NXFX;
