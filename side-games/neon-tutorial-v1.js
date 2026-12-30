@@ -1,4 +1,4 @@
-/* NEON XI • Isolated, local practice. No game state, network, audio or microphone. */
+/* NEON XI • Practice stays isolated from matches. Only the seen flag syncs. */
 (() => {
   'use strict';
   const key = document.currentScript.dataset.lesson;
@@ -206,8 +206,19 @@
     }
     @media(prefers-reduced-motion:reduce){*,dialog[open],.trace path{animation:none!important}}
   `;
-  const storage='nx.tutorial.v1.';
-  function seen(id){try{return localStorage.getItem(storage+id)==='1';}catch{return false;}}
+  // Only unsigned visitors inherit v1 device flags. A previous device user
+  // must never dismiss a new account's first lesson.
+  const cacheKey=account=>account
+    ? 'nx.tutorial.v2.'+encodeURIComponent(account.uid)+'.'+key
+    : 'nx.tutorial.v1.'+key;
+  function cached(account){try{return localStorage.getItem(cacheKey(account));}catch{return null;}}
+  function cache(account,value){try{localStorage.setItem(cacheKey(account),value);}catch{}}
+  function remember(account){
+    if(!account)return cache(null,'1');
+    // Keep a local receipt immediately, even when the page is closed mid-lesson.
+    cache(account,'pending');
+    account.mark().then(()=>cache(account,'1')).catch(()=>{}); // Retry on next visit.
+  }
   let active=false;
   function open(id){
     const game=lessons[id];
@@ -238,7 +249,6 @@
       if(dialog.open)dialog.querySelector('h2').focus({preventScroll:true});
     }
     dialog.addEventListener('close',()=>{
-      try{localStorage.setItem(storage+id,'1');}catch{}
       document.documentElement.style.overflow=scroll;
       host.remove();active=false;
       if(previous?.isConnected)previous.focus({preventScroll:true});
@@ -259,6 +269,10 @@
     });
     draw();
     dialog.showModal();
+    if(key!=='guide'){
+      shown=true;
+      if(account!==undefined)remember(account);
+    }
     document.documentElement.style.overflow='hidden';
     dialog.querySelector('h2').focus({preventScroll:true});
   }
@@ -276,7 +290,35 @@
   // Only first visits to a plain local menu may open automatically. Never
   // interrupt an invitation, a running turn, an overlay or a room deep link.
   const params=new URLSearchParams(location.search);
-  let auto=!seen(key)&&!location.hash&&[...params].every(([k,v])=>key==='draft'&&k==='mod'&&['bot','iki','turnuva'].includes(v));
+  let auto=!location.hash&&[...params].every(([k,v])=>key==='draft'&&k==='mod'&&['bot','iki','turnuva'].includes(v));
+  let account, ready=false, shown=false;
+  async function resolveAccount(current){
+    const first=account===undefined;
+    account=current;
+    ready=false;
+    if(!first)cancelAuto(); // Do not interrupt a user switching accounts in a menu.
+    if(first&&shown){remember(current);return;}
+    if(!auto)return;
+    const flag=cached(current);
+    if(flag==='pending'&&current)remember(current);
+    if(flag==='1'||flag==='pending')return;
+    if(current){
+      // Offline reads can stay pending. Never block the actual game on Firebase.
+      const seen=await Promise.race([
+        current.seen().catch(()=>false),
+        new Promise(resolve=>setTimeout(()=>resolve(false),3000))
+      ]);
+      if(seen){cache(current,'1');return;}
+    }
+    if(account!==current||!auto)return;
+    ready=true;
+    schedule();
+  }
+  function connect(){
+    // Deferred scripts and the social module can finish in either order.
+    if(window.NEON_SOCIAL?.watchTutorial)window.NEON_SOCIAL.watchTutorial(key,resolveAccount);
+    else resolveAccount(null);
+  }
   const cancelAuto=()=>{auto=false;};
   if(auto){
     document.addEventListener('pointerdown',cancelAuto,{once:true,capture:true});
@@ -293,10 +335,11 @@
   function refresh(){
     const menus=[...document.querySelectorAll(selector)];
     menus.forEach(install);
-    if(!auto||document.hidden||document.querySelector('#nx-sgl-wait,.nx-sgl'))return;
+    if(!ready||!auto||document.hidden||document.querySelector('#nx-sgl-wait,.nx-sgl'))return;
     const overlays=document.querySelectorAll('dialog[open],[aria-modal="true"]');
     if([...overlays].some(n=>n.getClientRects().length&&getComputedStyle(n).visibility==='visible'))return;
     if(menus.some(m=>m.getClientRects().length&&getComputedStyle(m).visibility==='visible')){
+      if(cached(account))return;
       auto=false;
       open(key);
     }
@@ -313,5 +356,7 @@
   });
   observer.observe(document.body,{childList:true,subtree:true});
   document.addEventListener('visibilitychange',schedule);
+  if(document.readyState==='complete')connect();
+  else document.addEventListener('DOMContentLoaded',connect,{once:true});
   schedule();
 })();

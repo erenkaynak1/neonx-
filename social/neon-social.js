@@ -569,7 +569,21 @@ function playerCardStyle(){
   const here=location.pathname.replace(/\/$/,'/index.html'),modeHere=Object.keys(MODES).find(k=>new URL(MODES[k].path,base).pathname===here)||'';
   import('./match-forfeit-v1.js?v=20261116-fx-online').then(m=>m.initForfeit({db,auth,mode:modeHere,recordResult,getProfile:()=>state.profile,onAuth:cb=>onAuthStateChanged(auth,cb)})).catch(e=>console.warn('Hükmen modülü yüklenemedi',e));
 }
-window.NEON_SOCIAL={showPlayer,open,close,chooseMode,signIn:signInGoogle,continueAsGuest,signOut:signOutGoogle,renameUsername,recordResult,modes:MODES,get profile(){return state.profile},get party(){return state.party}};
+// Tutorial progress belongs to the account, never to its public profile.
+// Keep each game at a separate leaf so writes cannot replace scores or other games.
+function watchTutorial(game, notify) {
+  if (!/^(draft|en11|higherlower|fethet|auction|reverse|xox|twin|imposter|wordle)$/.test(game)) return;
+  return onAuthStateChanged(auth, user => {
+    if (!user) return notify(null);
+    const progress = ref(db, `social/stats/${user.uid}/tutorials/${game}`);
+    notify({
+      uid: user.uid,
+      seen: async () => (await get(progress)).val() === true,
+      mark: () => set(progress, true)
+    });
+  });
+}
+window.NEON_SOCIAL={watchTutorial,showPlayer,open,close,chooseMode,signIn:signInGoogle,continueAsGuest,signOut:signOutGoogle,renameUsername,recordResult,modes:MODES,get profile(){return state.profile},get party(){return state.party}};
 document.addEventListener('neon-match-result',e=>recordResult(e.detail||{}).catch(error=>{console.error('Maç sonucu kaydedilemedi',error);message('Maç sonucu liderliğe kaydedilemedi.',true)}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-neon-social]');if(b){e.preventDefault();open(b.dataset.neonSocial||'play')}});
 window.addEventListener('beforeunload',()=>{if(state.presenceConnection&&state.user){set(ref(db,`social/presence/${state.user.uid}/lastSeen`),serverTimestamp()).catch(()=>{});remove(state.presenceConnection).catch(()=>{})}});   // lastSeen = the moment you left, so a page change is not read as a long absence
