@@ -1,12 +1,13 @@
 // Paired runs: change only the outfield attributes of the team facing the press.
-// Use optional seed count, zero-based shard number and worker count like balance.mjs.
+// By default use 32 seeds for each profile and 64 more for passing alone.
+// An explicit seed count gives all three profiles the same sample size.
 import { fixture } from './squads.mjs';
 import { draftWorld, duration } from './draft.mjs';
 import { play } from './play.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 import assert from 'node:assert/strict';
 const [home, away] = fixture();
-const trials = Number(process.argv[2] ?? 32);
+const trials = Number(process.argv[2] ?? 96);
 const shard = Number(process.argv[3] ?? 0),
   workers = Number(process.argv[4] ?? 1);
 assert.ok([trials, shard, workers].every(Number.isInteger) && trials > 0 && shard >= 0 && shard < workers);
@@ -17,6 +18,7 @@ for (let seed = 1 + shard; seed <= trials; seed += workers) {
       ['pass', ['sp', 'lp']],
       ['both', ['pac', 'sp', 'lp']],
     ]) {
+      if (process.argv[2] == null && seed > 32 && profile !== 'pass') continue;
       for (const rating of [65, 90]) {
         const tactics = [planTaktik('pres'), planTaktik('pres')];
         tactics[s] = planTaktik('kontra');

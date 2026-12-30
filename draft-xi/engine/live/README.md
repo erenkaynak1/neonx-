@@ -8,26 +8,69 @@ sürer. Tabela süreyi 90 dakikaya ölçekler. Kadro, diziliş, taktik ve kimya 
 İzleme ve sonuca atlama aynı motoru kullanır. Klasik özetler, spiker modu, çevrim içi
 sonuçlar ve turnuva eski motorla devam eder.
 
+## Pres ve geçiş oyunu
+
+Baskı yapan oyuncular topun olduğu kanada yaklaşır. Rakip yön değiştirirse boşalan
+kanada dönmeleri zaman alır. Geride bekleyen bir takım topa uzak forvetlerini
+ileride bırakabilir. Yoğun baskı yapan takımın ön hattı ise top geçince geri koşar.
+
+Pasörün son gözlemi, pas kalitesi, görüşü ve ilk dokunuşu baskı altında hazırlık
+süresini etkiler. Ara pasının hızı koşucunun yetişme süresine göre ayarlanır.
+Yakın savunmacı varsa pas yavaşlatılmaz. Topu taşıyan oyuncu önündeki 10 metrede
+rakiple varış süresini karşılaştırır. Açık ve merkezi şutlar daha sık tercih edilir.
+Vuruş yüksekliğinde hata payı biraz azaltıldı. Golü topun fiziksel hareketi belirler.
+
 ## Taktik deneyi
 
 `draft-xi/engine/live` içinde `node balance.mjs | node balance-report.mjs` çalıştırılır.
-Sabit iki 4-3-3 kadrosuyla 36 sıralı eşleşme ve 60 farklı tohum kullanıldı. Her plan her iki
-kadroda da denendi. Ev sahibi her zaman santrayı yapar. Sonuçlar diğer kadrolara genellenemez.
-2.160 test maçında 1.287 gol oldu. 1.177 maç golsüz bitti. Aşağıda satırdaki planın
-galibiyet/beraberlik/mağlubiyet sayıları var. Her hücre 120 maçı kapsar.
+Sabit iki 4-3-3 kadrosu, 36 sıralı eşleşme ve 60 başlangıç değeri kullanılır.
+Her iki kadro da her planı dener. Ev sahibi santrayı yapar. Her sürümde 2.160 maç
+oynandı. Önceki sürüm `09f5c56`, yeni sürüm `24b2cae`.
+
+| Ölçüm | Önce | Sonra |
+|---|---:|---:|
+| Toplam gol | 1.287 | 1.629 |
+| Maç başına gol | 0,596 | 0,754 |
+| Golsüz maç | 1.177 | 986 |
+| Golsüz maç oranı | %54,5 | %45,6 |
+
+Her hücrede satırdaki planın 120 maçtaki galibiyet/beraberlik/mağlubiyet sayıları
+yer alır. Aynı planın kendisiyle maçları genel toplama dahildir.
 
 | Plan | Dengeli | Tiki-taka | Kontra | Kanat | Pres | Otobüs |
 |---|---:|---:|---:|---:|---:|---:|
-| Dengeli | — | 14/79/27 | 37/57/26 | 36/67/17 | 16/61/43 | 22/75/23 |
-| Tiki-taka | 27/79/14 | — | 46/60/14 | 32/80/8 | 16/83/21 | 31/77/12 |
-| Kontra | 26/57/37 | 14/60/46 | — | 23/79/18 | 12/56/52 | 31/58/31 |
-| Kanat | 17/67/36 | 8/80/32 | 18/79/23 | — | 9/75/36 | 8/81/31 |
-| Pres | 43/61/16 | 21/83/16 | 52/56/12 | 36/75/9 | — | 43/66/11 |
-| Otobüs | 23/75/22 | 12/77/31 | 31/58/31 | 31/81/8 | 11/66/43 | — |
+| Dengeli | — | 27/68/25 | 33/65/22 | 27/78/15 | 25/56/39 | 30/58/32 |
+| Tiki-taka | 25/68/27 | — | 33/60/27 | 25/58/37 | 22/65/33 | 23/66/31 |
+| Kontra | 22/65/33 | 27/60/33 | — | 33/72/15 | 21/68/31 | 15/76/29 |
+| Kanat | 15/78/27 | 37/58/25 | 15/72/33 | — | 25/57/38 | 16/72/32 |
+| Pres | 39/56/25 | 33/65/22 | 31/68/21 | 38/57/25 | — | 34/53/33 |
+| Otobüs | 32/58/30 | 31/66/23 | 29/76/15 | 32/72/16 | 33/53/34 | — |
 
-Pres bu kadrolarla her rakibe karşı daha çok kazandı. Kanat oyunu özellikle merkezi kapatan
-otobüs planına karşı zayıf kaldı. Bu sonuçlar, üç dakikalık modun rekabetçi maçlara
-açılmasından önce farklı kadrolarla tekrar ölçülmeli.
+İlk sürümde pres, kontraya karşı 52 maç kazandı ve 12 maç kaybetti. Yeni sürümde
+31 galibiyet ve 21 mağlubiyet aldı. Altı planın her biri iki tarafta toplam 720 kez
+yer aldı. Presin toplam galibiyet sayısı 211’den 209’a, beraberlik sayısı 429’dan
+351’e düştü. Mağlubiyet sayısı 80’den 160’a çıktı. Bu iki kadroda pres hâlâ her
+rakibe karşı daha çok kazandı. Otobüs ile arasındaki fark yalnızca bir maçtı.
+
+## Yüksek prese karşı oyuncu özellikleri
+
+`node press-report.mjs | node press-summary.mjs` ilk 32 başlangıç değerinde üç
+deneyi de çalıştırır. Her iki tarafta da kontra takımının kaleci dışındaki oyuncularına
+kimya hesaplandıktan sonra aynı puan verilir. Rakip yüksek pres oynar. Sadece pas
+deneyinde 33–96 aralığı da ölçüldü. Bu tablo, her deneyde aynı takımın iki puanını
+karşılaştırmak içindir. Şutlara kafa vuruşları dahildir.
+
+| Değiştirilen özellik | Puan | Maç | G/B/M | Atılan gol | Yenilen gol | Şut |
+|---|---:|---:|---:|---:|---:|---:|
+| Hız | 65 | 64 | 5/32/27 | 12 | 41 | 133 |
+| Hız | 90 | 64 | 12/37/15 | 26 | 32 | 158 |
+| Kısa ve uzun pas | 65 | 192 | 37/97/58 | 57 | 85 | 452 |
+| Kısa ve uzun pas | 90 | 192 | 44/97/51 | 71 | 86 | 480 |
+| Hız ve pas | 65 | 64 | 9/22/33 | 14 | 46 | 126 |
+| Hız ve pas | 90 | 64 | 16/33/15 | 29 | 27 | 180 |
+
+Süre üç dakika, kadro sayısı ikidir. Aynı başlangıçlar farklı koşullarda tekrar
+kullanıldığı için sonuçlar bütün kadrolara ve maç sürelerine genellenemez.
 
 ## Laboratuvar
 
