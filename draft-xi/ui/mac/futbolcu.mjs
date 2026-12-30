@@ -92,8 +92,9 @@ export function athletes() {
         Y = y * V.z + V.oy,
         U = u * V.z;
       if (X < -4 * U || Y < -4 * U || X > cw + 4 * U || Y > ch + 4 * U) continue;
-      let close = 3;
-      for (const other of list) if (other !== row) close = min(close, hypot(x - other.x, y - other.y) / u);
+      let minSq = 9 * u * u;
+      for (const other of list) if (other !== row) minSq = min(minSq, (x - other.x) ** 2 + (y - other.y) ** 2);
+      const close = Math.sqrt(minSq) / u;
       const wanted = 0.81 + 0.27 * max(0, min(1, (close - 0.65) / 1.75));
       const k = (sizes[j] += (wanted - sizes[j]) * (1 - Math.exp(-dt * (wanted < sizes[j] ? 19 : 5))));
       const h = u * k,
