@@ -120,8 +120,21 @@ function gain(w, p, kind, touch = null) {
   w.action = null;
   w.offside = [];
   w.next = w.tick + (touch?.ticks ?? Math.round(9 + (100 - p.a.ft) * 0.4));
+  // A receiver who has scanned an outlet can play off the first touch.
+  if (
+    kind === 'receive' &&
+    touch?.pressure > 0.25 &&
+    (p.s ? 105 - p.y : p.y) < 60 &&
+    p.memory.some((q) => q && q.s === p.s && w.tick - q.tick <= 18 && dist(p, q) < 22)
+  ) {
+    w.next -= Math.round(9 * touch.pressure * composure(p, p.a.sp));
+  }
   w.cushion = touch ? Math.min(7, touch.ticks) : 0;
   record(w, kind, p, { from: w.previous?.id, distance: dist(p, w.ball), touch });
+}
+// Shorten the wind-up only for a recently scanned pass under pressure.
+function composure(p, skill) {
+  return clamp((0.45 * skill + 0.3 * p.a.vis + 0.25 * p.a.ft - 60) / 32, 0, 1);
 }
 function release(w, p, a) {
   const b = w.ball;
@@ -143,7 +156,11 @@ function release(w, p, a) {
   const length = dist(b, a);
   const error =
     jitter(w) *
-    (a.kind === 'shot' ? shotSpread(p, a) : 0.008 + (100 - a.skill) * 0.0024 + a.pressure * 0.078);
+    (a.kind === 'shot'
+      ? shotSpread(p, a)
+      : 0.008 +
+        (100 - a.skill) * 0.0024 +
+        a.pressure * 0.078 * (1 - 0.65 * (a.quick ?? 0) * clamp((a.pressure - 0.25) * 3, 0, 1)));
   const heading = Math.atan2(a.y - b.y, a.x - b.x) + error;
   const flight = a.cross ? delivery(length, a, jitter(w), jitter(w)) : null;
   const bend = flight ? (p.s ? -1 : 1) * Math.sign(p.x - 34) * flight.bend : 0;
@@ -386,7 +403,15 @@ function control(w, p) {
           Math.cos(Math.atan2(a.y - p.y, a.x - p.x) - p.face),
         ),
       );
-      w.action = { ...a, at: w.tick + Math.ceil(7 + turn * 8 + (100 - p.a.ft) * 0.12) };
+      const quick =
+        (p.s ? 105 - p.y : p.y) < 60 && a.kind === 'pass' && !a.cross && a.pressure > 0.35 && a.seenAgo < 0.4
+          ? a.pressure * composure(p, a.skill)
+          : 0;
+      w.action = {
+        ...a,
+        quick,
+        at: w.tick + Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * quick)),
+      };
     }
   }
   if (w.action && w.tick >= w.action.at && dist(p, b) < 1 && b.z < 0.1) return release(w, p, w.action);

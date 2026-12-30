@@ -1,0 +1,44 @@
+// Paired runs: change only the outfield attributes of the team facing the press.
+// Use optional seed count, zero-based shard number and worker count like balance.mjs.
+import { fixture } from './squads.mjs';
+import { draftWorld, duration } from './draft.mjs';
+import { play } from './play.mjs';
+import { planTaktik } from '../../ui/ortak.mjs';
+import assert from 'node:assert/strict';
+const [home, away] = fixture();
+const trials = Number(process.argv[2] ?? 32);
+const shard = Number(process.argv[3] ?? 0),
+  workers = Number(process.argv[4] ?? 1);
+assert.ok([trials, shard, workers].every(Number.isInteger) && trials > 0 && shard >= 0 && shard < workers);
+for (let seed = 1 + shard; seed <= trials; seed += workers) {
+  for (const s of [0, 1]) {
+    for (const [profile, keys] of [
+      ['pace', ['pac']],
+      ['pass', ['sp', 'lp']],
+      ['both', ['pac', 'sp', 'lp']],
+    ]) {
+      for (const rating of [65, 90]) {
+        const tactics = [planTaktik('pres'), planTaktik('pres')];
+        tactics[s] = planTaktik('kontra');
+        const w = draftWorld({ home, away, seed, tacticHome: tactics[0], tacticAway: tactics[1] });
+        for (const p of w.teams[s]) if (!p.gk) for (const k of keys) p.a[k] = rating;
+        play(w, duration);
+        const ours = w.events.filter((e) => w.players[e.player]?.s === s);
+        const count = (k) => ours.filter((e) => e.kind === k).length;
+        console.log(
+          [
+            seed,
+            s,
+            profile,
+            rating,
+            w.score[s],
+            w.score[1 - s],
+            count('shot') + count('header'),
+            count('receive'),
+            count('pass'),
+          ].join(','),
+        );
+      }
+    }
+  }
+}

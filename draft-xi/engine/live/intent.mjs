@@ -1,3 +1,4 @@
+import { weightPass, sprintLane } from './transition.mjs';
 import { outlet } from './matchup.mjs';
 import { crossTarget } from './technique.mjs';
 import { secondBall } from './second-ball.mjs';
@@ -37,7 +38,7 @@ export function shape(w, s) {
     .sort((a, b) => a[1] - b[1]);
   const rebound = w.reboundAt != null && !w.owner ? secondBall(w, team) : null;
   const hunter = rebound?.p ?? rank[0][0];
-  const hunt = !w.owner || (!attack && (d < (high ? 100 : low ? 38 : 66) || rank[0][1] < 1.05));
+  const hunt = !w.owner || (!attack && (d < (high ? 100 : low ? 50 : 66) || rank[0][1] < 1.05));
   const cover = !attack && hunt ? coverFor(w, s, hunter) : null;
   const goals = team.map((p) => {
     if (p.gk) {
@@ -53,14 +54,16 @@ export function shape(w, s) {
       );
     }
     if (p === w.owner) {
-      const near = known(w, p, 1 - s)
+      const seen = known(w, p, 1 - s);
+      const near = seen
         .filter((r) => dist(r, p) < 5 && depth(s, r.y) > d)
         .sort((a, b) => dist(a, p) - dist(b, p))[0];
+      const open = !near && d > 35 && d < 80 && line < 73 ? sprintLane(p, seen) : 0;
       const avoid = near ? (near.x > p.x ? -1 : 1) * 3 : 0;
       return aim(
         p.x + (34 - p.x) * (d > 73 ? 0.32 : 0.08) + avoid,
         p.y + sign(s) * (w.action?.kind === 'shot' ? 1 : 7),
-        w.action?.kind === 'pass' ? 0.24 : 0.43 + p.a.dri * 0.003,
+        w.action?.kind === 'pass' ? 0.24 : 0.43 + p.a.dri * 0.003 + open * 0.25,
         'carry',
       );
     }
@@ -86,12 +89,25 @@ export function shape(w, s) {
       return aim(target.x, target.y, 1, 'race');
     }
     if (!attack) {
-      if (hunt && p === hunter) return aim(target.x, target.y, high ? 1 : low ? 0.79 : 0.91, 'press');
+      if (hunt && p === hunter) return aim(target.x, target.y, high ? 1 : 0.91, 'press');
       if (p === cover?.p) return aim(cover.target.x, cover.target.y, 0.94, 'cover');
-      const base = clamp(d * 0.67 - 5 + (t.line === 'high' ? 9 : t.line === 'low' ? -8 : 0), 5, 51);
-      const y = base + (p.def.y - 26) * 0.64;
+      // A back line cannot drop through its own goal. Pressing support steps
+      // toward the ball, leaving the opposite channel exposed after a switch.
+      const stepUp = high && hunt ? clamp((d - 32) / 20, 0, 1) : 0;
+      const offset = t.line === 'high' ? 9 : t.line === 'low' ? -8 : 0;
+      const base = clamp(d * 0.67 - 5 + offset * clamp((d - 38) / 28, 0, 1), 5, 51);
+      let y = base + (p.def.y - 26) * 0.64;
+      if (p.role !== 'CB') y += stepUp * Math.max(0, d - y - 2) * 0.9;
+      // A wide forward on the far side can stay available while the block retreats.
+      if (t.direction === 'wings' && p.base.y > 74 && (p.def.x - 34) * (b.x - 34) < 0) {
+        return aim(p.def.x, depth(s, Math.max(y, Math.min(49, d + 19))), 0.84, 'screen');
+      }
+      // A deep block can leave distant forwards up. A pressing front must
+      // track back with the unit once the opponent breaks the first wave.
+      if (t.onWin === 'counter' && !high && p.base.y > 74 && d < 45 && dist(p, b) > 15)
+        y = Math.max(y, Math.min(50, d + (p.role === 'ST' ? 28 : 17)));
       const width = t.closed === 'centre' ? 0.54 : t.closed === 'wings' ? 0.88 : 0.7;
-      const x = 34 + (p.def.x - 34) * width + (b.x - 34) * 0.36;
+      const x = 34 + (p.def.x - 34) * width + (b.x - 34) * (0.36 + stepUp * 0.56);
       return aim(x, depth(s, y), 0.84, 'screen');
     }
     const wing = t.direction === 'wings',
@@ -115,11 +131,18 @@ export function decide(w, p) {
   const pressure = pressureAt(p, rivals);
   const goalDist = Math.hypot(105 - d, 34 - p.x),
     line = rivals.length >= 2 ? offsideLine(rivals, s) : 105;
+  const exposed = clamp((70 - line) / 16, 0, 1);
   const rush = t.tempo === 'fast' || (t.onWin === 'counter' && w.tick - w.turnover < 300);
   const candidates = [
     {
       kind: 'carry',
-      score: w.held ? -100 : 3.4 + p.a.dri * 0.025 - pressure * 6 + (t.finishing === 'dribble' ? 2 : 0),
+      score: w.held
+        ? -100
+        : 3.4 +
+          (d > 35 && d < 80 && line < 73 ? sprintLane(p, rivals) * 4 : 0) +
+          p.a.dri * 0.025 -
+          pressure * 6 +
+          (t.finishing === 'dribble' ? 2 : 0),
     },
   ];
   if (goalDist < (t.finishing === 'long' ? 32 : 25) && d < 104) {
@@ -130,7 +153,11 @@ export function decide(w, p) {
       ...plan,
       skill,
       score:
-        16 -
+        16 +
+        2.4 *
+          (1 - plan.block) *
+          clamp((18 - goalDist) / 7, 0, 1) *
+          clamp((11 - Math.abs(p.x - 34)) / 5, 0, 1) -
         plan.block * 2.5 -
         goalDist * 0.54 +
         (skill - 70) * 0.06 -
@@ -166,6 +193,14 @@ export function decide(w, p) {
       : 0;
     const y = clamp(q.y + q.vy * lead + runLead, 1, 104);
     let speed = clamp(10 + len * 0.32, 11, 25);
+    // A driven ground pass beats a closing marker. Allow time to receive it.
+    if (d < 60 && !cross && !through && pressure > 0.25 && len < 26) {
+      const quality = clamp(((len > 23 ? p.a.lp : p.a.sp) - 60) / 32, 0, 1);
+      const control = 6.5 + 0.16 * q.a.ft;
+      speed += clamp(control - speed, 0, 3) * quality * pressure;
+    }
+    if (through && line < 76 && d < 60)
+      speed = weightPass(p, q, { x, y }, rivals, speed, len > 23 ? p.a.lp : p.a.sp);
     let space = opportunity(p, q, { x, y }, rivals, speed);
     // Use a softer delivery across an uncontested corridor only if it stays safe.
     if (len > 30 && !cross && !through && space.gap > 0.4 && space.window > 0.45) {
@@ -204,8 +239,23 @@ export function decide(w, p) {
               ? (q.x - 34) * sign(s) > 12
               : false;
     const pattern = cross ? undefined : combination(w, p, q, space);
+    const breakaway =
+      forward > 3 && !cross
+        ? exposed *
+          (1 - space.risk) *
+          read *
+          clamp((depth(s, y) - line + 12) / 12, 0, 1) *
+          clamp((q.a.pac - 60) / 30, 0, 1)
+        : 0;
+    // A lofted cross can clear a ground interception, but the far post must be reachable.
+    const aerialLane =
+      cross && len > 14 && len < 36
+        ? clamp((depth(s, q.y) - 82) / 10, 0, 1) * clamp((p.a.vis - 45) / 40, 0, 1)
+        : 0;
     const score =
       3 +
+      aerialLane * clamp(-gap * 4, 0, 4) +
+      breakaway * 4 +
       forward * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26) +
       clamp(gap, -1, 0.65) * (t.creativity === 'high' ? 3 : 5) +
       upside -

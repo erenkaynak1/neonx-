@@ -51,7 +51,7 @@ export function shotPlan(p, rivals, skill, pressure) {
 // Invert horizontal quadratic drag for flight time. Vertical motion follows roll().
 export function launchHeight(length, a, noise) {
   const flight = clamp(Math.expm1(0.012 * length) / (0.012 * a.speed), 0.16, 1.9);
-  const height = a.height + noise * (0.68 + (100 - a.skill) * 0.031 + a.pressure * 1.15);
+  const height = a.height + noise * (0.58 + (100 - a.skill) * 0.026 + a.pressure * 1.05);
   return clamp(height / flight + 4.905 * flight, 0.35, 12);
 }
 

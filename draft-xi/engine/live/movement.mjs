@@ -238,7 +238,9 @@ export function coordinate(w, s, goals, line, counter) {
     t = w.tactics[s];
   const limit = Math.min(100, Math.max(d, line) - 1);
   const free = w.teams[s].filter((p) => goals[p.i].job === 'support');
-  if (d < 44 && !counter) return goals;
+  // Release a high outlet as soon as the last line comes within passing range.
+  const spaceBehind = line < 76 && line - d < 35;
+  if (d < 44 && !counter && !spaceBehind) return goals;
   const flank = Math.sign(b.x - 34);
   const same = (p) => (p.base.x - 34) * flank > 0;
   const wing =
@@ -262,7 +264,7 @@ export function coordinate(w, s, goals, line, counter) {
     if (far) set(far, 34 - flank * 13, d - 16, 'balance', 0.82);
   }
   const spare = () => free.filter((p) => goals[p.i].job === 'support');
-  if ((counter || d > 53) && line - d < 29 && d < 97) {
+  if ((spaceBehind || counter || d > 53) && line - d < (spaceBehind ? 35 : 29) && d < 97) {
     const front = spare().filter((p) => p.base.y > 74 && dist(p, b) < 42);
     const runner = best(
       front,
