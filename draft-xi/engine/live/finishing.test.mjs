@@ -123,3 +123,18 @@ test('handling depends on the contact point and speed', () => {
   w.ball.vy = 31;
   assert.equal(save(w, p), 'parry');
 });
+
+test('a distant shooter needs a recent view and time to lift over an advanced keeper', () => {
+  for (const s of [0, 1]) {
+    const p = { s, x: 34, y: s ? 24 : 81, a: { str: 80 } };
+    const keeper = { x: 34, y: s ? 3 : 102, vx: 0, vy: 0, age: 0, gk: true };
+    const plan = (skill, pressure = 0, q = keeper) => shotPlan(p, [q], skill, pressure);
+    const high = plan(90);
+    assert.equal(high.style, 'dip');
+    assert.ok(high.height > plan(75).height && plan(75).height > plan(55).height);
+    assert.ok(high.speed < plan(90, 0.5).speed);
+    assert.equal(plan(90, 0.5).style, 'placed');
+    assert.equal(plan(90, 0, { ...keeper, age: 0.5 }).style, 'placed');
+    assert.equal(plan(90, 0, { ...keeper, y: s ? 1 : 104 }).style, 'placed');
+  }
+});

@@ -66,3 +66,23 @@ export function carryTouch(w, p) {
   b.vy = y * k;
   p.nextTouch = w.tick + ticks;
 }
+
+// Reaching the ball is different from trapping it. A stretched foot has less
+// room to cushion the impact. Only the uncontrolled contact changes velocity.
+export function tackleTouch(w, p) {
+  const b = w.ball;
+  const stretch = clamp((dist(p, b) - 0.52) / 0.46, 0, 1);
+  const dx = b.vx - p.vx, dy = b.vy - p.vy;
+  const speed = Math.hypot(dx, dy);
+  const capacity = (4 + 0.105 * p.a.ft + 0.03 * p.a.tac) * (1 - 0.44 * stretch);
+  if (speed <= capacity) return null;
+  const nx = (b.x - p.x) / (dist(p, b) || 1);
+  const ny = (b.y - p.y) / (dist(p, b) || 1);
+  const incoming = Math.min(0, dx * nx + dy * ny);
+  const residual = clamp(0.28 + (speed - capacity) * 0.04, 0.28, 0.62);
+  return {
+    vx: p.vx + residual * (dx - 1.45 * incoming * nx),
+    vy: p.vy + residual * (dy - 1.45 * incoming * ny),
+    ticks: Math.round(8 + stretch * 6 + (100 - p.a.ft) * 0.1),
+  };
+}

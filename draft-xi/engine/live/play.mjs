@@ -21,7 +21,7 @@ import { shape, decide, offsideLine, beyond } from './intent.mjs';
 import { move, roll, contact, boundary, separate, dist, clamp, HZ } from './physics.mjs';
 
 import { scan } from './perception.mjs';
-import { firstTouch, carryTouch } from './touch.mjs';
+import { firstTouch, carryTouch, tackleTouch } from './touch.mjs';
 const point = (zone) => {
   const p = zonePoint(zone);
   return { x: p.x / 10, y: p.y / 10 };
@@ -344,7 +344,19 @@ function control(w, p) {
     if (foul) return whistle(w, p, defender, foul);
     if (success) {
       p.ready = w.tick + 24;
-      return gain(w, defender, 'tackle');
+      const spill = tackleTouch(w, defender);
+      if (!spill) return gain(w, defender, 'tackle');
+      defender.ready = w.tick + spill.ticks;
+      b.vx = spill.vx;
+      b.vy = spill.vy;
+      b.vz = b.z = b.curve = 0;
+      w.owner = w.action = w.receiver = w.link = w.groundPassAt = null;
+      w.offside = [];
+      w.cushion = 0;
+      w.lastTouch = w.previous = defender;
+      w.reboundAt = w.tick;
+      record(w, 'deflect', defender, { from: p.id, challenge: true });
+      return;
     }
     defender.ready =
       w.tick + (w.duel?.opponent === defender.id ? Math.round(55 - 0.26 * defender.a.tac) : 36);
@@ -410,7 +422,7 @@ function control(w, p) {
       w.action = {
         ...a,
         quick,
-        at: w.tick + Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * quick)),
+        at: w.tick + Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * Math.max(quick, a.urgency ?? 0))),
       };
     }
   }

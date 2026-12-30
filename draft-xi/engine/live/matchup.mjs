@@ -13,3 +13,43 @@ export function outlet(t, rivals, pressure, line, forward, len, through, x, y, s
     t.onWin === 'counter' && through && (side ? 105 - y : y) > line ? 1.8 * clamp((90 - line) / 22, 0, 1) : 0;
   return free * Math.max(relief, flank, behind);
 }
+
+// Reward space gained beyond an observed press only when the pass can arrive.
+// A crowded central block also makes a free lateral outlet useful.
+export function escapeValue(p, q, target, rivals, space, service) {
+  if (q.gk || q.age > 0.6 || !rivals.length) return 0;
+  const dir = p.s ? -1 : 1;
+  const gain = (target.y - p.y) * dir;
+  if (gain < -5) return 0;
+  const depth = p.s ? 105 - p.y : p.y;
+  const read = clamp((p.a.vis + service - 90) / 90, 0, 1) * (1 - q.age);
+  let passed = 0, central = 0, closing = false, blocked = false;
+  for (const r of rivals) {
+    if (r.gk || r.age > 0.6) continue;
+    const ahead = (r.y - p.y) * dir;
+    const dx = p.x - r.x, dy = p.y - r.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 4 || (distance < 8 && dx * r.vx + dy * r.vy > 2 * distance)) closing = true;
+    if (ahead >= -1 && ahead < 10 && ahead + 3 < gain && Math.abs(r.x - p.x) < 10) passed++;
+    if (ahead > 0 && ahead < 9 && Math.abs(dx) < 3) blocked = true;
+    if (ahead > 0 && ahead < 18 && Math.abs(r.x - 34) < 12) central++;
+  }
+  const safe = clamp(space.window / 0.55, 0, 1) * clamp(space.gap / 0.24, 0, 1) * (1 - space.risk);
+  const width = depth > 58 && depth < 80 && blocked && central >= 3 && Math.abs(p.x - 34) < 13
+    ? clamp((Math.abs(target.x - 34) - 14) / 10, 0, 1) * 3 : 0;
+  if (!closing || passed < 2 || (!q.running && space.window < 0.7)) return read * safe * width;
+  const escape = depth < 65 ? Math.min(3, passed) * 1.6 : 0;
+  return read * safe * Math.max(width, escape);
+}
+
+// Time left before the observed runner crosses the line. A delayed pass
+// still goes through normal offside adjudication at the instant of release.
+export function releaseWindow(p, q, line, space, service) {
+  const dir = p.s ? -1 : 1;
+  const speed = q.vy * dir;
+  const distance = line - (p.s ? 105 - q.y : q.y);
+  if (q.age > 0.3 || !q.running || speed <= 1 || distance < 0 || line >= 80 ||
+      space.gap <= 0 || space.risk > 0.15 || space.window < 0.1) return 0;
+  const urgency = clamp(1 - distance / (speed * 0.65), 0, 1);
+  return urgency * clamp((service + p.a.vis + p.a.ft - 165) / 105, 0, 1) * (1 - q.age);
+}

@@ -1,5 +1,14 @@
 import { clamp, dist } from './physics.mjs';
 
+// Blend neighbouring techniques across the transition zone. The same skill
+// informs the decision, the intended speed and the execution error.
+function blend(near, far, fraction) {
+  const t = clamp(fraction, 0, 1);
+  return near + (far - near) * t * t * (3 - 2 * t);
+}
+export const shotSkill = (a, metres) => blend(a.fin, a.lon, (metres - 15) / 6);
+export const passSkill = (a, metres) => blend(a.sp, a.lp, (metres - 19) / 8);
+
 // At the same distance a ball on the far foot is harder to poke away.
 // Strength matters most in close contact, not at full extension.
 export function tackleEdge(p, q, b) {

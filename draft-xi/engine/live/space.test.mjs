@@ -1,3 +1,4 @@
+import { planTaktik } from '../../ui/ortak.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, spaceStart } from './squads.mjs';
@@ -106,5 +107,70 @@ test('full 11v11: one marker changes both the selected pass and the physical rec
     assert.ok(pass.space.window > 0);
     assert.equal(receive.kind, 'receive');
     assert.equal(receive.player, target);
+  }
+});
+
+function bylineChoice({ side = 0, wing = 1, blocked = false, age = 0, cross = true } = {}) {
+  const w = start({ home, away });
+  const p = w.teams[side][7];
+  const pos = (x, y) => [34 + wing * x, side ? 105 - y : y];
+  w.owner = p;
+  w.side = side;
+  w.tactics[side] = { ...w.tactics[side], finishing: cross ? 'cross' : 'through' };
+  [p.x, p.y] = pos(18, 101);
+  Object.assign(w.ball, { x: p.x, y: p.y });
+  const target = at(...pos(0, 94), w.teams[side][9].id, side);
+  target.tick -= age;
+  target.running = false;
+  const keeper = { ...at(...pos(0, 103), w.teams[1 - side][0].id, 1 - side), gk: true };
+  const defender = at(...(blocked ? pos(9, 97.5) : pos(-12, 91)), w.teams[1 - side][3].id, 1 - side);
+  p.memory = [];
+  for (const q of [target, keeper, defender]) p.memory[q.id] = q;
+  return decide(w, p);
+}
+
+test('a free penalty spot invites a low cutback from either wing at either end', () => {
+  for (const side of [0, 1])
+    for (const wing of [-1, 1])
+      for (const cross of [true, false]) {
+        const choice = bylineChoice({ side, wing, cross });
+        assert.equal(choice.kind, 'pass');
+        assert.equal(choice.pattern, 'cutback');
+        assert.equal(choice.cross, false);
+        assert.equal(choice.through, false);
+        assert.equal(choice.x, 34);
+        assert.equal(choice.y, side ? 11 : 94);
+      }
+});
+
+test('a defender in the lane or a stale sighting removes the low cutback', () => {
+  assert.notEqual(bylineChoice({ blocked: true }).pattern, 'cutback');
+  assert.notEqual(bylineChoice({ age: 45 }).pattern, 'cutback');
+});
+
+test('11v11: the same winger plays low for a shot or lifts over a closing defender', () => {
+  for (const blocked of [false, true]) {
+    const w = start({ home, away, tacticHome: planTaktik('kanat') });
+    const winger = w.players[10];
+    w.owner = winger;
+    Object.assign(winger, { x: 52, y: 101, face: Math.atan2(-7, -18) });
+    Object.assign(w.players[9], { x: 34, y: 94 });
+    Object.assign(w.players[11], { x: 34, y: 103 });
+    if (blocked) Object.assign(w.players[14], { x: 43, y: 97.5 });
+    Object.assign(w.ball, { x: 51.6, y: 100.8 });
+    play(w, 3);
+    const [pass, reception, finish] = w.events;
+    assert.equal(pass.kind, 'pass');
+    assert.equal(pass.to, 9);
+    assert.equal(pass.cross, blocked);
+    if (blocked) {
+      assert.ok(pass.vz > 0);
+    } else {
+      assert.equal(pass.pattern, 'cutback');
+      assert.equal(reception.kind, 'receive');
+      assert.equal(reception.player, pass.to);
+      assert.equal(finish.kind, 'shot');
+      assert.equal(finish.player, pass.to);
+    }
   }
 });

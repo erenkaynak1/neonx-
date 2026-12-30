@@ -141,3 +141,59 @@ test('a prepared winger can cushion the switch before the touchline', () => {
   assert.equal(w.events[1].kind, 'receive');
   assert.equal(w.owner?.id, 8);
 });
+
+function race(pac, defender) {
+  const w = start({ home, away });
+  w.previous = w.owner;
+  w.owner = null;
+  w.groundPassAt = 0;
+  w.offside = [];
+  w.receiver = w.players[9];
+  for (const q of w.players) if (!q.gk) Object.assign(q, { x: 3 + q.i * 5, y: q.s ? 46 : 35 });
+  Object.assign(w.receiver, { x: 29, y: 69, vy: 5, face: Math.PI / 2 });
+  w.receiver.a.pac = pac;
+  Object.assign(w.players[13], { x: 25, y: 66, vy: -1, face: 0 });
+  Object.assign(w.players[14], { x: 38, y: 72, vy: 2, face: Math.PI });
+  w.players[14].a.pac = defender;
+  Object.assign(w.ball, { x: 34, y: 57, vy: 12 });
+  for (let i = 0; i < 230 && !w.events.length; i++) step(w);
+  return [w.events[0].kind, w.events[0].player];
+}
+
+test('the same rolling pass can be reached by the striker or cut out by the centre-back', () => {
+  assert.deepEqual(race(60, 60), ['intercept', 14]);
+  assert.deepEqual(race(95, 60), ['receive', 9]);
+  assert.deepEqual(race(95, 95), ['intercept', 14]);
+});
+
+test('cover reads the runner only after reacting to a threatening pass at either end', () => {
+  for (const s of [0, 1]) {
+    const w = setup();
+    const y = (d) => s ? 105 - d : d;
+    const vy = s ? 5 : -5;
+    w.owner = null;
+    w.side = 1 - s;
+    w.groundPassAt = 0;
+    w.tick = 12;
+    Object.assign(w.ball, { x: 34, y: y(34), vx: 0, vy: vy * 3 });
+    const press = w.teams[s][2], cb = w.teams[s][3];
+    for (const q of w.teams[s]) Object.assign(q, { x: 6, y: y(60) });
+    Object.assign(cb, { x: 34, y: y(26) });
+    cb.a.mar = 95;
+    const target = () => y(coverFor(w, s, press).target.y);
+    const ordinary = target();
+    assert.equal(ordinary, 28.5);
+    const runner = w.teams[1 - s][9];
+    cb.memory[runner.id] = { ...runner, x: 34, y: y(26), vx: 0, vy, tick: 12 };
+    assert.ok(target() < 21);
+    cb.a.mar = 45;
+    assert.equal(target(), ordinary);
+    w.tick = 22;
+    assert.ok(target() < ordinary);
+    w.tick = 45;
+    assert.equal(target(), ordinary);
+    cb.memory[runner.id].tick = 45;
+    w.reboundAt = 44;
+    assert.equal(target(), ordinary);
+  }
+});
