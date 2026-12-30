@@ -1,0 +1,29 @@
+import { arrival, clamp, dist, drag } from './physics.mjs';
+
+// A forward sprint is useful only if the runner can actually meet the pass.
+// Match the rolling time to the run without slowing a tightly marked delivery.
+export function weightPass(p, q, target, rivals, speed, skill) {
+  const time = arrival(q, target);
+  const length = dist(p, target);
+  if (time < 0.7 || time > 2.9 || length < 10) return speed;
+  const needed = length / (time + 0.08) + (drag * (time + 0.08)) / 2;
+  if (needed >= speed || rivals.some((r) => arrival(r, target) < time + 0.3)) return speed;
+  const timing = clamp((skill + p.a.vis - 110) / 65, 0, 1) * clamp(1 - q.age, 0, 1);
+  return speed + (Math.max(10, needed) - speed) * timing;
+}
+
+// A player who can keep a head start has room for another stride.
+// The ball carrier can only use recent sightings, never the opponent's plan.
+export function sprintLane(p, rivals) {
+  const dir = p.s ? -1 : 1;
+  const target = { x: p.x, y: p.y + dir * 10 };
+  const time = arrival(p, target);
+  let margin = Infinity;
+  for (const q of rivals) {
+    if (q.age > 0.6 || q.gk) continue;
+    if ((q.y - p.y) * dir > 0 && (q.y - p.y) * dir < 10 && Math.abs(q.x - p.x) < 3) return 0;
+    margin = Math.min(margin, arrival(q, target) - time);
+  }
+  if (!Number.isFinite(margin)) return 0;
+  return clamp((margin - 0.1) / 0.65, 0, 1) * clamp((p.a.pac + p.a.dri - 110) / 65, 0, 1);
+}

@@ -21,26 +21,6 @@ h2::before{content:"";width:3px;height:1em;border-radius:2px;background:var(--tk
 .go{display:block;width:100%;min-height:54px;border:0;border-radius:12px;background:var(--tk);color:#0a0f02;font:700 19px/54px var(--disp);letter-spacing:.12em;text-align:center;text-decoration:none;cursor:pointer}
 
 .ekran{max-width:1240px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.ust{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:12px}
-.alt{margin:4px 0 0;color:var(--mut);font-size:13px}
-
-.planlar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.plan{display:grid;gap:3px;align-content:start;text-align:left;padding:10px 12px;min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
-.plan b{font:800 16px/1.1 var(--disp);letter-spacing:.03em}
-.plan small{color:var(--mut);font-size:12.5px;line-height:1.3}
-.plan[aria-pressed="true"]{border-color:var(--tk);box-shadow:0 0 0 1px var(--tk) inset}.plan[aria-pressed="true"] b{color:var(--tk)}
-.plan.ozel{border-color:var(--yel);cursor:default}.plan.ozel b{color:var(--yel)}
-
-.izgara{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:16px;margin-top:14px;align-items:start}
-.saha-kutu{margin:0;position:sticky;top:12px}
-.saha-kutu svg{display:block;width:100%;height:auto;max-height:calc(100dvh - 70px);border-radius:16px;border:1px solid color-mix(in srgb,var(--tk) 25%,transparent);box-shadow:0 14px 30px rgba(0,0,0,.4)}
-.saha-kutu figcaption{margin-top:6px;color:var(--mut);font-size:12.5px;text-align:center}
-
-.ayarlar h2:first-child{margin-top:0}
-.kart{display:grid;gap:8px}
-.ayar{padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);cursor:pointer}
-.ayar.odak{border-color:rgba(255,211,77,.55);background:linear-gradient(0deg,rgba(255,211,77,.035),rgba(255,211,77,.035)),var(--s1)}
-.ayar-ust b{font:800 17px/1.1 var(--disp);letter-spacing:.05em;text-transform:uppercase}
 .cipler{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .cip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:var(--s2);color:var(--mut);font:800 14px/1 var(--disp);letter-spacing:.06em;cursor:pointer}
 .cip[aria-pressed="true"]{border-color:var(--tk);color:var(--fg);background:color-mix(in srgb,var(--tk) 14%,var(--s2))}
@@ -63,11 +43,7 @@ h2::before{content:"";width:3px;height:1em;border-radius:2px;background:var(--tk
 
 /* plan screen */
 .plan-ekran{font-family:Barlow,system-ui,sans-serif}
-.ust-etiket{display:block;font:700 13px/1 "Barlow Condensed",system-ui;letter-spacing:.1em;color:var(--mut);margin-bottom:4px}
 .plan-ekran h1{font:700 30px/1 "Barlow Condensed",system-ui;letter-spacing:.01em}
-.p-ust{display:flex;align-items:center;gap:16px;margin-bottom:14px}
-.p-ust .dx-logo{margin:0;width:104px;flex:0 0 auto}
-@media (max-width:760px){.p-ust .dx-logo{width:78px}}
 .p-izgara{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start}
 .p-saha{position:relative;margin:0 auto;width:fit-content}
 /* the pitch is a preview, not the page: a compact, fixed-ratio card (68 × 105) */
@@ -88,46 +64,40 @@ h2::before{content:"";width:3px;height:1em;border-radius:2px;background:var(--tk
 .p-ozet em{font:700 13px/1 "Barlow Condensed",system-ui;font-style:normal;letter-spacing:.08em;color:var(--mut)}
 .p-ozet .risk{font-size:14px;color:#ff9aa7}
 
-@media (max-width:1000px){.planlar{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:760px){
   .p-izgara{grid-template-columns:1fr;gap:12px}
   .p-saha svg{height:min(36dvh,300px);min-height:0}
-  .planlar{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
-  .plan{flex:0 0 132px}
-  .izgara{grid-template-columns:1fr}
-  .saha-kutu{top:0;z-index:2;background:var(--bg);padding:6px 0}
-  .saha-kutu svg{max-height:36dvh;width:auto;margin:0 auto}
   .sayi{grid-template-columns:1fr;gap:8px}
   .yan.rakip{text-align:left}.yan.rakip .vals{justify-content:flex-start}
 }
 @media (prefers-reduced-motion:reduce){*{transition-property:opacity,color,background-color,border-color,box-shadow!important}}
 
-/* ── İNCE AYAR (fine tuning) — same language as the plan screen ── */
-#ince .planlar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-#ince .plan{flex:0 0 auto;min-width:150px;min-height:56px;padding:9px 14px;border-radius:14px}
-#ince .plan small{font-size:12.5px}
-#ince .plan[aria-pressed="true"]{background:color-mix(in srgb,var(--tk) 9%,transparent)}
-#ince .izgara{grid-template-columns:auto minmax(0,1fr);gap:22px;margin-top:16px}
-#ince .saha-kutu{position:sticky;top:12px;width:fit-content;margin:0 auto;padding:0;background:none;z-index:2}
-#ince .saha-kutu svg{width:auto;height:min(64dvh,560px);aspect-ratio:68/105;max-height:none}
-#ince .saha-kutu figcaption{margin-top:8px;font:700 13px/1.2 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
-#ince .ayarlar h2:first-child{margin-top:2px}
-#ince .kart{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-#ince .ayar{display:flex;flex-direction:column;gap:2px;padding:14px 14px 12px}
-#ince .ayar.odak{border-color:color-mix(in srgb,var(--tk) 50%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--tk) 6%,rgba(23,29,35,.92)),rgba(12,16,20,.94))}
-#ince .ayar.odak .ayar-ust b{color:var(--tk)}
-#ince .cipler{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(5,7,8,.55)}
-#ince .cip{flex:1 1 auto;justify-content:center;min-height:44px;padding:0 10px;border:0;border-radius:9px;background:transparent;font-size:14px}
-@media (hover:hover) and (pointer:fine){#ince .cip:hover{color:var(--fg)}}
-#ince .cip[aria-pressed="true"]{background:var(--tk);color:#0b1005}
-#ince .etki{margin-top:9px;font-size:13px;line-height:1.4}
-#ince .sayi{margin-top:auto;padding-top:10px}
-@media (max-width:760px){
-  #ince .izgara{grid-template-columns:1fr;gap:12px}
-  #ince .saha-kutu{position:static;width:100%;padding:0;background:none;display:flex;flex-direction:column;align-items:center}
-  #ince .saha-kutu svg{height:min(38dvh,320px)}
-  #ince .saha-kutu figcaption{margin-top:6px}
-  #ince .kart{grid-template-columns:1fr}
-  #ince .plan{min-width:132px}
+/* Fine tuning shares the pitch, team header and choice cards with the plan picker. */
+#ince{min-width:0}
+#evreler{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#060a0d;border:1px solid var(--line2);border-radius:11px;padding:3px;margin:0 0 10px}
+#evreler button{border:none;background:transparent;border-radius:8px;font:700 17px/1 var(--disp);min-height:44px;color:var(--mut)}
+#evreler [aria-pressed=true]{background:var(--tk);color:#081006}
+#ince button{cursor:pointer}
+#ayarlar .pk span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#ayarlar .pk small{font:500 12px/1.1 var(--body)}
+#ayarlar .pk:last-child:nth-child(odd){grid-column:1/-1}
+#ayarlar .pk:last-child:nth-child(odd) svg{width:11%}
+#secenekler h2{margin-top:16px;text-transform:uppercase}
+#ince .cipler{gap:5px}
+#ince .cip{flex:auto;justify-content:center;padding:6px 10px;border-radius:9px;font:700 16px/1.1 var(--disp);background:#10171d}
+#ince .cip[aria-pressed=true]{color:#071006;background:var(--tk)}
+#ince .etki{font:500 14px/1.4 var(--body);margin:10px 0}
+#ince .sayi{border-top:1px solid var(--line2);padding-top:12px;overflow-wrap:anywhere}
+#ince .g small{white-space:normal}
+#ince .yan em{font-size:15px}
+#ince .vals b{color:var(--tk)}
+#ince .rakip .vals b{color:#fff}
+@media(min-width:761px){#planEkran:has(#ince:not([hidden])) .p-saha{position:sticky;top:20px;align-self:start}}
+@media(max-width:760px){
+ #planEkran:has(#ince:not([hidden])) .p-saha{max-width:min(36dvh,380px)}
+ #planEkran:has(#ince:not([hidden])) .p-izgara{gap:8px}
+ #ince .dx-label{font-size:21px;margin-bottom:8px}
+ #ince .pk svg{max-width:30px}
+ #ince .pk b{font-size:15px}
+ #inceBtn{font-size:clamp(14px,4.3vw,19px)}
 }
-.p-ust .dx-logo{display:flex;align-items:center;min-height:44px}
