@@ -15,12 +15,12 @@
   <link rel="preload" as="image" href="./assets/en11-saha-v1.webp">
 </head>
 <body class="sg-skin sg-en11">
-<script src="../sidegame-loader-v1.js?v=20261222-gecikme" data-title="EN 11"></script>
+<script src="../sidegame-loader-v1.js?v=20261231-online" data-title="EN 11"></script>
   <main class="app" id="app"></main>
   <div id="overlayRoot"></div>
   <script src="./corrections-runtime.js"></script>
   <script src="../shared-career-v1.js?v=20261231-1"></script>
-  <script src="../career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
+  <script src="../career-twin/firebase-peer-shim-v1.js?v=20261231-online" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
 <script>
   (function(){
     'use strict';
@@ -195,6 +195,7 @@
       S.lobby={metric:S.metric,direction:S.direction,hostName:S.name,guestName:'',guestReady:false};
       S.screen='lobby';render();
       try{await loadPeer();hostAttempt(0)}catch(e){S.error='Online bağlantı servisine ulaşılamadı.';render()}
+      setTimeout(function(){if(S.screen==='lobby'&&S.role==='host'&&!S.lobby.guestName&&!S.error){S.error='Rakibin maça bağlanamadı. Yeniden eşleşebilirsin.';render()}},60000);
     }
     function hostAttempt(n){
       if(n>=3){S.error='Maç bağlantısı kurulamadı. Menüden tekrar dene.';render();return}
@@ -215,7 +216,7 @@
         if(m.type==='pick'&&S.game&&S.game.phase==='draft'){commitPick(Number(m.playerId),1);return}
         if(m.type==='rematch'&&S.game&&S.game.phase==='final'){startOnlineGame()}
       });
-      c.on('close',function(){if(S.screen!=='menu'){S.error='Rakibin bağlantısı kapandı.';S.screen='lobby';render()}});
+      c.on('close',function(){if(S.game&&S.game.phase==='final')return;/* the result stays on screen */if(S.screen!=='menu'){S.error='Rakibin bağlantısı kapandı.';S.screen='lobby';render()}});
     }
     async function joinRoom(code,name){
       if(!/^\d{4}$/.test(code)){S.error='Eşleşme bağlantısı geçersiz. Menüden tekrar rakip ara.';S.screen='menu';render();return}
@@ -230,7 +231,7 @@
         if(m.type==='lobby'){S.lobby=m.lobby;S.code=m.code||S.code;S.ready=!!(m.lobby&&m.lobby.guestReady);S.screen='lobby';render();return}
         if(m.type==='game'){S.game=m.game;S.screen='game';S.viewTeam=1;render();return}
       });
-      c.on('close',function(){S.error='Oda sahibiyle bağlantı koptu.';S.game=null;S.screen='lobby';render()});
+      c.on('close',function(){if(S.game&&S.game.phase==='final')return;S.error='Oda sahibiyle bağlantı koptu.';S.game=null;S.screen='lobby';render()});
     }
     function startOnlineGame(){
       if(S.role!=='host'||!S.lobby.guestReady)return;
@@ -412,7 +413,7 @@
       // the result card opens the page: bring it into view once (the last pick is made further down)
       if(S.finalSeen!==g){S.finalSeen=g;window.scrollTo(0,0)}
       finalFx([g.metric,a,b,g.winner].concat(g.used||[]).join('|'));
-      const btn=document.getElementById('rematch');btn.onclick=function(){if(S.mode==='online'&&S.role==='guest'){if(S.conn&&S.conn.open)S.conn.send({type:'rematch'});btn.disabled=true;btn.textContent='RAKİP BEKLENİYOR…';return}if(S.mode==='online'&&S.role==='host'){startOnlineGame();return}pickRandomMetric();S.game=makeGame([S.name,S.otherName],S.metric,S.direction,S.target);S.viewTeam=0;S.lastAdvanceId=null;S.lastAutoTurn=null;S.lastAutoRevealId=null;S.rollId=null;S.rollDoneId=null;render()};
+      const btn=document.getElementById('rematch');btn.onclick=function(){if(S.mode==='online'&&(!S.conn||!S.conn.open)){S.error='Rakibin maçtan ayrıldı.';S.game=null;S.screen='lobby';render();return}if(S.mode==='online'&&S.role==='guest'){if(S.conn&&S.conn.open)S.conn.send({type:'rematch'});btn.disabled=true;btn.textContent='RAKİP BEKLENİYOR…';return}if(S.mode==='online'&&S.role==='host'){startOnlineGame();return}pickRandomMetric();S.game=makeGame([S.name,S.otherName],S.metric,S.direction,S.target);S.viewTeam=0;S.lastAdvanceId=null;S.lastAutoTurn=null;S.lastAutoRevealId=null;S.rollId=null;S.rollDoneId=null;render()};
     }
     // Announce the randomly chosen parameter once per match, before the first pick.
     function maybeIntro(){
@@ -454,7 +455,7 @@
 <script src="../nx-fx-v1.js?v=5" data-sounds="turn winner"></script>
 <script src="./en11-intro-v1.js?v=20261230-en11"></script>
 <script type="module" src="../../social/party-match-broker-v1.js?v=20261215-parti"></script>
-<script type="module" src="../../social/neon-social.js?v=20261229-lesson"></script>
+<script type="module" src="../../social/neon-social.js?v=20261231-online"></script>
 <script type="module" src="../../social/neon-safety-v1.js?v=20261224-kvkk"></script>
 <script type="module" src="../../social/party-ready-notify-v1.js?v=20261116-fx-online"></script>
 <script src="../neon-arcade-ui-v1.js?v=20261222-hareket"></script>
