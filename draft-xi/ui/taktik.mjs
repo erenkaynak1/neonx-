@@ -4,6 +4,7 @@
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=20261231-neon27';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W } from '../engine/formations.mjs?v=2';
 import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD, kisaAd } from './ortak.mjs?v=8';
+import { macAdresi } from './online.mjs?v=20261231-online';
 
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -392,7 +393,7 @@ $('hazir').addEventListener('click', () => {
   if (step < order.length - 1) { step++; lastPos = {}; focus = 'direction'; $('ekran').hidden = true; $('devir').hidden = false; $('devirAd').textContent = TEAMS[order[step]].name; window.scrollTo(0, 0); return; }
   const out = { ...D, home: { ...D.home, tactic: tac[0], plan: hangiPlan(tac[0]) || 'ozel' }, away: { ...D.away, tactic: tac[1], plan: hangiPlan(tac[1]) || 'ozel' } };
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(out)); } catch { /* the match screen falls back to plan ids */ }
-  location.href = './mac.html?draft=1';
+  location.href = macAdresi(D?.online);
 });
 $('inceBtn').addEventListener('click', () => { view = view === 'plan' ? 'ince' : 'plan'; render(); window.scrollTo(0, 0); });
 $('devam').addEventListener('click', () => { view = 'plan'; $('devir').hidden = true; $('ekran').hidden = false; render(); window.scrollTo(0, 0); });

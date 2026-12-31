@@ -2,11 +2,11 @@
 // search, every pick must fit an empty position (2.4), formation changeable during the draft, auto pick, bot
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
 import { HAVUZ, HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
-import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
+import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=20261231-online';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=7';
 import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=20261231-neon27';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20261231-neon27';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20261231-online';
 import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=20261231-neon27';
 
 const $ = (id) => document.getElementById(id);
@@ -573,6 +573,7 @@ function finish() {
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(data)); } catch { /* the tactics screen shows a link back */ }
   if (!NET.on) { location.href = './taktik.html'; return; }
   NET.bitti = true; clearTimeout(NET.saatH);
+  window.NEON_FORFEIT?.handover?.();   // the match goes on in taktik.html and mac.html: leaving this page is not leaving the match
   render();
   setTimeout(() => { NET.room?.close(); location.href = './taktik.html'; }, 900);   // let the last pick reach the other phone
 }
@@ -774,6 +775,7 @@ async function odaGiris(info) {
       onLost: koptu,
     }, 60000);
     NET.send = (m) => NET.room.send(m);
+    if (NET.host) setTimeout(() => { if (!NET.started) { NET.room.close(); koptu('Rakibin maça bağlanamadı. Yeniden eşleşebilirsin.'); } }, 75000);   // the guest gives up after 60 s
   }
 }
 

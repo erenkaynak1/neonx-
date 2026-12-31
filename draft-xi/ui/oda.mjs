@@ -62,7 +62,15 @@ export async function odaAc(info) {
     async katil(name) {
       const pr = ref(db, `${yol}/players/${uid}`);
       await update(pr, { name: clean(name, 16) || 'NEON Oyuncu', pool: POOL_VERSION, on: true, at: serverTimestamp() });
-      onDisconnect(pr).update({ on: false });
+      // After a short drop the server has written on:false. Without taking it back the player lost their turn on duty, and once
+      // everybody had dropped once nobody was on duty: the tournament stopped.
+      let ilk = true;
+      offs.push(onValue(ref(db, '.info/connected'), (s) => {
+        if (s.val() !== true) return;
+        onDisconnect(pr).update({ on: false }).catch(() => {});
+        if (!ilk) update(pr, { on: true }).catch(() => {});
+        ilk = false;
+      }));
     },
     /** the set-up, once (the first writer wins; a reload keeps it) */
     async kur(meta) { await runTransaction(ref(db, `${yol}/meta`), (cur) => (cur ? undefined : meta), { applyLocally: false }); await update(kok, { status: 'draft' }); },
