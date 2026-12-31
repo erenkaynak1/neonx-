@@ -42,7 +42,18 @@ export function tackleEdge(p, q, b) {
   const escape = clamp((p.a.dri + p.a.ft - 110) / 75, 0, 1);
   const timing = clamp((q.a.tac + q.a.mar - 100) / 90, 0, 1);
   const delay = late * (5 + 9 * escape) * (1 - 0.55 * timing);
-  return q.a.tac - p.a.dri + (q.a.str - p.a.str) * leverage - 8 * shield * contact - delay;
+  // The same ball at full extension is harder to poke when the defender
+  // has already turned away. Footwork limits the extra cost for a skilled defender.
+  const facing = ((b.x - q.x) * Math.cos(q.face ?? 0) + (b.y - q.y) * Math.sin(q.face ?? 0)) / (reach || 1);
+  const awkward = stretch * clamp((0.25 - facing) / 1.25, 0, 1) * (4 + 7 * (1 - q.a.tac / 100));
+  return q.a.tac - p.a.dri + (q.a.str - p.a.str) * leverage - 8 * shield * contact - delay - awkward;
+}
+
+// A missed standing tackle is a real recovery interval, not an automatic
+// second attempt next frame. In a committed feint the old longer recovery remains.
+export function challengeRecovery(q, duel) {
+  if (duel) return Math.round(55 - 0.26 * q.a.tac);
+  return Math.round(clamp(36 + (75 - q.a.tac) * 0.22 + (75 - q.a.mar) * 0.10, 26, 48));
 }
 
 // Execution only. Tactics decide whether a cross was selected.

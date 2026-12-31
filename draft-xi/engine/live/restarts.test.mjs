@@ -97,13 +97,13 @@ test('offside awards possession at the involvement point', () => {
   assert.equal(w.restart.side, 1);
   assert.equal(resume(w).kind, 'indirect');
 });
-test('same live sequence continues through a goal kick and two throw-ins', () => {
-  const w = play(restartStart(start({ home, away, continuous: true, seed: 7 }), true), 20);
+test('same live sequence continues through successive goal kicks and a throw-in', () => {
+  const w = play(restartStart(start({ home, away, continuous: true, seed: 3 }), true), 45);
   assert.equal(w.ended, null);
-  assert.equal(w.tick, 20 * HZ);
+  assert.equal(w.tick, 45 * HZ);
   assert.deepEqual(
     w.events.filter((e) => e.restart).map((e) => e.restart),
-    ['goalKick', 'throwIn', 'throwIn'],
+    ['goalKick', 'throwIn', 'goalKick'],
   );
 });
 

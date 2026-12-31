@@ -355,3 +355,19 @@ test('committing to a cut around the keeper does not guarantee beating him', () 
   assert.equal(w.events[1].kind, 'contained');
   assert.equal(w.events[1].opponent, 11);
 });
+
+test('a diving keeper keeps body contact but cannot stretch both ways', () => {
+  for (const side of [-1, 1]) {
+    const p = { x: 34 + side, y: 2, prevX: 34 + side, prevY: 2 };
+    const w = { tick: 21, shot: { react: 10, pushX: 34, target: { x: 34 + 3 * side } } };
+    const hit = offset => {
+      const b = { x: p.x + offset * side, y: 1, z: 0.8 };
+      return saveContact(w, p, b, { ...b, y: 3 }) <= 1;
+    };
+    assert.ok(hit(1.4));
+    assert.ok(hit(-0.45));
+    assert.ok(!hit(-1.4));
+    w.shot.target.x = 34;
+    assert.ok(hit(-1.4));
+  }
+});

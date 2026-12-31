@@ -54,3 +54,28 @@ export function usefulProgress(forward, length, space, read) {
   const closed = clamp(-Math.min(space.gap, space.window) / 0.5, 0, 1);
   return forward - Math.min(forward, length - 22) * read * Math.max(late, closed);
 }
+
+// When a beaten presser is still chasing and a covering player blocks
+// the straight route, compare diagonal exits at two points along the run.
+export function diagonalExit(p, rivals) {
+  const dir = p.s ? -1 : 1;
+  const seen = rivals.filter(q => q.age <= 0.4);
+  if (!seen.some(q => !q.gk && (p.y-q.y)*dir > 1 && dist(p,q)<13) ||
+      !seen.some(q => (q.y-p.y)*dir > 4 && (q.y-p.y)*dir < 11 && Math.abs(q.x-p.x)<3))
+    return null;
+  let best = null;
+  for (const side of [-1,1]) {
+    const x = p.x + side*6;
+    if (x<3 || x>65) continue;
+    let gap = Infinity;
+    for (const f of [0.5,1]) {
+      const spot = { x:p.x+side*6*f, y:p.y+dir*8*f };
+      const time = arrival(p,spot);
+      for (const q of seen) gap = Math.min(gap,arrival(q,spot)-time-q.age*.5);
+    }
+    const pace = clamp((gap-.12)/.5,0,1)*clamp((p.a.pac+p.a.dri-110)/65,0,1);
+    const score = pace - Math.abs(x-34)*.008;
+    if (pace>0 && (!best || score>best.score)) best={x,y:p.y+dir*8,pace,score};
+  }
+  return best;
+}

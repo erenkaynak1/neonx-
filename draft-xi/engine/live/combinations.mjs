@@ -1,6 +1,7 @@
 import { clamp, dist, HZ } from './physics.mjs';
 import { known } from './perception.mjs';
 import { runValue } from './space.mjs';
+import { runDelay } from './chemistry.mjs';
 
 // A short pass opens a window for runs. No destination is reserved for the next kick.
 export function linkPlay(w, p, a, length) {
@@ -69,7 +70,7 @@ export function applyRuns(w, s, goals, limit) {
   for (const r of link.runs) {
     const p = w.players[r.id];
     if (['balance', 'race', 'carry', 'overlap'].includes(goals[p.i].job)) continue;
-    if (r.job === 'thirdMan' && w.tick - link.start < 12) continue;
+    if (w.tick - link.start < runDelay(p, link.pivot, r.job)) continue;
     const y = s ? Math.max(105 - limit, r.point.y) : Math.min(limit, r.point.y);
     if ((y - p.y) * (s ? -1 : 1) < 0.5) continue;
     goals[p.i] = { x: r.point.x, y, pace: 1, job: r.job };

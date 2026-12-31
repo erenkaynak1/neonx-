@@ -5,7 +5,7 @@ import { fixture } from './squads.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 const [home, away] = fixture();
 const options = { home, away, seed: 1, tacticHome: planTaktik('pres'), tacticAway: planTaktik('kontra') };
-for (const [seed, expected] of [[1, [1, 0]], [9, [1, 1]], [10, [0, 0]], [13, [2, 1]]]) {
+for (const [seed, expected] of [[1, [0, 1]], [2, [0, 1]], [4, [0, 1]], [9, [1, 0]], [10, [0, 1]], [13, [1, 0]]]) {
   test(`Live playback and skip agree through the final whistle (seed ${seed})`, () => {
     const before = JSON.stringify(home);
     const live = session({ ...options, seed }),

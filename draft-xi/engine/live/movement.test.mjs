@@ -136,7 +136,7 @@ test('cover shifts toward a visible inside run and ignores stale sightings', () 
 });
 
 test('a prepared winger can cushion the switch before the touchline', () => {
-  const w = play(setup(), 5.2);
+  const w = play(wideStart(start({ home, away, seed: 9, tacticHome: planTaktik('kanat') })), 5.6);
   assert.equal(w.events[0].to, 8);
   assert.equal(w.events[1].kind, 'receive');
   assert.equal(w.owner?.id, 8);
@@ -237,13 +237,13 @@ test('wide centre-back cover leaves one spare inside and hands a fresh run to on
   }
 });
 
-function postScene(flank, marked, line = 99, age = 0) {
+function postScene(flank, marked, line = 99, age = 0, lone = false) {
   const w = setup();
   Object.assign(w.owner, { x: 34 + flank * 22, y: 91 });
   Object.assign(w.ball, { x: w.owner.x, y: 91 });
   const p = w.players[9];
   Object.assign(p, { x: 34, y: 88, face: Math.PI / 2 });
-  Object.assign(w.players[8], { x: 34 - flank * 14, y: 83 });
+  Object.assign(w.players[8], { x: 34 - flank * 14, y: lone ? 52 : 83 });
   Object.assign(w.players[7], { x: 34 + flank * 7, y: 79 });
   for (const q of w.teams[1]) q.y = q.gk ? 103 : 81;
   Object.assign(w.players[12], { x: marked ? 34 + 4 * flank : 54, y: line });
@@ -274,5 +274,17 @@ test('a fresh near-post marker draws the striker wider without dragging the far 
     assert.ok((marked[9].x - open[9].x) * flank > 0);
     assert.deepEqual(marked[8], open[8]);
     assert.deepEqual(postScene(flank, true, 99, 30)[9], open[9]);
+  }
+});
+
+test('a lone striker can escape a near-post marker without pulling up the trailing winger', () => {
+  for (const flank of [-1, 1]) {
+    const g = postScene(flank, true, 99, 0, true);
+    assert.equal(g[9].job, 'run');
+    assert.ok((g[9].x - 34) * flank < 0);
+    assert.ok(g[9].y <= 98);
+    assert.notEqual(g[8].job, 'run');
+    const high = postScene(flank, true, 93, 0, true);
+    assert.ok(high[9].y <= 92);
   }
 });

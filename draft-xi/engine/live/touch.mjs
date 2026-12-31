@@ -1,6 +1,36 @@
 import { clamp, dist, HZ } from './physics.mjs';
 import { known, pressureAt } from './perception.mjs';
 
+// A prepared first touch can move sideways into an observed opening. The
+// predicted contact is local; no information from unseen defenders is used.
+// Keep the natural touch unless the safer angle materially improves space.
+export function touchDirection(w, p, opponents, direction, speed, control) {
+  const close = opponents.filter(q => q.age <= 0.35 && dist(p, q) < 3.5);
+  if (!close.length || control <= 0.1) return direction;
+  const horizon = 0.22;
+  const score = angle => {
+    const x = w.ball.x + (p.vx + speed * Math.cos(angle)) * horizon;
+    const y = w.ball.y + (p.vy + speed * Math.sin(angle)) * horizon;
+    // A turn near the line must keep the whole ball on the pitch.
+    if (x < 0.16 || x > 67.84 || y < 0.16 || y > 104.84) return -Infinity;
+    return Math.min(...close.map(q =>
+      Math.hypot(x - q.x - q.vx * horizon, y - q.y - q.vy * horizon)));
+  };
+  let best = direction, merit = score(direction);
+  if (merit > 1.35) return direction;
+  const range = control * Math.PI * 0.53;
+  for (const fraction of [-1, -0.5, 0.5, 1]) {
+    const offset = range * fraction, angle = direction + offset;
+    // A difficult turn must buy space, not simply move away from goal.
+    const value = score(angle) - 0.035 * Math.abs(offset) / Math.max(0.2, control);
+    if (value > merit + 0.035) {
+      best = angle;
+      merit = value;
+    }
+  }
+  return best;
+}
+
 // Incoming relative velocity, angle and pressure determine how much momentum survives.
 export function firstTouch(w, p) {
   const b = w.ball;
@@ -27,7 +57,8 @@ export function firstTouch(w, p) {
   const escape = nearest ? Math.sign(p.x - nearest.x) * pressure * (1 + close * (1.1 * control - 0.65)) : 0;
   const touchSpeed = 1.45 + close * (0.6 - control) * 1.2;
   const error = clamp(excess / 10, 0, 1);
-  const direction = Math.atan2(p.s ? -1 : 1, escape + clamp((34 - p.x) / 35, -0.55, 0.55));
+  const base = Math.atan2(p.s ? -1 : 1, escape + clamp((34 - p.x) / 35, -0.55, 0.55));
+  const direction = touchDirection(w, p, opponents, base, touchSpeed, control);
   const heavy = excess > 2.6;
   const residual = heavy ? clamp(0.23 + error * 0.3, 0.23, 0.55) : 0;
   return {

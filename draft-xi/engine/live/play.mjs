@@ -1,5 +1,5 @@
-import { composure, kickTiming } from './matchup.mjs';
-import { tackleEdge, delivery } from './technique.mjs';
+import { composure, kickTiming, beatsWait } from './matchup.mjs';
+import { tackleEdge, challengeRecovery, delivery } from './technique.mjs';
 import { restartAt } from './restarts.mjs';
 import { challenge, whistle, prepare } from './referee.mjs';
 import { readCross, aerialRuns, headContact, redirect, jumpHeight } from './aerial.mjs';
@@ -38,7 +38,9 @@ export function start({ home, away, seed = 1, continuous = false, tacticHome = {
         base = point(pos),
         block = point(def),
         gk = role === 'GK';
-      const x = s ? 68 - block.x : base.x;
+      // Store lateral anchors in world coordinates for BOTH phases. Depth stays team-relative.
+      if (s) { base.x = 68 - base.x; block.x = 68 - block.x; }
+      const x = s ? block.x : base.x;
       const y = gk ? (s ? 99 : 8) : s ? 105 - (block.y * 0.78 + 1) : base.y * 0.73 + 2;
       return {
         id: s * 11 + i,
@@ -83,6 +85,7 @@ export function start({ home, away, seed = 1, continuous = false, tacticHome = {
     supportRng,
     supportRoll: supportRng.roll(),
     teams,
+    formations: [home.formation, away.formation],
     players,
     ball,
     owner,
@@ -124,6 +127,7 @@ function gain(w, p, kind, touch = null) {
   w.receiver = null;
   w.action = null;
   w.offside = [];
+  w.carrySince = null;
   w.next = w.tick + (touch?.ticks ?? Math.round(9 + (100 - p.a.ft) * 0.4));
   // A receiver who has scanned an outlet can play off the first touch.
   if (
@@ -387,7 +391,7 @@ function control(w, p) {
       return;
     }
     defender.ready =
-      w.tick + (w.duel?.opponent === defender.id ? Math.round(55 - 0.26 * defender.a.tac) : 36);
+      w.tick + challengeRecovery(defender, w.duel?.opponent === defender.id);
     record(w, 'evade', p, { opponent: defender.id });
   }
   if (w.cushion > 0) {
@@ -428,9 +432,17 @@ function control(w, p) {
       if (option.pattern === 'oneTwo' || option.pattern === 'thirdMan') early = option;
     }
   }
+  // Reconsider a carry only after a new scan. Never interrupt touch or kick preparation.
+  if (!early && !w.action && !w.duel && !w.held && w.carrySince != null &&
+      w.tick < w.next && w.tick - w.carrySince >= Math.round(17 - p.a.vis * 0.12) &&
+      p.memory.some(q => q && q.s === p.s && q.running && q.tick === w.tick - 1)) {
+    const pass = decide(w, p);
+    if (beatsWait(p, pass, w.next - w.tick)) early = pass;
+  }
   if (!w.action && (early || w.tick >= w.next)) {
     const a = early ?? decide(w, p),
       tempo = w.tactics[p.s].tempo;
+    w.carrySince = a.kind === 'carry' ? w.tick : null;
     w.next = w.tick + (tempo === 'patient' ? 39 : tempo === 'fast' ? 15 : 24);
     if (w.link) w.link.lookAt = w.tick + Math.round(25 - 0.13 * p.a.vis);
     if (a.kind === 'takeOn') {

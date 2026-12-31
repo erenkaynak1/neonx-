@@ -1,4 +1,5 @@
 import { clamp, HZ } from './physics.mjs';
+import { passAdaptation } from './chemistry.mjs';
 
 // Only observed defenders count. This changes pass selection, never accuracy or the result.
 export function outlet(t, rivals, pressure, line, forward, len, through, x, y, side) {
@@ -78,7 +79,7 @@ export function kickTiming(p, a) {
     (p.s ? 105 - p.y : p.y) < 60 && a.kind === 'pass' && !a.cross && a.pressure > 0.35 && a.seenAgo < 0.4
       ? a.pressure * composure(p, a.skill)
       : 0;
-  const ticks = Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * Math.max(quick, a.urgency ?? 0)));
+  const ticks = Math.max(5, Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * Math.max(quick, a.urgency ?? 0))) + passAdaptation(p, a));
   return { quick, ticks };
 }
 
@@ -88,4 +89,11 @@ export function closingCost(p, a, space) {
   const delay = kickTiming(p, a).ticks / HZ;
   const read = clamp((p.a.vis + a.skill - 110) / 70, 0, 1) * (1 - a.seenAgo);
   return read * a.pressure * 5 * clamp((delay - Math.min(space.window, space.gap)) / delay, 0, 1);
+}
+
+// The observed runner reaches the line after preparation but before a delayed kick.
+export function beatsWait(p, pass, wait) {
+  if (!pass.through || !pass.urgency || pass.seenAgo > 1 / HZ) return false;
+  const { ticks } = kickTiming(p, pass);
+  return ticks < pass.lineTicks && pass.lineTicks <= ticks + wait;
 }
