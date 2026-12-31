@@ -23,7 +23,7 @@
   };
   function menuIcon(name,cls){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class',cls||'menuIcon');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.innerHTML=MENU_ICONS[name]||'';return svg}
   function modeButton(label,iconName,primary,fn){const b=E('button','menuMode'+(primary?' isPrimary':'')),inside=E('span','menuModeInside'),iconBox=E('span','menuModeIcon'),copy=E('span','menuModeCopy',esc(label)),arrow=E('span','menuModeArrow');b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;iconBox.appendChild(menuIcon(iconName));arrow.appendChild(menuIcon('chevron'));inside.append(iconBox,copy,arrow);b.appendChild(inside);return b}
-  const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const norm=window.NeonSearch.norm; // ../player-search-v1.js
   const markName=m=>m==='X'?'OYUNCU 1':'OYUNCU 2';
 
   // Display only. A backend refresh of the same turn must not restart the clock.
@@ -71,7 +71,6 @@ function renderLobby(){document.documentElement.dataset.nxMusic='menu';const aut
   function matches(p,c){if(c.type==='nationality')return p.nationality===c.value;if(c.type==='club')return (p.clubs||[]).includes(c.value);if(c.type==='league')return (p.leagues||[]).includes(c.value);return false}
   function conditionKey(c){return c.type+':'+c.value}
   function addCondition(c,id){const key=conditionKey(c);if(!CONDITION_IDS.has(key))CONDITION_IDS.set(key,new Set());CONDITION_IDS.get(key).add(id)}
-  // A cell is only offered when at least one well-known player fits it (not just one obscure name).
 let KNOWN_IDS=new Set();const KNOWN_MIN_RECOGNITION=200;
 async function buildIndexes(){
     CONDITION_IDS=new Map(); PAIR_CACHE=new Map(); KNOWN_IDS=new Set(); SEARCH_ROWS=[];
@@ -85,12 +84,29 @@ async function buildIndexes(){
       if(i%1024===1023)await new Promise(resolve=>setTimeout(resolve,0));
     }
   }
-  function validPair(a,b){if(a.type==='nationality'&&b.type==='nationality')return false;if(a.type===b.type&&a.value===b.value)return false;const ak=conditionKey(a),bk=conditionKey(b),cacheKey=ak<bk?ak+'|'+bk:bk+'|'+ak;if(PAIR_CACHE.has(cacheKey))return PAIR_CACHE.get(cacheKey);const as=CONDITION_IDS.get(ak),bs=CONDITION_IDS.get(bk);let valid=false;if(as&&bs){const small=as.size<=bs.size?as:bs,large=small===as?bs:as;for(const id of small){if(large.has(id)&&(KNOWN_IDS.size===0||KNOWN_IDS.has(id))){valid=true;break}}}PAIR_CACHE.set(cacheKey,valid);return valid}
+  // Three answers at least, two of them well known: one was enough before, so a cell could be PSV × Kolombiya (only
+  // Santiago Arias). And no empty question: a league is not asked of a club whose players nearly all played in it anyway.
+  // Leagues fit nearly everything, so a board has at most two of them; the rest are clubs and countries.
+  const MIN_ANSWERS=3,MIN_KNOWN_ANSWERS=2,LEAGUE_IMPLIED=.9,MAX_LEAGUES=2;
+  const leagues=list=>list.filter(c=>c.type==='league').length;
+  function validPair(a,b){
+    if(a.type==='nationality'&&b.type==='nationality')return false;if(a.type===b.type&&a.value===b.value)return false;
+    const ak=conditionKey(a),bk=conditionKey(b),cacheKey=ak<bk?ak+'|'+bk:bk+'|'+ak;if(PAIR_CACHE.has(cacheKey))return PAIR_CACHE.get(cacheKey);
+    const as=CONDITION_IDS.get(ak),bs=CONDITION_IDS.get(bk);let valid=false;
+    if(as&&bs){
+      const small=as.size<=bs.size?as:bs,large=small===as?bs:as;let fits=0,known=0;
+      for(const id of small)if(large.has(id)){fits++;if(KNOWN_IDS.size===0||KNOWN_IDS.has(id))known++}
+      const club=a.type==='club'?as:b.type==='club'?bs:null,league=a.type==='league'||b.type==='league';
+      valid=fits>=MIN_ANSWERS&&known>=MIN_KNOWN_ANSWERS&&!(club&&league&&fits>=club.size*LEAGUE_IMPLIED);
+    }
+    PAIR_CACHE.set(cacheKey,valid);return valid}
   function allConditions(){const clubs=Object.values(RULES.clubs||{}).flat().map(value=>({type:'club',value}));const n=(RULES.nationalities||[]).map(value=>({type:'nationality',value}));const l=(RULES.leagues||[]).map(value=>({type:'league',value}));return [...clubs,...n,...l]}
   function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-  function generateChallenge(){const pool=allConditions();for(let attempt=0;attempt<500;attempt++){const rows=shuffle(pool).slice(0,3);if(new Set(rows.map(x=>x.type+':'+x.value)).size<3)continue;const possible=shuffle(pool).filter(c=>rows.every(r=>validPair(r,c)));const cols=[];for(const c of possible){if(cols.some(x=>x.type===c.type&&x.value===c.value))continue;cols.push(c);if(cols.length===3)break}if(cols.length===3)return{rows,cols}}throw new Error('Geçerli XOX tahtası üretilemedi')}
+  function generateChallenge(){const pool=allConditions();for(let attempt=0;attempt<500;attempt++){const rows=shuffle(pool).slice(0,3);if(new Set(rows.map(x=>x.type+':'+x.value)).size<3||leagues(rows)>MAX_LEAGUES)continue;const possible=shuffle(pool).filter(c=>rows.every(r=>validPair(r,c)));const cols=[];for(const c of possible){if(cols.some(x=>x.type===c.type&&x.value===c.value)||c.type==='league'&&leagues(rows)+leagues(cols)>=MAX_LEAGUES)continue;cols.push(c);if(cols.length===3)break}if(cols.length===3)return{rows,cols}}throw new Error('Geçerli XOX tahtası üretilemedi')}
   const reportedResults=new Set();
-  function newGame(){return{challenge:generateChallenge(),turn:'X',board:Array(9).fill(null),used:[],over:false,winner:null,notice:'Boş bir hücreye dokun ve futbolcu ara.',matchRound:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,revision:1}}
+  // Players take turns starting: 'X' (the host) opened every board of a rematch
+  let nextStart='X';
+  function newGame(){const turn=nextStart;nextStart=turn==='X'?'O':'X';return{challenge:generateChallenge(),turn,board:Array(9).fill(null),used:[],over:false,winner:null,notice:'Boş bir hücreye dokun ve futbolcu ara.',matchRound:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,revision:1}}
   function reportOnlineResult(g){const q=new URLSearchParams(location.search),baseMatch=q.get('nxMatch');if(S.mode!=='online'||!g?.over||!baseMatch)return;const matchId=`${baseMatch}:${g.matchRound||'board1'}`;if(reportedResults.has(matchId))return;reportedResults.add(matchId);const ownMark=S.role==='host'?'X':'O',result=!g.winner?'draws':g.winner===ownMark?'wins':'losses';document.dispatchEvent(new CustomEvent('neon-match-result',{detail:{matchId,opponentUid:q.get('nxOpponent')||'',mode:'xox',result}}))}
   function startLocal(){cleanup();S.mode='local';S.role='local';S.screen='game';S.game=newGame();S.error='';render()}
 
@@ -124,7 +140,7 @@ async function buildIndexes(){
   function requestResign(){if(!canResign())return;const mark=ownMark();if(S.mode==='online'&&S.role==='guest'){sendGuestAction({type:'resign'});return}resignGame(mark)}
   function openCell(i){if(!canAct()||S.game.board[i])return;S.selected=i;S.search='';renderPicker()}
   function renderPicker(){const i=S.selected;if(i===null||i===undefined)return;const g=S.game,r=Math.floor(i/3),c=i%3,a=g.challenge.rows[r],b=g.challenge.cols[c];const modal=E('div','modal show');modal.id='pickerModal';const sh=E('div','sheet');sh.innerHTML='<div class="sheetTop"><div><div class="sheetTitle">FUTBOLCU SEÇ</div><div class="condition">'+esc(a.value)+' + '+esc(b.value)+'</div></div><button class="close" type="button">✕</button></div>';const inp=E('input','field');inp.placeholder='Futbolcu adını yaz…';inp.autocomplete='off';const box=E('div','results');inp.oninput=()=>{S.search=inp.value;fillSearch(box)};sh.querySelector('.close').onclick=()=>modal.remove();sh.append(inp,box);modal.appendChild(sh);document.body.appendChild(modal);fillSearch(box);setTimeout(()=>inp.focus(),80)}
-  function fillSearch(box){box.innerHTML='';const q=norm(S.search.trim());if(!q){box.appendChild(E('div','nores','İsim yazınca eşleşen futbolcular burada görünür.'));return}const used=new Set(S.game.used||[]);let arr=SEARCH_ROWS.filter(row=>!used.has(row.player.id)&&row.name.includes(q));arr.sort((a,b)=>(b.name.startsWith(q)?1:0)-(a.name.startsWith(q)?1:0)+(b.player.recognitionScore||0)-(a.player.recognitionScore||0));arr=arr.slice(0,14).map(row=>row.player);if(!arr.length){box.appendChild(E('div','nores','Eşleşen futbolcu bulunamadı.'));return}arr.forEach(p=>{const b=E('button','result');b.type='button';b.innerHTML='<b>'+esc(p.name)+'</b>';
+  function fillSearch(box){box.innerHTML='';const q=norm(S.search.trim());if(!q){box.appendChild(E('div','nores','İsim yazınca eşleşen futbolcular burada görünür.'));return}const used=new Set(S.game.used||[]);const arr=window.NeonSearch.find(SEARCH_ROWS.filter(row=>!used.has(row.player.id)),q,{score:row=>row.player.recognitionScore,limit:14}).map(row=>row.player);if(!arr.length){box.appendChild(E('div','nores','Eşleşen futbolcu bulunamadı.'));return}arr.forEach(p=>{const b=E('button','result');b.type='button';b.innerHTML='<b>'+esc(p.name)+'</b>';
     if(arr.some(other=>other.id!==p.id && norm(other.name)===norm(p.name))){
       const detail=E('small','identity');
       detail.textContent=[p.nationality,p.currentClub || p.clubs?.[0]].filter(Boolean).join(' · ');

@@ -19,6 +19,7 @@
   <main class="app" id="app"></main>
   <div id="overlayRoot"></div>
   <script src="./corrections-runtime.js"></script>
+  <script src="../player-search-v1.js?v=1"></script>
   <script src="../shared-career-v1.js?v=20261231-1"></script>
   <script src="../career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
 <script>
@@ -54,7 +55,7 @@
     const ROLE_POOL_FILE={Goalkeeper:'goalkeeper',Defender:'defender',Midfield:'midfield',Attack:'attack'};
     const S={screen:'menu',mode:'local',role:null,name:'',otherName:'',metric:'clubCount',direction:'high',poolByRole:{},poolLoads:{},poolMeta:null,peer:null,conn:null,code:'',lobby:null,game:null,viewTeam:0,error:'',searchGeneration:0,rollId:null,rollDoneId:null,lastAdvanceId:null,lastAutoTurn:null,lastAutoRevealId:null,rollTimer:null,rollInterval:null};
     const esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c==='"'?'&quot;':'&#39;'})};
-    const norm=function(v){return String(v||'').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'')};
+    const norm=window.NeonSearch.norm; // ../player-search-v1.js
     const metric=function(id){return METRICS.find(function(m){return m.id===id})};
     const today=new Date();
     function ageFor(p){if(!p.birthDate)return null;const b=new Date(p.birthDate+'T00:00:00Z');if(Number.isNaN(b.getTime()))return null;let a=today.getUTCFullYear()-b.getUTCFullYear();const before=today.getUTCMonth()<b.getUTCMonth()||(today.getUTCMonth()===b.getUTCMonth()&&today.getUTCDate()<b.getUTCDate());if(before)a--;return a>=0?a:null}
@@ -331,12 +332,9 @@
         const input=document.getElementById('playerSearch');const liveQ=norm(String(input&&input.value||q).trim());
         if(!liveQ){box.innerHTML='<div class=\"emptyResults\">Oyuncu ismi yazdığında eşleşen futbolcular burada görünecek.</div>';return}
         const used=new Set(S.game.used);const id=S.game.metric;
-        let rows=pool.filter(function(p){return !used.has(p.id)&&valueFor(p,id)!=null&&(p._searchName||norm(p.name)).includes(liveQ)});
-        // Whole word first, then a word that starts with the query, then anywhere in the name; fame breaks ties.
-        const rankOf=function(n){const words=n.split(/[\s-]+/);return words.indexOf(liveQ)>=0?3:words.some(function(w){return w.startsWith(liveQ)})?2:1};
-        rows.sort(function(a,b){return rankOf(b._searchName||norm(b.name))-rankOf(a._searchName||norm(a.name))||(Number(b.recognition)||0)-(Number(a.recognition)||0)});
+        const rows=window.NeonSearch.find(pool.filter(function(p){return !used.has(p.id)&&valueFor(p,id)!=null}),liveQ,{name:function(p){return p._searchName||norm(p.name)},score:function(p){return p.recognition},limit:12});
         box.innerHTML='';
-        rows.slice(0,12).forEach(function(p){
+        rows.forEach(function(p){
           const row=document.createElement('div');row.className='resultRow';
           const b=document.createElement('button');b.type='button';b.className='result';
           b.innerHTML='<strong>'+esc(p.name)+'</strong><small>'+esc(nationTr(p.nation))+(p.subPosition?' · '+esc(POSITION_TR[p.subPosition]||p.subPosition):'')+'</small><span class="sec" aria-hidden="true">SEÇ</span>';
