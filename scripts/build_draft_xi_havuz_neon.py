@@ -8,6 +8,8 @@ yoksa Transfermarkt'tan gelir."""
 import json,re,bisect,statistics as st,unicodedata,datetime,pathlib,csv
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 H=ROOT/'draft-xi/data/ozellik-kaynak'
+if (H/'neonxi27.csv').exists():
+    raise SystemExit('NeonXI birincil havuzu aktif; eski kalibrasyon yeni puanları üzerine yazamaz.')
 src=open(ROOT/'scripts/ozellik_partileri_birlestir.py',encoding='utf-8').read();ns={};exec(src[:src.index('pool={};log=[]')],ns);norm=ns['norm']
 pool=json.load(open(H/'havuz.json',encoding='utf-8'))['oyuncular']
 txt=open(ROOT/'draft-xi/data/havuz.mjs',encoding='utf-8').read();body=txt[txt.index('const RAW = [')+len('const RAW = '):];body=body[:body.index('];')+1]
