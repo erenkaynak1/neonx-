@@ -2,6 +2,7 @@ import { clamp, dist, HZ } from './physics.mjs';
 import { inArea } from './finishing.mjs';
 
 export function resetPlay(w) {
+  w.carrySince = null;
   w.owner =
     w.action =
     w.duel =

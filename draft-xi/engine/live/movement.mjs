@@ -248,12 +248,12 @@ function postRuns(w, s, goals, limit) {
   if (!near) return;
   const far = best(options.filter(p => p !== near && (p.x - 34) * flank <= 0),
     p => p.a.posn * 0.08 - dist(p, { x: 34 - flank * 5, y: depth(s, limit) }));
-  if (!far) return;
-  for (const p of [near, far]) {
+  // A lone striker can peel away to either post, even without a second runner.
+  for (const p of far ? [near, far] : [near]) {
     const side = p === near ? flank : -flank;
     const rivals = known(w, p, 1 - s).filter(q => !q.gk && q.age < 0.45);
-    const target = best([4, 7, 3].map(offset => ({
-      x: 34 + side * offset, y: depth(s, Math.min(limit, (p === near ? 98 : 96) - (offset === 7 ? 2 : 0))),
+    const target = best((far ? [4, 7, 3] : [4, 7, 3, -4, -6]).map(offset => ({
+      x: 34 + side * offset, y: depth(s, Math.min(limit, (p === near && offset > 0 ? 98 : 96) - (offset === 7 ? 2 : 0))),
     })), point => {
       const room = Math.min(5, ...rivals.map(q => dist(point, { x: q.x + q.vx * 0.3, y: q.y + q.vy * 0.3 })));
       return room * p.a.posn / 100 - 0.24 * Math.abs(Math.abs(point.x - 34) - 4) -

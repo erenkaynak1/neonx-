@@ -296,3 +296,33 @@ test('the live carrier steers into the observed escape route without moving inst
     assert.ok(guarded.x<open.x);
   }
 });
+
+function timedRun(s, blocked = false, wait = 20) {
+  const w = start({ home, away, tacticHome: planTaktik('kontra'), tacticAway: planTaktik('kontra') });
+  const p = w.teams[s][7], q = w.teams[s][9];
+  const y = d => s ? 105 - d : d;
+  const tick = 25 - p.id % 5;
+  Object.assign(w, { tick, owner: p, side: s, next: tick + wait, carrySince: 1 });
+  for (const r of w.players) Object.assign(r, { x: 6 + r.i * 5, y: y(20), memory: [] });
+  Object.assign(p, { x: 34, y: y(49), face: s ? -Math.PI / 2 : Math.PI / 2 });
+  Object.assign(w.ball, { x: p.x, y: p.y });
+  Object.assign(q, { x: 34, y: y(64), vy: s ? -5 : 5, goal: { x: 34, y: y(68), job: 'run', pace: 1 } });
+  for (const i of [2, 3]) Object.assign(w.teams[1-s][i], { x: i === 2 ? 18 : 50, y: y(65.6) });
+  if (blocked) Object.assign(w.teams[1-s][5], { x: 34, y: y(56) });
+  step(w);
+  return w;
+}
+
+test('a fresh run interrupts a carry only if waiting would miss a clear onside release', () => {
+  for (const s of [0, 1]) {
+    const w = timedRun(s);
+    const a = w.action;
+    assert.ok(a.through && a.at > w.tick && a.at - w.tick < a.lineTicks);
+    assert.equal(a.to, w.teams[s][9].id);
+    while (w.tick < a.at) step(w);
+    assert.equal(w.events.at(-1).kind, 'pass');
+    assert.ok(!w.offside.includes(w.teams[s][9]));
+    assert.equal(timedRun(s, true).action, null);
+    assert.equal(timedRun(s, false, 3).action, null);
+  }
+});

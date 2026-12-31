@@ -1,4 +1,4 @@
-import { composure, kickTiming } from './matchup.mjs';
+import { composure, kickTiming, beatsWait } from './matchup.mjs';
 import { tackleEdge, challengeRecovery, delivery } from './technique.mjs';
 import { restartAt } from './restarts.mjs';
 import { challenge, whistle, prepare } from './referee.mjs';
@@ -127,6 +127,7 @@ function gain(w, p, kind, touch = null) {
   w.receiver = null;
   w.action = null;
   w.offside = [];
+  w.carrySince = null;
   w.next = w.tick + (touch?.ticks ?? Math.round(9 + (100 - p.a.ft) * 0.4));
   // A receiver who has scanned an outlet can play off the first touch.
   if (
@@ -431,9 +432,17 @@ function control(w, p) {
       if (option.pattern === 'oneTwo' || option.pattern === 'thirdMan') early = option;
     }
   }
+  // Reconsider a carry only after a new scan. Never interrupt touch or kick preparation.
+  if (!early && !w.action && !w.duel && !w.held && w.carrySince != null &&
+      w.tick < w.next && w.tick - w.carrySince >= Math.round(17 - p.a.vis * 0.12) &&
+      p.memory.some(q => q && q.s === p.s && q.running && q.tick === w.tick - 1)) {
+    const pass = decide(w, p);
+    if (beatsWait(p, pass, w.next - w.tick)) early = pass;
+  }
   if (!w.action && (early || w.tick >= w.next)) {
     const a = early ?? decide(w, p),
       tempo = w.tactics[p.s].tempo;
+    w.carrySince = a.kind === 'carry' ? w.tick : null;
     w.next = w.tick + (tempo === 'patient' ? 39 : tempo === 'fast' ? 15 : 24);
     if (w.link) w.link.lookAt = w.tick + Math.round(25 - 0.13 * p.a.vis);
     if (a.kind === 'takeOn') {

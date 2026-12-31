@@ -90,3 +90,10 @@ export function closingCost(p, a, space) {
   const read = clamp((p.a.vis + a.skill - 110) / 70, 0, 1) * (1 - a.seenAgo);
   return read * a.pressure * 5 * clamp((delay - Math.min(space.window, space.gap)) / delay, 0, 1);
 }
+
+// The observed runner reaches the line after preparation but before a delayed kick.
+export function beatsWait(p, pass, wait) {
+  if (!pass.through || !pass.urgency || pass.seenAgo > 1 / HZ) return false;
+  const { ticks } = kickTiming(p, pass);
+  return ticks < pass.lineTicks && pass.lineTicks <= ticks + wait;
+}

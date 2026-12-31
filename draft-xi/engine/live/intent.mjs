@@ -382,6 +382,7 @@ export function decide(w, p) {
       seenAgo: q.age,
       receiverSpeed: Math.hypot(q.vx, q.vy),
       urgency,
+      lineTicks: urgency ? HZ * (line - depth(s, q.y)) / (sign(s) * q.vy) : undefined,
       room,
       switchBonus,
       runLead,
