@@ -571,3 +571,379 @@ eşleşmede kontra 24 maçın dördünü kazandı, sekizini kaybetti. Toplam gol
 294'ten 285'e indi ve golsüz maçlar 214'ten 225'e çıktı. Bu denemelerde
 takım ve başlangıç değerleri tekrar kullanıldı. Sonuçlar genel üstünlük
 kanıtı sayılmaz. Gol üretimi ve yüksek pres dengesi hâlâ açık konulardır.
+
+### Karşı taktikleri ölçme
+
+`node plan-report.mjs | node balance-report.mjs 7 12` altı farklı kadro çiftiyle
+216 maç çalıştırır. Her eşleşme aynı kadrolar üzerinde planlar yer değiştirerek
+tekrarlanır. Genel gol ve şut toplamlarına bütün maçlar girer. Galibiyet,
+beraberlik, mağlubiyet ve averaj hesabında aynı taktiğin kendisiyle maçları
+dışarıda kalır. `aheadOf` ve `behind` galibiyet sayısında önde ve geride olunan
+rakip plan sayılarını gösterir. Bir galibiyetlik fark da sayıldığı için bu
+sütunlar tek başına kalıcı üstünlük kanıtı değildir.
+
+`node press-report.mjs 48 0 1 37 | node press-summary.mjs` 37–48 aralığında
+aynı iki kadroyu iki yönde sınar. Kontra takımının kaleci dışındaki oyuncularında
+hız, kısa ve uzun pas veya üçü birlikte 65 ve 90 değerlerinde karşılaştırılır.
+Bu deney özelliklerin etkisini ayırır. Gerçek kadroların dağılımını temsil etmez.
+
+### Pres sonrası çıkış
+
+`node break-report.mjs 12` aynı kadrolarla her rakip için iki yönde 24 maç oynatır.
+Kontranın kendi yarısından kullandığı açık oyun pasları ve ilk olayda hedefe
+ulaşanlar sayılır. En az 8 metre ilerleyip en az üç saha oyuncusunu geride bırakan
+başarılı paslar çıkış sayılır. Rakipler pas anında verenin en az bir metre önünde,
+kontrolde alıcının bir metreden fazla gerisinde olmalıdır. Son çıkıştan sonraki
+sekiz saniyede top rakibe geçmeden gelen ilk şut veya kafa vuruşu sayılır.
+Üst üste çıkışlar aynı şutu iki kez saymaz. Bu ölçüm tek başına rakibin fiilen
+baskı uyguladığını göstermez.
+
+### Baskı altında pas kalitesi
+
+`node pass-pressure.mjs 1 48` iki sabit kadroda her iki yönü de dener.
+Yüksek prese karşı kontra oynayan tarafın kaleci dışındaki oyuncularının
+kısa ve uzun pasları birlikte 65 veya 90 yapılır. Diğer değerler korunur.
+Her seviye için 96 maç oynanır. Baskısı 0,25 üzerindeki açık oyun paslarında
+ortalar hariç ilk olay hedefin kontrollü kabulüyse pas başarılı sayılır.
+`heavy` hedef oyuncunun topu kontrol edemediği ilk temasları sayar.
+`meanErrorDeg` vuruşun planlanan yönden ortalama mutlak sapmasıdır.
+Şut ve goller maçın tamamına aittir. Bu deney tek başına tüm kadrolara
+genellenemez.
+
+### Kırmızı kart ve eksik mevki
+
+`node dismissal-report.mjs 1 12` aynı orta saha serbest vuruşunu iki yönde,
+dengeli 4-3-3 ile tekrarlar. İlk 12 başlangıç değerinin her birinde farklı bir kadro çifti kullanılır.
+Kontrol koşulunda kart yoktur. Beş senaryoda bir, iki senaryoda iki oyuncu
+başlangıçta doğrudan kırmızı görür. Deney kart çıkma sıklığını ölçmez.
+Sadece dokuz kişilik senaryolar için `node dismissal-report.mjs 1 12 LB+LCB DM+ST`
+çalıştırılabilir. İki kart aynı başlangıç anında uygulanır. Bu test maç içinde
+farklı zamanlarda kart görmenin etkisini ölçmez.
+
+CSV sütunları sırasıyla başlangıç değeri, incelenen taraf, eksik mevki
+(full, LCB, LB, DM, ST, GK, LB+LCB veya DM+ST), atılan ve yenilen gol, çekilen ve verilen
+şut (kafa dahil), takım ve rakip top kontrolü, rakibin ceza sahası ve sol
+savunma kanadındaki kontrolü, ilave kırmızı kart sayısıdır. Kontrol süreleri
+saniyenin onda biri cinsindendir. Duran oyun ve sahipsiz top sayılmaz.
+Sol kanat takımın kendi kalesinden itibaren ilk 35 metredeki sol 20 metredir.
+
+### Yerden pasın peşinde hızlanma
+
+Oyuncu uzaklaşan topa koşarken buluşma noktasında topun beklenen hızının
+koşu doğrultusundaki bileşenini kullanır. Oyuncunun azami hızı ve ivmesi
+mevcut hız özelliğinden hesaplanır. Top oyuncuya doğru geliyorsa, durmuşsa
+veya havadaysa bu ek hız uygulanmaz.
+
+`node sprint-report.mjs` iki yönde toplam 864 koşu dener. Satır anahtarı
+sırasıyla santrfor hızı, stoper hızı ve stoperin kaleye doğru başlangıç
+avantajıdır (metre). Her satırda 72 koşu bulunur. Pasın çıkış noktası,
+şiddeti ve stoperin pas hattına uzaklığı değişir. İlk olay santrforun kontrollü
+kabulü veya ilgili stoperin müdahalesi olduğunda ayrı sayılır. Yedi saniye
+boyunca olay yoksa missed, diğer ilk olaylarda other yazılır. Süre yalnızca
+başarılı kabullerin ortalamasıdır. Farklı sayıda başarılı kabul içeren
+satırlarda doğrudan hız kıyası için kullanılmamalıdır.
+
+### Fiziksel yük ve toparlanma
+
+Her saha oyuncusu ve kaleci için efor maç başında sıfırlanır. Koşu hızının
+kişisel azami hıza oranı, ivmelenme, frenleme ve yön değişikliği ölçülür.
+Kısa süreli yük düşük tempoda ve duran toplarda azalır. Birikmiş efor maç
+sonuna kadar korunur. Duran top yerleşimi yeni efor üretmez. Hava topunda
+oyuncunun havada kaldığı sürede yük sabit kalır.
+
+Yorgunluk katsayısının %55'i kısa süreli yükten, %45'i birikmiş efordan
+gelir. Katsayı 1 olduğunda azami hız %6, ivmelenme %12 azalır. Topu
+kontrol ettikten sonraki karar süresine en çok 3 fizik adımı (50 ms)
+eklenir. Bunlar simülasyon için seçilen üst sınırlardır. Pas, şut ve
+müdahale değerleri değişmez. Alan ve topa varış hesapları oyuncunun son
+görüldüğü andaki yorgunluğunu kullanır.
+
+`node fatigue-report.mjs 1 12` iki yönde dörder senaryo, toplam 96 maç
+çalıştırır. Dengeli plan, yalnızca pres ayarı yükseltilmiş plan, santrforsuz
+ve santrfor ile ön liberosuz dengeli plan karşılaştırılır. Aynı sekiz saha
+pozisyonu izlenir. CSV alanları başlangıç değeri, taraf, senaryo, oyuncu
+başına efor (yüksek yoğunluklu koşuya eşdeğer saniye), son üçte birlik
+bölümün ortalama yorgunluk katsayısı ve ek kırmızı kart sayısıdır.
+
+### Bire birde doğrudan yön değiştirme
+
+Savunmacı açık koridorun tersine doğru hareket ediyorsa ve gözlem 0,15
+saniyeden yeniyse hücumcu omuz aldatmasını atlayabilir. Topa sahip olma
+ve müdahale kuralları değişmez. İkinci savunmacının kapattığı koridor
+önceki gibi elenir.
+
+`node cut-report.mjs` aynı savunmacı hareketinde iki seçimi karşılaştırır.
+Yalnızca doğrudan yön değiştirmeye uygun bulunan pozisyonlar sayılır.
+Her denemede bire bir başlatılır. Sonuçlar maç genelindeki çalım oranını
+göstermez. Faul gibi bire bir sonucu kaydedilmeden biten durumlar other
+sütununda yer alır.
+
+### Ortayı karşılama
+
+Hedef oyuncu topun mevcut hızından çıkardığı doğrusal tahmini kavis ve
+sürtünme hesaba katılmış buluşma noktasıyla birleştirir. Pozisyon alma
+arttıkça doğrusal tahminin ağırlığı azalır. Sapma en fazla 1,5 metredir.
+Sıçrama kararı da oyuncunun tahminine dayanır.
+
+`node cross-skill-report.mjs` her özellik ve değer için aynı 180 ortayı
+dener. İlk temas kafa şutu veya savunma uzaklaştırması olduğunda ayrı sayılır.
+Gol sütunu kafa şutundan hemen sonraki olayın gol olduğu denemeleri gösterir.
+Serbest maçlarda orta tercihinin sıklığı bu deneyin dışındadır.
+
+### Kanat savunmasında kademe
+
+Rakip topa kanatta sahipken bir stoper aynı kenara çıkıp baskı veya
+kademe görevini üstlendiğinde boşta kalan bir stoper merkeze yaklaşır.
+Stoper henüz merkezdeyse savunma sırf görev atandığı için daralmaz.
+Stoper ve ön libero son 0,4 saniyede gördükleri, kaleye doğru koşan
+merkez oyuncusunu daha geniş bir alanda takip edebilir. Mevcut markaj
+paylaşımı aynı koşucuya iki oyuncu atanmasını engeller. Top kanattan
+çıktığında veya el değiştirdiğinde normal yerleşim kuralları uygulanır.
+
+### Şut tercihi
+
+Merkezde, kaleye boylamasına 17–23 metre uzaklıkta, düşük baskı altında
+ve açık şut koridorunda fiziksel gücü en az 65 olan oyuncu sert vurabilir.
+Aşırtma ve düşen şut koşulları önce değerlendirilir. Sert şut daha hızlı
+gider ve yön hatası büyür. Yakın mesafeli plasede bitiricilik arttıkça
+ve baskı azaldıkça yön hatası küçülür. Kaleciyle temas, direkler ve topun
+uçuşu aynı fizik kurallarıyla hesaplanır.
+
+`node finishing-report.mjs` üç bitiricilik ve üç refleks değeriyle aynı
+144 pozisyonu tekrarlar. İlk şutun hemen sonraki olayı sayılır. Direkten
+dönen veya seken topun devamı sonuçlara dahil edilmez.
+
+### Kalecinin açı kapatması ve çeldiği toplar
+
+Kaleci karşı karşıya kaldığında son gördüğü hücumcunun yatay hareketini
+en fazla 0,25 saniye ileri taşır. Tahminin süresi bire bir becerisine ve
+gözlemin yaşına bağlıdır. Şuttan sonraki reaksiyon süresini refleks ve
+görüşün kapanması belirler.
+
+Temasta topun kaleciye göre hızı ve uzanma mesafesi tutuşu belirler.
+Topu tutamayan kaleci dengedeyse pozisyon alma becerisiyle topu dışa
+yönlendirebilir. Tam uzandığında temas tarafı belirleyicidir. Çelen
+kalecinin ardından top serbest kalır ve oyuncular ikinci topa koşar.
+
+### Tek oyuncuyla yapılan baskıdan çıkış
+
+Pasör, yakın baskı altında bir rakibi geride bırakacak ileri koşuyu
+değerlendirirken pasın gideceği noktadan itibaren sekiz metrelik alanı
+kontrol eder. Görülen bir savunmacı bu koridorun üç metre yakınına
+girerse koşunun ek değeri kaybolur. Koşucunun sahadaki ileri hızı,
+pasörün görüşü, pas becerisi ve pas yolunun güvenliği kararı etkiler.
+Bu değerlendirme tüm taktiklerde çalışır. Pasın isabetini değiştirmez.
+
+`node press-report.mjs 6 | node press-summary.mjs` ile aynı altı başlangıçta
+iki tarafı da deneyerek kontraya çıkan takımın hızını ve pas becerilerini
+ayrı ayrı ve birlikte 65 ve 90 seviyelerinde karşılaştırabilirsiniz.
+
+### Son bölgede şut ve pas kararı
+
+Kaleye 23 metreden yakın oyuncu kendi şut açısını ve gördüğü savunmacıları
+hesaba katar. Daha dar açıya gidecek yerden pasın önceliği düşer.
+Merkeze giden kısa ileri paslarda pasörün becerisi ve alıcının hareketi
+ile ilk kontrolü, topun ne kadar hızlandırılabileceğini belirler.
+Ara pasları ve ortalar kendi hesaplarını kullanır.
+
+`node tempo-report.mjs` altı planın her birini dengeli rakibe karşı
+iki yönde oynatır. Kaleye 20 metreden yakın topa sahip olan oyuncu
+başına bir kayıt açılır. Aynı oyuncu topu sürdüğü sürece tekrar sayılmaz.
+Aynı hücumdaki farklı alıcılar ayrı sayılır. Şut veya pas dışında biten
+kayıtlar (maç sonu dahil) interrupted alanına girer. Toplam gol tüm
+maçı kapsar. 216 maçlık kıyas için başlangıç değerleri 7–12 kullanılır.
+
+### Şut mesafesi ve kalecinin uzanma sınırı
+
+Kalecinin ilk itişini refleksi ve ters yöne hareketi etkiler. Yüksek
+toplarda yana erişim azalır. Kaleci yana atılıp başlangıç noktasından
+uzaklaştıkça ulaşabileceği yükseklik de düşer. Serbest bir merkez
+koridorunda kaleye boylamasına 17–26 metre mesafedeki oyuncu sert
+vurabilir. Gücü ve şut becerisi vuruş yüksekliğini belirler.
+
+`node shot-audit.mjs 7 > matches.csv 2> shots.csv` tek başlangıç için
+36 maçı çalıştırır. Komut başarıyla tamamlanınca
+`node shot-summary.mjs < shots.csv` ile şutları mesafeye göre özetleyin.
+Farklı başlangıçların şut dosyaları birleştirilebilir. Mesafe, vuruş
+anında topla kale merkezi arasındaki yatay düzlem uzaklığıdır.
+Her aralık alt sınırı içerir. Kafa vuruşları hariçtir ve yalnızca şuttan
+sonraki ilk olay sayılır. Direkten dönüp gol olan top bu raporda direk
+olarak görünür. Kalecinin dokunduğu toplar arasında dışarı gidecek
+şutlar da olabilir. Maç skoru karşılaştırması için matches.csv dosyasını
+`node balance-report.mjs 7 7` komutunun standart girdisine verin.
+
+### Ceza sahasına yaklaşırken ara pası
+
+İlk hedef riskliyse pasör, son 0,4 saniyede gördüğü koşucu için normal,
+yarım ve beşte bir ek koşu mesafesini sırayla dener. Pasın yolunu,
+alıcının kontrol süresini ve kaleci dahil görülen rakiplerin varışını
+yeniden hesaplar. Daha kısa hedef yalnızca risk azalıyorsa ve hem pas
+yolu hem kontrol için zaman varsa kullanılır. Ofsayt vuruş anında
+ayrıca değerlendirilir.
+
+`node box-report.mjs 7 > matches.csv 2> box.csv` altı taktiğin 36
+eşleşmesini çalıştırır. İkinci dosyada başlangıç değeri ve iki taktikten
+sonra sırasıyla ceza sahasında kontrollü hücum sayısı, kaleciyle karşı
+karşıya kalınan hücum sayısı, ara pası sayısı ve hemen sonraki olayda
+hedef oyuncunun aldığı ara paslarının sayısı yer alır. Ara pasları
+sahanın tamamında sayılır. Ceza sahası içinde art arda paslar tek
+hücum sayılır. Karşı karşıya kalma ölçütü, kalecinin önde olduğu,
+merkeze 12 metreden yakın bir hücumcunun 5 metrelik sağ ve sol
+koridorunda önünde veya en fazla 1 metre gerisinde başka savunmacı
+bulunmadığı durumları sayan bir yaklaşımdır.
+
+### Kaleciyle karşı karşıya kararları
+
+Hücumcu, kalecinin son gördüğü yanal hareketine göre ters köşeyi
+değerlendirir. Baskı ve şut becerisi bu tercihi etkiler. Aşırtma için
+kalecinin şut yolunda, önde ve hızla geriye koşmuyor olması gerekir.
+Hızla öne çıkan kaleciye karşı top süren oyuncu, yanında boşluk
+bulduğunda çalımı deneyebilir. Sonucu normal ikili mücadele belirler.
+Kaleci top sahibine yaklaşınca ters tarafta boşta kalan takım arkadaşına
+kısa pas da değerlendirilir. Bu pas maç olaylarında square olarak
+kaydedilir. Kaleci ve savunmacılar pası kesebilir.
+
+### İlk santra ve oyun süresi
+
+Draft XI maçında top ilk karede merkezde, oyuncular santra yerlerinde
+başlar. Vuruş için normal 1,25 saniyelik hazırlık korunur. Gol sonrası
+santrada oyuncular sahadaki konumlarından yürüyerek veya koşarak döner.
+
+`node clock-report.mjs 7 > matches.csv 2> clock.jsonl` bir başlangıç
+değerinde tüm taktik eşleşmelerini oynatır. Başarılı çalıştırmaların
+zaman kayıtlarını birleştirip `node clock-summary.mjs < clock.jsonl`
+ile okuyabilirsiniz. Sütunlar sırasıyla durum, maç başına saniye,
+toplam yeniden başlama sayısı ve en uzun bekleyişin saniye değeridir.
+Maç sonunda yarım kalan bekleyişin yalnızca oynanan kısmı sayılır.
+İlk santra dahil yeniden başlama süreleri duran süreye girer.
+Kalecinin topu tuttuğu (held), topun oyuncuda olduğu (controlled)
+ve havada veya serbest olduğu (free) süreler oyunda geçen süredir.
+
+### Hedefini geçen yerden paslar
+
+Açık oyunda pasın üzerinden en az 0,6 saniye geçtiyse ve top hedef
+oyuncudan iki metreden fazla uzaklaşıyorsa takım arkadaşları yeniden
+değerlendirilir. Topun tahmini yolunda en az çeyrek saniye daha erken
+yetişebilen, ofsaytta olmayan bir saha oyuncusu takibi devralabilir.
+Pasın ilk hedefi kayıt için korunur. Topa sahip olmak için fiziksel
+temas ve kontrol gerekir.
+
+`node flight-report.mjs 7 > matches.csv 2> flight.jsonl` bir başlangıç
+değerinde 36 maç çalıştırır. Başarılı çalıştırmaların zaman kayıtlarını
+birleştirip `node flight-summary.mjs < flight.jsonl` ile okuyabilirsiniz.
+Paslar önce duran top, sonra orta, sonra ara pası, son olarak diğer paslar
+şeklinde ayrılır. Şutlar kafa vuruşlarını da kapsar. Kalan süre loose
+satırında gösterilir. received aynı takımdan herhangi bir oyuncunun
+kontrol ettiği topları, afterTwoSeconds ise her olayın ilk iki saniyesini
+aşan bölümünün maç başına toplamını gösterir.
+
+### Uzun pas kararları
+
+Pasör 22 metreden uzun bir pasın kazandıracağı ek mesafeyi, pas yolu
+kapanıyorsa veya alıcı geç kalıyorsa daha düşük değerlendirir. Güvenli
+pasın ilerleme değeri korunur. En az 25 metre uzaktaki koşucu ilk
+hedefe geç kalacaksa daha yakın buluşma noktaları da denenir.
+
+`node long-report.mjs 7 > matches.csv 2> passes.jsonl` komutuyla 36 maç
+çalıştırın. Başarılı çalışmaların kayıtlarını birleştirip
+`node long-summary.mjs < passes.jsonl` ile özetleyin. Uzunluk, vuruşta
+top ile hedef oyuncu arasındaki mesafedir. 25 metre ve üstü uzun sayılır.
+Yalnızca açık oyunda değerlendirilen yerden paslar dahildir. İlk sonraki
+olayda aynı takımın kontrolü received, dışarı çıkış out olarak sayılır.
+late, karar anında alıcının tahmini varışının topunkinden 0,18 saniyeden
+fazla geç olmasıdır. Gerçekleşen pas hatasıyla aynı ölçüm değildir.
+
+### Kanattan iki direğe koşu
+
+Top son 20 metrede kanattaki oyuncunun kontrolündeyken ve ofsayt
+çizgisi yeterince gerideyken merkezdeki hücumcu ön direğe, ters taraftan
+gelen ikinci oyuncu arka direğe koşar. İki uygun oyuncu yoksa mevcut
+koşular sürer. Verkaç, üçüncü adam ve savunma dengesi görevleri korunur.
+
+Koşucu son 0,45 saniyede gördüğü savunmacıların hareketine göre direk
+çevresinde üç hedefi karşılaştırır. Pozisyon alma becerisi, boşluğa
+verdiği ağırlığı belirler. Ön direk kapatıldığında daha dışa açılan koşu
+markajcıyı merkezden uzaklaştırabilir. Savunmacının takip kararı ve
+orta sahadan geriye çıkarılan pasa gelen oyuncunun hedefi ayrı hesaplanır.
+
+### Hava topunda markaj ve vuruş yönü
+
+Stoperin markajı hem ortayı okuma süresini hem de hücumcu topa
+dokunduğunda uyguladığı baskıyı etkiler. Sıçramada aşağıda kalan stoper
+yakından baskı yapabilir, ancak aynı yüksekliğe ulaşan rakip kadar
+vuruşu bozamaz. Kafa vuruşu becerisi yüksek oyuncu yeterince serbestse
+son 0,4 saniyede gördüğü kalecinin hareketine göre açık köşeyi seçebilir.
+Vuruşun dikey hızı hesaplanırken havadaki yatay yavaşlama hesaba katılır.
+
+`node header-report.mjs` aynı orta için altı stoper konumunu ve 24
+başlangıç değerini dört farklı kafa vuruşu ve markaj eşleşmesinde
+tekrarlar. Her satırda 144 orta vardır. Yalnızca 9 numaralı oyuncu
+kimliğine sahip hücumcunun ilk temasla yaptığı kafa vuruşu ve hemen
+sonraki sonuç sayılır. saves hem tutulan hem çelinen topları içerir.
+Bu deney, maç başına orta veya gol sıklığını ölçmez.
+
+### Korner eşleşmeleri ve uzaklaştırılan top
+
+Yakındaki üç oyuncu ceza sahasında ayrı hedeflere gider. Dördüncü
+oyuncu kaleden 19 metre uzaklıkta ikinci topu bekler. Savunma önce
+içerideki tehditlere markaj, kafa becerisi ve mesafeye göre eşleşir.
+Orta kullanılırken hedef, oyuncuların o andaki boşluğuna, pozisyon
+alma ve kafa becerilerine göre seçilir. Kafayla uzaklaştırma sonrası
+iki takım topun düşeceği noktayı yeniden hesaplar.
+
+`node corner-report.mjs` aynı yerleşimi iki kanatta 48 başlangıç
+değeriyle tekrarlar. Savunmadaki saha oyuncularının markajı 60 ve 90
+olarak ayrı ayrı sınanır. İlk temastan sonra en fazla altı saniye
+içinde ilk top kontrolüne veya oyunun durmasına kadar izlenir.
+recovered hücumun, defended savunmanın uzaklaştırma sonrası ilk
+kontrolüdür. Top dışarı giderse veya süre dolarsa ikisi de sayılmaz.
+
+### Doğrudan serbest vuruş ve penaltı
+
+Baraj vuruştan sonra 0,6 saniye yerini korur. Temas yüksekliği
+sıçrama boyunca değişir. Çarpan top geliş açısına göre seker ve iki
+takım da ikinci topu takip eder. Uzaktan şut becerisi, barajın üzerinden
+aşıp kaleye doğru alçalacak vuruşta hız ve yükseklik seçimini etkiler.
+
+Penaltıda kaleci vuruş yönünden bağımsız bir rastgele sayı dizisiyle
+köşe seçer. Refleks değeri itiş zamanını etkiler. Direk temasından sonra
+ilk tahmin bırakılır. Kaleci için ayrı dizi kullanmak vuruşun kendi
+rastgele değerlerini ve hakem kararlarını değiştirmez.
+
+`node set-piece-report.mjs` iki yönde 48 başlangıçla her beceri
+düzeyinde 96 serbest vuruş ve 96 penaltı dener. Seçilen oyuncunun sadece
+ilgili vuruş becerisi 60 veya 90 yapılır. İlk olay sayılır. Sonraki
+sekmeler, ikinci şutlar ve devam golleri hesaba katılmaz. Bu kontrollü
+deney maç içi dönüşüm oranını tek başına göstermez.
+
+### Duran toplarda dinlenme ve pres yükü
+
+Duran top yerleşimi birikmiş eforu artırmaz. Oyuncu sabitken kısa
+süreli yük saniyede 0,65 birim azalır. Hareket ettikçe bu toparlanma
+doğrusal olarak yavaşlar ve kişisel azami hızın %75'ine ulaşıldığında
+durur. Ayrı bir kondisyon puanı veya taktiğe bağlı güç çarpanı yoktur.
+
+`node press-load-report.mjs 1 36 | node press-load-summary.mjs`
+aynı iki kadroyla 144 maç oynatır. Kontra atak planına karşı dengeli
+planın yalnızca pres ayarı değiştirilir. İki taraf da her ayarı dener.
+İlk ve son 90 saniye ayrı ölçülür. speed ve accel, sahadaki kaleci dışı
+oyuncuların saniyelik örneklerinden hesaplanan ortalama azami hız
+ve ivmelenme kaybı yüzdeleridir. shots rakibin şut ve kafa vuruşu
+toplamıdır. counters, topun el değiştirmesinden sonraki beş saniyede
+çekilen rakip şutlarını sayar. Bu yaklaşık ölçü doğrudan serbest
+vuruş ve penaltıları dışarıda bırakır. Her hızlı şutun organize bir
+kontra atak olduğunu göstermez.
+
+### Presi paylaşma ve geri koşu
+
+Yorgunluk katsayısı 0,55'i aşan oyuncunun yerine en az 0,25 daha dinç
+bir takım arkadaşı baskıya çıkabilir. Kabul edilen gecikme, yorgunluk
+farkının dörtte biri kadar saniyedir. İç koridoru kapatan oyuncu
+değişecekse devir yapılmaz. Stoperler bu amaçla öne çekilmez.
+Yakın müdahaleler, devam eden çalımlar, kaleye son 22 metre ve
+sahipsiz top yarışları bu kuralın dışındadır.
+
+Rakip topu kontrol ettiğinde geride kalan oyuncunun dönüş temposu
+markaj becerisine bağlı bir tepki süresinden sonra artar. Topa göre
+konumu, savunma hedefi ve kalan enerjisi hızlanmayı sınırlar.
+Taktik adından kaynaklanan ek bir hız değişikliği uygulanmaz.

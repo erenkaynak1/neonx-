@@ -1,13 +1,13 @@
 // Draft XI — draft screen (design doc 16.12): snake order, 11 rounds, whole pool visible with position filter and
 // search, every pick must fit an empty position (2.4), formation changeable during the draft, auto pick, bot
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
+import { HAVUZ, HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
 import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
 import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=7';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=14';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=10';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=9';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=20261231-neon27';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20261231-neon27';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=20261231-neon27';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -142,6 +142,7 @@ function bestSlot(t, p) {
 }
 
 function place(t, id, slot) {
+  id=canonicalPlayerId(id); if(!id)return false;
   const p = HAVUZ_BY_ID[id];
   const target = slot ? emptySlots(t).find((x) => x.slot === slot && uygun(p, x.mevki)) : bestSlot(t, p);
   if (!target || S.taken.has(id)) return false;
@@ -608,13 +609,14 @@ function koptu(text) {
 $('odaGeri').addEventListener('click', () => { NET.room?.close(); clearOnline(); location.href = '../index.html'; });
 function hostData(m) {
   if (m.c === 'hello') {
+    if(m.pool!==POOL_VERSION){NET.send({c:'reject',reason:'Aynı NeonXI oyuncu verisi sürümü gerekli.'});koptu('Rakibin uygulamasını güncellemesi gerekiyor.');return;}
     NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
-    if (NET.started) { NET.send({ c: 'start', avatar: myAvatar(), names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
+    if (NET.started) { NET.send({ c: 'start', pool: POOL_VERSION, avatar: myAvatar(), names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
     NET.started = true;
     const names = [NET.info.name, String(m.name || 'Rakip').replace(/[\u0000-\u001f<>]/g, '').slice(0, 16) || 'Rakip'];
     NET.info.opponent = NET.info.opponent || String(m.uid || '').slice(0, 64);
     start({ names });
-    NET.send({ c: 'start', avatar: myAvatar(), names, state: durum() });
+    NET.send({ c: 'start', pool: POOL_VERSION, avatar: myAvatar(), names, state: durum() });
     return;
   }
   if (!NET.started || !S) return;
@@ -628,14 +630,16 @@ function hostData(m) {
 const durum = () => ({ pick: S.pick, forms: S.teams.map((x) => x.formation), slots: S.teams.map((x) => x.slots) });
 function uygulaDurum(st) {
   if (!st || !S) return;
-  S.pick = st.pick; S.teams.forEach((x, i) => { x.formation = st.forms[i]; x.slots = { ...st.slots[i] }; });
+  S.pick = st.pick; S.teams.forEach((x, i) => { x.formation = st.forms[i]; x.slots = Object.fromEntries(Object.entries(st.slots[i]).map(([slot,id])=>[slot,canonicalPlayerId(id)||id])); });
   S.taken = new Set(S.teams.flatMap((x) => Object.values(x.slots)));
   S.bekliyor = false;
   if (done()) { finish(); return; }
   render(); saat();
 }
 function guestData(m) {
+  if(m.c==='reject'){koptu(m.reason||'Oyuncu havuzu sürümleri farklı.');return;}
   if (m.c === 'start') {
+    if(m.pool!==POOL_VERSION){koptu('Aynı NeonXI oyuncu verisi sürümü gerekli.');return;}
     NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
     if (!NET.started) { NET.started = true; start({ names: m.names }); }
     uygulaDurum(m.state); return;
@@ -643,7 +647,7 @@ function guestData(m) {
   if (!NET.started || !S) return;
   if (m.c === 'pick') {
     if (m.n === S.pick && HAVUZ_BY_ID[m.id]) { S.bekliyor = false; place(cur(), m.id, m.slot); }
-    else if (m.n > S.pick) NET.send({ c: 'hello', avatar: myAvatar(), name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
+    else if (m.n > S.pick) NET.send({ c: 'hello', pool: POOL_VERSION, avatar: myAvatar(), name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
     return;
   }
   if (m.c === 'nope') { uygulaDurum(m.state); return; }
@@ -714,6 +718,7 @@ const insanlar = (room) => Object.entries(room.players || {}).map(([uid, p]) => 
 function odaKur(zaman) {
   const room = OT.oda; if (!room || room.meta || !OT.info.host) return;
   const h = insanlar(room);
+  if(Object.values(room.players||{}).some(p=>p?.on&&p.pool!==POOL_VERSION)){odaHata('Partide eski oyuncu havuzu sürümü var. Herkes uygulamasını güncellemeli.');return;}
   if (h.length < OT.info.size && !zaman) return;
   clearTimeout(OT.lobiH);
   OT.api.kur(metaKur(h.slice(0, 8), (Date.now() % 1000003) + 1, OT.api.uid)).catch((e) => odaHata(e?.message || 'Turnuva kurulamadı.'));
@@ -730,6 +735,7 @@ function odaGuncel(room) {
     $('odaBaslik').textContent = 'PARTİ TURNUVASI';
     odaKur(false); return;
   }
+  if(room.meta.poolVersion!==POOL_VERSION){odaHata('Turnuvanın oyuncu havuzu sürümü farklı. Yeni turnuva açın.');return;}
   if (!S) {
     OT.map = sirala(room.meta, OT.api.uid);
     if (!OT.map) { odaHata('Turnuva sen gelmeden başladı. Partinle bir sonraki turnuvaya katılabilirsin.'); return; }
@@ -761,7 +767,7 @@ async function odaGiris(info) {
     NET.room = connectRoom(info, {
       onOpen() {
         if (NET.host) return;
-        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', avatar: myAvatar(), name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
+        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', pool: POOL_VERSION, avatar: myAvatar(), name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
         hello();
       },
       onData: (m) => (NET.host ? hostData(m) : guestData(m)),

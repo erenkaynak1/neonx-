@@ -15,7 +15,7 @@
 import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
 import { CROSS_BALANCE } from '../engine/cross-duel.mjs?v=4';
 import { FORMATIONS } from '../engine/formations.mjs';
-import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
+import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=20261231-neon27';
 
 const ORIGIN = 'https://neonfootball.com';
 const MAX_BODY = 16384, MAX_AB = 40;

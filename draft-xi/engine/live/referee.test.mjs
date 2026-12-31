@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fixture, foulStart } from './squads.mjs';
 import { start, step, play } from './play.mjs';
 import { challenge, whistle } from './referee.mjs';
+import { restartAt } from './restarts.mjs';
 import { dist } from './physics.mjs';
 const [home, away] = fixture();
 const setup = (inside = false, seed = 5) => foulStart(start({ home, away, seed }), inside);
@@ -40,7 +41,7 @@ test('matched contact outside and inside, real wall and penalty exclusion', () =
     }
     if (inside) assert.equal(r.keeper.y, 105);
     play(w, 1);
-    assert.equal(w.events.at(-1).kind, inside ? 'goal' : 'keeper');
+    assert.equal(w.events.at(-1).kind, inside ? 'goal' : 'deflect');
   }
 });
 test('second yellow removes the player from physics, scanning and selection', () => {
@@ -112,4 +113,57 @@ test('a dismissed keeper is replaced by an active outfielder for the penalty', (
   play(w, 12);
   assert.equal(w.restart, null);
   assert.ok(w.events.some((e) => e.style === 'penalty'));
+});
+
+test('an emergency keeper stays central after a goal on either side', () => {
+  for (const s of [0, 1]) {
+    const w = start({ home, away, continuous: true });
+    const [keeper, back] = w.teams[s];
+    Object.assign(back, { x: keeper.x + 1, y: keeper.y });
+    whistle(w, w.teams[1 - s][7], keeper, { card: 'red' });
+    assert.ok(back.gk);
+    assert.equal(w.active.length, 21);
+    for (const scoring of [0, 1]) {
+      restartAt(w, { kind: 'goal', side: scoring }, scoring);
+      assert.equal(back.goal.x, 34);
+      assert.equal(back.goal.y, s ? 102 : 3);
+      assert.ok(!w.restart.options.includes(back));
+      assert.ok(!w.active.includes(keeper));
+    }
+  }
+});
+
+test('a wall block leaves the ball live, another delivery reaches the keeper', () => {
+  for (const seed of [5, 3]) {
+    const w = setup(false, seed);
+    play(w, 1);
+    const wall = w.restart.wall;
+    while (w.restart && w.tick < 540) step(w);
+    while (w.events.at(-1).kind === 'shot' && w.tick < 700) step(w);
+    const e = w.events.at(-1);
+    if (seed === 3) assert.equal(e.kind, 'keeper');
+    else {
+      assert.equal(e.kind, 'deflect');
+      assert.ok(e.wall && wall.includes(w.players[e.player]));
+      assert.equal(w.owner, null);
+      assert.equal(w.reboundAt, w.tick);
+      assert.equal(w.shot, null);
+      assert.ok(Math.hypot(w.ball.vx, w.ball.vy) > 0);
+    }
+  }
+});
+
+test('keeper commitment changes the dive without changing the penalty trajectory', () => {
+  const trials = [0, 9999].map(roll => {
+    const w = setup(true);
+    w.keeperRng = { roll: () => roll };
+    play(w, 1);
+    while (w.restart && w.tick < 540) step(w);
+    const launch = { ...w.ball };
+    const react = w.shot.react;
+    while (w.tick <= react) step(w);
+    return { launch, x: w.shot.target.x };
+  });
+  assert.deepEqual(trials[0].launch, trials[1].launch);
+  assert.ok(trials[0].x < 34 && trials[1].x > 34);
 });

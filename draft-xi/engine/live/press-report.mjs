@@ -8,10 +8,12 @@ import { planTaktik } from '../../ui/ortak.mjs';
 import assert from 'node:assert/strict';
 const [home, away] = fixture();
 const trials = Number(process.argv[2] ?? 96);
+const first = Number(process.argv[5] ?? 1);
+assert.ok(Number.isSafeInteger(first) && first >= 1 && first <= trials);
 const shard = Number(process.argv[3] ?? 0),
   workers = Number(process.argv[4] ?? 1);
 assert.ok([trials, shard, workers].every(Number.isInteger) && trials > 0 && shard >= 0 && shard < workers);
-for (let seed = 1 + shard; seed <= trials; seed += workers) {
+for (let seed = first + shard; seed <= trials; seed += workers) {
   for (const s of [0, 1]) {
     for (const [profile, keys] of [
       ['pace', ['pac']],

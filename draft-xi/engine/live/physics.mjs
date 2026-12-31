@@ -4,10 +4,35 @@ export const HZ = 60,
   drag = 1.65;
 export const clamp = (x, l, h) => Math.max(l, Math.min(h, x));
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-export const top = (a) => 4.6 + 0.049 * a.pac;
-export const accel = (a) => 3.2 + 0.042 * a.pac;
+export const top = (a, fatigue = 0) => (4.6 + 0.049 * a.pac) * (1 - 0.06 * fatigue);
+export const accel = (a, fatigue = 0) => (3.2 + 0.042 * a.pac) * (1 - 0.12 * fatigue);
+
+// Effort is measured in equivalent seconds of high-intensity running.
+// A short burst is free of performance loss, successive efforts accumulate.
+export function exert(p, prevX, prevY, stopped = false) {
+  const previousSpeed = Math.hypot(prevX, prevY);
+  const delta = Math.hypot(p.vx - prevX, p.vy - prevY);
+  const speed = Math.hypot(p.vx, p.vy);
+  const ratio = speed / top(p.a);
+  const sprint = clamp((ratio - 0.60) / 0.36, 0, 1);
+  const burst = clamp((speed - previousSpeed) / (dt * accel(p.a)), 0, 1);
+  // Turning and braking at pace demand effort even at constant speed magnitude.
+  const change = clamp((delta - Math.max(0, speed - previousSpeed)) / (8 * dt), 0, 1);
+  const cut = change * clamp((ratio - 0.3) / 0.6, 0, 1);
+  const work = stopped ? 0 : sprint * sprint + 0.5 * burst + 0.3 * cut;
+  // Repositioning at a restart costs no extra effort, but running back
+  // cannot restore the same short-term reserve as standing still.
+  const recovery = stopped
+    ? 0.65 * clamp(1 - ratio / 0.75, 0, 1)
+    : 0.5 * (1 - burst) * clamp(1 - ratio / 0.55, 0, 1);
+  p.exertion = (p.exertion ?? 0) + work * dt;
+  p.strain = clamp((p.strain ?? 0) + (work - recovery) * dt, 0, 14);
+  const recent = clamp((p.strain - 4) / 10, 0, 1);
+  const sustained = clamp((p.exertion - 12) / 48, 0, 1);
+  p.fatigue = 0.55 * recent + 0.45 * sustained;
+}
 export function arrival(p, q) {
-  return travelTime(q.x - p.x, q.y - p.y, p.vx, p.vy, top(p.a), accel(p.a));
+  return travelTime(q.x - p.x, q.y - p.y, p.vx, p.vy, top(p.a, p.fatigue), accel(p.a, p.fatigue));
 }
 export function travelTime(dx, dy, vx, vy, v, a) {
   const d = Math.max(0.001, Math.sqrt(dx * dx + dy * dy));
@@ -21,11 +46,12 @@ export function move(p) {
   const dx = p.goal.x - p.x,
     dy = p.goal.y - p.y,
     d = Math.hypot(dx, dy);
-  const speed = Math.min(p.goal.pace * top(p.a), Math.sqrt(11 * d), 3 * d);
+  const end = p.goal.arrivalSpeed ?? 0;
+  const speed = Math.min(p.goal.pace * top(p.a, p.fatigue), Math.sqrt(end * end + 11 * d), end + 3 * d);
   const ax = (dx * speed) / (d || 1) - p.vx,
     ay = (dy * speed) / (d || 1) - p.vy;
   const brake = p.vx * ax + p.vy * ay < 0;
-  const k = Math.min(1, ((brake ? 8 : accel(p.a)) * dt) / (Math.hypot(ax, ay) || 1));
+  const k = Math.min(1, ((brake ? 8 : accel(p.a, p.fatigue)) * dt) / (Math.hypot(ax, ay) || 1));
   p.vx += ax * k;
   p.vy += ay * k;
   p.x = clamp(p.x + p.vx * dt, 0, 68);

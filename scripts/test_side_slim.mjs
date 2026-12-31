@@ -25,7 +25,7 @@ const s=en.slice(en.indexOf('function loadRolePool'),en.indexOf('function metric
 const roles={Goalkeeper:'goalkeeper',Defender:'defender',Midfield:'midfield',Attack:'attack'};
 let n=0;
 const prepare=vm.runInNewContext(s+';prepareRoles',{
-  ROLE_POOL_FILE:roles,S:{poolByRole:{},poolLoads:{}},norm:x=>x,window:{NX_EN11:{applyCorrections:async()=>{}}},
+  ROLE_POOL_FILE:roles,S:{poolByRole:{},poolLoads:{}},norm:x=>x,window:{NX_EN11:{applyCorrections:async()=>{}},NXCareer:{enrich:async()=>{}}},
   fetch:async path=>{
     const role=Object.keys(roles).find(k=>path.startsWith('./data/players-'+roles[k]+'.json?'));
     assert.ok(role); n++;
@@ -35,5 +35,7 @@ const prepare=vm.runInNewContext(s+';prepareRoles',{
 await Promise.all([prepare(),prepare()]);
 assert.equal(n,4);
 assert.ok(en.indexOf('await prepareRoles()',en.indexOf('async function startLocal'))<en.indexOf('S.game=makeGame'));
-assert.match(en,/if\(AUTO\)\{await prepareRoles\(\);if\(AUTO.role/);
+assert.match(en,/if\(AUTO\)\{await prepareRoles\(\);pickRandomMetric\(\);if\(AUTO.role/);
 console.log('EN 11 dört rol birer kez hazırlandı');
+
+await import("./test_shared_career.mjs");

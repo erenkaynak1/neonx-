@@ -75,7 +75,7 @@ def sheet(wb, title, players, groups, avg_label, avg_keys, avg_note, hidden_attr
     attr = [a for _, g in groups for a in g]
     n_id = len(ID_COLS)
     ncol = n_id + len(attr) + 1
-    tech = ['Eski Kulüpler', 'ID', 'Sıra', 'Tahmini Alanlar'] + [f'_{k}' for k in hidden_attrs]
+    tech = ['Eski Kulüpler', 'ID', 'Sıra', 'Tahmini Alanlar'] + [f'_{k}' for k in hidden_attrs] + ['Önceki ID']
     t0 = ncol + 1
     # row 1: group band, row 2: headers
     ws.row_dimensions[1].height = 18
@@ -124,7 +124,7 @@ def sheet(wb, title, players, groups, avg_label, avg_keys, avg_note, hidden_attr
         for k, col in (('club', 5), ('height', 9), ('foot', 10), ('weakFoot', 11), ('positions', 3)):
             if k in est:
                 ws.cell(r, col).fill = EST_FILL; ws.cell(r, col).font = F(italic=True, color='7F6000')
-        tv = [', '.join(p['former'] or []), p['id'], p['_sira'], ' '.join(p.get('tahmini') or [])] + [p['attrs'][k] for k in hidden_attrs]
+        tv = [', '.join(p['former'] or []), p['id'], p['_sira'], ' '.join(p.get('tahmini') or [])] + [p['attrs'][k] for k in hidden_attrs] + [p.get('legacyId')]
         for j, v in enumerate(tv):
             x = ws.cell(r, t0 + j, v); x.font = F(color='595959' if j == 0 else '808080'); x.border = BORDER
         cols = [first_attr + [a[0] for a in attr].index(k) for k in avg_keys]

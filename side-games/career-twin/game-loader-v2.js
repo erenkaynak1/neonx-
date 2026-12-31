@@ -1,6 +1,6 @@
 'use strict';
 (async()=>{
-  const res=await fetch('./game.js?v=market-categories-removed-v1',{cache:'no-store'});
+  const res=await fetch('./game.js?v=career-total-20261231',{cache:'no-store'});
   if(!res.ok) throw new Error('Career Twin core could not load');
   let src=await res.text();
   if(!src.includes('configureMetrics')||!src.includes('data/players.json')){
@@ -65,7 +65,7 @@
         }
       }
     } catch(error){console.warn('Ana oyuncu havuzuyla devam ediliyor',error)}
-    const all=new Map();master.forEach(p=>{if(p&&p.id&&p.name)all.set(Number(p.id),p)});PLAYERS=[...all.values()];BY_ID=all;const configured=configureMetrics(PLAYERS);GAME_METRICS=configured.metrics;TARGET_PLAYERS=configured.targets;SEARCH_PLAYERS=[];
+    const all=new Map();master.forEach(p=>{if(p&&p.id&&p.name)all.set(Number(p.id),p)});PLAYERS=[...all.values()];await window.NXCareer.enrich(PLAYERS,'twin');BY_ID=all;const configured=configureMetrics(PLAYERS);GAME_METRICS=configured.metrics;TARGET_PLAYERS=configured.targets;SEARCH_PLAYERS=[];
     for(const p of PLAYERS){
       if(SEARCH_PLAYERS.length%1024===1023)await new Promise(resolve=>setTimeout(resolve,0));
       p._ctSearchName=normName(p.name);p._ctRecognition=Number(p.recognition_score)||0;p._ctMetricMask=GAME_METRICS.reduce((mask,m,idx)=>hasMetric(p,m.key)?mask|(1<<idx):mask,0);SEARCH_PLAYERS.push(p);

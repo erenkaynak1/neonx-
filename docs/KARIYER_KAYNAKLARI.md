@@ -42,3 +42,8 @@ Oyuncu başına tek ana kayıt ve her kaynak için en fazla bir gözlem kabul ed
 - ozet.json kayıt ve karar sayılarını verir.
 
 Yeni oyuncu eklemek için havuzdaki kimlikle aynı kimliği taşıyan ham kayıtları ekleyip aracı yeniden çalıştırın. Bir kaynağın yeni tarihli kaydını eklerken eski satırını arşivleyin. Ham dosyaları ve raporları depoya yüklemeyin.
+
+## Ortak yan oyun kariyer katmanı (31 Aralık 2026)
+CSV kaynakları depoya konmaz. `python scripts/build_shared_career.py --pool <ana.csv> --evidence <ham.csv>` komutu yalnız kimlik, doğum tarihi, tam kulüp turnuvası sayıları ve mevcut fiziksel ölçümleri `side-games/data/master/career-v1/` altında üretir. A (canlı) birincil ölçümdür; A+B ortalaması olan satırlarda ham A kullanılır. B eksik sezon içerebilir, C eski arşivdir, D kupaları kapsamaz; bunlar ortalamaya katılmaz. Son sütun her alan için kaynak karşılaştırmasını gösterir: s = tek ölçüm, a = B/C ile eşleşme, d = B/C farkı (kapsam/tarih ayrımı gerekir), n = eksik. A'nın doğruluğu bağımsız olarak kanıtlanmış sayılmaz. Sıfır maçlı kariyerlerde sayılar kullanılmaz; kimlik uyuşmazlıkları incelemeye ayrılır. Millî takım ve kulüp geçmişi alanları mevcut doğrulama kanallarında kalır.
+
+Higher or Lower, EN 11 ve Kariyer İkizi çalışma anında ortak katmanı kimlik ve doğum tarihiyle birleştirir; lig/2012+ sayıları tam kariyer sorularına karışmaz. XOX ve bu havuzu kullanan oyunların kulüp/ülke koşulları değişmez, çünkü CSV takım geçmişi bir A takımda oynandığının kanıtı değildir. Transfermarkt haftalık yenilemesi ortak dosyayı silmez; yeni veri geldiğinde yukarıdaki komutla yeniden üretilebilir. Mobil pakete de bu küçük ortak veriler dahil edilir. Web/mobil karışık sürüm çevrimiçi maçları yayımdan önce test edilmelidir.

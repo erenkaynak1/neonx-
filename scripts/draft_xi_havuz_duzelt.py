@@ -106,6 +106,8 @@ def main():
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--log-out', type=pathlib.Path, help='with --dry: write this run\'s changes to a JSON file')
     args = ap.parse_args()
+    if (ROOT / 'draft-xi/data/ozellik-kaynak/neonxi27.csv').exists():
+        ap.error('NEON27 havuzu aktif: eski yetenek kalibrasyonu yeni puanları bozabilir; kulüp/kimlik düzeltmelerini Excel üzerinden yapın.')
     import duckdb
     c = duckdb.connect(str(args.database), read_only=True)
     RAW = load_pool()  # [id, ad, mevkiler, ayak, zf, boy, ülke, kulüp, lig, eski, yaş, a[14], g[4]|null, kaynak, tahmini]

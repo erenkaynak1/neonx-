@@ -117,3 +117,27 @@ test('the same clean contact can be trapped or rebound into a live race', () => 
     assert.ok(!w.events.some((e) => e.kind === 'tackle'));
   }
 });
+
+test('an open cut uses the observed lateral commitment, with no false lean or guaranteed win', () => {
+  for (const side of [-1, 1]) {
+    const w = game(), p = w.owner;
+    const front = { id: 12, x: p.x, y: p.y + 3, vx: -side * 3, vy: 0, age: 0 };
+    const choose = (q, ...others) => takeOn(w, p, [q, ...others], {});
+    const a = choose(front);
+    assert.equal(a.side, side);
+    assert.equal(a.quick, true);
+    assert.equal(choose({ ...front, age: 0.2 }).quick, false);
+    assert.equal(choose({ ...front, vx: 0 }).quick, false);
+    const cover = { ...front, id: 13, x: p.x + side * 3, vx: 0 };
+    assert.equal(choose(front, cover).quick, false);
+    const x = p.x;
+    beginDuel(w, p, a);
+    duelGoals(w);
+    assert.equal(w.duel.cut, w.tick);
+    assert.ok((p.goal.x - x) * side > 0);
+    assert.equal(p.x, x);
+    w.owner = w.players[12];
+    finishDuel(w);
+    assert.equal(w.events.at(-1).kind, 'duelLost');
+  }
+});

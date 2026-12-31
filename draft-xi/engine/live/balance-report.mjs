@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { PLANLAR } from '../../ui/ortak.mjs';
 import { duration } from './draft.mjs';
 import { HZ } from './physics.mjs';
+const first = Number(process.argv[2] ?? 1);
+const last = Number(process.argv[3] ?? 60);
+assert.ok(Number.isSafeInteger(first) && first >= 1 && Number.isSafeInteger(last) && last >= first);
 const matrix = Object.fromEntries(
   PLANLAR.map(([a]) => [a, Object.fromEntries(PLANLAR.map(([b]) => [b, [0, 0, 0]]))]),
 );
@@ -13,11 +16,11 @@ let goals = 0,
   zero = 0;
 for (const line of readFileSync(0, 'utf8').trim().split(/\r?\n/)) {
   const [seed, a, b, x, y, z, ticks] = line.split(',');
-  const key = [seed, a, b].join('/');
+  const key = [+seed, a, b].join('/');
   assert.ok(
     !records.has(key) &&
-      Number(seed) >= 1 &&
-      Number(seed) <= 60 &&
+      table.has(a) && table.has(b) && Number(seed) >= first &&
+      Number(seed) <= last &&
       Number.isInteger(+seed) &&
       +ticks === duration * HZ,
     key,
@@ -34,6 +37,8 @@ for (const line of readFileSync(0, 'utf8').trim().split(/\r?\n/)) {
   goals += +x + +y;
   zero += Number(+x + +y === 0);
   shots += +z;
+  // Mirror matches count towards scoring rates, never towards a plan's advantage.
+  if (a === b) continue;
   for (const [id, f, c] of [
     [a, +x, +y],
     [b, +y, +x],
@@ -44,17 +49,21 @@ for (const line of readFileSync(0, 'utf8').trim().split(/\r?\n/)) {
     row[4] += c;
   }
 }
-assert.equal(records.size, 2160);
+assert.equal(records.size, (last - first + 1) * PLANLAR.length ** 2);
 console.log({ matches: records.size, goals, shotsExcludingHeaders: shots, zero });
 console.table(
   Object.fromEntries(
     Array.from(table, ([id, [wins, draws, losses, scored, conceded]]) => [
       id,
-      { wins, draws, losses, scored, conceded },
+      {
+        wins, draws, losses, scored, conceded,
+        aheadOf: Object.values(matrix[id]).filter(([w, , l]) => w > l).length,
+        behind: Object.values(matrix[id]).filter(([w, , l]) => w < l).length,
+      },
     ]),
   ),
 );
-console.log('W/D/L');
+console.log('W/D/L | ' + [...table.keys()].join(' | '));
 for (const [id, row] of Object.entries(matrix))
   console.log(
     [id, ...Object.entries(row).map(([other, record]) => (id === other ? '—' : record.join('/')))].join(
