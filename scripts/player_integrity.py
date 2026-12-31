@@ -28,6 +28,13 @@ def clean_player(p):
             p['birth_date'] = None
 
 
+def known_for_something_else():
+    """Ids of people who played some club football but are famous for other work (Viktor Orbán, Julio Iglesias): their
+    recognition comes from Wikipedia articles, so they came first in the lists of players everybody is expected to know."""
+    listed = json.loads((MASTER.parent / 'veri-duzeltmeleri.json').read_text(encoding='utf8'))['futbolcu_olarak_taninmayan']
+    return {p['id'] for p in listed['kisiler']}
+
+
 if __name__ == '__main__':
     players = json.loads(MASTER.read_text(encoding='utf8'))
     changed = []
