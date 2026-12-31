@@ -63,7 +63,8 @@ export function restartAt(w, e, last) {
   if (kind === 'kickoff') {
     for (const p of w.active) {
       const depth = p.gk ? 3 : clamp(0.48 * p.base.y, 8, 42);
-      locate(p, p.s ? 68 - p.base.x : p.base.x, p.s ? 105 - depth : depth);
+      const x = p.gk ? 34 : p.s ? 68 - p.base.x : p.base.x;
+      locate(p, x, p.s ? 105 - depth : depth);
     }
     r.target = mates[0];
     locate(r.target, 40, 52.5 - dir * 5);
@@ -74,11 +75,22 @@ export function restartAt(w, e, last) {
       other.filter((p) => !p.gk),
       centre,
     );
+    // Pair the strongest aerial threats first. Keep one player outside
+    // the box for clearances instead of sending all four into the crowd.
+    r.runners = runners.slice(0, 3);
     for (const [i, p] of runners.entries()) {
-      const x = 34 + inward * [-4, 0, 5, -1][i],
-        y = goalY - dir * [8, 10, 8, 16][i];
-      locate(p, x, y, 'runner');
-      locate(markers[i], x + inward * 0.75, y - dir * 1.15, 'mark');
+      locate(p, 34 + inward * [-4, 0, 5, -1][i],
+        goalY - dir * [8, 10, 8, 19][i], i === 3 ? 'edge' : 'runner');
+    }
+    const threat = p => p.a.hed * 0.6 + p.a.str * 0.2 + p.a.posn * 0.2;
+    for (const p of [...r.runners.slice().sort((a, b) => threat(b) - threat(a)), ...runners.slice(3)]) {
+      const merit = q => q.a.mar + 0.35 * q.a.hed - 1.5 * dist(q, p.goal);
+      markers.sort((a, b) => merit(b) - merit(a));
+      const q = markers.shift();
+      if (!q) break;
+      const tight = clamp((q.a.mar - 50) / 45, 0, 1);
+      locate(q, p.goal.x + inward * (1.05 - tight * 1.4),
+        p.goal.y + dir * (2.5 - tight * 1.7), 'mark');
     }
     locate(
       other.find((p) => p.gk),
@@ -86,7 +98,7 @@ export function restartAt(w, e, last) {
       goalY - dir * 1.5,
       'guard',
     );
-    r.target = runners.slice(0, 3).sort((a, b) => b.a.hed - a.a.hed)[0];
+
   } else if (kind === 'goalKick') {
     for (const p of other) if (inArea(taker, p)) locate(p, p.x, side ? 86 : 19);
     locate(mates[0], spot.x < 34 ? 14 : 54, side ? 91 : 14, 'outlet');
@@ -115,6 +127,14 @@ export function resume(w, r) {
   for (const q of w.teams[1 - side]) {
     if (kind === 'goalKick' ? inArea(taker, q) : dist(q, spot) < (kind === 'throwIn' ? 2 : 9.15)) return;
   }
+  if (r.runners) {
+    // Reassess separation at delivery, after the defenders have moved.
+    const value = p => {
+      const room = Math.min(4, ...w.teams[1 - side].map(q => dist(p, q)));
+      return p.a.hed * 0.06 + p.a.posn * 0.02 + room * taker.a.vis / 75 - dist(p, p.goal);
+    };
+    r.target = r.runners.slice().sort((a, b) => value(b) - value(a))[0];
+  }
   const candidates = r.options.filter((p) => !r.target || p === r.target);
   const cost = (p) => dist(p, spot) - 1.35 * Math.min(9, ...w.teams[1 - side].map((q) => dist(q, p)));
   const target = candidates
@@ -126,7 +146,7 @@ export function resume(w, r) {
   if (
     kind === 'corner' &&
     elapsed < 8 * HZ &&
-    r.options.some((p) => p.goal.job === 'runner' && dist(p, p.goal) > 1.25)
+    r.options.some((p) => ['runner', 'edge'].includes(p.goal.job) && dist(p, p.goal) > 1.25)
   )
     return;
   if (kind === 'throwIn' && w.ball.z < 1.85) {
@@ -140,7 +160,7 @@ export function resume(w, r) {
     restart: kind,
     to: target.id,
     x: target.x,
-    y: target.y,
+    y: cross ? target.y - r.dir * 1.5 : target.y,
     runLead: 0,
     speed: cross ? 21 : kind === 'throwIn' ? clamp(length / 0.95, 8, 15) : clamp(10 + length * 0.32, 11, 24),
     skill: cross ? taker.a.cro : length > 23 ? taker.a.lp : taker.a.sp,

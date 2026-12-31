@@ -41,8 +41,8 @@ export function field(team, rivals) {
   for (const side of [team, rivals]) {
     const times = side === team ? own : defence;
     for (const p of side) {
-      const speed = top(p.a),
-        acceleration = accel(p.a),
+      const speed = top(p.a, p.fatigue),
+        acceleration = accel(p.a, p.fatigue),
         delay = (side === team ? 1 : -1) * ageCost(p);
       for (let i = 0; i < size; i++) {
         const cell = grid[i];

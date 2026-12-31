@@ -1,3 +1,4 @@
+import { stretch } from './short-handed.mjs';
 import { applyRuns } from './combinations.mjs';
 import { arrival, clamp, dist, drag, HZ } from './physics.mjs';
 import { farOutlet } from './control-map.mjs';
@@ -80,6 +81,14 @@ export function coverFor(w, s, press) {
 
 // Allocate marks once. A defender may track only a recently observed opponent.
 export function assignMarks(w, s, goals) {
+  // When a centre-back is pulled wide, the remaining line protects the
+  // central run. Keep the press and cover assignments intact.
+  const wide = w.owner && w.owner.s !== s && Math.abs(w.ball.x - 34) > 17 &&
+    depth(s, w.ball.y) < 39 && w.teams[s].some((p) => {
+      const g = goals[p.i];
+      return p.role === 'CB' && (g.job === 'cover' || g.job === 'press') &&
+        (p.x - 34) * Math.sign(w.ball.x - 34) > 11 && Math.abs(g.x - 34) > 11;
+    });
   const pairs = [];
   for (const p of w.teams[s]) {
     const g = goals[p.i];
@@ -87,9 +96,12 @@ export function assignMarks(w, s, goals) {
     for (const q of known(w, p, 1 - s)) {
       if (q.gk || q.id === w.owner?.id || q.age > 0.85) continue;
       const d = dist(q, g);
-      if (d > 12) continue;
+      const inside = wide && (p.role === 'CB' || p.role === 'DM') &&
+        q.age < 0.4 && Math.abs(q.x - 34) < 10 && depth(s, q.y) < 26 &&
+        sign(s) * q.vy < -1 && dist(p, q) < 14;
+      if (d > (inside ? 18 : 12)) continue;
       const continuity = p.goal.mark === q.id ? 3 : 0;
-      const danger = (q.running ? 3 : 0) + clamp((35 - depth(s, q.y)) * 0.13, 0, 4);
+      const danger = (inside ? 4 : 0) + (q.running ? 3 : 0) + clamp((35 - depth(s, q.y)) * 0.13, 0, 4);
       pairs.push({ p, q, g, score: danger + continuity - d * 0.6 - dist(p, q) * 0.35 - q.age * 2 });
     }
   }
@@ -103,6 +115,18 @@ export function assignMarks(w, s, goals) {
     g.x += (q.x + q.vx * anticipate + clamp((34 - q.x) * 0.09, -1, 1) - g.x) * k;
     g.y = clamp(g.y + (q.y + q.vy * anticipate - sign(s) * 1.6 - g.y) * k, 1, 104);
     g.pace = q.running ? 0.96 : 0.84;
+  }
+  if (wide) {
+    // One spare centre-back stays inside rather than following the ball
+    // into the same lane as the covering defender.
+    const spare = best(w.teams[s].filter((p) => {
+      const g = goals[p.i];
+      return p.role === 'CB' && g.job === 'screen' && g.mark == null;
+    }), (p) => -Math.abs(p.x - 34));
+    if (spare) {
+      const g = goals[spare.i];
+      g.x = clamp(g.x, 29, 39);
+    }
   }
   return goals;
 }
@@ -119,12 +143,13 @@ function clearance(p, point, opponents) {
 }
 
 // Find two non-collinear outlets. The first can move inside, the second stays behind the ball.
-function outlets(w, s, goals, free, limit) {
-  const b = w.ball,
-    d = depth(s, b.y);
+function outlets(w, s, goals, free, limit, b = w.ball) {
+  const d = depth(s, b.y);
   const radius = w.tactics[s].passing === 'short' ? 11 : 13;
   const chosen = [];
-  for (const advance of [1, -1]) {
+  // Keep one outlet behind the carrier. During flight only one midfielder breaks forward.
+  const directions = w.owner ? [1, -1] : [1];
+  for (const advance of directions) {
     let option;
     for (const p of free) {
       if (!mid(p) || chosen.includes(p) || dist(p, b) > 32) continue;
@@ -205,6 +230,33 @@ function checkShort(w, s, goals, limit) {
     (q) => runValue(p, wide, q, seen) - dist(wide, q) * 0.16 - dist(p, q) * 0.18 - dist(wide.goal, q) * 0.12,
   );
   if (spot) goals[wide.i] = { ...spot, job: 'check', pace: 0.98 };
+}
+
+// Attack separate posts before the delivery. Preserve committed combinations
+// and the players covering a possible turnover.
+function postRuns(w, s, goals, limit) {
+  const b = w.ball, flank = Math.sign(b.x - 34);
+  if (!w.owner || Math.abs(b.x - 34) < 16 || depth(s, b.y) < 85 || limit < 88) return;
+  const options = w.teams[s].filter(p => p.base.y > 74 && depth(s, p.y) >= 67 &&
+    ['run', 'support', 'decoy', 'wideOutlet', 'outlet'].includes(goals[p.i].job));
+  const near = best(options.filter(p => Math.abs(p.x - 34) < 13),
+    p => p.a.posn * 0.08 - dist(p, { x: 34 + flank * 4, y: depth(s, limit) }));
+  if (!near) return;
+  const far = best(options.filter(p => p !== near && (p.x - 34) * flank <= 0),
+    p => p.a.posn * 0.08 - dist(p, { x: 34 - flank * 5, y: depth(s, limit) }));
+  if (!far) return;
+  for (const p of [near, far]) {
+    const side = p === near ? flank : -flank;
+    const rivals = known(w, p, 1 - s).filter(q => !q.gk && q.age < 0.45);
+    const target = best([4, 7, 3].map(offset => ({
+      x: 34 + side * offset, y: depth(s, Math.min(limit, (p === near ? 98 : 96) - (offset === 7 ? 2 : 0))),
+    })), point => {
+      const room = Math.min(5, ...rivals.map(q => dist(point, { x: q.x + q.vx * 0.3, y: q.y + q.vy * 0.3 })));
+      return room * p.a.posn / 100 - 0.24 * Math.abs(Math.abs(point.x - 34) - 4) -
+        0.12 * dist(point, p);
+    });
+    goals[p.i] = { ...target, job: 'run', pace: 1 };
+  }
 }
 
 // Leave the first runner high. A midfielder arrives behind the front line for a cutback.
@@ -359,7 +411,21 @@ export function coordinate(w, s, goals, line, counter) {
       }
     }
   }
-  if (w.owner) outlets(w, s, goals, spare(), limit);
+  if (w.owner) {
+    outlets(w, s, goals, spare(), limit);
+  } else if (
+    t.line === 'low' && t.onWin === 'counter' && w.receiver && w.groundPassAt != null &&
+    !w.shot && sign(s) * b.vy > 6 && d > 32 && d < 70
+  ) {
+    // Support the projected reception while the pass is still travelling.
+    // The race target already accounts for reach and rolling friction.
+    const meet = goals[w.receiver.i];
+    if (meet?.job === 'race' && line < 79 && depth(s, meet.y) > Math.max(52.5, d + 2) && depth(s, meet.y) < line &&
+        known(w, w.receiver, 1 - s).some((r) =>
+          !r.gk && r.age < 0.55 && sign(s) * (b.y - r.y) > 1 && dist(b, r) < 16)) {
+      outlets(w, s, goals, spare().filter((p) => p.role !== 'DM'), limit, meet);
+    }
+  }
   // When the wide player carries, make the inside midfielder an immediate diagonal outlet.
   if (wing && Math.abs(b.x - 34) > 18 && d < 90) {
     const link = best(
@@ -385,8 +451,10 @@ export function coordinate(w, s, goals, line, counter) {
       goals[p.i] = farOutlet(b, p, goals[p.i], limit, known(w, p, 1 - s), [p, ...known(w, p, s)]);
     }
   }
+  if (w.teams[s].length > w.teams[1 - s].length) stretch(w, s, goals, limit);
   checkShort(w, s, goals, limit);
   applyRuns(w, s, goals, limit);
+  postRuns(w, s, goals, limit);
   lateArrival(w, s, goals, limit);
   // Reserve lanes in tactical priority order. Never displace a player racing for the ball.
   const fixed = [],

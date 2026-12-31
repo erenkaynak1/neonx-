@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { fixture, wingTrial, spaceStart } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
-import { delivery, tackleEdge, crossTarget, shotSkill, passSkill } from './technique.mjs';
+import { drivenSpeed, delivery, tackleEdge, crossTarget, shotSkill, passSkill } from './technique.mjs';
 import { roll, separate } from './physics.mjs';
 import { duels, deliveries, tactic } from './technique-report.mjs';
 const [home, away] = fixture();
@@ -118,5 +118,48 @@ test('distance blends short and long technique without a sudden change at the ol
     assert.ok(Math.abs(skill(a, centre - 0.01) - skill(a, centre + 0.01)) < 0.21);
     assert.equal(skill(a, 0), near);
     assert.equal(skill(a, 45), far);
+  }
+});
+
+test('a driven ball respects the relative speed of the first touch in either direction', () => {
+  for (const dir of [-1, 1]) {
+    const from = { x: 34, y: 52 };
+    const target = { x: 34, y: 52 + dir * 18 };
+    const speed = (along, across = 0, ft = 70, service = 92, pressure = 1) =>
+      drivenSpeed(from, { vx: across, vy: dir * along, a: { ft } }, target, 16, service, pressure);
+    assert.equal(speed(-5), 16);
+    assert.ok(speed(-2) < speed(0));
+    assert.ok(speed(0, 7) < speed(0));
+    assert.ok(speed(-3, 0, 90) > speed(-3, 0, 60));
+    assert.equal(speed(4), 19);
+    assert.equal(speed(4, 0, 90, 60), 16);
+    assert.equal(speed(4, 0, 90, 92, 0), 16);
+    assert.ok(speed(4, 0, 90, 65) < speed(4, 0, 90, 90));
+  }
+});
+
+test('late tackles depend on reach, relative motion and control on either side', () => {
+  for (const dir of [-1, 1]) {
+    const w = start({ home, away });
+    const p = w.players[9], q = w.players[14];
+    Object.assign(p, { x: 34 + dir, y: 50 });
+    Object.assign(q, { x: 34, y: 50, vx: 2 * dir, vy: 0 });
+    Object.assign(p.a, { ft: 90, dri: 90 });
+    Object.assign(q.a, { tac: 80, mar: 60 });
+    const edge = (speed, reach = 0.88) =>
+      tackleEdge(p, q, { x: 34 + dir * reach, y: 50, vx: speed * dir, vy: 0 });
+    const loss = () => edge(2) - edge(7);
+    const late = loss();
+    assert.ok(late > 0);
+    assert.equal(edge(-3), edge(2));
+    assert.equal(edge(7, 0.4), edge(2, 0.4));
+    q.a.mar = 95;
+    assert.ok(loss() < late);
+    q.a.mar = 60;
+    p.a.ft = 55;
+    assert.ok(loss() < late);
+    const moving = edge(7);
+    q.vx = 0;
+    assert.equal(edge(5), moving);
   }
 });

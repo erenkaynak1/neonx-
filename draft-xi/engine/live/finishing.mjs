@@ -14,6 +14,9 @@ export function shotPlan(p, rivals, skill, pressure) {
     keeper &&
     keeper.age < 0.4 &&
     Math.abs(keeper.y - y) > 6 &&
+    Math.abs(keeper.y - y) < range &&
+    Math.abs(keeper.x - (34 + (p.x - 34) * Math.abs(keeper.y - y) / range)) < 3 &&
+    keeper.vy * (p.s ? -1 : 1) < 2 &&
     range > 11 &&
     range < 21 &&
     dist(p, keeper) > 4 &&
@@ -35,7 +38,14 @@ export function shotPlan(p, rivals, skill, pressure) {
       if (r.gk) gap = Math.min(4, space);
       else block = Math.max(block, clamp((1.1 - space) / 0.75, 0, 1));
     }
-    const value = (chip ? 0 : gap) - block * 3 - Math.abs(offset) * (0.11 + pressure * 0.18) - length * 0.025;
+    // A fresh lateral commitment gives a composed finisher a reverse option.
+    const reverse = !chip && keeper && keeper.age < 0.25 && range < 16 &&
+      Math.abs(keeper.y - y) < range && Math.abs(keeper.x - 34) < 3 &&
+      (x - keeper.x) * keeper.vx < 0
+      ? clamp((Math.abs(keeper.vx) - 1) / 2, 0, 1) * clamp((skill - 55) / 35, 0, 1) *
+        (1 - pressure) * (1 - block) * clamp(gap - 0.6, 0, 1)
+      : 0;
+    const value = reverse + (chip ? 0 : gap) - block * 3 - Math.abs(offset) * (0.11 + pressure * 0.18) - length * 0.025;
     if (!best || value > best.value + 1e-6) best = { x, y, value, block };
   }
   // A recent sighting of a keeper off the line can justify trading pace
@@ -52,6 +62,15 @@ export function shotPlan(p, rivals, skill, pressure) {
     const arcSpeed = Math.expm1(0.012 * dist(p, best)) / (0.012 * flight);
     return { x: best.x, y, speed: speed + (Math.min(speed, arcSpeed) - speed) * dip,
       style: 'dip', height: 0.55 + 1.23 * dip, block: best.block };
+  }
+  // A balanced striker can drive an unobstructed shot from the edge
+  // of the box. A tighter angle favours placement over raw speed.
+  const drive = !chip && best.block < 0.2 && range >= 17 && range <= 26 &&
+    Math.abs(p.x - 34) < 10 && pressure < 0.45 && p.a.str >= 65;
+  if (drive) {
+    const power = clamp((p.a.str - 55) / 40, 0, 1);
+    return { x: best.x, y, speed: speed + 2 + 3 * power, style: 'driven',
+      height: 0.78 + power * clamp((skill - 55) / 35, 0, 1), block: best.block };
   }
   return {
     x: best.x,
@@ -81,10 +100,13 @@ export function guard(w, p) {
     d < 19 &&
     !known(w, p, s).some((q) => depth(s, q.y) < d && dist(q, rival) < 5);
   const step = clear ? (0.3 + 0.0045 * (p.a.one ?? 50)) * Math.min(6, d * 0.43) : clamp(d * 0.16, 1, 4);
+  // A closing attacker can shift the angle before the next touch.
+  // Project only a fresh observation, never the intended shot target.
+  const lead = clear ? clamp((p.a.one ?? 50) / 100 - rival.age * 2, 0, 1) * 0.25 : 0;
   const ratio = clamp(step / Math.max(1, d), 0, 1);
   const position = 0.55 + 0.0045 * (p.a.gpos ?? 50);
   return {
-    x: 34 + clamp((b.x - 34) * ratio * position, -3.35, 3.35),
+    x: 34 + clamp((b.x - 34 + (rival?.vx ?? 0) * lead) * ratio * position, -3.35, 3.35),
     y: depth(s, step),
     pace: clear ? 0.96 : 0.76,
     job: 'guard',
@@ -122,12 +144,17 @@ export function respond(w) {
   }
   if (!shot.target) {
     const t = clamp((p.y - b.y) / (b.vy || 0.001), 0, 0.8);
-    const x = clamp(b.x + b.vx * t, 29.7, 38.3);
+    const x = shot.guess ? 34 + shot.guess * 2.7 : clamp(b.x + b.vx * t, 29.7, 38.3);
+    shot.pushX = p.x;
     shot.target = { x, y: p.y, pace: 1, job: 'dive' };
     p.poseKind = Math.abs(x - p.x) <= 0.65 ? 'set' : x < p.x ? 'diveL' : 'diveR';
     p.poseUntil = w.tick + 42;
     if (Math.abs(x - p.x) > 0.65 && t > 0) {
-      const impulse = Math.sign(x - p.x) * Math.min(4.8, Math.abs(x - p.x) / Math.max(0.15, t));
+      // A keeper moving the wrong way must first arrest that momentum.
+      const side = Math.sign(x - p.x);
+      const wrongFoot = clamp(-side * p.vx / 4, 0, 1);
+      const push = (2.2 + (p.a.ref ?? 50) * 0.022) * (1 - 0.35 * wrongFoot);
+      const impulse = side * Math.min(push, Math.abs(x - p.x) / Math.max(0.15, t));
       p.vx = clamp(p.vx * 0.32 + impulse, -5, 5);
       p.vy *= 0.32;
     }
@@ -144,10 +171,16 @@ export function saveContact(w, p, b, old) {
   const shot = w.shot;
   const reach = clamp((w.tick - 1 - shot.react) / 10, 0, 1);
   // Lateral reach extends after the push-off. Do not give the same extra reach forwards.
-  const radius = 0.55 + reach * 1.05;
+  // A full lateral stretch and a vertical jump share the same arm span.
+  // Use the lower height over the step to keep a descending ball eligible.
+  const high = clamp((Math.min(old.z, b.z) - 1.1) / 1.42, 0, 1);
+  const radius = 0.55 + reach * 1.05 * Math.sqrt(1 - high * high);
   const factor = 0.55 / radius;
   const body = { ...p, x: p.x * factor, prevX: p.prevX * factor };
-  return contact(body, { ...b, x: b.x * factor }, { ...old, x: old.x * factor }, 0.55, 1.88 + 0.64 * reach);
+  // The chest drops as the keeper travels sideways after takeoff.
+  const dive = clamp((Math.abs(p.x - (shot.pushX ?? p.x)) - 0.5) / 1.5, 0, 1);
+  const height = 1.88 + 0.64 * reach - 0.95 * dive;
+  return contact(body, { ...b, x: b.x * factor }, { ...old, x: old.x * factor }, 0.55, height);
 }
 
 export function save(w, p) {
@@ -156,11 +189,20 @@ export function save(w, p) {
   const stretch = dist(p, b);
   const capacity =
     17 + (p.a.ref ?? 50) * 0.105 + (p.a.str - 65) * 0.045 + (b.z > 1.3 ? ((p.a.ghd ?? 50) - 65) * 0.09 : 0);
-  if (speed + Math.max(0, stretch - 0.65) * 8 <= capacity && stretch < 1.25) return 'keeper';
-  const side = Math.sign(b.x - p.x) || Math.sign(b.vx) || 1;
-  b.vx = side * speed * 0.38;
-  b.vy = (p.s ? -1 : 1) * speed * 0.24;
-  b.vz = clamp(speed * 0.12, 1, 4);
+  const impact = Math.hypot(b.vx - p.vx, b.vy - p.vy, b.vz);
+  if (impact + Math.max(0, stretch - 0.65) * 8 <= capacity && stretch < 1.25) return 'keeper';
+  // A square contact allows a deliberate push towards the outside.
+  // At full extension the keeper can only deflect on the contact side.
+  const reach = clamp((stretch - 0.45) / 0.95, 0, 1);
+  const set = clamp(((p.a.gpos ?? 50) - 40) / 55, 0, 1) * (1 - reach);
+  const contactSide = Math.sign(b.x - p.x) || Math.sign(b.vx);
+  const outside = Math.sign(b.x - 34);
+  const side = (set > 0.5 && outside) || contactSide || outside || (p.s ? -1 : 1);
+  const angle = 0.74 + set * 0.63;
+  const reboundSpeed = speed * (0.45 - 0.06 * set);
+  b.vx = side * reboundSpeed * Math.sin(angle);
+  b.vy = (p.s ? -1 : 1) * reboundSpeed * Math.cos(angle);
+  b.vz = clamp(speed * (0.12 - 0.04 * set), 1, 4);
   p.ready = w.tick + 23;
   return 'parry';
 }
@@ -173,7 +215,9 @@ export function shotSpread(p, a) {
   const sideways = Math.abs(p.vx * dy - p.vy * dx) / len;
   const turn = 1 - (Math.cos(p.face) * dx + Math.sin(p.face) * dy) / len;
   return (
-    0.085 +
+    (a.style === 'driven' ? 0.11 : a.style === 'penalty' ? 0.045 : 0.085) -
+    (a.style === 'placed' ? 0.035 * clamp((a.skill - 60) / 35, 0, 1) *
+      clamp((16 - len) / 5, 0, 1) * clamp(1 - a.pressure / 0.45, 0, 1) : 0) +
     (100 - a.skill) * 0.0023 +
     a.pressure * 0.09 +
     sideways * 0.009 +

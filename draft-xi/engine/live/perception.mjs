@@ -24,6 +24,7 @@ export function scan(w, p) {
       vx: q.vx,
       vy: q.vy,
       gk: q.gk,
+      fatigue: q.fatigue,
       a: { pac: q.a.pac, ft: q.a.ft },
       lean: w.duel?.attacker === q.id && w.tick < w.duel.cut ? Math.sign(q.goal.x - q.x) : 0,
       job: q.goal.job,

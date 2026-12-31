@@ -45,3 +45,12 @@ export function approach(p, rivals) {
   }
   return clamp((edge - 0.12) / 0.45, 0, 1);
 }
+
+// Discount only the extra metres of a speculative long ball. A clear lane
+// with a reachable target retains its full value, including on counters.
+export function usefulProgress(forward, length, space, read) {
+  if (forward <= 0 || length <= 22) return forward;
+  const late = clamp((space.ready - space.flight - 0.18) / 0.6, 0, 1);
+  const closed = clamp(-Math.min(space.gap, space.window) / 0.5, 0, 1);
+  return forward - Math.min(forward, length - 22) * read * Math.max(late, closed);
+}

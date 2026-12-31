@@ -1,3 +1,4 @@
+import { composure, kickTiming } from './matchup.mjs';
 import { tackleEdge, delivery } from './technique.mjs';
 import { restartAt } from './restarts.mjs';
 import { challenge, whistle, prepare } from './referee.mjs';
@@ -18,7 +19,7 @@ import { linkPlay } from './combinations.mjs';
 import { FORMATIONS, zonePoint } from '../formations.mjs';
 import { makeRng } from '../core.mjs';
 import { shape, decide, offsideLine, beyond } from './intent.mjs';
-import { move, roll, contact, boundary, separate, dist, clamp, HZ } from './physics.mjs';
+import { move, exert, roll, contact, boundary, separate, dist, clamp, HZ } from './physics.mjs';
 
 import { scan } from './perception.mjs';
 import { firstTouch, carryTouch, tackleTouch } from './touch.mjs';
@@ -56,6 +57,9 @@ export function start({ home, away, seed = 1, continuous = false, tacticHome = {
         vy: 0,
         face: s ? -Math.PI / 2 : Math.PI / 2,
         stride: 0,
+        fatigue: 0,
+        strain: 0,
+        exertion: 0,
         memory: [],
         ready: 0,
         kick: 0,
@@ -86,6 +90,7 @@ export function start({ home, away, seed = 1, continuous = false, tacticHome = {
     tick: 0,
     side: 0,
     rng: makeRng(seed),
+    keeperRng: makeRng(seed ^ 0x43ac510d),
     events: [],
     turnover: -1000,
     next: 18,
@@ -129,12 +134,9 @@ function gain(w, p, kind, touch = null) {
   ) {
     w.next -= Math.round(9 * touch.pressure * composure(p, p.a.sp));
   }
+  w.next += Math.round(3 * p.fatigue);
   w.cushion = touch ? Math.min(7, touch.ticks) : 0;
   record(w, kind, p, { from: w.previous?.id, distance: dist(p, w.ball), touch });
-}
-// Shorten the wind-up only for a recently scanned pass under pressure.
-function composure(p, skill) {
-  return clamp((0.45 * skill + 0.3 * p.a.vis + 0.25 * p.a.ft - 60) / 32, 0, 1);
 }
 function release(w, p, a) {
   const b = w.ball;
@@ -171,6 +173,14 @@ function release(w, p, a) {
   b.vy = speed * Math.sin(angle);
   b.vz = a.cross ? flight.vz : a.kind === 'shot' ? launchHeight(length, a, w.rng.roll() / 5000 - 1) : 0;
   w.shot = a.kind === 'shot' ? watchShot(w, p) : null;
+  if (w.shot && a.guess) {
+    w.shot.guess = a.guess;
+    w.shot.react = w.tick + Math.round(16 - 0.09 * (w.players[w.shot.id].a.ref ?? 50));
+  }
+  if (w.shot && a.wall) {
+    w.shot.wall = a.wall;
+    w.shot.kickedAt = w.tick;
+  }
   p.ready = w.tick + 15;
   p.kick = p.ready;
   w.previous = w.lastTouch = p;
@@ -240,6 +250,9 @@ function free(w, old) {
   for (const p of w.active) {
     if (w.tick < p.ready) continue;
     const hands = p.gk && inArea(p, old);
+    const wallTime = w.shot?.wall?.includes(p.id) ? (w.tick - w.shot.kickedAt) / HZ : Infinity;
+    const wall = wallTime <= 0.6;
+    const lift = wall ? Math.max(0, (wallTime - 0.11) * (0.6 - wallTime) * 4.905) : 0;
     let t =
       hands && w.shot?.id === p.id
         ? saveContact(w, p, b, old)
@@ -248,7 +261,7 @@ function free(w, old) {
             b,
             old,
             hands ? 1 + (p.a.ref ?? 50) * 0.009 : 0.46 + p.a.ft * 0.004,
-            hands ? 2.55 : 1.02,
+            hands ? 2.55 : wall ? 1.66 + lift : 1.02,
           );
     if (hands && t <= 1 && !inArea(p, { x: old.x + (b.x - old.x) * t, y: old.y + (b.y - old.y) * t }))
       t = contact(p, b, old, 0.46 + p.a.ft * 0.004, 1.02);
@@ -271,6 +284,7 @@ function free(w, old) {
     if (w.shot && b.vy * (w.players[w.shot.id].s ? 1 : -1) <= 0) w.shot = null;
     if (w.shot) {
       w.shot.react = w.tick + 7;
+      w.shot.guess = null;
       w.shot.target = null;
       w.shot.hold = { ...w.players[w.shot.id].goal };
     }
@@ -286,10 +300,24 @@ function free(w, old) {
   const p = winner;
   w.lastTouch = p;
   w.directRestart = null;
+  if (w.shot?.wall?.includes(p.id) && w.tick - w.shot.kickedAt <= 0.6 * HZ) {
+    // Deflect off the wall without granting control at chest height.
+    const nx = b.x - p.x, ny = b.y - p.y;
+    const dot = Math.min(0, b.vx * nx + b.vy * ny) / Math.max(0.01, nx * nx + ny * ny);
+    b.vx = (b.vx - 1.55 * dot * nx) * 0.52;
+    b.vy = (b.vy - 1.55 * dot * ny) * 0.52;
+    b.vz *= 0.35;
+    p.ready = w.tick + 10;
+    w.shot = null;
+    w.reboundAt = w.tick;
+    record(w, 'deflect', p, { wall: true, from: w.previous.id });
+    return;
+  }
   if (header) {
     const { kind, ...detail } = redirect(w, p);
     record(w, kind, p, { from: w.previous.id, ...detail });
     w.previous = p;
+    if (kind === 'clearance') w.reboundAt = w.tick;
     if (p.s !== w.side) {
       w.turnover = w.tick;
       w.supportRoll = w.supportRng.roll();
@@ -407,23 +435,10 @@ function control(w, p) {
     if (w.link) w.link.lookAt = w.tick + Math.round(25 - 0.13 * p.a.vis);
     if (a.kind === 'takeOn') {
       beginDuel(w, p, a);
-      record(w, 'takeOn', p, { opponent: a.opponent, side: a.side, room: a.room });
+      record(w, 'takeOn', p, { opponent: a.opponent, side: a.side, room: a.room, quick: a.quick });
     } else if (a.kind !== 'carry') {
-      const turn = Math.abs(
-        Math.atan2(
-          Math.sin(Math.atan2(a.y - p.y, a.x - p.x) - p.face),
-          Math.cos(Math.atan2(a.y - p.y, a.x - p.x) - p.face),
-        ),
-      );
-      const quick =
-        (p.s ? 105 - p.y : p.y) < 60 && a.kind === 'pass' && !a.cross && a.pressure > 0.35 && a.seenAgo < 0.4
-          ? a.pressure * composure(p, a.skill)
-          : 0;
-      w.action = {
-        ...a,
-        quick,
-        at: w.tick + Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * Math.max(quick, a.urgency ?? 0))),
-      };
+      const { quick, ticks } = kickTiming(p, a);
+      w.action = { ...a, quick, at: w.tick + ticks };
     }
   }
   if (w.action && w.tick >= w.action.at && dist(p, b) < 1 && b.z < 0.1) return release(w, p, w.action);
@@ -468,11 +483,17 @@ export function step(w) {
     if (p.jump && !jumpHeight(p, w.tick)) p.jump = null;
     p.prevX = p.x;
     p.prevY = p.y;
-    if (p.jump) {
+    if (w.shot?.wall?.includes(p.id) && w.tick - w.shot.kickedAt <= 0.6 * HZ) {
+      p.vx = p.vy = 0;
+    } else if (p.jump) {
       // No steering in mid-air. Keep take-off momentum until landing.
       p.x = clamp(p.x + p.vx / HZ, 0, 68);
       p.y = clamp(p.y + p.vy / HZ, 0, 105);
-    } else move(p);
+    } else {
+      const vx = p.vx, vy = p.vy;
+      move(p);
+      exert(p, vx, vy);
+    }
     const focus = p.jump
       ? w.ball
       : p === w.owner

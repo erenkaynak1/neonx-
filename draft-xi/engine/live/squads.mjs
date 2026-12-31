@@ -223,7 +223,7 @@ export function reboundStart(w, wide = false) {
   w.owner.a.fin = 85;
   w.players[11].a.ref = 95;
   Object.assign(w.players[8], { x: 24, y: 88, vy: 4 });
-  Object.assign(w.players[14], { x: wide ? 21 : 24, y: 91, vy: 3 });
+  Object.assign(w.players[14], { x: wide ? 23 : 26, y: 91, vy: 3 });
   return w;
 }
 
