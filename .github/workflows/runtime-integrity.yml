@@ -100,7 +100,7 @@ jobs:
         run: node scripts/build_draft_xi_pool.mjs --check && node scripts/test_draft_xi_pool.mjs 120
       - name: Draft XI Excel player pool (havuz-neon.mjs matches the Excel, engine-ready)
         if: ${{ !cancelled() }}
-        run: pip install --disable-pip-version-check openpyxl && python scripts/draft_xi_havuz_excel_oku.py --check && node scripts/test_draft_xi_pool_neon.mjs 120
+        run: pip install --disable-pip-version-check openpyxl && python scripts/draft_xi_havuz_excel_oku.py --check && python scripts/test_draft_xi_neon27.py && node scripts/test_draft_xi_pool_neon.mjs 120
       - name: Açık Artırma topic list integrity
         if: ${{ !cancelled() }}
         run: node scripts/test_acik_artirma_konular.mjs
@@ -180,6 +180,7 @@ jobs:
           python scripts/test_verified_players.py
           python scripts/build_side_slim.py --check
           node scripts/test_side_slim.mjs
+          node scripts/test_shared_career.mjs
           node scripts/test_party_proposal.cjs
       - name: Validate committed player pools
         if: ${{ !cancelled() }}
