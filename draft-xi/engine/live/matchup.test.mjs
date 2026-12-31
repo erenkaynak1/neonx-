@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outlet, escapeValue, releaseWindow } from './matchup.mjs';
+import { outlet, escapeValue, releaseWindow, kickTiming, closingCost } from './matchup.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 
 test('Wide outlet disappears when a marker comes across', () => {
@@ -63,5 +63,39 @@ test('a fresh onside run can shorten preparation but an unsafe pass cannot', () 
     assert.equal(read({ ...q, vy: -q.vy }), 0);
     assert.equal(read(q, 65, { ...safe, risk: 0.3 }), 0);
     assert.equal(read(q, 65, { ...safe, gap: -0.2 }), 0);
+  }
+});
+
+test('a narrow pass can close during the turn, while a quick release preserves it', () => {
+  const p = { x: 34, y: 32, s: 0, face: Math.PI / 2, a: { vis: 92, ft: 95 } };
+  const pass = { kind: 'pass', x: 34, y: 47, seenAgo: 0, pressure: 0.8, skill: 92 };
+  const turn = { ...pass, y: 17 };
+  const space = { gap: 0.4, window: 0.18 };
+  assert.equal(closingCost(p, pass, space), 0);
+  assert.ok(closingCost(p, turn, space) > 0);
+  assert.equal(closingCost(p, turn, safe), 0);
+  assert.equal(closingCost(p, { ...turn, cross: true }, space), 0);
+  assert.equal(closingCost(p, { ...turn, pressure: 0 }, space), 0);
+  assert.ok(kickTiming(p, pass).ticks < kickTiming(p, turn).ticks);
+  assert.ok(kickTiming(p, pass).ticks < kickTiming(p, { ...pass, skill: 55 }).ticks);
+  assert.ok(closingCost(p, turn, { gap: -0.1, window: 0.18 }) >= closingCost(p, turn, space));
+});
+
+test('a lone presser exposes a forward run only when the next lane is clear', () => {
+  for (const s of [0, 1]) {
+    const dir = s ? -1 : 1;
+    const y = (d) => s ? 105 - d : d;
+    const p = { x: 34, y: y(35), s, a: { vis: 88 } };
+    const marker = { x: 34, y: y(40), vx: 0, vy: -4 * dir, age: 0 };
+    const cover = { x: 45, y: y(61), vx: 0, vy: 0, age: 0 };
+    const rate = (speed, rivals = [marker], service = 90, age = 0, space = safe) =>
+      escapeValue(p, { running: true, vy: speed * dir, age }, { x: 45, y: y(55) }, rivals, space, service);
+    assert.ok(rate(6) > rate(3));
+    assert.ok(rate(6) > rate(6, [marker], 55));
+    assert.equal(rate(6, [marker, cover]), 0);
+    assert.equal(rate(6, [{ ...marker, vy: 0 }]), 0);
+    assert.equal(rate(-6), 0);
+    assert.equal(rate(6, [marker], 90, 0.5), 0);
+    assert.equal(rate(6, [marker], 90, 0, { ...safe, gap: -0.1 }), 0);
   }
 });

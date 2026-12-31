@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fixture } from './squads.mjs';
 import { start, step } from './play.mjs';
 import { shape, decide } from './intent.mjs';
-import { sprintLane, weightPass } from './transition.mjs';
+import { sprintLane, weightPass, usefulProgress } from './transition.mjs';
 import { planTaktik } from '../../ui/ortak.mjs';
 
 const [home, away] = fixture();
@@ -166,4 +166,89 @@ test('wide second runs stretch either flank and respect a closed channel', () =>
     assert.equal(inside.length, 2);
     assert.ok(inside.every((g) => Math.abs(g.x - 34) <= 16));
   }
+});
+
+test('midfielders support the projected reception before a press-breaking pass arrives', () => {
+  for (const s of [0, 1]) {
+    const w = start({ home, away });
+    const y = (d) => s ? 105 - d : d;
+    w.side = s;
+    w.tactics[s] = planTaktik('kontra');
+    w.tick = 90;
+    w.owner = null;
+    w.groundPassAt = 72;
+    const team = w.teams[s], opponents = w.teams[1 - s];
+    w.receiver = team[9];
+    Object.assign(w.ball, { x: 34, y: y(46), vx: 0, vy: s ? -14 : 14 });
+    Object.assign(w.receiver, { x: 34, y: y(58) });
+    for (const p of opponents) p.y = y(p.gk ? 100 : 76);
+    for (const i of [5, 6, 7]) Object.assign(team[i], { x: 22 + 12 * (i - 5), y: y(49) });
+    const marker = opponents[6];
+    const sight = { ...runner(36, y(42)), s: 1 - s, id: marker.id, tick: w.tick };
+    w.receiver.memory[marker.id] = sight;
+    const goals = shape(w, s);
+    const meet = goals[9];
+    assert.equal(meet.job, 'race');
+    const support = goals.filter((g) => g.job === 'outlet');
+    assert.equal(support.length, 1);
+    assert.ok(support.some((g) => y(g.y) > y(meet.y)));
+    assert.notEqual(goals[5].job, 'outlet');
+    w.tactics[s] = planTaktik('dengeli');
+    assert.ok(!shape(w, s).some((g) => g.job === 'outlet'));
+    w.tactics[s] = planTaktik('kontra');
+    sight.tick -= 40;
+    const stale = shape(w, s);
+    assert.deepEqual(stale[9], meet);
+    assert.ok(!stale.some((g) => g.job === 'outlet'));
+    sight.tick = w.tick;
+    for (const p of opponents) if (!p.gk) p.y = y(91);
+    assert.ok(!shape(w, s).some((g) => g.job === 'outlet'));
+    for (const p of opponents) if (!p.gk) p.y = y(76);
+    w.ball.vy *= -1;
+    assert.ok(!shape(w, s).some((g) => g.job === 'outlet'));
+  }
+});
+
+function chance(s, keeperY, age = 0) {
+  const w = start({ home, away, tacticHome: planTaktik('kontra'), tacticAway: planTaktik('kontra') });
+  const p = w.owner = w.teams[s][7];
+  const y = (d) => s ? 105 - d : d;
+  Object.assign(p, { x: 30, y: y(68), memory: [] });
+  Object.assign(w.ball, { x: p.x, y: p.y });
+  const q = w.teams[s][9];
+  p.memory[q.id] = {
+    ...runner(34, y(83)), id: q.id, s, running: true, vy: s ? -4 : 4,
+    tick: -age, a: { pac: 85, ft: 85 },
+  };
+  const k = w.teams[1 - s][0];
+  p.memory[k.id] = { ...runner(34, y(keeperY)), id: k.id, s: 1 - s, gk: true, tick: 0 };
+  return decide(w, p);
+}
+
+test('a keeper coming out shortens the through ball until the lane closes', () => {
+  for (const s of [0, 1]) {
+    const deep = chance(s, 103);
+    const closer = chance(s, 98);
+    for (const pass of [deep, closer]) {
+      assert.equal(pass.kind, 'pass');
+      assert.ok(pass.through);
+      assert.ok(pass.space.window > 0 && pass.space.gap > 0);
+      assert.equal(pass.space.risk, 0);
+    }
+    assert.ok(Math.abs(closer.runLead) < Math.abs(deep.runLead));
+    assert.equal(chance(s, 98, 30).kind, 'carry');
+    assert.equal(chance(s, 95).kind, 'carry');
+  }
+});
+
+test('a long forward pass keeps its value when both the route and the reception are safe', () => {
+  const clear = { ready: 1.5, flight: 1.8, gap: 0.3, window: 0.45 };
+  const late = { ...clear, ready: 2.6 };
+  const blocked = { ...clear, gap: -0.5 };
+  assert.equal(usefulProgress(32, 36, clear, 1), 32);
+  assert.ok(usefulProgress(32, 36, late, 1) < usefulProgress(32, 36, late, 0.5));
+  assert.ok(usefulProgress(32, 36, blocked, 1) < 32);
+  assert.equal(usefulProgress(15, 18, blocked, 1), 15);
+  assert.equal(usefulProgress(-5, 36, late, 1), -5);
+  assert.equal(usefulProgress(3, 40, late, 1), 0);
 });

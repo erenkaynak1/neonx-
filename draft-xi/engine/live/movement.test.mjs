@@ -197,3 +197,82 @@ test('cover reads the runner only after reacting to a threatening pass at either
     assert.equal(target(), ordinary);
   }
 });
+
+test('wide centre-back cover leaves one spare inside and hands a fresh run to one marker', () => {
+  for (const s of [0, 1]) for (const flank of [-1, 1]) {
+    const w = setup(), team = w.teams[s], rivals = w.teams[1 - s];
+    const y = (d) => s ? 105 - d : d;
+    const x = (d) => 34 + flank * d;
+    w.tick = 60;
+    w.owner = rivals[8];
+    Object.assign(w.ball, { x: x(26), y: y(25) });
+    const cb = team[3], dm = team[5], runner = rivals[9];
+    team[2].x = x(17);
+    for (const p of [cb, dm]) {
+      Object.assign(p, { x: x(2), y: y(18) });
+      p.memory = [];
+    }
+    const plan = (wide = true) => {
+      const g = team.map(() => ({ job: 'wait', x: 34, y: y(15) }));
+      g[2] = { job: 'cover', x: x(wide ? 19 : 6), y: y(20) };
+      g[3] = { job: 'screen', x: x(10), y: y(15) };
+      g[5] = { job: 'screen', x: x(11), y: y(15) };
+      return assignMarks(w, s, g);
+    };
+    assert.equal(plan()[3].x, x(5));
+    assert.equal(plan(false)[3].x, x(10));
+    team[2].x = x(6);
+    assert.equal(plan()[3].x, x(10));
+    team[2].x = x(17);
+    for (const p of [cb, dm]) {
+      p.memory[runner.id] = { id: runner.id, s: 1 - s, x: x(-5), y: y(15),
+        vx: 0, vy: s ? 3 : -3, tick: w.tick };
+    }
+    const goals = plan();
+    assert.equal(goals.filter((g) => g.mark === runner.id).length, 1);
+    assert.equal(goals[2].x, x(19));
+    assert.ok(!plan(false).some((g) => g.mark === runner.id));
+    w.tick += 30;
+    assert.ok(!plan().some((g) => g.mark === runner.id));
+  }
+});
+
+function postScene(flank, marked, line = 99, age = 0) {
+  const w = setup();
+  Object.assign(w.owner, { x: 34 + flank * 22, y: 91 });
+  Object.assign(w.ball, { x: w.owner.x, y: 91 });
+  const p = w.players[9];
+  Object.assign(p, { x: 34, y: 88, face: Math.PI / 2 });
+  Object.assign(w.players[8], { x: 34 - flank * 14, y: 83 });
+  Object.assign(w.players[7], { x: 34 + flank * 7, y: 79 });
+  for (const q of w.teams[1]) q.y = q.gk ? 103 : 81;
+  Object.assign(w.players[12], { x: marked ? 34 + 4 * flank : 54, y: line });
+  w.tick = 20;
+  scan(w, p);
+  w.tick += age;
+  return shape(w, 0);
+}
+
+test('wide possession separates both posts and leaves a deeper cutback option', () => {
+  for (const flank of [-1, 1]) {
+    const g = postScene(flank, false);
+    assert.equal(g[9].job, 'run');
+    assert.equal(g[8].job, 'run');
+    assert.ok((g[9].x - 34) * flank > 0 && (g[8].x - 34) * flank < 0);
+    assert.ok(dist(g[8], g[9]) >= 6);
+    assert.equal(g[7].job, 'late');
+    assert.ok(g[7].y < Math.min(g[8].y, g[9].y));
+    const high = postScene(flank, false, 93);
+    for (const i of [8, 9]) assert.ok(high[i].y <= 92);
+  }
+});
+
+test('a fresh near-post marker draws the striker wider without dragging the far runner', () => {
+  for (const flank of [-1, 1]) {
+    const open = postScene(flank, false);
+    const marked = postScene(flank, true);
+    assert.ok((marked[9].x - open[9].x) * flank > 0);
+    assert.deepEqual(marked[8], open[8]);
+    assert.deepEqual(postScene(flank, true, 99, 30)[9], open[9]);
+  }
+});

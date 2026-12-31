@@ -1,4 +1,4 @@
-import { clamp, dist } from './physics.mjs';
+import { clamp, dist, drag } from './physics.mjs';
 
 // Blend neighbouring techniques across the transition zone. The same skill
 // informs the decision, the intended speed and the execution error.
@@ -9,6 +9,21 @@ function blend(near, far, fraction) {
 export const shotSkill = (a, metres) => blend(a.fin, a.lon, (metres - 15) / 6);
 export const passSkill = (a, metres) => blend(a.sp, a.lp, (metres - 19) / 8);
 
+// Limit the extra pace of a driven pass by relative speed at reception.
+// Rolling drag reduces the ball speed, while a receiver coming short adds to it.
+export function drivenSpeed(from, q, target, base, service, pressure) {
+  const quality = clamp((service - 60) / 32, 0, 1);
+  const length = dist(from, target);
+  if (!quality || !length) return base;
+  const dx = (target.x - from.x) / length, dy = (target.y - from.y) / length;
+  const along = q.vx * dx + q.vy * dy;
+  const across = q.vy * dx - q.vx * dy;
+  const control = 6.5 + 0.16 * q.a.ft;
+  const arrival = Math.max(0, along + Math.sqrt(Math.max(0, control ** 2 - across ** 2)));
+  const limit = Math.sqrt(arrival ** 2 + 2 * drag * length);
+  return base + Math.min(clamp(limit - base, 0, 3), 3 * quality * pressure);
+}
+
 // At the same distance a ball on the far foot is harder to poke away.
 // Strength matters most in close contact, not at full extension.
 export function tackleEdge(p, q, b) {
@@ -17,7 +32,17 @@ export function tackleEdge(p, q, b) {
   const projection = ((b.x - p.x) * (p.x - q.x) + (b.y - p.y) * (p.y - q.y)) / (gap || 1);
   const shield = clamp(projection / 0.55, 0, 1);
   const leverage = 0.2 + contact * (0.63 + 0.32 * shield);
-  return q.a.tac - p.a.dri + (q.a.str - p.a.str) * leverage - 8 * shield * contact;
+  // At full stretch the defender has less time to recover a ball moving
+  // past the foot. Only relative motion matters, not the direction of play.
+  const reach = dist(q, b);
+  const stretch = clamp((reach - 0.52) / 0.46, 0, 1);
+  const radial = ((b.x - q.x) * ((b.vx ?? 0) - q.vx) +
+    (b.y - q.y) * ((b.vy ?? 0) - q.vy)) / (reach || 1);
+  const late = stretch * clamp(radial / 5, 0, 1);
+  const escape = clamp((p.a.dri + p.a.ft - 110) / 75, 0, 1);
+  const timing = clamp((q.a.tac + q.a.mar - 100) / 90, 0, 1);
+  const delay = late * (5 + 9 * escape) * (1 - 0.55 * timing);
+  return q.a.tac - p.a.dri + (q.a.str - p.a.str) * leverage - 8 * shield * contact - delay;
 }
 
 // Execution only. Tactics decide whether a cross was selected.

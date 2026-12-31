@@ -125,3 +125,106 @@ test('paired 11v11 trials: wide receivers, physical contacts and bounded motion'
   }
   assert.ok(ratios[1] > ratios[0]);
 });
+
+test('chasing a moving pass preserves stride, an incoming or stopped ball still requires braking', () => {
+  for (const s of [0, 1]) {
+    const w = setup();
+    const dir = s ? -1 : 1;
+    const p = w.teams[s][9];
+    w.side = s;
+    w.owner = null;
+    w.receiver = p;
+    w.groundPassAt = 0;
+    Object.assign(p, { x: 34, y: 52.5, vx: 0, vy: dir * 6 });
+    const race = (speed, z = 0) => {
+      Object.assign(w.ball, { x: 34, y: 52.5 + dir * 1.5, vx: 0, vy: dir * speed, z });
+      return shape(w, s)[p.i];
+    };
+    const moving = race(7);
+    assert.ok(moving.arrivalSpeed > 6 && moving.arrivalSpeed < 7);
+    const still = race(0);
+    assert.equal(still.arrivalSpeed, undefined);
+    assert.equal(race(-7).arrivalSpeed, undefined);
+    assert.equal(race(7, 1).arrivalSpeed, undefined);
+    const stride = (goal) => {
+      const copy = { ...p, goal };
+      move(copy);
+      return dir * copy.vy;
+    };
+    assert.ok(stride(moving) > 6);
+    assert.ok(stride(still) < 6);
+    assert.ok(stride(race(18)) <= top(p.a));
+  }
+});
+
+test('a faster player catches the same rolling ball sooner without bypassing acceleration', () => {
+  const chase = (pac) => {
+    const w = setup();
+    const p = w.teams[0][9];
+    w.owner = null;
+    w.receiver = p;
+    w.groundPassAt = 0;
+    p.a.pac = pac;
+    Object.assign(p, { x: 34, y: 54, vx: 0, vy: 0 });
+    Object.assign(w.ball, { x: 34, y: 58, vx: 0, vy: 7 });
+    for (let tick = 0; tick < 300; tick++) {
+      if (tick % 10 === 0) p.goal = shape(w, 0)[p.i];
+      move(p);
+      roll(w.ball);
+      if (!tick) assert.ok(p.vy > 0 && p.vy < 0.13);
+      assert.ok(p.vy <= top(p.a) + 1e-8);
+      if (dist(p, w.ball) < 0.75) return tick + 1;
+    }
+    assert.fail('runner did not reach the ball');
+  };
+  assert.ok(chase(95) < chase(60));
+});
+
+test('a missed rolling pass releases a closer onside teammate without assigning possession', () => {
+  for (const s of [0, 1]) {
+    const w = setup();
+    const dir = s ? -1 : 1;
+    w.side = s;
+    w.owner = null;
+    w.tick = 60;
+    w.groundPassAt = 0;
+    const target = w.receiver = w.teams[s][9];
+    const spare = w.teams[s][8];
+    for (const p of w.teams[s]) Object.assign(p, { x: 5, y: 52, vx: 0, vy: 0 });
+    Object.assign(target, { x: 34, y: 52 - dir * 6 });
+    Object.assign(spare, { x: 35, y: 52 + dir * 5 });
+    Object.assign(w.ball, { x: 34, y: 52, vx: 0, vy: dir * 6 });
+    const racers = () => shape(w, s).flatMap((g, i) => g.job === 'race' ? [i] : []);
+    assert.deepEqual(racers(), [spare.i]);
+    assert.equal(w.receiver, target);
+    assert.equal(w.owner, null);
+    w.offside = [spare];
+    assert.deepEqual(racers(), [target.i]);
+    w.offside = [];
+    w.ball.vy *= -1;
+    assert.deepEqual(racers(), [target.i]);
+    w.ball.vy *= -1;
+    w.groundPassAt = 50;
+    assert.deepEqual(racers(), [target.i]);
+  }
+});
+
+test('a teammate actually collects an overhit pass, but an earlier defender contact still wins', () => {
+  for (const cover of [false, true]) {
+    const w = setup();
+    w.tick = 60;
+    w.groundPassAt = 0;
+    w.side = 0;
+    w.previous = w.lastTouch = w.players[6];
+    w.owner = null;
+    w.receiver = w.players[9];
+    for (const p of w.players) Object.assign(p, { x: 3 + p.i * 2, y: p.s ? 90 : 10 });
+    Object.assign(w.receiver, { x: 34, y: 46 });
+    Object.assign(w.players[8], { x: 35, y: 57 });
+    if (cover) Object.assign(w.players[14], { x: 34, y: 54 });
+    Object.assign(w.ball, { x: 34, y: 52, vx: 0, vy: 6 });
+    while (!w.events.length && w.tick < 150) step(w);
+    assert.equal(w.events[0]?.player, cover ? 14 : 8);
+    assert.equal(w.events[0]?.kind, cover ? 'intercept' : 'receive');
+  }
+});

@@ -1,5 +1,5 @@
 import { resetPlay, resume } from './restarts.mjs';
-import { clamp, dist, HZ, move, separate } from './physics.mjs';
+import { clamp, dist, HZ, exert, move, separate } from './physics.mjs';
 import { inArea } from './finishing.mjs';
 
 // Experimental thresholds for the match lab. Read impact speed before separation.
@@ -147,15 +147,23 @@ function kick(w, r) {
   }
   const penalty = kind === 'penalty';
   const skill = penalty ? p.a.fin : p.a.lon;
+  // Trade pace for enough flight time to climb over the wall and dip.
+  const technique = clamp((skill - 55) / 40, 0, 1);
+  const range = dist(spot, { x: 34, y: goalY });
+  const arcSpeed = Math.expm1(0.012 * range) / (0.012 * 1.13);
   const side = w.referee.roll() < 5000 ? -1 : 1;
   return {
     kind: 'shot',
     style: kind,
-    x: 34 + side * (penalty ? 2.65 : 2.35),
+    x: 34 + side * (penalty ? 2.3 + skill * 0.005 : 2.35),
+    wall: penalty ? undefined : r.wall.map(a => a.id),
+    // Commit to a side before observing the ball flight.
+    guess: penalty ? (w.keeperRng.roll() < 5000 ? -1 : 1) : undefined,
     y: goalY,
-    speed: (penalty ? 20 : 17) + skill * 0.095,
+    speed: penalty ? 21 + skill * 0.1
+      : 17 + skill * 0.095 - technique * Math.max(0, 17 + skill * 0.095 - arcSpeed),
     skill,
-    height: penalty ? 0.8 : 1.45,
+    height: penalty ? 0.8 : 1.35 + 0.38 * technique,
     pressure: 0,
   };
 }
@@ -188,6 +196,7 @@ export function prepare(w) {
     }
     if (p.detour?.until > w.tick) p.goal = p.detour;
     move(p);
+    exert(p, 0, 0, true);
     p.goal = target;
     const angle = p === r.taker ? (r.dir * Math.PI) / 2 : Math.atan2(b.y - p.y, b.x - p.x);
     p.face += clamp(Math.atan2(Math.sin(angle - p.face), Math.cos(angle - p.face)), -0.15, 0.15);
