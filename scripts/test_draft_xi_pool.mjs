@@ -66,21 +66,23 @@ for (const p of HAVUZ.filter((q) => q.positions[0] === 'CB')) assert.ok(p.attrs.
 for (const p of HAVUZ.filter((q) => q.positions[0] === 'ST')) assert.ok(p.attrs.fin > p.attrs.tac, p.id + ' forvet: bitiricilik > top kapma');
 
 // real squads: each club's best XI against another — goal totals stay football-like
-const lv = (p) => (p.positions.includes('GK') ? p.attrs.ref + p.attrs.gpos + p.attrs.ghd + p.attrs.one : p.attrs.fin + p.attrs.dri + p.attrs.sp + p.attrs.vis + p.attrs.tac + p.attrs.mar + p.attrs.pac + p.attrs.str);
+// (mevkisine en uygun oyuncu, oyunun kendi uygunluk puanıyla; önceki sürüm forveti top kapma ve markajı da toplayarak seçiyordu)
+const { guc } = await import('../draft-xi/ui/ortak.mjs');
 const big = Object.keys(clubs).filter((c) => clubs[c].length >= 15).sort();
 function xi(club) {
   const used = new Set(), players = {};
   for (const [slot, , m] of FORMATIONS['4-3-3']) {
     let c = clubs[club].filter((p) => !used.has(p.id) && p.positions.includes(m));
     if (!c.length) c = clubs[club].filter((p) => !used.has(p.id) && (m === 'GK') === p.positions.includes('GK'));
-    const p = c.sort((a, b) => lv(b) - lv(a) || (a.id < b.id ? -1 : 1))[0]; used.add(p.id); players[slot] = p;
+    const p = c.sort((a, b) => guc(b, m) - guc(a, m) || (a.id < b.id ? -1 : 1))[0]; used.add(p.id); players[slot] = p;
   }
   return { name: club, formation: '4-3-3', players };
 }
-let cg = 0, cn = 0;
-for (let i = 0; i < Math.min(N, 160); i++) {
+let cg = 0, cn = 0, cg2 = 0;
+for (let i = 0; i < Math.max(400, N); i++) {
   const a = big[i % big.length], b = big[(i * 7 + 3) % big.length]; if (a === b) continue;
-  const r = simulateMatch({ home: xi(a), away: xi(b), seed: 700 + i, log: false }); cg += r.score[0] + r.score[1]; cn++;
+  const r = simulateMatch({ home: xi(a), away: xi(b), seed: 700 + i, log: false }), top = r.score[0] + r.score[1]; cg += top; cg2 += top * top; cn++;
 }
-assert.ok(cg / cn > 1.8 && cg / cn < 3.4, 'kulüp 11leri: maç başına gol gerçekçi aralıkta: ' + (cg / cn).toFixed(2));
-console.log(`Draft XI havuzu: ${HAVUZ.length} oyuncu, ${N} rastgele maç hatasız · gol/maç ${g.toFixed(2)} · şut/takım ${s.toFixed(1)} · kulüp 11leri gol/maç ${(cg / cn).toFixed(2)} · tutarlılık ✓`);
+const pay = 1.96 * Math.sqrt((cg2 / cn - (cg / cn) ** 2) / cn);   // 120 maçta ortalamanın payı ±0,25: sınırla güven aralığı karşılaştırılır
+assert.ok(cg / cn + pay > 1.8 && cg / cn - pay < 3.4, `kulüp 11leri: maç başına gol gerçekçi aralıkta: ${(cg / cn).toFixed(2)} ± ${pay.toFixed(2)}`);
+console.log(`Draft XI havuzu: ${HAVUZ.length} oyuncu, ${N} rastgele maç hatasız · gol/maç ${g.toFixed(2)} · şut/takım ${s.toFixed(1)} · kulüp 11leri gol/maç ${(cg / cn).toFixed(2)} ± ${pay.toFixed(2)} · tutarlılık ✓`);

@@ -1,5 +1,6 @@
 // Draft XI simülasyonları: tek maçı oynatır, olay kaydını denetler ve özet satırı üretir. (kos.mjs iş parçacıkları kullanır)
-import { simulateMatch } from '../../draft-xi/engine/match.mjs';
+// DXI_MOTOR: aynı koşuyu başka bir motor kopyasıyla yapmak için (tam yol)
+const { simulateMatch } = await import(process.env.DXI_MOTOR || '../../draft-xi/engine/match.mjs');
 import { TAKTIK, PLANLAR, planTaktik } from '../../draft-xi/ui/ortak.mjs';
 
 export const PLAN_ID = PLANLAR.map(([id]) => id);

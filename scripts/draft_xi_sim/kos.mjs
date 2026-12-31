@@ -10,10 +10,10 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ENGINE_VERSION } from '../../draft-xi/engine/match.mjs';
 import { ikiKadro, PROFILLER, FORMS, rng } from './kadro.mjs';
 import { AYAR, PLAN_ID, dakika, denetle, oyna, planTaktik, rastgeleTaktik } from './olcum.mjs';
 
+const { ENGINE_VERSION } = await import(process.env.DXI_MOTOR || '../../draft-xi/engine/match.mjs');
 const PROFIL = Object.keys(PROFILLER);
 const ekle = (o, k, v = 1) => { o[k] = (o[k] || 0) + v; };
 /** iki sayaç ağacını toplar (sayılar toplanır, diziler birleşir) */
