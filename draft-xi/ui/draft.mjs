@@ -267,7 +267,7 @@ function teamPanel(t) {
   const slots = lines.slice().reverse().map((ln) => `<div class="hat">${ln.map(card).join('')}</div>`).join('');
   return `<div class="${cls}" style="display:contents">
     <div class="th ${cls}"><b>${esc(tm.name)}</b>${pickOf}${canEdit ? `<select data-dizilis="${t}" aria-label="Diziliş">${FORMS.map((f) => `<option${f === tm.formation ? ' selected' : ''}>${f}</option>`).join('')}</select>` : `<span class="tur-no">${tm.formation}</span>`}</div>
-    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya" title="Yakın mevkideki oyuncuların ülke, kulüp, lig ve eski takım bağları. Kimya arttıkça bütün özellikler yükselir (10 kimya: ${kimyaYuzde(10)})">Kimya <b>${avgChem}</b><em>${kimyaYuzde(avgChemN)}</em><i class="oz-bar" style="--p:${Math.round(avgChemN * 10)}%"></i></span></div>
+    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya" title="Yakın mevkideki oyuncuların ülke, kulüp, lig ve eski takım bağları. Klasik motor özellik bonusu (10 kimya: ${kimyaYuzde(10)}). Canlı test motorunda kimya pas ve koşu koordinasyonunu etkiler.">Kimya <b>${avgChem}</b><em>${kimyaYuzde(avgChemN)}</em><i class="oz-bar" style="--p:${Math.round(avgChemN * 10)}%"></i></span></div>
     <div class="saha ${cls}" data-takim="${t}">${SAHA_SVG}${slots}</div></div>`;
 }
 

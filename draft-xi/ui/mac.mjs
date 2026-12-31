@@ -15,9 +15,9 @@ import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizi
 import { basePositions } from './mac/taktik.mjs?v=16';
 import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=21';
-import { createRenderer } from './mac/cizim.mjs?v=13';
-import { liveMatch } from './mac/canli.mjs';
-import { macOzeti } from './turnuva-ortak.mjs?v=20261231-neon27';
+import { createRenderer } from './mac/cizim.mjs?v=14';
+import { liveMatch } from './mac/canli.mjs?v=2';
+import { macOzeti } from "./turnuva-ortak.mjs?v=20261231-neon27";
 
 const $ = (id) => document.getElementById(id);
 // inside the store app a reload brings the same files back: only an update from the store changes the engine
@@ -90,10 +90,10 @@ function eslesme(d) {
     const avatar = window.NEON_AVATARS.html(sq.avatar || (cls === 'a' ? 'a02' : 'a06'));
     return `<div class="mo-taraf ${cls}"><div class="dx-face">${avatar}</div><b>${esc(sq.name)}</b>
       <small>${esc(sq.formation)} · ${esc(plan(tac))}</small><strong>${g}</strong>
-      <span class="mo-kim" title="${esc(kimyaYuzde(k))}">KİMYA <b>${k.toFixed(1).replace('.',',')}</b></span></div>`;
+      <span class="mo-kim" title="Klasik motor: ${esc(kimyaYuzde(k))}. Canlı test: saha koordinasyonu.">KİMYA <b>${k.toFixed(1).replace('.',',')}</b></span></div>`;
   };
   return `${taraf(d.home,d.tacA,ga,'a')}<span class="mo-x">VS</span>${taraf(d.away,d.tacB,gb,'b')}
-    <div class="mo-bar" role="img" aria-label="Kimya dahil takım gücü ${ga} – ${gb}"><span>GÜÇ</span><i style="width:${100*ga/(ga+gb||1)}%"></i></div>`;
+    <div class="mo-bar" role="img" aria-label="Klasik motor, kimya dahil takım gücü ${ga} – ${gb}"><span>GÜÇ</span><i style="width:${100*ga/(ga+gb||1)}%"></i></div>`;
 }
 function fromDraft() {
   if (!Q.has('draft')) return null;

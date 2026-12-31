@@ -1,5 +1,5 @@
 import { composure, kickTiming } from './matchup.mjs';
-import { tackleEdge, delivery } from './technique.mjs';
+import { tackleEdge, challengeRecovery, delivery } from './technique.mjs';
 import { restartAt } from './restarts.mjs';
 import { challenge, whistle, prepare } from './referee.mjs';
 import { readCross, aerialRuns, headContact, redirect, jumpHeight } from './aerial.mjs';
@@ -38,7 +38,9 @@ export function start({ home, away, seed = 1, continuous = false, tacticHome = {
         base = point(pos),
         block = point(def),
         gk = role === 'GK';
-      const x = s ? 68 - block.x : base.x;
+      // Store lateral anchors in world coordinates for BOTH phases. Depth stays team-relative.
+      if (s) { base.x = 68 - base.x; block.x = 68 - block.x; }
+      const x = s ? block.x : base.x;
       const y = gk ? (s ? 99 : 8) : s ? 105 - (block.y * 0.78 + 1) : base.y * 0.73 + 2;
       return {
         id: s * 11 + i,
@@ -83,6 +85,7 @@ export function start({ home, away, seed = 1, continuous = false, tacticHome = {
     supportRng,
     supportRoll: supportRng.roll(),
     teams,
+    formations: [home.formation, away.formation],
     players,
     ball,
     owner,
@@ -387,7 +390,7 @@ function control(w, p) {
       return;
     }
     defender.ready =
-      w.tick + (w.duel?.opponent === defender.id ? Math.round(55 - 0.26 * defender.a.tac) : 36);
+      w.tick + challengeRecovery(defender, w.duel?.opponent === defender.id);
     record(w, 'evade', p, { opponent: defender.id });
   }
   if (w.cushion > 0) {

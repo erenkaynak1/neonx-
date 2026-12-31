@@ -947,3 +947,179 @@ Rakip topu kontrol ettiğinde geride kalan oyuncunun dönüş temposu
 markaj becerisine bağlı bir tepki süresinden sonra artar. Topa göre
 konumu, savunma hedefi ve kalan enerjisi hızlanmayı sınırlar.
 Taktik adından kaynaklanan ek bir hız değişikliği uygulanmaz.
+
+### Kimya ve mevki uyumu (canlı test motoru)
+
+Kadroda zaten bulunan ülke, kulüp, lig ve eski kulüp bağları her oyuncu
+çifti için 0–1 arası bir tanışıklık oluşturur (sırasıyla 3, 3, 2, 2
+puan). Eksik bilgi eşleşme sayılmaz. Kadro puanları aynen korunur;
+kimya artık hız, güç, bitiricilik veya kaleci refleksini topluca artırmaz.
+
+- Baskı altında, kısa süre önce görülmüş hareketli bir takım arkadaşına
+  yerden pas hazırlama süresi en fazla 4 fizik adımı (67 ms) kısalır.
+  Pasın yönü, kalitesi, rakibin erişimi ve ofsayt hesabı değişmez.
+- Üçüncü adam koşusu tanışık bağlantıda en fazla 7 adım erken başlayabilir.
+  Koşu hâlâ boşluk değerlendirmesine, savunma dengesine ve ofsayt çizgisine bağlıdır.
+- İç koridoru kapatma ve pas desteği seçiminde yakın alternatifler arasında
+  tanışıklık dikkate alınır; uzak oyuncu bir anda pozisyon kazanmaz.
+- Veri setinde belirtilen tüm mevkiler doğal kabul edilir. Draft'ın zaten izin
+  verdiği ek mevkilerde uyum 0,85, listelenmeyen mevkide 0,45'tir.
+  Uyum pas hazırlığını, koşu zamanını ve rakip koşusunu takip etme
+  kararlılığını etkiler; fiziksel/teknik puanları değiştirmez.
+
+`node chemistry-report.mjs 1 12` iki sabit kadroyla, iki tarafta 12 başlangıç
+değerinde dengeli taktiği prese karşı dener. Yalnızca incelenen kadronun
+kimya bağları değiştirilir; gerçek oyuncu havuzuna yazılmaz. Doğal mevki,
+taktik, özellikler ve başlangıç değeri aynı kalır.
+
+| İncelenen takım | Maç | Gol | Yenen | Şut | Pas isabeti | Baskılı yerden pas isabeti |
+|---|---:|---:|---:|---:|---:|---:|
+| Bağ yok | 24 | 7 | 17 | 69 | %79,2 | %71,9 |
+| Tam bağ | 24 | 11 | 16 | 70 | %77,4 | %69,4 |
+
+Baskılı pas isabeti, pas sonrası ilk ilgili olayın hedefte gerçekleşen
+kontrollü karşılama olmasıdır. Bu küçük örnekte gol sayısı artmış olsa da
+pas oranı düşmüştür; kimyanın genel üstünlük garantisi veya daha iyi
+pas isabeti sağladığı sonucuna varılamaz. Daha geniş kadro ve taktik
+örnekleri gereklidir. Klasik motorun (çevrim içi, turnuva ve özet)
+kimya çarpanı bu aşamada değişmedi; mevcut yüzdelik güç önizlemesi
+klasik motora aittir.
+
+### Bireysel temas ve vücut açısı
+
+Baskılı ilk dokunuşta oyuncu, kendisine yakın ve son 0,35 saniyede
+gördüğü rakiplerin hareketini 0,22 saniye ileri tahmin eder.
+Normal kontrol noktası 1,35 metre içinde tehdit altındaysa, ilk
+dokunuş becerisine bağlı açılarda alternatif dokunuş yönleri denenir.
+Bir yön ancak topu sınırlar içinde tutup rakiple aradaki mesafeyi
+artırıyorsa seçilir. Topun ağırlığı, geliş hızı ve yumuşatma kapasitesi
+ayrı kalır. Kontrol sonucu veya top sahipliği önceden atanmaz.
+
+Top kaparken savunmacının vücut yönü ile top arasındaki açı da
+önemlidir. Top ayak dibindeyken ceza yoktur; uzanarak, ters dönmüş
+halde yapılan müdahalenin avantajı azalır. Teknik top kapma puanı
+bu kaybı sınırlar. Başarısız normal müdahaleden sonra yeniden
+müdahale edebilme süresi top kapma ve markaj becerisine göre
+26–48 fizik adımı aralığındadır; çalım animasyonundaki önceki
+toparlanma hesabı değişmez.
+
+`node body-contact-report.mjs` her hücrede aynı 240 başlangıç
+değerini ve aynı yakın temas geometrisini kullanır. Topu alan
+savunmacı sayıları:
+
+| Top kapma | Topa dönük | Ters dönük | Eski motor (her iki açı) | Başarısız müdahale sonrası toparlanma |
+|---:|---:|---:|---:|---:|
+| 60 | 47 | 31 | 47 | 39 adım |
+| 75 | 116 | 95 | 116 | 36 adım |
+| 90 | 186 | 180 | 186 | 33 adım |
+
+`node contact-report.mjs` iki yönde 96 eşleşmiş baskılı yerden
+pas denemesi oynatır. Her puanda 192 top karşılama denemesi vardır.
+İlk temasta kontrol ve sonraki 22 adıma (0,37 sn) kadar hâlâ
+alıcıda bulunan top ayrı sayılır.
+
+| İlk dokunuş | Kontrol | Ağır dokunuş | Hâlâ alıcıda |
+|---:|---:|---:|---:|
+| 55 | 84 | 108 | 70 |
+| 75 | 138 | 54 | 118 |
+| 95 | 192 | 0 | 151 |
+
+Bu yaklaşma geometrisinde ilk dokunuş sayıları önceki motorla aynıdır;
+yön seçiminin genel pas başarısını artırdığı kanıtlanmadı.
+Ayrı açılı testler, teknik oyuncunun gözlemlediği açık yöne dokunmasını,
+eski gözlemin bu tercihi değiştirmemesini ve saha sınırına uyumu doğrular.
+
+`node technique-benchmark.mjs a_pac a_dri a_str d_mar d_tac`
+her puanda 960 farklı başlangıç geometrisi kullanır. Aşağıdaki
+farklar, ilk 20 adımda kendi seçtiği çalıma girişen oyuncuların
+sonuçlarıdır. Yeni temas modelinde bu geometri sonuçları değişmedi;
+normal, topa dönük mücadeleler gereksiz yere değiştirilmedi.
+
+| Değişen tek özellik (60 → 90) | Başarılı çalım / girişim (60) | Başarılı çalım / girişim (90) |
+|---|---:|---:|
+| Hücumcu hız | 598/953 | 778/943 |
+| Hücumcu çalım | 707/952 | 813/944 |
+| Hücumcu güç | 703/946 | 760/946 |
+| Savunmacı markaj | 775/946 | 552/946 |
+| Savunmacı top kapma | 762/946 | 676/946 |
+
+Bunlar maç galibiyet oranları değildir; yalnızca kontrol edilen
+temas koşullarındaki farklılıkları ölçer. Yeni oyuncu alanı,
+taktik güç çarpanı veya otomatik mücadele sonucu yoktur.
+
+### 17 dizilişin yapısal davranışları
+
+Saha koordinatları: takım kendi kalesinden rakip kaleye doğru olan derinliği
+takıma göre saklar; yatay koordinatlar ise dünya koordinatlarıdır.
+Deplasmanın hem hücum hem savunma başlangıç noktaları artık bir kez
+aynalanır. Önceki sürümde sadece ilk yerleşim ve santra aynalanıyordu,
+oyun devam ederken sağ ve sol koridorların değişmesine neden olabiliyordu.
+
+- Çift ön liberolu sistemlerde bir oyuncu topun arkasında ve merkezde
+  kalır; diğeri mevcut pas desteğini arayabilir.
+- Üç stoper, geriden oyun kurarken merkezde derin bir oyuncu ve iki
+  yan pas istasyonu oluşturur. Topun bulunduğu taraftaki dış stoper,
+  kanat beki ileri yakalanırsa boşalan koridora yaklaşır. Merkez stoper
+  koridoru tamamen terk etmez.
+- Beş nominal savunmacılı sistem, uzak kanat bekini topun arkasında
+  tutar. Yüksek preste bile kanat bekleri bütün baskı adımını ileri
+  çıkmaz. Topa çok yakın pres ve kademe görevleri değişmez.
+- Doğal kanat oyuncusu bulunmayan dar dizilişler, uygun mesafede ve
+  boş bir koridorda bekini ileri destek için kullanır; diğer bek ve
+  orta saha dengesi geride kalır. Uzak/kapalı kanada zorunlu koşu yoktur.
+- İki santrforlu dizilişlerde, bir oyuncu savunma arkasına koşarken
+  diğerinin geçerli bir geriye çekilme alanı varsa bağlantı istasyonu
+  oluşturulur. Çift koşu, mevcut pas kombinasyonu ve ofsayt sınırı
+  korunur. Top çizgiyi yakalamışsa zorla ikinci bir istasyon kurulmaz.
+- Eksik takımlarda önceki boş mevki/kademe kuralları korunur. Bu ek
+  organizasyonların tam kadro kuralı, eksik oyuncu için yapay telafi
+  sağlamaz.
+
+Hareket hedefleri, mevcut fizik, gözlem, pas risk değerlendirmesi,
+oyuncu becerisi ve takım taktiklerinden geçer. Diziliş adı gol,
+fiziksel güç veya galibiyet olasılığına çarpan eklemez.
+
+`node formation-report.mjs 1 2` bütün dizilişleri eşit 75 puanlı yapay
+test oyuncularıyla (canlı oyuncu verisi değiştirilmez) dengeli 4-3-3
+rakibine karşı her iki uçta, iki başlangıç değeriyle oynatır.
+Topun 40–85 m derinlik arasında olduğu hücumlarda, açık oyunun saniyelik
+örneklerinden geniş hücum oyuncusu (merkezden 20 m uzakta ve topun
+en fazla 8 m gerisinde), topun en az 8 m arkasında kalan oyuncu,
+topun önündeki bekler ve rakip topa sahipken savunma beklerinin
+ortalama kendi kale çizgisinden uzaklığı hesaplanır.
+
+| Diziliş | Gol: atılan/yenen | Geniş hücumcu | Topun gerisinde | Topun önündeki bek | Savunmada bek derinliği (m) |
+|---|---:|---:|---:|---:|---:|
+| 4-4-2 | 1/2 | 2.45 | 3.95 | 0.30 | 27.59 |
+| 4-3-3 | 3/3 | 2.45 | 4.04 | 0.26 | 25.72 |
+| 4-2-3-1 | 6/1 | 1.69 | 5.14 | 0.14 | 28.61 |
+| 4-1-4-1 | 3/0 | 0.87 | 5.07 | 0.01 | 23.38 |
+| 4-4-1-1 | 1/4 | 1.53 | 4.81 | 0.16 | 28.66 |
+| 4-3-2-1 | 3/2 | 0.51 | 6.17 | 0.20 | 25.08 |
+| 4-1-2-1-2 | 2/0 | 0.87 | 4.83 | 0.16 | 26.71 |
+| 4-2-2-2 | 3/1 | 1.03 | 4.91 | 0.27 | 31.87 |
+| 4-3-1-2 | 4/2 | 0.92 | 5.39 | 0.20 | 28.02 |
+| 4-5-1 | 0/1 | 1.43 | 6.04 | 0.02 | 25.00 |
+| 3-5-2 | 1/2 | 0.93 | 5.43 | 0.49 | 25.36 |
+| 3-4-3 | 1/1 | 2.27 | 4.76 | 0.39 | 28.21 |
+| 3-4-2-1 | 2/1 | 0.82 | 5.65 | 0.46 | 30.04 |
+| 3-4-1-2 | 3/2 | 0.73 | 5.65 | 0.43 | 25.40 |
+| 5-3-2 | 0/1 | 0.69 | 5.79 | 0.08 | 26.25 |
+| 5-4-1 | 1/2 | 0.88 | 5.80 | 0.01 | 22.26 |
+| 5-2-3 | 1/3 | 1.43 | 5.52 | 0.10 | 26.56 |
+
+68 maçta toplam 63 gol (0.93/maç). Her diziliş yalnızca dört maç
+yaptı. Bu tablo yapı farklılıklarını gözlemlemek içindir; galibiyet
+üstünlüğü veya tüm taktik eşleşmelerinin dengesi kanıtlanmış değildir.
+
+### Geçişte çapraz çıkış
+
+Arkadan takip edilen top taşıyıcının önü kapalıysa motor iki çapraz
+rotayı değerlendirir. Hız ve top sürme becerileri ile rakiplerin yolun
+ortasına ve sonuna varış süreleri kararı etkiler.
+
+İki sabit 4-3-3 kadrosu, altı taktik ve 1–3 tohumlarıyla aynı 108 maçta
+toplam gol 89'dan 85'e, kafa vuruşları hariç şut 474'ten 469'a indi.
+Golsüz maç sayısı 44'ten 45'e çıktı. Kontra yüksek prese karşı iki
+sürümde de 4 galibiyet, 1 beraberlik ve 1 yenilgi aldı. Her farklı
+taktik çifti için altı maç genel üstünlük çıkarmaya yetmez.

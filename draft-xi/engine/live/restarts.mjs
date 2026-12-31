@@ -63,7 +63,7 @@ export function restartAt(w, e, last) {
   if (kind === 'kickoff') {
     for (const p of w.active) {
       const depth = p.gk ? 3 : clamp(0.48 * p.base.y, 8, 42);
-      const x = p.gk ? 34 : p.s ? 68 - p.base.x : p.base.x;
+      const x = p.gk ? 34 : p.base.x;
       locate(p, x, p.s ? 105 - depth : depth);
     }
     r.target = mates[0];

@@ -97,7 +97,8 @@ function breakShape({ age = 0, blocked = false, side = 0, wide = false, right = 
   const team = w.teams[side];
   const other = w.teams[1 - side];
   if (wide) w.tactics[side] = planTaktik('kanat');
-  const winger = team[right ? 10 : 8];
+  const wingIndex = right !== Boolean(side) ? 10 : 8;
+  const winger = team[wingIndex];
   const x = (v) => right ? 68 - v : v;
   const y = (d) => side ? 105 - d : d;
   w.side = side;
@@ -108,7 +109,7 @@ function breakShape({ age = 0, blocked = false, side = 0, wide = false, right = 
   for (const p of other) Object.assign(p, { x: 34, y: y(p.gk ? 99 : 66) });
   Object.assign(team[9], { x: 34, y: y(64) });
   Object.assign(winger, { x: x(wide ? 15 : 18), y: y(wide ? 63 : 55) });
-  Object.assign(team[right ? 8 : 10], { x: x(65), y: y(29) });
+  Object.assign(team[wingIndex === 8 ? 10 : 8], { x: x(65), y: y(29) });
   winger.a.pac = 92;
   const remember = (p, r, x, d, ticks) => {
     p.memory[r.id] = { ...runner(x, y(d)), s: 1 - side, id: r.id, tick: w.tick - ticks };
@@ -251,4 +252,47 @@ test('a long forward pass keeps its value when both the route and the reception 
   assert.equal(usefulProgress(15, 18, blocked, 1), 15);
   assert.equal(usefulProgress(-5, 36, late, 1), -5);
   assert.equal(usefulProgress(3, 40, late, 1), 0);
+});
+
+import { diagonalExit } from './transition.mjs';
+test('after breaking pressure a runner reads lateral cover, speed and a second marker', () => {
+  for (const s of [0,1]) for (const sign of [-1,1]) {
+    const dir=s?-1:1;
+    const p={...runner(30,50,95),s,vy:dir*6};
+    const chase={...runner(30,50-dir*4,70),vy:dir*4};
+    const cover={...runner(30,50+dir*8,70),vx:sign*5};
+    const fast=diagonalExit(p,[chase,cover]);
+    assert.equal(fast.x,30-sign*6);
+    assert.equal(fast.y,50+dir*8);
+    assert.ok(fast.pace>diagonalExit({...p,a:{...p.a,pac:60}},[chase,cover]).pace);
+    assert.equal(diagonalExit(p,[chase,cover,runner(fast.x,fast.y)]),null);
+    assert.equal(diagonalExit(p,[chase,{...cover,age:.6}]),null);
+    assert.equal(diagonalExit(p,[cover]),null);
+  }
+});
+
+test('the live carrier steers into the observed escape route without moving instantly',()=>{
+  for(const s of [0,1]){
+    const w=start({home,away});
+    const dir=s?-1:1;
+    w.side=s;
+    const p=w.owner=w.teams[s][6];
+    Object.assign(p,{x:30,y:50,vx:0,vy:dir*6});
+    Object.assign(p.a,{pac:95,dri:90});
+    Object.assign(w.ball,{x:30,y:50});
+    for(const r of w.teams[1-s]) r.y=50+dir*(r.gk?45:12);
+    const remember=(i,x,d,vx,vy)=>{
+      const r=w.teams[1-s][i];
+      p.memory[r.id]={...runner(x,50+dir*d,70),id:r.id,s:1-s,tick:0,vx,vy:vy*dir};
+    };
+    remember(6,30,-4,0,4);
+    remember(3,30,8,-5,0);
+    const open=shape(w,s)[p.i];
+    assert.equal(open.x,36);
+    assert.equal(p.x,30);
+    remember(4,36,8,0,0);
+    const guarded=shape(w,s)[p.i];
+    assert.ok(guarded.pace<open.pace);
+    assert.ok(guarded.x<open.x);
+  }
 });

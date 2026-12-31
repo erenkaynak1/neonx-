@@ -1,5 +1,5 @@
 import { reassign } from './short-handed.mjs';
-import { usefulProgress, weightPass, sprintLane, approach } from './transition.mjs';
+import { usefulProgress, weightPass, sprintLane, diagonalExit, approach } from './transition.mjs';
 import { outlet, escapeValue, releaseWindow, closingCost } from './matchup.mjs';
 import { crossTarget, shotSkill, passSkill, drivenSpeed } from './technique.mjs';
 import { secondBall } from './second-ball.mjs';
@@ -10,6 +10,7 @@ import { combination } from './combinations.mjs';
 import { arrival, clamp, dist, drag, HZ } from './physics.mjs';
 import { known, pressureAt } from './perception.mjs';
 import { coverFor, assignMarks, coordinate } from './movement.mjs';
+import { structure, defensiveAnchor } from './structure.mjs';
 const sign = (s) => (s ? -1 : 1);
 const depth = (s, y) => (s ? 105 - y : y);
 const aim = (x, y, pace, job) => ({ x: clamp(x, 1, 67), y: clamp(y, 0.6, 104.4), pace, job });
@@ -71,6 +72,7 @@ export function shape(w, s) {
       }
     }
   }
+  const layout = !attack ? structure(w,s) : null;
   const goals = team.map((p) => {
     if (p.gk) {
       if (!attack && d < 24 && (w.owner || w.shot)) return guard(w, p);
@@ -90,6 +92,10 @@ export function shape(w, s) {
         .filter((r) => dist(r, p) < 5 && depth(s, r.y) > d)
         .sort((a, b) => dist(a, p) - dist(b, p))[0];
       const open = !near && d > 35 && d < 80 && line < 73 ? sprintLane(p, seen) : 0;
+      if (!near && !w.action && d>35 && d<73 && line<76 && !open) {
+        const exit = diagonalExit(p,seen);
+        if (exit) return aim(exit.x,exit.y,.43+p.a.dri*.003+exit.pace*.25,'carry');
+      }
       const avoid = near ? (near.x > p.x ? -1 : 1) * 3 : 0;
       return aim(
         p.x + (34 - p.x) * (d > 73 ? 0.32 : 0.08) + avoid,
@@ -150,7 +156,8 @@ export function shape(w, s) {
       if (!fill && t.onWin === 'counter' && !high && p.base.y > 74 && d < 45 && dist(p, b) > 15)
         y = Math.max(y, Math.min(50, d + (p.role === 'ST' ? 28 : 17)));
       const width = t.closed === 'centre' ? 0.54 : t.closed === 'wings' ? 0.88 : 0.7;
-      const x = 34 + (anchor.x - 34) * width * (1 - 0.08 * missing) + (b.x - 34) * (0.36 + stepUp * 0.56);
+      let x = 34 + (anchor.x - 34) * width * (1 - 0.08 * missing) + (b.x - 34) * (0.36 + stepUp * 0.56);
+      ({x,y}=defensiveAnchor(w,s,p,layout,x,y,stepUp,d,base));
       // Sprint into the block when caught ahead of the carrier, then settle.
       const behind = depth(s, p.y) - d;
       const recovery = w.owner && w.tick - w.turnover >= HZ * (0.55 - 0.004 * p.a.mar)
@@ -185,29 +192,34 @@ export function decide(w, p) {
     line = rivals.length >= 2 ? offsideLine(rivals, s) : 105;
   const exposed = clamp((70 - line) / 16, 0, 1);
   const rush = t.tempo === 'fast' || (t.onWin === 'counter' && w.tick - w.turnover < 300);
+  const straight = d>35 && d<80 && line<73 ? sprintLane(p,rivals) : 0;
+  const exit = !straight && d>35 && d<73 && line<76 && !rivals.some(q =>
+    dist(q,p)<5 && depth(s,q.y)>d) ? diagonalExit(p,rivals) : null;
   const candidates = [
     {
       kind: 'carry',
       score: w.held
         ? -100
         : 3.4 +
-          (d > 35 && d < 80 && line < 73 ? sprintLane(p, rivals) * 4 : 0) +
+          (straight || exit?.pace || 0) * 4 +
           p.a.dri * 0.025 +
           approach(p, rivals) * 4 -
           pressure * 6 +
           (t.finishing === 'dribble' ? 2 : 0),
     },
   ];
+  const duel = takeOn(w, p, rivals, t);
   const shootingLane = d < 104 && goalDist < 23 && !w.held ? threat(s, p, rivals) : 0;
   if (goalDist < (t.finishing === 'long' ? 32 : 25) && d < 104) {
     const skill = shotSkill(p.a, goalDist);
     const plan = shotPlan(p, rivals, skill, pressure);
+    const openShot = duel ? 0 : 4 * clamp((skill - 55) / 30, 0, 1);
     candidates.push({
       kind: 'shot',
       ...plan,
       skill,
       score:
-        16 + 3 * shootingLane * (1 - plan.block) +
+        16 + (3 + openShot) * shootingLane * (1 - plan.block) +
         2.4 *
           (1 - plan.block) *
           clamp((18 - goalDist) / 7, 0, 1) *
@@ -219,7 +231,6 @@ export function decide(w, p) {
         (t.finishing === 'long' ? 3 : 0),
     });
   }
-  const duel = takeOn(w, p, rivals, t);
   if (duel) candidates.push(duel);
   // Compare a low cutback with shooting from the byline, using only recent sightings.
   const byline = d > 96 && Math.abs(p.x - 34) > 7 && !w.held;
@@ -348,7 +359,7 @@ export function decide(w, p) {
       aerialLane * clamp(-gap * 4, 0, 4) +
       breakaway * 4 +
       (cross ? 0 : escapeValue(p, q, { x, y }, rivals, space, service)) -
-      closingCost(p, { kind: 'pass', x, y, pressure, skill: service, seenAgo: q.age, urgency, cross }, space) +
+      closingCost(p, { kind: 'pass', to: q.id, receiverSpeed: Math.hypot(q.vx, q.vy), x, y, pressure, skill: service, seenAgo: q.age, urgency, cross }, space) +
       (cutback
         ? (space.danger - ownAngle) * read * clamp((p.a.sp - 40) / 15, 0, 3)
         : (cross ? forward : usefulProgress(forward, len, space, read)) * (rush ? 0.39 : t.tempo === 'patient' ? 0.13 : 0.26)) +
@@ -369,6 +380,7 @@ export function decide(w, p) {
       pattern: cutback ? 'cutback' : square ? 'square' : pattern,
       forward,
       seenAgo: q.age,
+      receiverSpeed: Math.hypot(q.vx, q.vy),
       urgency,
       room,
       switchBonus,

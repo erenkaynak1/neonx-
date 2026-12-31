@@ -136,7 +136,7 @@ test('cover shifts toward a visible inside run and ignores stale sightings', () 
 });
 
 test('a prepared winger can cushion the switch before the touchline', () => {
-  const w = play(setup(), 5.2);
+  const w = play(wideStart(start({ home, away, seed: 9, tacticHome: planTaktik('kanat') })), 5.6);
   assert.equal(w.events[0].to, 8);
   assert.equal(w.events[1].kind, 'receive');
   assert.equal(w.owner?.id, 8);

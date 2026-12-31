@@ -4,6 +4,8 @@ import { arrival, clamp, dist, drag, HZ } from './physics.mjs';
 import { farOutlet } from './control-map.mjs';
 import { runValue } from './space.mjs';
 import { known } from './perception.mjs';
+import { familiar, fit } from './chemistry.mjs';
+import { buildShape, pairStrikers } from './structure.mjs';
 
 const back = (p) => ['LB', 'RB', 'LWB', 'RWB'].includes(p.role);
 const mid = (p) => ['DM', 'CM', 'AM', 'LM', 'RM'].includes(p.role);
@@ -36,6 +38,7 @@ export function coverFor(w, s, press) {
       -arrival(q, target) -
       Math.max(0, depth(s, q.y) - d) * 0.14 +
       q.a.mar * 0.008 +
+      0.18 * familiar(q, press) - 0.25 * (1 - fit(q)) +
       (q.goal.job === 'cover' ? 0.45 : 0),
   );
   // Read a rolling ball only after release. Do not inspect its intended receiver.
@@ -110,8 +113,8 @@ export function assignMarks(w, s, goals) {
     if (g.mark != null || taken.has(q.id)) continue;
     taken.add(q.id);
     g.mark = q.id;
-    const k = clamp(0.2 + p.a.mar * 0.006 + (q.running ? 0.12 : 0) - 0.24 * q.age, 0.2, 0.91);
-    const anticipate = q.running ? clamp((p.a.mar - 50) / 45, 0, 1) * clamp(0.42 - q.age, 0, 0.42) : 0;
+    const k = clamp((0.2 + p.a.mar * 0.006 + (q.running ? 0.12 : 0) - 0.24 * q.age) * (0.65 + 0.35 * fit(p)), 0.2, 0.91);
+    const anticipate = q.running ? fit(p) * clamp((p.a.mar - 50) / 45, 0, 1) * clamp(0.42 - q.age, 0, 0.42) : 0;
     g.x += (q.x + q.vx * anticipate + clamp((34 - q.x) * 0.09, -1, 1) - g.x) * k;
     g.y = clamp(g.y + (q.y + q.vy * anticipate - sign(s) * 1.6 - g.y) * k, 1, 104);
     g.pace = q.running ? 0.96 : 0.84;
@@ -174,7 +177,8 @@ function outlets(w, s, goals, free, limit, b = w.ball) {
             dist(p, point) * 0.58 -
             dist(goals[p.i], point) * 0.22 +
             (p.role === 'DM' ? -advance * 2 : 0) +
-            (p.goal.job === 'outlet' ? 1 : 0);
+            (p.goal.job === 'outlet' ? 1 : 0) +
+            0.45 * familiar(p, w.owner ?? w.receiver) - 0.9 * (1 - fit(p));
           if (!option || score > option.score + 1e-6) option = { score, p, point };
         }
     }
@@ -345,6 +349,7 @@ export function coordinate(w, s, goals, line, counter) {
     d = depth(s, b.y),
     t = w.tactics[s];
   const limit = Math.min(100, Math.max(d, line) - 1);
+  buildShape(w, s, goals, limit);
   const free = w.teams[s].filter((p) => goals[p.i].job === 'support');
   // Release a high outlet as soon as the last line comes within passing range.
   const spaceBehind = line < 76 && line - d < 35;
@@ -411,6 +416,7 @@ export function coordinate(w, s, goals, line, counter) {
       }
     }
   }
+  pairStrikers(w, s, goals, limit);
   if (w.owner) {
     outlets(w, s, goals, spare(), limit);
   } else if (

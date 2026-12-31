@@ -24,8 +24,8 @@ test('strength changes the contact split without pushing either player through t
 test('crossing changes flight and touch without changing who chose to cross', () => {
   const trials = [60, 90].map((v) =>
     wingTrial(
-      start({ home, away, seed: 122, tacticHome: planTaktik('kanat'), tacticAway: planTaktik('dengeli') }),
-      122,
+      start({ home, away, seed: 27, tacticHome: planTaktik('kanat'), tacticAway: planTaktik('dengeli') }),
+      27,
       v,
     ),
   );

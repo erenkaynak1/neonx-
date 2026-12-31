@@ -1,4 +1,5 @@
 import { clamp, HZ } from './physics.mjs';
+import { passAdaptation } from './chemistry.mjs';
 
 // Only observed defenders count. This changes pass selection, never accuracy or the result.
 export function outlet(t, rivals, pressure, line, forward, len, through, x, y, side) {
@@ -78,7 +79,7 @@ export function kickTiming(p, a) {
     (p.s ? 105 - p.y : p.y) < 60 && a.kind === 'pass' && !a.cross && a.pressure > 0.35 && a.seenAgo < 0.4
       ? a.pressure * composure(p, a.skill)
       : 0;
-  const ticks = Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * Math.max(quick, a.urgency ?? 0)));
+  const ticks = Math.max(5, Math.ceil((7 + turn * 8 + (100 - p.a.ft) * 0.12) * (1 - 0.55 * Math.max(quick, a.urgency ?? 0))) + passAdaptation(p, a));
   return { quick, ticks };
 }
 

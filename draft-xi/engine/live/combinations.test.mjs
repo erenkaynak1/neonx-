@@ -35,12 +35,23 @@ test('one marker changes the actual second reception, without changing the first
   }
   assert.equal(open.events[2].pattern, 'oneTwo');
   assert.equal(open.events[3].player, 6);
-  assert.equal(closed.events[3].player, 8);
+  assert.equal(closed.events[3].player, 10);
   assert.notEqual(closed.events[2].pattern, 'oneTwo');
+  // The newly open flank can recycle instead of forcing a preselected third man.
   advance(closed, 330);
-  assert.equal(closed.events[4].pattern, 'thirdMan');
-  assert.equal(closed.events[5].kind, 'receive');
-  assert.equal(closed.events[5].player, 9);
+  assert.equal(closed.events[4].kind, 'pass');
+  assert.equal(closed.events[4].player, 10);
+});
+
+test('a third-man run can still be completed with correctly oriented defenders', () => {
+  const w = comboStart(game('tikitaka', 2), true);
+  Object.assign(w.players[17], { x: 18, y: 70 });
+  advance(w, 450);
+  const i = w.events.findIndex(e => e.pattern === 'thirdMan');
+  assert.ok(i >= 0);
+  assert.equal(w.events[i].to, 9);
+  assert.equal(w.events[i+1].kind, 'receive');
+  assert.equal(w.events[i+1].player, 9);
 });
 
 test('a static return, stale view or closing lane earns no combination bonus in either direction', () => {
@@ -110,7 +121,7 @@ test('a pressured carrier can recycle through a visible lower-risk outlet', () =
   assert.equal(e.to, 5);
 });
 
-test('standard start: the near winger drops, then the midfielder gets the return past the press', () => {
+test('standard start: the near winger drops as an option without forcing the next pass', () => {
   const match = game('tikitaka', 2);
   advance(match, 146);
   const wing = match.players[10];
@@ -119,16 +130,14 @@ test('standard start: the near winger drops, then the midfielder gets the return
   assert.notEqual(match.players[8].goal.job, 'check');
   advance(match, 355);
   const passes = match.events.filter((e) => e.kind === 'pass');
-  assert.equal(passes[1].to, 10);
+  assert.equal(passes[1].to, 6);
   assert.ok(passes[1].length < 16);
-  assert.equal(passes[2].pattern, 'oneTwo');
-  assert.equal(passes[2].to, 7);
-  assert.equal(match.events[5].kind, 'receive');
-  assert.equal(match.events[5].player, 7);
+  assert.equal(match.events[3].kind, 'receive');
+  assert.equal(match.events[3].player, 6);
 });
 
 test('a wide delivery can now produce a shot after the inside lane changes', () => {
-  const w = advance(game('dengeli', 10), 670);
+  const w = advance(game('dengeli', 19), 730);
   assert.ok(w.events.some((e) => e.kind === 'shot' && e.player === 9));
 });
 

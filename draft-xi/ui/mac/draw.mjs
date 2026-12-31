@@ -8,11 +8,11 @@ export function raster(mesh, N = 192) {
     Z = new Float32Array(N * N);
   const vs = new Float32Array(8192);
   const palettes = Array.from({ length: 22 }, (_, j) => {
-    const kit = j === 0 ? [255, 186, 20] : j === 11 ? [255, 84, 162] : j < 11 ? [182, 252, 15] : [32, 216, 255];
+    const kit = j === 0 ? [255, 186, 20] : j === 11 ? [255, 84, 162] : j < 11 ? [195, 255, 29] : [39, 238, 255];
     return {
       kit,
       ink: [16, 26, 39],
-      shade: kit.map((x) => x * 0.66),
+      shade: kit.map((x) => x * 0.75),
       white: [248, 254, 255],
       detail: [245, 255, 241],
       shoe: [32, 37, 54],
@@ -102,15 +102,29 @@ export function raster(mesh, N = 192) {
             Z[off] = dep;
             const L = h * vs[A + 3] + s * vs[B + 3] + w * vs[C + 3],
               q = off * 4;
-            pix[q] = col[0] * L;
-            pix[q + 1] = col[1] * L;
-            pix[q + 2] = col[2] * L + 4;
+            const light = col === palette.kit || col === palette.shade ? L * 1.14 : L;
+            pix[q] = col[0] * light;
+            pix[q + 1] = col[1] * light;
+            pix[q + 2] = col[2] * light + 4;
             pix[q + 3] = 255;
           }
       }
     }
+    // Only opaque body pixels seed the one-pixel navy rim.
+    for (let y = Math.max(1, top - 1); y <= Math.min(N - 2, bottom + 1); y++) {
+      for (let x = Math.max(1, left - 1); x <= Math.min(N - 2, right + 1); x++) {
+        const a = (y * N + x) * 4 + 3;
+        if (!pix[a] && (pix[a - 4] === 255 || pix[a + 4] === 255 ||
+            pix[a - N * 4] === 255 || pix[a + N * 4] === 255)) {
+          pix[a - 3] = 4;
+          pix[a - 2] = 12;
+          pix[a - 1] = 29;
+          pix[a] = 224;
+        }
+      }
+    }
     g.putImageData(im, 0, 0);
-    c.bounds = [left, top, right + 1, bottom + 1].map((x) => (x * 8) / N - 4);
+    c.bounds = [left - 1, top - 1, right + 2, bottom + 2].map((x) => (x * 8) / N - 4);
     return c;
   };
 }

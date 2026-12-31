@@ -1,5 +1,5 @@
 import { pose } from './rig.mjs?v=1';
-import { raster } from './draw.mjs?v=1';
+import { raster } from './draw.mjs?v=2';
 import mesh from './forma.mjs?v=1';
 
 const { hypot, round, max, min, sin, cos, PI } = Math;
@@ -47,7 +47,7 @@ export function action(p, b, flight, flip, previous, preparing) {
 
 export function athletes() {
   const atlas = new Image();
-  atlas.src = new URL('./kosu.webp?v=1', import.meta.url).href;
+  atlas.src = new URL('./kosu.webp?v=2', import.meta.url).href;
   const paint = raster(mesh, 96),
     states = [],
     sizes = Array(22).fill(1);
@@ -95,7 +95,7 @@ export function athletes() {
       let minSq = 9 * u * u;
       for (const other of list) if (other !== row) minSq = min(minSq, (x - other.x) ** 2 + (y - other.y) ** 2);
       const close = Math.sqrt(minSq) / u;
-      const wanted = 0.81 + 0.27 * max(0, min(1, (close - 0.65) / 1.75));
+      const wanted = 0.87 + 0.29 * max(0, min(1, (close - 0.65) / 1.75));
       const k = (sizes[j] += (wanted - sizes[j]) * (1 - Math.exp(-dt * (wanted < sizes[j] ? 19 : 5))));
       const h = u * k,
         variant = gk ? 0 : 1 + (i % 2),

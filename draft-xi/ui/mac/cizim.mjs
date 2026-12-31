@@ -2,7 +2,7 @@
 // Canvas renderer, independent of the simulation: it reads body and ball state and interpolates between the last
 // two physics steps (alpha), so motion stays smooth at any frame rate. The pitch is drawn once into an offscreen
 // canvas and reused; the stands update separately at 16 Hz. Coordinates come in 0–100 pitch units.
-import { athletes } from './futbolcu.mjs?v=2';
+import { athletes } from './futbolcu.mjs?v=3';
 import { football } from './top.mjs?v=1';
 import { net } from './file.mjs?v=1';
 import { labels } from './isim.mjs?v=1';
@@ -154,7 +154,7 @@ export function createRenderer(canvas, W, info) {
     const zpx = bz * u * H;
     const sh = 1 / (1 + bz * 0.22);                        // shadow scale: 1 on the ground, smaller in the air
     ctx.fillStyle = `rgba(0,0,0,${0.5 * sh + 0.1})`;
-    ctx.beginPath(); ctx.ellipse(ground.x + zpx * 0.28, ground.y + 1, u * 0.34 * sh + 1, u * 0.21 * sh + 0.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ground.x + zpx * 0.28, ground.y + 1, u * 0.29 * sh + 1, u * 0.21 * sh + 0.6, 0, 0, Math.PI * 2); ctx.fill();
     if (ball.trail.length > 2) {
       // the flight path drawn at its height; a faint line down to the ground marks the highest point
       // thin and faint at the tail, thicker and brighter near the ball
@@ -174,7 +174,7 @@ export function createRenderer(canvas, W, info) {
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const U=u*V.z, X=ground.x*V.z+V.ox, Y=(ground.y-zpx)*V.z+V.oy;
-    const br=Math.max(3.25,U*(.315+Math.min(bz,14)*.04));
+    const br=Math.max(2.85,U*(.27+Math.min(bz,14)*.026));
     ctx.globalAlpha=ball.fresh>0?Math.max(0,1-ball.fresh/.45):1;
     const dir=info.flip?-1:1;
     if(!spin||spin.dir!==dir||info.dim>.65)spin={x:bx,y:by,dir};
