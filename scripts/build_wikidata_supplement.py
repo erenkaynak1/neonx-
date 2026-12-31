@@ -182,16 +182,24 @@ def fetch_stints(qids: list[str]) -> dict[str, list[dict[str, Any]]]:
 
 def fetch_people(qids: list[str]) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
-    queries = [f"""SELECT ?p ?en ?tr ?birth ?pos ?height ?unit ?nat ?cit ?sl WHERE {{ VALUES ?p {{ {' '.join(f'wd:{q}' for q in part)} }}
-          OPTIONAL {{ ?p rdfs:label ?en FILTER(LANG(?en)='en') }} OPTIONAL {{ ?p rdfs:label ?tr FILTER(LANG(?tr)='tr') }}
+    # Wikidata moves names that are the same in every Latin-script language to the default label ("mul") and removes the English one.
+    # Reading only 'en' left such people without a name and the merge skipped them in silence: Figo, Seedorf, Matthäus, Nihat Kahveci…
+    queries = [f"""SELECT ?p ?en ?mul ?tr ?birth ?pos ?height ?unit ?nat ?cit ?sl WHERE {{ VALUES ?p {{ {' '.join(f'wd:{q}' for q in part)} }}
+          OPTIONAL {{ ?p rdfs:label ?en FILTER(LANG(?en)='en') }} OPTIONAL {{ ?p rdfs:label ?mul FILTER(LANG(?mul)='mul') }} OPTIONAL {{ ?p rdfs:label ?tr FILTER(LANG(?tr)='tr') }}
           OPTIONAL {{ ?p wdt:P569 ?birth }} OPTIONAL {{ ?p wdt:P413 ?pos }}
           OPTIONAL {{ ?p p:P2048/psv:P2048 [ wikibase:quantityAmount ?height ; wikibase:quantityUnit ?unit ] }}
           OPTIONAL {{ ?p wdt:P1532 ?nat }} OPTIONAL {{ ?p wdt:P27 ?cit }} OPTIONAL {{ ?p wikibase:sitelinks ?sl }} }}""" for part in chunks(qids, ARGS.batch)]
     for row in (r for rows in run_all(queries) for r in rows):
-            rec = out.setdefault(qid(row["p"]), {"positions": [], "nationality": [], "citizenship": []})
-            rec["label_en"] = rec.get("label_en") or row.get("en")
+            rec = out.setdefault(qid(row["p"]), {"positions": [], "nationality": [], "citizenship": [], "birth_dates": []})
+            rec["label_en"] = rec.get("label_en") or row.get("en") or row.get("mul") or row.get("tr")
             rec["label_tr"] = rec.get("label_tr") or row.get("tr")
-            rec["birth_date"] = rec.get("birth_date") or year(row.get("birth"))
+            # An item can carry two birth dates. Only the first row used to be read, so Kaká, Pepe and Ibrahim Sangaré "had another
+            # birth date" than on Transfermarkt and lost their clubs, caps and World Cups. Keep them all, in a fixed order.
+            born = year(row.get("birth"))
+            if born and born not in rec["birth_dates"]:
+                rec["birth_dates"].append(born)
+                rec["birth_dates"].sort(key=lambda d: (d.endswith("-01-01"), d))
+                rec["birth_date"] = rec["birth_dates"][0]
             rec["sitelinks"] = int(row.get("sl") or rec.get("sitelinks") or 0)
             if row.get("height") and not rec.get("height_cm"):
                 h = float(row["height"]); unit = qid(row.get("unit", ""))
@@ -215,12 +223,12 @@ NATIONAL_RE = re.compile(r"national (under[- ]?\d+ )?(association )?(football|so
 
 def fetch_teams(qids: list[str]) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
-    queries = [f"""SELECT ?t ?en ?type ?typeLabel WHERE {{ VALUES ?t {{ {' '.join(f'wd:{q}' for q in part)} }}
-          OPTIONAL {{ ?t rdfs:label ?en FILTER(LANG(?en)='en') }}
+    queries = [f"""SELECT ?t ?en ?mul ?type ?typeLabel WHERE {{ VALUES ?t {{ {' '.join(f'wd:{q}' for q in part)} }}
+          OPTIONAL {{ ?t rdfs:label ?en FILTER(LANG(?en)='en') }} OPTIONAL {{ ?t rdfs:label ?mul FILTER(LANG(?mul)='mul') }}
           OPTIONAL {{ ?t wdt:P31 ?type . ?type rdfs:label ?typeLabel FILTER(LANG(?typeLabel)='en') }} }}""" for part in chunks(qids, 300)]
     for row in (r for rows in run_all(queries) for r in rows):
-            rec = out.setdefault(qid(row["t"]), {"label": row.get("en"), "types": [], "type_labels": []})
-            rec["label"] = rec["label"] or row.get("en")
+            rec = out.setdefault(qid(row["t"]), {"label": None, "types": [], "type_labels": []})
+            rec["label"] = rec["label"] or row.get("en") or row.get("mul")
             if row.get("type"):
                 t = qid(row["type"])
                 if t not in rec["types"]:
@@ -247,8 +255,9 @@ def fetch_labels(qids: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
     for part in chunks(qids, 300):
         values = " ".join(f"wd:{q}" for q in part)
-        for row in sparql(f"""SELECT ?x ?en WHERE {{ VALUES ?x {{ {values} }} ?x rdfs:label ?en FILTER(LANG(?en)='en') }}"""):
-            out[qid(row["x"])] = row["en"]
+        for row in sparql(f"""SELECT ?x ?en (LANG(?en) AS ?lang) WHERE {{ VALUES ?x {{ {values} }} ?x rdfs:label ?en FILTER(LANG(?en) IN ('en','mul')) }}"""):
+            if row.get("lang") == "en" or qid(row["x"]) not in out:
+                out[qid(row["x"])] = row["en"]
     return out
 
 
