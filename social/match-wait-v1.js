@@ -28,7 +28,9 @@ export function waitLoop(attempt, onQueue) {
   let stopped = false, timer = 0;
   const run = async () => {
     if (stopped) return;
-    try { const q = await attempt(); if (!stopped) onQueue?.(q); } catch { /* next tick retries */ }
+    // A player whose app is in the background cannot answer a match: the entry is not refreshed and goes stale
+    // (WAIT_FRESH_MS), so nobody is paired with a phone in a pocket. The search goes on when the app is back.
+    if (!globalThis.document?.hidden) { try { const q = await attempt(); if (!stopped) onQueue?.(q); } catch { /* next tick retries */ } }
     if (!stopped) timer = setTimeout(run, WAIT_TICK_MS);
   };
   timer = setTimeout(run, WAIT_TICK_MS);

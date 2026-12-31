@@ -27,8 +27,12 @@ const BAD_NAME_MSG='Bu oyuncu adı uygun değil. Başka bir ad dene.';
 // Draft XI online: both phones play the match from one seed, each with its own engine, so only players on the same engine
 // may meet. The store app carries its own copy of the game and can be older than the site: the engine version is part of
 // the queue name. Must equal ENGINE_VERSION in draft-xi/engine/match.mjs (scripts/test_draft_xi_online.cjs checks it).
+// The same holds for the player pool (POOL_VERSION in draft-xi/data/havuz-neon.mjs): with different pools the match was
+// refused only in the room, after both players had been paired.
 const DRAFT_XI_ENGINE='0.8.0';
-const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
+const DRAFT_XI_POOL='NeonXI-20261231';
+const DRAFT_XI_BUILD=`${DRAFT_XI_ENGINE}-${DRAFT_XI_POOL}`;
+const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_BUILD.replace(/[^\w]/g,'_')}`:mode;
 // imposter groups of three use their own queue; every two-player game shares social/matchQueues/${queueName(mode)}
 const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${queueName(mode)}`;
 const modeUrl=(mode,params={})=>{const u=new URL(MODES[mode].path,base);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
@@ -343,7 +347,10 @@ async function invite(uid){const partyId=state.party?.members?state.partyId:awai
 async function acceptParty(id){const uid=state.user.uid,existing=await currentPartyMembership();if(existing===id){await remove(ref(db,`social/partyInvites/${uid}/${id}`));message('Zaten bu partidesin.');return}if(existing)throw new Error('Zaten aktif bir partidesin.');const partyRef=ref(db,`social/parties/${id}`),ps=(await get(partyRef)).val();if(!ps)throw new Error('Parti artık mevcut değil.');const pointer=ref(db,`social/userParty/${uid}`),claim=await runTransaction(pointer,value=>!value||value===id?id:undefined,{applyLocally:false});if(!claim.committed)throw new Error('Başka bir parti üyeliği aynı anda etkinleşti.');const fresh=(await get(partyRef)).val();if(!fresh){await runTransaction(pointer,value=>value===id?null:value,{applyLocally:false});throw new Error('Parti artık mevcut değil.');}await update(ref(db),{[`social/parties/${id}/members/${uid}`]:{username:state.profile.username,joinedAt:serverTimestamp()},[`social/partyInvites/${uid}/${id}`]:null});message('Partiye katıldın.')}
 async function leaveParty(){if(!state.partyId)return;const id=state.partyId,leader=state.party.leaderUid===state.user.uid,members=Object.keys(state.party.members||{}).filter(x=>x!==state.user.uid);const changes={[`social/userParty/${state.user.uid}`]:null,[`social/parties/${id}/members/${state.user.uid}`]:null};if(leader&&members.length)changes[`social/parties/${id}/leaderUid`]=members[0];if(!members.length)changes[`social/parties/${id}`]=null;await update(ref(db),changes);message('Partiden ayrıldın.')}
 async function launchParty(mode){const nonce=`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,members=Object.keys(state.party.members||{}),config=MODES[mode];if(config.matchable&&!config.minParty&&members.length!==2){message('Bu 1v1 mod için partide tam iki oyuncu olmalı.',true);return}if(config.minParty&&members.length<config.minParty){message(`${config.label} için partide en az ${config.minParty} oyuncu olmalı.`,true);return}if(config.maxParty&&members.length>config.maxParty){message(`${config.label} en fazla ${config.maxParty} oyuncuyu destekliyor.`,true);return}const launch={mode,nonce,matchId:`p_${state.partyId}_${nonce}`,at:serverTimestamp(),roomCode:codeFor(mode),partySize:members.length,roles:Object.fromEntries(members.map(uid=>[uid,uid===state.party.leaderUid?'host':'guest']))};await set(ref(db,`social/parties/${state.partyId}/launch`),launch);navigateParty(launch)}
-function navigateParty(launch){const {mode,nonce}=launch||{};if(!mode||!nonce||state.launchNonce===nonce||sessionStorage.getItem('nxPartyLaunch')===nonce)return;const members=Object.keys(launch.roles||{}),opponent=members.find(uid=>uid!==state.user.uid)||'',params={nxParty:state.partyId,nxLaunch:nonce};if(launch.roomCode&&launch.roles?.[state.user.uid])Object.assign(params,{nxAuto:'1',nxRole:launch.roles[state.user.uid],nxCode:launch.roomCode,nxPartySize:String(launch.partySize||members.length),nxName:state.profile?.username||state.party?.members?.[state.user.uid]?.username||'NEON Oyuncu',nxUid:state.user.uid,nxOpponent:opponent,nxMatch:launch.matchId||`p_${state.partyId}_${nonce}`});if(launch.tournament===true)Object.assign(params,{nxTournament:'1',nxTournamentSize:String(launch.tournamentSize||4)});const target=modeUrl(mode,params);state.launchNonce=nonce;sessionStorage.setItem('nxPartyLaunch',nonce);location.href=target}
+// A launch left over from an earlier session must not throw the player into a match that ended long ago (server clock, wide margin).
+let clockOffset=0;onValue(ref(db,'.info/serverTimeOffset'),s=>{clockOffset=Number(s.val())||0},()=>{});
+const staleLaunch=launch=>{const at=Number(launch?.at);return Number.isFinite(at)&&Date.now()+clockOffset-at>300000};
+function navigateParty(launch){const {mode,nonce}=launch||{};if(!mode||!nonce||staleLaunch(launch)||state.launchNonce===nonce||sessionStorage.getItem('nxPartyLaunch')===nonce)return;const members=Object.keys(launch.roles||{}),opponent=members.find(uid=>uid!==state.user.uid)||'',params={nxParty:state.partyId,nxLaunch:nonce};if(launch.roomCode&&launch.roles?.[state.user.uid])Object.assign(params,{nxAuto:'1',nxRole:launch.roles[state.user.uid],nxCode:launch.roomCode,nxPartySize:String(launch.partySize||members.length),nxName:state.profile?.username||state.party?.members?.[state.user.uid]?.username||'NEON Oyuncu',nxUid:state.user.uid,nxOpponent:opponent,nxMatch:launch.matchId||`p_${state.partyId}_${nonce}`});if(launch.tournament===true)Object.assign(params,{nxTournament:'1',nxTournamentSize:String(launch.tournamentSize||4)});const target=modeUrl(mode,params);state.launchNonce=nonce;sessionStorage.setItem('nxPartyLaunch',nonce);location.href=target}
 async function startMatch(mode){
   if(!requireProfile())return;
   if(mode==='random')return startRandomMatch();
@@ -392,14 +399,14 @@ async function startRandomMatch(){
   stopSearch();
   message('Rastgele oyun için rakip aranıyor…');
   try{
-    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt,dx:DRAFT_XI_ENGINE});
+    await set(ref(db,`${RANDOM_QUEUE}/${uid}`),{uid,username:state.profile.username,status:'waiting',joinedAt,seenAt:joinedAt,dx:DRAFT_XI_BUILD});
     onDisconnect(ref(db,`${RANDOM_QUEUE}/${uid}`)).remove().catch(()=>{});
     const attempt=async()=>(await runTransaction(ref(db,RANDOM_QUEUE),q=>{
       q=q||{};if(q[uid]?.status!=='waiting')return q;
       const now=Date.now();q[uid]={...q[uid],seenAt:now};
       const other=Object.values(q).filter(x=>x&&x.uid!==uid&&isFresh(x,now)).sort((a,b)=>a.joinedAt-b.joinedAt)[0];
       if(!other)return q;
-      const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,games=other.dx===DRAFT_XI_ENGINE?RANDOM_GAMES:RANDOM_GAMES.filter(g=>g!=='draftxi'),gameMode=games[Math.floor(Math.random()*games.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
+      const host=Number(other.joinedAt||joinedAt)<=joinedAt?other.uid:uid,games=other.dx===DRAFT_XI_BUILD?RANDOM_GAMES:RANDOM_GAMES.filter(g=>g!=='draftxi'),gameMode=games[Math.floor(Math.random()*games.length)],roomCode=codeFor(gameMode),matchId=`m_random_${gameMode}_${Math.min(joinedAt,Number(other.joinedAt||joinedAt))}_${host.slice(0,7)}`;
       for(const p of [q[uid],other])q[p.uid]={...q[p.uid],status:'matched',gameMode,matchId,roomCode,role:p.uid===host?'host':'guest',hostUid:host,members:[uid,other.uid],opponentUid:p.uid===uid?other.uid:uid,partySize:2};
       return q;
     },{applyLocally:false})).snapshot.val();
@@ -567,7 +574,7 @@ function playerCardStyle(){
 // Forfeits for online 1v1 matches: leave warning, disconnect countdown, forfeit win/loss (social/match-forfeit-v1.js).
 {
   const here=location.pathname.replace(/\/$/,'/index.html'),modeHere=Object.keys(MODES).find(k=>new URL(MODES[k].path,base).pathname===here)||'';
-  import('./match-forfeit-v1.js?v=20261116-fx-online').then(m=>m.initForfeit({db,auth,mode:modeHere,recordResult,getProfile:()=>state.profile,onAuth:cb=>onAuthStateChanged(auth,cb)})).catch(e=>console.warn('Hükmen modülü yüklenemedi',e));
+  import('./match-forfeit-v1.js?v=20261231-online').then(m=>m.initForfeit({db,auth,mode:modeHere,recordResult,getProfile:()=>state.profile,onAuth:cb=>onAuthStateChanged(auth,cb)})).catch(e=>console.warn('Hükmen modülü yüklenemedi',e));
 }
 // Tutorial progress belongs to the account, never to its public profile.
 // Keep each game at a separate leaf so writes cannot replace scores or other games.
