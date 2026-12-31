@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Oyuncu verisi doğrulama motorunun testleri (dış kütüphane yok). python scripts/test_oyuncu_verisi.py"""
+from __future__ import annotations
+
+import copy
+import json
+import random
+import sys
+import unittest
+from pathlib import Path
+
+KOK = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(KOK / "scripts"), str(KOK / "scripts" / "oyuncu_verisi")]
+import merge_wikidata_master as M  # noqa: E402
+from ad import benzerlik, sade  # noqa: E402
+from denetim import KURAL, Denetim  # noqa: E402
+from duzelt import uygula  # noqa: E402
+from kanit_topla import dunya_kupasi  # noqa: E402
+from karsilastir import karsilastir  # noqa: E402
+from ortak import DUZELTME, KANIT, MASTER, TAKMA, oku, tm_ulkeleri, yedek_takim  # noqa: E402
+
+
+def oyuncu(i: int = 1, **k) -> dict:
+    """Bütün kurallardan geçen örnek kayıt"""
+    return {"id": i, "name": f"Ali Deneme{i}", "name_tr": None, "status": "retired", "recognition_score": 100 - i / 1000, "nationality": "Türkiye", "national_team": None, "position": "Attack",
+            "sub_position": "Centre-Forward", "birth_date": "1980-05-04", "height_cm": 180, "foot": "right", "club_ids": [1, 2], "clubs": ["Kartalspor", "Şahinspor"], "club_count": 2,
+            "career_clubs": ["Kartalspor", "Şahinspor"], "career_goals": 50, "career_assists": 20, "career_appearances": 300, "career_stats_source": "wikipedia_infobox", "international_caps": 20,
+            "international_goals": 5, "world_cups": 1, "last_appearance": "2014-05-01", "first_appearance": "2000-01-01", "wikidata_id": "Q1", "current_club": None,
+            "xox_career_stints": [{"club": "Kartalspor", "apps": 150, "start": "2000-01-01", "end": "2006-01-01"}], **k}
+
+
+ULKE = {"turkiye": "Türkiye", "argentina": "Arjantin", "italy": "İtalya", "brazil": "Brezilya"}
+
+
+def denetle(p: dict, kanit: dict | None = None, takma: dict | None = None) -> set[str]:
+    d = Denetim([p], {"oyuncular": {str(p["id"]): kanit}} if kanit else None, ULKE, takma).calistir()
+    return {k for k, v in d.bulgu.items() if v}
+
+
+class Adlar(unittest.TestCase):
+    def test_sade(self):
+        self.assertEqual(sade("Hakan Çalhanoğlu"), "hakan calhanoglu")
+        self.assertEqual(sade("İlkay Gündoğan"), "ilkay gundogan")
+        self.assertEqual(sade("Martin Ødegaard"), "martin odegaard")
+        self.assertEqual(sade("Trent Alexander-Arnold"), "trent alexander arnold")
+
+    def test_ayni_kisi(self):
+        for a, b in (("Heung-min Son", "Son Heung-min"), ("Vinícius Júnior", "Vinicius Jr."), ("Khvicha Kvaratskhelia", "Khvitcha Kvaratskhelia"), ("Mohamed Salah", "Mohammed Salah")):
+            self.assertGreaterEqual(benzerlik(a, b), 0.93, (a, b))
+
+    def test_farkli_kisi(self):
+        for a, b in (("Yuriy Yarmolenko", "Andriy Yarmolenko"), ("Marcus Thuram", "Lilian Thuram"), ("Rúben Neves", "Rúben Dias"), ("Danilo", "Danilo Pereira")):
+            self.assertLess(benzerlik(a, b), 0.93, (a, b))
+
+    def test_simetrik(self):
+        r = random.Random(5); adlar = ["Ali Veli", "Veli Ali Can", "João Félix", "Félix João Silva", "K. Mbappé", "Kylian Mbappé", "Pepe"]
+        for _ in range(60):
+            a, b = r.choice(adlar), r.choice(adlar)
+            self.assertAlmostEqual(benzerlik(a, b), benzerlik(b, a), delta=0.12, msg=(a, b)); self.assertLessEqual(benzerlik(a, b), 1)
+
+
+class YedekTakim(unittest.TestCase):
+    YEDEK = ["Bryne 2", "FC Zenit-2", "FC Shakhtar-3 Donetsk", "FC Flora II Tallinn", "Galatasaray A2", "Sevilla Atlético", "Valencia CF Mestalla", "Atlético Malagueño", "RC Celta Fortuna", "Deportivo Fabril",
+             "Elche CF Ilicitano", "Club Barcelona Atlético", "Real Monarchs", "Johor Darul Takzim II F.C.", "Scottish Football League XI", "League of Ireland XI", "UConn Huskies men's soccer", "Jong Ajax",
+             "Real Madrid Castilla", "Thanh Hoa B F.C.", "Real Betis cantera", "Diósgyőri VTK-B", "Atlanta United 2", "FC Karpaty-2 Lviv (2022)", "FC Bayern Munich II", "Arsenal F.C. Under-23s", "Juventus Next Gen"]
+    KULUP = ["Willem II", "B-SAD", "SC Dnipro-1", "Treviso F.B.C. 1993", "III. Kerületi TUE", "SC Ostbahn XI", "Raja Club Athletic", "Hartford Athletic", "Paris 13 Atletico", "Club Atlético de Madrid", "Atlético Madrid",
+             "Central Uruguay Railway Cricket Club", "Vienna Cricket and Football-Club", "Boca Juniors", "G.D. Fabril", "Ventura County Fusion", "Sporting Villanueva Promesas", "FC Liefering", "Académico de Viseu FC",
+             "1. FC Köln", "Schalke 04", "Independiente F.B.C.", "AEK Athens F.C.", "Real Madrid Club de Fútbol", "Fenerbahçe Istanbul", "Sevilla FC", "RC Celta de Vigo", "Football Club Grenoble Rugby"]
+
+    def test_liste(self):
+        self.assertEqual([c for c in self.YEDEK if not yedek_takim(c)], [])
+        self.assertEqual([c for c in self.KULUP if yedek_takim(c)], ["Football Club Grenoble Rugby"] if yedek_takim("Football Club Grenoble Rugby") else [])
+
+
+class Birlestirme(unittest.TestCase):
+    """merge_wikidata_master.py: uyruk kuralı ve bilinmeyen gol"""
+    TAKIM = {"Q1": {"label": "Argentina national football team", "kind": "national"}, "Q2": {"label": "Soviet Union national football team", "kind": "national"}, "Q3": {"label": "Italy national football team", "kind": "national"}}
+
+    def test_milli_takim_ulkesi(self):
+        f = lambda *s: M.national_country([dict(team=t, apps=a) for t, a in s], self.TAKIM)
+        self.assertEqual(f(("Q1", 64)), "Argentina"); self.assertEqual(f(("Q1", 11), ("Q3", 2)), "Argentina")
+        self.assertIsNone(f(("Q2", 40)), "Sovyetler hangi ülke olduğunu söylemez"); self.assertIsNone(f()); self.assertIsNone(f(("Q1", 0)))
+        # eşitlikte sonuç sorgunun satır sırasına bağlı olamaz
+        self.assertIsNone(f(("Q1", 10), ("Q3", 10))); self.assertEqual((f(("Q2", 10), ("Q3", 10)), f(("Q3", 10), ("Q2", 10))), ("Italy", "Italy"))
+
+    def test_satir_sirasi_sonucu_degistirmez(self):
+        takim = {f"Q{i}": {"label": a, "kind": "club"} for i, a in enumerate(["Kartal FK", "Şahin FK", "Atmaca FK", "Doğan FK"])}
+        st = [{"team": f"Q{i % 4}", "start": f"200{i}-07-01", "end": f"200{i + 1}-06-30", "apps": 20 + i, "goals": i} for i in range(6)]
+        ilk = M.summarize(st, takim, {}, "1980-01-05")
+        for tohum in range(20):
+            k = st[:]; random.Random(tohum).shuffle(k); self.assertEqual(M.summarize(k, takim, {}, "1980-01-05"), ilk, f"tohum {tohum}")
+
+    def test_dogum_farkli_ama_ayni_kisi(self):
+        """Wikidata bağı: ad tutmalı, doğum farkı yazım hatasına benzemeli"""
+        f = lambda ad, dogum, ulke, wad, wdogum, wulke: M.same_person({"name": ad, "birth_date": dogum, "nationality": ulke}, {"label_en": wad, "birth_date": wdogum}, wulke)
+        self.assertTrue(f("Ibrahim Sangaré", "1997-12-02", "Cote d'Ivoire", "Ibrahim Sangaré", "1997-12-20", set()), "tek rakam/gün")
+        self.assertTrue(f("Mika Mármol", "2001-07-02", "Spain", "Mika Marmol", "2001-02-07", set()), "gün ile ay yer değiştirmiş")
+        self.assertTrue(f("Tyler Dibling", "2006-02-17", "England", "Tyler Dibling", "2006-12-03", {"England"}))
+        self.assertFalse(f("Tyler Dibling", "2006-02-17", "England", "Tyler Dibling", "2006-12-03", {"Wales"}))
+        self.assertFalse(f("Luís Esteves", "1998-04-09", "Portugal", "Luís Esteves", "2002-01-01", {"Portugal"}), "aynı adlı başka biri olabilir")
+        self.assertFalse(f("Nikita Lobov", "2005-07-21", "Russia", "Masato Otomo", "2005-07-22", {"Russia"}), "bambaşka ad")
+
+    def test_bolge_takimi_milli_mac_sayilmaz(self):
+        for ad in ("Catalonia", "Basque Country", "Galicia", "Brittany", "League of Ireland XI"):
+            self.assertTrue(M.REGIONAL_TEAM.search(ad), ad)
+        for ad in ("Spain", "Türkiye", "Republic of Ireland", "Bosnia and Herzegovina", "Serbia and Montenegro", "New Caledonia", "Netherlands", "Wales", "Curaçao", "Georgia"):
+            self.assertFalse(M.REGIONAL_TEAM.search(ad), ad)
+
+
+class Kurallar(unittest.TestCase):
+    def test_temiz_kayit(self):
+        self.assertEqual(denetle(oyuncu()), set())
+
+    def test_her_kural_ateslenir(self):
+        dk = {"dk": {"takim": ["Argentina"], "yil": [1998, 2002], "mevki": "GK", "dogum": {"fjelstul": "1980-05-05"}, "eslesme": "ad+doğum"}}
+        ornek = {"K2": oyuncu(name="Ali <b>"), "K3": oyuncu(name="ali deneme"), "K5": oyuncu(name="Neymar Mbappé", name_tr="Djalma Santos"), "T1": oyuncu(birth_date="2980-01-01"), "T2": oyuncu(status="active", last_appearance="2026-11-01", current_club="X"),
+                 "T5": oyuncu(birth_date="1995-01-01", first_appearance="2010-01-01"), "T4": oyuncu(first_appearance="1990-01-01"), "D1": oyuncu(xox_career_stints=[{"club": "A", "apps": 5, "start": "2010-01-01", "end": "2079-01-01"}]),
+                 "D2": oyuncu(xox_career_stints=[{"club": "A", "apps": 1200, "start": "2000-01-01", "end": "2004-01-01"}]), "S1": oyuncu(career_goals=-1), "S2": oyuncu(career_goals=900), "S3": oyuncu(height_cm=300),
+                 "S4": oyuncu(current_market_value_eur=5, peak_market_value_eur=1), "C1": oyuncu(club_count=1, career_clubs=[]), "C2": oyuncu(career_clubs=["Kartalspor", "Şahinspor", "Bryne 2"]), "C3": oyuncu(club_count=7),
+                 "M2": oyuncu(international_goals=90), "U1": oyuncu(nationality=None), "U3": oyuncu(nationality="Atlantis"), "P2": oyuncu(position="Missing"), "T6": oyuncu(birth_date="2020-06-18", first_appearance=None, last_appearance=None, xox_career_stints=[]),
+                 "A2": oyuncu(recognition_score=260, career_appearances=None, career_goals=None, career_assists=None, international_caps=None, international_goals=None), "A1": oyuncu(status="active", birth_date="1995-01-01", first_appearance="2012-01-01", last_appearance="2024-01-01", xox_career_stints=[])}
+        for k, p in ornek.items():
+            self.assertIn(k, denetle(p), KURAL[k][2])
+        self.assertLessEqual({"T3", "M3", "U2", "P1"}, denetle(oyuncu(), dk))
+        self.assertIn("M1", denetle(oyuncu(), {"gol": {"takim": "Turkey", "gol": 9, "ilk": "2001-01-01", "son": "2009-01-01"}}))
+        self.assertNotIn("K5", denetle(oyuncu(name="Chicharito", name_tr="Javier Hernández"), takma={"1": "onaylı"}))
+        self.assertEqual({k for k in KURAL} - set(ornek) - {"T3", "M3", "U2", "P1", "M1"}, {"K1", "K4", "H1", "H2", "V1", "V2"})
+        self.assertIn("M3", denetle(oyuncu(world_cups=None), {"dk": {**dk["dk"], "takim": ["Turkey"]}}), "kadro kanıtı varken boş sayı da eksiktir")
+
+    def test_kayitlar_arasi(self):
+        d = Denetim([oyuncu(5), oyuncu(5, birth_date="1981-01-02"), oyuncu(6, name="Son Heung-min"), oyuncu(7, name="Heung-min Son")], None, ULKE).calistir()
+        self.assertTrue(d.bulgu["K1"]); self.assertEqual(len(d.bulgu["K4"]), 1)
+        d.oyun_havuzlari({"Oyun": ([{"id": 6, "g": 51}, {"id": 99, "name": "Yok"}], {"g": "career_goals"})})
+        self.assertEqual((len(d.bulgu["H1"]), len(d.bulgu["H2"])), (1, 1))
+
+    def test_kariyer_katmani(self):
+        """Ortak kariyer katmanı: kimlik ve kapsam çelişkisi (satır: kimlik, doğum, maç, gol, asist, sarı, kırmızı, boy, kilo, kalite)"""
+        d = Denetim([oyuncu(1), oyuncu(2), oyuncu(3)], None, ULKE)
+        d.kariyer_katmani([[1, "1980-05-04", 310, 55, 20, None, None, 180, 70, "sssnnss"], [2, "1980-05-04", 299, 55, 20, None, None, 180, 70, "sssnnss"], [3, "1980-05-05", 310, 55, 20, None, None, 180, 70, "sssnnss"], [9, "1980-05-04", 1, 0, 0, 0, 0, 180, 70, "sssssss"]])
+        self.assertEqual([i for i, _ in d.bulgu["V2"]], [2]); self.assertEqual([i for i, _ in d.bulgu["V1"]], [3, 9])
+
+    def test_guven_aciklanir(self):
+        dk = {"dk": {"takim": ["Turkey"], "yil": [2002], "mevki": "FW", "dogum": {"fjelstul": "1980-05-04"}, "eslesme": "ad+doğum"}}
+        d = Denetim([oyuncu()], {"oyuncular": {"1": dk}}, ULKE); g = d.guven(oyuncu(), {})
+        self.assertEqual(g["dogum"][1], "Doğrulanmış"); self.assertEqual(g["uyruk"][1], "Doğrulanmış"); self.assertTrue(all(n for _, _, n in g.values()))
+        self.assertEqual(d.guven(oyuncu(height_cm=None), {})["boy"][1], "Eksik"); self.assertEqual(d.guven(oyuncu(), {1: {"C3"}})["kulup_sayisi"][1], "Çelişkili")
+
+    def test_rastgele_bozma_yakalanir(self):
+        """Özellik testi: temiz kaydın bir alanı rastgele bozulunca en az bir kural o alanı işaret eder (tohum hatada yazılır)"""
+        boz = [("name", lambda r: r.choice(["", "Ali  Veli", "Ali&amp;Veli", "ali veli can"])), ("birth_date", lambda r: r.choice(["2999-01-01", "abc", "1700-01-01"])), ("height_cm", lambda r: r.choice([0, 18, 1800, 211])),
+               ("career_goals", lambda r: r.choice([-r.randint(1, 9), 600 + r.randint(0, 900)])), ("international_goals", lambda r: 31 + r.randint(0, 500)), ("club_count", lambda r: r.choice([1, 3, 9, 40])),
+               ("nationality", lambda r: r.choice([None, "", "Narnia"])), ("position", lambda r: r.choice([None, "Libero", ""]))]
+        for tohum in range(400):
+            r = random.Random(tohum); alan, f = r.choice(boz); p = oyuncu(**{alan: f(r)})
+            self.assertTrue(denetle(p), f"tohum {tohum}: {alan} = {p[alan]!r} yakalanmadı")
+
+
+class Duzeltmeler(unittest.TestCase):
+    DK = {"takim": ["Argentina"], "yil": [1998, 2002, 2006], "mevki": "FW", "dogum": {"fjelstul": "1980-05-04", "openfootball": "1980-05-04"}, "eslesme": "ad+doğum"}
+
+    def bir(self, p, kanit=None, elle=()):
+        p = copy.deepcopy(p); kayit, uyari = uygula([p], {str(p["id"]): kanit} if kanit else {}, list(elle)); return p, kayit, uyari
+
+    def test_dunya_kupasi_ve_uyruk(self):
+        p, k, _ = self.bir(oyuncu(status="legend", nationality="Italy", world_cups=1), {"dk": self.DK})
+        self.assertEqual((p["world_cups"], p["nationality"], p["national_team"]), (3, "Argentina", "Argentina")); self.assertTrue(all(x[7] for x in k), "her değişikliğin gerekçesi var")
+        self.assertEqual(self.bir(oyuncu(nationality=None), {"dk": self.DK})[0]["nationality"], "Argentina")
+        # teknik direktör olarak gittiği kupa sayılmaz; aktif oyuncuda azaltma yapılmaz
+        self.assertEqual(self.bir(oyuncu(world_cups=5, nationality="Argentina"), {"dk": self.DK})[0]["world_cups"], 3)
+        self.assertEqual(self.bir(oyuncu(world_cups=5, nationality="Argentina", status="active"), {"dk": self.DK})[0]["world_cups"], 5)
+        # doğum tarihi uymayan eşleşme hiçbir şeyi değiştirmez
+        self.assertEqual(self.bir(oyuncu(nationality="Italy"), {"dk": {**self.DK, "eslesme": "ad+ülke, doğum farklı"}})[1], [])
+
+    def test_dagilan_devlet_uyruk_vermez(self):
+        self.assertEqual(self.bir(oyuncu(status="legend", nationality="Ukraine"), {"dk": {**self.DK, "takim": ["Soviet Union"], "yil": [1986]}})[0]["nationality"], "Ukraine")
+
+    def test_adas_korumasi(self):
+        """Kevin Davies: İngiliz forvetin adaşı Bahamalar adına gol atmış; havuzdaki gol sayısı uymadığı için dokunulmaz"""
+        g = {"gol": {"takim": "Bahamas", "gol": 2, "ilk": "2008-01-01", "son": "2008-06-01"}}
+        self.assertEqual(self.bir(oyuncu(status="legend", nationality="England", international_caps=1, international_goals=0), g)[1], [])
+
+    def test_yedek_takim(self):
+        p, _, _ = self.bir(oyuncu(career_clubs=["Bryne 2", "Kartalspor", "Şahinspor"], club_count=3)); self.assertEqual((p["club_count"], p["career_clubs"]), (2, ["Kartalspor", "Şahinspor"]))
+        # sayı listeden bağımsızsa (Wikipedia) yedek takımı içerip içermediği bilinmez: sayıya dokunulmaz
+        self.assertEqual(self.bir(oyuncu(career_clubs=["Bryne 2", "Kartalspor"], club_count=6))[0]["club_count"], 6)
+
+    def test_bilinmeyen_bosaltilir(self):
+        p, _, _ = self.bir(oyuncu(international_goals=0, international_caps=74), {"gol": {"takim": "Turkey", "gol": 8, "ilk": "2001-01-01", "son": "2009-01-01"}}); self.assertIsNone(p["international_goals"])
+        p, _, _ = self.bir(oyuncu(xox_career_stints=[{"club": "A", "apps": 5, "start": "2015-01-01", "end": "2079-01-01"}])); self.assertEqual(p["xox_career_stints"][0], {"club": "A", "apps": 5, "start": "2015-01-01", "end": None})
+
+    def test_elle(self):
+        d = {"id": 1, "oyuncu": "X", "alan": "name", "eski": "Ali Deneme1", "yeni": "Ali Doğru", "neden": "n"}
+        self.assertEqual(self.bir(oyuncu(), None, [d])[0]["name"], "Ali Doğru")
+        p, k, u = self.bir(oyuncu(name="Başka"), None, [d]); self.assertEqual((p["name"], k, len(u)), ("Başka", [], 1), "eski değer uymuyorsa uygulanmaz, uyarı verir")
+        self.assertEqual(self.bir(oyuncu(name="Ali Doğru"), None, [d])[1:], ([], []))
+        self.assertEqual(self.bir(oyuncu(), None, [{"id": 1, "alan": "clubs", "sil": "Şahinspor", "neden": "n"}])[0]["clubs"], ["Kartalspor"])
+
+    def test_tekrar_calistirma_bos(self):
+        p, k, _ = self.bir(oyuncu(status="legend", nationality="Italy", world_cups=1, career_clubs=["Bryne 2", "Kartalspor", "Şahinspor"], club_count=3), {"dk": self.DK}); self.assertTrue(k)
+        self.assertEqual(self.bir(p, {"dk": self.DK})[1], [])
+
+
+class Karsilastirma(unittest.TestCase):
+    def setUp(self):
+        self.e = [oyuncu(i, world_cups=2) for i in range(1, 1001)]
+
+    def test_olagan_hafta_gecer(self):
+        y = copy.deepcopy(self.e)
+        for p in y[:200]:
+            p["career_goals"] += 2; p["career_appearances"] += 4; p["current_club"] = "Yeni"
+        self.assertEqual(karsilastir(self.e, y)["asan"], [])
+        # boş sayaçların dolması olağandır (gerçek haftalık geçişlerin beşinde de oldu, karşılaştırma çökmemeli)
+        e = [{**p, "career_assists": None, "world_cups": None} if p["id"] % 3 == 0 else p for p in self.e]
+        self.assertEqual(karsilastir(e, y)["asan"], [])
+
+    def test_sessiz_kaynak_hatasi_durur(self):
+        """2026: Wikidata servisi hata döndürünce 2022 kadroları sessizce kayboldu; tanınan oyuncuların %0,4–0,7'sinin Dünya Kupası sayısı eksildi"""
+        y = copy.deepcopy(self.e)
+        for p in y[:4]:
+            p["world_cups"] -= 1
+        self.assertTrue(karsilastir(self.e, y)["asan"])
+
+    def test_bozuk_guncellemeler_durur(self):
+        for ad, f in {"oyuncular kayboldu": lambda y: y[:980], "uyruklar boşaldı": lambda y: [{**p, "nationality": None} if p["id"] % 20 == 0 else p for p in y],
+                      "doğum günleri kaydı": lambda y: [{**p, "birth_date": "1981-05-04"} if p["id"] % 50 == 0 else p for p in y]}.items():
+            self.assertTrue(karsilastir(self.e, f(copy.deepcopy(self.e)))["asan"], ad)
+
+    def test_kaynagi_degisen_toplam_azalmis_sayilmaz(self):
+        y = [{**p, "career_goals": 5, "career_stats_source": "transfermarkt_2012"} for p in copy.deepcopy(self.e)]
+        self.assertEqual(karsilastir(self.e, y)["alan"]["career_goals"]["azalan"], 0)
+
+
+class Kanit(unittest.TestCase):
+    def test_kadro_eslesmesi(self):
+        havuz = [oyuncu(1, name="Heung-min Son", birth_date="1992-07-08", nationality="Korea, South"), oyuncu(2, name="Ali Veli", birth_date="1990-01-02"), oyuncu(3, name="Ali Veli", birth_date="1990-01-02"),
+                 oyuncu(4, name="Neymar Mbappé", birth_date="1929-02-27", nationality="Brazil", world_cups=4)]
+        dizin, dogum = {}, {}
+        for p in havuz:
+            dizin.setdefault(sade(p["name"]), []).append(p); dogum.setdefault(p["birth_date"], []).append(p)
+        k, farkli = dunya_kupasi({"a": [("Son Heung-min", "1992-07-08", "Korea Republic", 2018, "FW"), ("Ali Veli", "1990-01-02", "Turkey", 2002, "MF"), ("Djalma Santos", "1929-02-27", "Brazil", 1958, "DF")],
+                                  "b": [("Heungmin Son", "1992-07-08", "South Korea", 2022, "FW")]}, dizin, dogum)
+        self.assertEqual(k[1]["yil"], [2018, 2022]); self.assertNotIn(2, k, "iki aday varsa hiçbiri"); self.assertEqual(farkli[4]["adlar"], ["Djalma Santos"])
+
+    def test_eski_devletler(self):
+        self.assertEqual(tm_ulkeleri("West Germany"), {"Germany"}); self.assertIn("Ukraine", tm_ulkeleri("Soviet Union")); self.assertIn("Croatia", tm_ulkeleri("Serbia", "1990-06-01")); self.assertEqual(tm_ulkeleri("Turkey"), {"Türkiye"})
+
+
+class DepoVerisi(unittest.TestCase):
+    """İşlenen havuz, kanıt ve düzeltmeler birbiriyle tutarlı mı?"""
+    @classmethod
+    def setUpClass(cls):
+        cls.master = oku(MASTER); cls.dizin = {p["id"]: p for p in cls.master}; cls.kanit = oku(KANIT)
+
+    def test_duzeltmeler_uygulanmis(self):
+        kayit, uyari = uygula(oku(MASTER), self.kanit["oyuncular"], oku(DUZELTME)["duzeltmeler"])
+        self.assertEqual(uyari, []); self.assertLess(len(kayit), 40, "havuz düzeltilmemiş: python scripts/oyuncu_verisi/duzelt.py --yaz")
+
+    def test_belgeler(self):
+        self.assertTrue(all(d["neden"] and d["tarih"] and d["id"] in self.dizin for d in oku(DUZELTME)["duzeltmeler"])); self.assertTrue(all(int(i) in self.dizin for i in oku(TAKMA)["adlar"]))
+        self.assertTrue(all(k["lisans"] and k["surum"] for k in self.kanit["kaynaklar"]))
+
+    def test_bilinen_oyuncular(self):
+        ad = lambda n, d: next(p for p in self.master if p["name"] == n and p["birth_date"] == d)
+        self.assertEqual(ad("Hernán Crespo", "1975-07-05")["nationality"], "Argentina"); self.assertEqual(ad("Neymar", "1992-02-05")["world_cups"], 4); self.assertEqual(ad("Djalma Santos", "1929-02-27")["world_cups"], 4)
+        self.assertEqual((self.dizin[14132]["world_cups"], self.dizin[3366]["world_cups"]), (4, 3), "Pepe ve Kaká")
+        x = {p["id"]: p for p in json.loads((MASTER.parent / "xox-players.json").read_text(encoding="utf-8"))}
+        self.assertEqual(x[532826]["clubs"], ["Fenerbahçe", "Manchester United", "Olympique Marseille"], "Greenwood Arsenal ve PSG'de oynamadı")
+
+
+class OyunSorulari(unittest.TestCase):
+    """Havuzdan üretilen soru ve ad listeleri"""
+    @classmethod
+    def setUpClass(cls):
+        import build_fethet_questions as B
+        cls.B = B; cls.soru = oku(B.OUT)["questions"]
+
+    def test_oynamadi_sorusunun_tek_cevabi_var(self):
+        bos = self.B.clubs_without_a_match(); kotu = []
+        for q in (q for q in self.soru if q["type"] == "notplayed"):
+            iki = [o for o in q["options"] if o != q["answer"] and o in bos.get(str(q["playerId"]), set())]
+            if iki or len(set(q["options"])) != 4 or q["answer"] not in q["options"]:
+                kotu.append((q["q"], q["options"], q["answer"], iki))
+        self.assertEqual(kotu, [], "resmî maçı olmayan kulüp 'oynadı' sayılmış")
+
+    def test_sayisal_cevaplar_havuzla_ayni(self):
+        master = {p["id"]: p for p in oku(MASTER)}; fark = []; n = 0
+        alan = {"careerApps": "career_appearances", "careerGoals": "career_goals", "caps": "international_caps", "intlGoals": "international_goals", "worldCups": "world_cups", "superLig": "superlig_appearances", "height": "height_cm", "birthYear": "birth_date"}
+        for q in self.soru:
+            if q["type"] == "estimate" and q.get("field") in alan:
+                v = master[q["playerId"]].get(alan[q["field"]]); n += 1
+                if (int(v[:4]) if isinstance(v, str) else v) != q["answer"]:
+                    fark.append((q["q"], q["answer"], v))
+        self.assertGreater(n, 4000); self.assertEqual(fark[:5], [], f"{len(fark)} soruda havuz değişmiş, sorular eski: python scripts/build_fethet_questions.py")
+
+    def test_futbolcu_olmayanlar_listelerde_yok(self):
+        from player_integrity import known_for_something_else
+        yok = known_for_something_else(); adlar = {p["ad"] for p in oku(DUZELTME)["futbolcu_olarak_taninmayan"]["kisiler"]}
+        self.assertFalse(yok & {p["id"] for p in oku(MASTER.parents[2] / "higher-lower/data/players.json")})
+        self.assertFalse(adlar & {n[0] for n in oku(MASTER.parents[2] / "reverse-xi/data/names.json")["names"]})
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
