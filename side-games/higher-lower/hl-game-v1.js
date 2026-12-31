@@ -18,13 +18,13 @@
   const QUESTIONS = [
     { id: 'caps', q: 'Hangisi daha çok millî maça çıktı?', key: 'caps', fmt: v => nf.format(v) + ' millî maç' },
     { id: 'ig', q: 'Hangisi millî takımda daha çok gol attı?', key: 'ig', fmt: v => nf.format(v) + ' millî gol' },
-    { id: 'yc', q: 'Hangisi daha çok sarı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'yc', fmt: v => nf.format(v) + ' sarı kart' },
-    { id: 'rc', q: 'Hangisi daha çok kırmızı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'rc', fmt: v => nf.format(v) + ' kırmızı kart' },
+    { id: 'yc', q: 'Hangisi daha çok sarı kart gördü?', sub: 'Kariyer boyunca tüm resmî kulüp turnuvalarında', key: 'yc', fmt: v => nf.format(v) + ' sarı kart' },
+    { id: 'rc', q: 'Hangisi daha çok kırmızı kart gördü?', sub: 'Kariyer boyunca tüm resmî kulüp turnuvalarında', key: 'rc', fmt: v => nf.format(v) + ' kırmızı kart' },
     { id: 'old', q: 'Hangisi daha yaşlı?', key: 'b', value: p => p.b ? -days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
     { id: 'young', q: 'Hangisi daha genç?', key: 'b', value: p => p.b ? days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
-    { id: 'g', q: 'Hangisi kariyerinde daha çok lig golü attı?', sub: 'Kulüp kariyeri boyunca lig golleri', key: 'g', fmt: v => nf.format(v) + ' gol' },
-    { id: 'a', q: 'Hangisi daha çok asist yaptı?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'a', fmt: v => nf.format(v) + ' asist' },
-    { id: 'ap', q: 'Hangisi daha çok lig maçına çıktı?', sub: 'Kulüp kariyeri boyunca lig maçları', key: 'ap', fmt: v => nf.format(v) + ' maç' },
+    { id: 'g', q: 'Hangisi kariyerinde daha çok gol attı?', sub: 'Tüm resmî kulüp turnuvaları · millî takım hariç', key: 'g', fmt: v => nf.format(v) + ' gol' },
+    { id: 'a', q: 'Hangisi daha çok asist yaptı?', sub: 'Kariyer boyunca tüm resmî kulüp turnuvalarında', key: 'a', fmt: v => nf.format(v) + ' asist' },
+    { id: 'ap', q: 'Hangisi kariyerinde daha çok maça çıktı?', sub: 'Tüm resmî kulüp turnuvaları · millî takım hariç', key: 'ap', fmt: v => nf.format(v) + ' maç' },
     { id: 'h', q: 'Hangisi daha uzun?', key: 'h', fmt: v => nf.format(v) + ' cm' },
     { id: 'short', q: 'Hangisi daha kısa?', key: 'h', value: p => p.h != null ? -p.h : null, fmt: (v, p) => nf.format(p.h) + ' cm' },
     { id: 'cl', q: 'Hangisi daha çok kulüpte forma giydi?', sub: 'A takım kulüpleri (altyapı ve B takımları hariç)', key: 'cl', fmt: v => nf.format(v) + ' kulüp' },
@@ -298,6 +298,12 @@
     try {
       const meta = await (await fetch('./data/meta.json', { cache: 'no-cache' })).json();
       const rows = await (await fetch('./data/players.json?v=' + encodeURIComponent(meta.generated_at || ''), { cache: 'force-cache' })).json();
+      await window.NXCareer.enrich(rows,'higher');
+      for(const key of ['g','ap','a','yc','rc','h']){
+        meta.coverage[key]=rows.filter(p=>typeof p[key]==='number').length;
+        meta.active_metrics=meta.active_metrics.filter(k=>k!==key);
+        if(meta.coverage[key]>=150)meta.active_metrics.push(key);
+      }
       S.meta = meta; S.players = rows; renderMenu();
     } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; }
   }

@@ -19,6 +19,7 @@
   <main class="app" id="app"></main>
   <div id="overlayRoot"></div>
   <script src="./corrections-runtime.js"></script>
+  <script src="../shared-career-v1.js?v=20261231-1"></script>
   <script src="../career-twin/firebase-peer-shim-v1.js?v=20261128-json" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
 <script>
   (function(){
@@ -36,17 +37,17 @@
     const METRICS=[
       {id:'internationalGoals',label:'Millî takım golü',detail:'Üst düzey millî takım gol toplamı',mode:'sum',directions:['high'],default:'high'},
       {id:'internationalCaps',label:'Millî takım maçı',detail:'Üst düzey millî takım maç toplamı',mode:'sum',directions:['high'],default:'high'},
-      {id:'careerGoals',label:'Kariyer golü',detail:'Kulüp kariyeri boyunca lig golleri',mode:'sum',directions:['high'],default:'high',targets:[150,350,600]},
-      {id:'careerAssists',label:'Kariyer asisti',detail:'2012 sonrası resmî kulüp maçlarında asist',mode:'sum',directions:['high'],default:'high',targets:[100,200,350]},
-      {id:'careerAppearances',label:'Kariyer maçı',detail:'Kulüp kariyeri boyunca lig maçları',mode:'sum',directions:['high'],default:'high'},
+      {id:'careerGoals',label:'Kariyer golü',detail:'Tüm resmî kulüp turnuvalarında kariyer golleri (millî takım hariç)',mode:'sum',directions:['high'],default:'high',targets:[150,350,600]},
+      {id:'careerAssists',label:'Kariyer asisti',detail:'Tüm resmî kulüp turnuvalarında kariyer asistleri',mode:'sum',directions:['high'],default:'high',targets:[100,200,350]},
+      {id:'careerAppearances',label:'Kariyer maçı',detail:'Tüm resmî kulüp turnuvalarında kariyer maçları',mode:'sum',directions:['high'],default:'high'},
       {id:'clubCount',label:'Forma giyilen kulüp',detail:'Farklı A takım kulübü sayısı (altyapı ve B takımları hariç)',mode:'sum',directions:['high','low'],default:'high',isNew:true},
       {id:'heightCm',label:'Kadro boyu',detail:'Yedi oyuncunun boy ortalaması',mode:'avg',directions:['high','low'],default:'high'},
       {id:'age',label:'Kadro yaşı',detail:'Yedi oyuncunun güncel yaş ortalaması',mode:'avg',directions:['high','low'],default:'low'},
       // Target mode (direction 'target'): the squad whose total lands closest to one of `targets` wins.
-      {id:'yellowCards',label:'Sarı kart',detail:'2012 sonrası resmî kulüp maçlarında görülen sarı kartlar',mode:'sum',directions:['high'],default:'high',targets:[150,250,350],isNew:true},
+      {id:'yellowCards',label:'Sarı kart',detail:'Kariyer boyunca resmî kulüp maçlarında sarı kartlar',mode:'sum',directions:['high'],default:'high',targets:[150,250,350],isNew:true},
       {id:'superLigApps',label:'Süper Lig maçı',detail:'Süper Lig\'de çıktığı lig maçları, tüm zamanlar',mode:'sum',directions:['high'],default:'high',isNew:true},
       {id:'worldCups',label:'Dünya Kupası kadrosu',detail:'Oyuncuların yer aldığı Dünya Kupası kadroları toplamı (1930-2026)',mode:'sum',directions:['high'],default:'high',targets:[8,14,20],isNew:true},
-      {id:'redCards',label:'Kırmızı kart',detail:'2012 sonrası resmî kulüp maçlarında görülen kırmızı kartlar',mode:'sum',directions:['high'],default:'high',isNew:true},
+      {id:'redCards',label:'Kırmızı kart',detail:'Kariyer boyunca resmî kulüp maçlarında kırmızı kartlar',mode:'sum',directions:['high'],default:'high',isNew:true},
       {id:'trophies',label:'Kazanılan kupa sayısı',detail:'Doğrulanmış kupa verisi bekleniyor',mode:'sum',directions:['high'],default:'high',enabled:false,isNew:true},
       {id:'debutAge',label:'İlk A millî maç yaşı',detail:'İlk millî maç tarihi verisi bekleniyor',mode:'avg',directions:['low'],default:'low',enabled:false,isNew:true}
     ];
@@ -82,7 +83,15 @@
       S.poolLoads[role]=fetch('./data/players-'+slug+'.json?v='+encodeURIComponent(S.poolMeta&&S.poolMeta.generated_at||''),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('pool');return r.json()}).then(function(data){
         const rows=Array.isArray(data)?data.filter(function(p){return p&&p.id&&p.name&&p.position===role}).map(function(p){p._searchName=norm(p.name);return p}):[];
         if(!rows.length)throw new Error('empty pool');
-        return window.NX_EN11.applyCorrections(rows).then(function(){S.poolByRole[role]=rows;return rows});
+        return window.NX_EN11.applyCorrections(rows).then(async function(){
+          await window.NXCareer.enrich(rows,'en11');
+          if(S.poolMeta){
+            const coverage=S.poolMeta.metric_coverage[role];
+            for(const key of ['careerGoals','careerAppearances','careerAssists','yellowCards','redCards','heightCm'])
+              coverage[key]=rows.filter(p=>Number.isFinite(p[key])).length;
+          }
+          S.poolByRole[role]=rows;return rows
+        });
       }).catch(function(e){delete S.poolLoads[role];throw e});
       return S.poolLoads[role];
     }
@@ -436,7 +445,7 @@
     }
     function init(){
       app.innerHTML=shell()+'<p class="yukleniyor" role="status">Oyuncu verisi hazırlanıyor…</p>';
-      fetch('./data/meta.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('meta');return r.json()}).then(async function(meta){if(!meta||!meta.metric_coverage||!meta.player_count)throw new Error('invalid meta');S.poolMeta=meta;pickRandomMetric();if(AUTO){await prepareRoles();if(AUTO.role==='host')createRoom();else joinRoom(AUTO.code,AUTO.name)}else{S.screen='menu';render()}}).catch(function(){S.error='Oyuncu veri bilgisi yüklenemedi. Sayfayı yeniden açıp tekrar dene.';S.screen='menu';render()});
+      fetch('./data/meta.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('meta');return r.json()}).then(async function(meta){if(!meta||!meta.metric_coverage||!meta.player_count)throw new Error('invalid meta');S.poolMeta=meta;pickRandomMetric();if(AUTO){await prepareRoles();pickRandomMetric();if(AUTO.role==='host')createRoom();else joinRoom(AUTO.code,AUTO.name)}else{S.screen='menu';render()}}).catch(function(){S.error='Oyuncu veri bilgisi yüklenemedi. Sayfayı yeniden açıp tekrar dene.';S.screen='menu';render()});
     }
     window.addEventListener('beforeunload',cleanup);
     init();
