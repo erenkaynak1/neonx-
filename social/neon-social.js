@@ -27,14 +27,15 @@ const BAD_NAME_MSG='Bu oyuncu adı uygun değil. Başka bir ad dene.';
 // Draft XI online: both phones play the match from one seed, each with its own engine, so only players on the same engine
 // may meet. The store app carries its own copy of the game and can be older than the site: the engine version is part of
 // the queue name. Must equal ENGINE_VERSION in draft-xi/engine/match.mjs (scripts/test_draft_xi_online.cjs checks it).
+const DRAFT_XI_ENGINE='0.8.0';
+const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
 // The same holds for the player pool (POOL_VERSION in draft-xi/data/havuz-neon.mjs): with different pools the match was
 // refused only in the room, after both players had been paired.
-const DRAFT_XI_ENGINE='0.8.0';
 const DRAFT_XI_POOL='NeonXI-20261231';
 const DRAFT_XI_BUILD=`${DRAFT_XI_ENGINE}-${DRAFT_XI_POOL}`;
-const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_BUILD.replace(/[^\w]/g,'_')}`:mode;
-// imposter groups of three use their own queue; every two-player game shares social/matchQueues/${queueName(mode)}
-const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${queueName(mode)}`;
+const queueKey=mode=>mode==='draftxi'?`${queueName(mode)}_${DRAFT_XI_POOL.replace(/\W/g,'_')}`:mode;
+// imposter groups of three use their own queue; every two-player game shares social/matchQueues/${queueKey(mode)}
+const queuePath=mode=>mode==='random'?RANDOM_QUEUE:mode==='imposter'?`social/universalQueuesV2/${mode}`:`social/matchQueues/${queueKey(mode)}`;
 const modeUrl=(mode,params={})=>{const u=new URL(MODES[mode].path,base);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));return u.href};
 const codeFor=mode=>MODES[mode].code==='numeric4'?String(Math.floor(1000+Math.random()*9000)):[...Array(MODES[mode].code==='alpha5'?5:6)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 const emptyStats=()=>({wins:0,losses:0,draws:0,games:0});

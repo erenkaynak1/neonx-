@@ -30,12 +30,14 @@ const state={
   patchedOpen:false,badgeObserver:null
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Draft XI players meet only on the same match engine and player pool (see DRAFT_XI_ENGINE and DRAFT_XI_POOL in neon-social.js; keep them equal)
+// Draft XI players meet only on the same match engine (see DRAFT_XI_ENGINE in neon-social.js; keep both equal)
 const DRAFT_XI_ENGINE='0.8.0';
+const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
+// … and on the same player pool (DRAFT_XI_POOL there)
 const DRAFT_XI_POOL='NeonXI-20261231';
 const DRAFT_XI_BUILD=`${DRAFT_XI_ENGINE}-${DRAFT_XI_POOL}`;
-const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_BUILD.replace(/[^\w]/g,'_')}`:mode;
-const queuePath=mode=>LEGACY_MATCH_MODES.has(mode)?`social/matchQueues/${queueName(mode)}`:`social/universalQueuesV2/${mode}`;
+const queueKey=mode=>mode==='draftxi'?`${queueName(mode)}_${DRAFT_XI_POOL.replace(/\W/g,'_')}`:mode;
+const queuePath=mode=>LEGACY_MATCH_MODES.has(mode)?`social/matchQueues/${queueKey(mode)}`:`social/universalQueuesV2/${mode}`;
 
 function profile(){return window.NEON_SOCIAL?.profile||null}
 function identity(){
@@ -131,7 +133,7 @@ function searchingMarkup(mode){
 async function clearQueueEntries(mode,uid){
   if(!state.db||!mode||!uid)return;
   await Promise.allSettled([
-    remove(ref(state.db,`social/matchQueues/${queueName(mode)}/${uid}`)),
+    remove(ref(state.db,`social/matchQueues/${queueKey(mode)}/${uid}`)),
     remove(ref(state.db,`social/universalQueuesV2/${mode}/${uid}`))
   ]);
 }

@@ -51,7 +51,7 @@ for (const [name, src] of [['neon-social.js', social], ['neon-social-safe-v4.js'
   const ctx = { RANDOM_QUEUE: 'social/universalQueuesV2/random', LEGACY_MATCH_MODES: new Set([...RANDOM_GAMES, 'reverse']) };
   const line = (key) => src.match(new RegExp('^const ' + key + '=.*$', 'm'))[0];
   assert.equal(src.match(/const DRAFT_XI_POOL='([^']+)'/)?.[1], pool, name + ': DRAFT_XI_POOL must equal POOL_VERSION of draft-xi/data/havuz-neon.mjs');
-  const path = vm.runInNewContext([line('DRAFT_XI_ENGINE'), line('DRAFT_XI_POOL'), line('DRAFT_XI_BUILD'), line('queueName'), line('queuePath'), 'queuePath'].join('\n'), ctx);
+  const path = vm.runInNewContext([line('DRAFT_XI_ENGINE'), line('DRAFT_XI_POOL'), line('DRAFT_XI_BUILD'), line('queueName'), line('queueKey'), line('queuePath'), 'queuePath'].join('\n'), ctx);
   assert.equal(path('draftxi'), 'social/matchQueues/draftxi_' + build.replace(/\W/g, '_'), name + ': Draft XI queue carries the engine and the player pool');
   assert.equal(path('xox'), 'social/matchQueues/xox', name + ': the other queues stay shared');
   // random game: Draft XI only when the opponent's entry names the same engine
