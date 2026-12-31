@@ -296,7 +296,10 @@ Hedef (kullanıcı): eşit kadrolar, iki takım da dengeli → maç başına ~3 
 
 Değişenler: hat yüksekliğinin hücum karşılığı (alçak blok 10 m düşer, rakip yarı sahada destek az; yüksek hat paslarda derli toplu), alçak bloğa karşı uzaktan şut kolaylaşır; kapatılan alan +20/−10 ve +10/−20 (ortalamada eşit); sıklık çarpanları puan etkileri gibi birleşir (en fazla ×3); kısa pas daha isabetli ve son üçte birde şutu boğmuyor; kontra 2 aksiyon ×1,5, kontrayı kesen faulde sarı %30 (önce %60: kontra takımının rakibi maç başına 0,36 kırmızı görüyordu); uzun pas %40, ara pası okunmaya daha açık; serbest oyunun cezası hafifledi; temkinli müdahale −10; gole dönüşüm ×0,8.
 
-## Oyuncu havuzu: Excel (2026-11-23)
+## Oyuncu havuzu: NeonXI (2026-12-31)
+Yeni birincil kaynak `data/ozellik-kaynak/neonxi27.csv`: 100'lük 28 ham ve 14+4 birleşik yetenek, mevki puanları, güncel ve eski kulüpler. `python scripts/import_draft_xi_neon27.py <CSV>` mevcut Excel'e aktarır; ardından `python scripts/draft_xi_havuz_excel_oku.py` ile oyun havuzu üretilir. Birincil kimlik CSV'deki NX_… değeridir, görünen ad aynen korunur. Önceki ID yalnızca geçmiş kayıtları okumak için alias olarak saklanır; yaş, boy, ülke, ayak korunur ve tekil ad eşleşmesi zorunludur. Online eşleşmelerde aynı havuz sürümü gerekir. Eksik/kaleci çelişkili yeteneklerde eski puan korunur, kaynak durumu açıkça işaretlenir. Ana mevki ve 85+ ikincil uygunluk yeni kaynaktan gelir; uygunluk puanı genel oyuncu gücü değildir. Motor mevcut 14+4 birleşik nitelikleri doğrudan kullanır; 28 ham nitelik, 18 hazır birleşik nitelik ve mevki puanları ayrıca saklanır; yeni değeri olmayan oyuncunun kaynak nitelikleri null, motorun kullanılan puanları açıkça eski havuzdan gelir. Güncel kulüp tek ve geçerliyse CSV önceliklidir; çoklu, bilinmeyen veya aynı isimli farklı futbolcuyla eşleşen kulüplerde eski takım kullanılır. Geçmiş kulüplerin tarihleri ayrılır, tekrarlar/yer tutucular elenir ve eksik alan eski kayıtla doldurulur; lig yeni kulübe göre mevcut veri kaynağından eşleştirilir. Eski kalibrasyon betiği bu havuzdayken çalıştırılmaz.
+
+## Oyuncu havuzu: Excel (2026-11-23, tarihsel yöntem)
 
 Oyunun kullandığı havuz **`data/eren-oyuncu-havuzu.xlsx`** dosyasıdır; `data/havuz-neon.mjs` ondan üretilir (Draft, Taktik, Maç ve İnceleme ekranları bunu okur).
 

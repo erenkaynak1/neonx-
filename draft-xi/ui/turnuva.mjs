@@ -3,14 +3,14 @@
 // again), the round's results revealed one by one, top scorers, the teams, and the champion's story.
 // Your match → tactics screen → match screen → back here; every other match is played here by the same engine.
 // The tournament is kept on the device (localStorage), so closing the app does not lose it.
-import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
+import { HAVUZ_BY_ID, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=14';
+} from './turnuva-ortak.mjs?v=20261231-neon27';
 import { esc, planTaktik, kisaAd, kisaAdlar } from './ortak.mjs?v=7';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=10';
-import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=9';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=20261231-neon27';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=20261231-neon27';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
@@ -49,6 +49,7 @@ async function odaBasla(info) {
   try { ODA.api = await odaAc(info); await ODA.api.katil(info.name); } catch (e) { $('hero').innerHTML = `<p class="tv-hero-yazi">${esc(e?.message || 'Turnuva odasına bağlanılamadı.')}</p>`; return; }
   ODA.api.izle((room) => {
     if (!room?.meta || !draftBitti(room.meta, room.log)) { $('hero').innerHTML = '<p class="tv-hero-yazi">Draft sürüyor ya da oda kapandı.</p><div class="tv-tuslar"><a class="tv-btn" href="../index.html">ANA MENÜ</a></div>'; return; }
+    if(room.meta.poolVersion!==POOL_VERSION){$('hero').innerHTML='<p>Turnuvanın oyuncu havuzu sürümü farklı. Yeni turnuva açın.</p>';return;}
     ODA.oda = room; ODA.map = ODA.map || sirala(room.meta, ODA.api.uid);
     if (!ODA.map) { $('hero').innerHTML = '<p class="tv-hero-yazi">Bu turnuvada takımın yok.</p>'; return; }
     turnuvaGorevi(ODA.api, info, room);

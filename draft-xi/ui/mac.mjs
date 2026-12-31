@@ -2,13 +2,13 @@ import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unloc
 // Draft XI — match screen. Layers (see ui/mac/): durum (game state + stats + highlight reel), taktik (tactical engine),
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
+import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=20261231-neon27';
 import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
 import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
 import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
 import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=10';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20261231-neon27';
 import { maçAnalizi } from './analiz.mjs?v=4';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=7';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
@@ -17,7 +17,7 @@ import { fromRel } from './mac/saha.mjs?v=2';
 import { createDirector } from './mac/yonetmen.mjs?v=21';
 import { createRenderer } from './mac/cizim.mjs?v=13';
 import { liveMatch } from './mac/canli.mjs';
-import { macOzeti } from './turnuva-ortak.mjs?v=14';
+import { macOzeti } from './turnuva-ortak.mjs?v=20261231-neon27';
 
 const $ = (id) => document.getElementById(id);
 // inside the store app a reload brings the same files back: only an update from the store changes the engine
