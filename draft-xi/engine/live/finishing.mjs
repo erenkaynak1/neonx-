@@ -175,12 +175,21 @@ export function saveContact(w, p, b, old) {
   // Use the lower height over the step to keep a descending ball eligible.
   const high = clamp((Math.min(old.z, b.z) - 1.1) / 1.42, 0, 1);
   const radius = 0.55 + reach * 1.05 * Math.sqrt(1 - high * high);
-  const factor = 0.55 / radius;
-  const body = { ...p, x: p.x * factor, prevX: p.prevX * factor };
+  const hit = width => {
+    const factor = 0.55 / width;
+    const body = { ...p, x: p.x * factor, prevX: p.prevX * factor };
+    return contact(body, { ...b, x: b.x * factor }, { ...old, x: old.x * factor }, 0.55, height);
+  };
   // The chest drops as the keeper travels sideways after takeoff.
   const dive = clamp((Math.abs(p.x - (shot.pushX ?? p.x)) - 0.5) / 1.5, 0, 1);
   const height = 1.88 + 0.64 * reach - 0.95 * dive;
-  return contact(body, { ...b, x: b.x * factor }, { ...old, x: old.x * factor }, 0.55, height);
+  const t = hit(radius);
+  // A committed dive leaves the torso and trailing leg on the opposite side.
+  // Check the side at contact, since the ball can cross the keeper in one tick.
+  if (t === Infinity || !shot.target || !(Math.abs(shot.target.x - shot.pushX) > 0.65)) return t;
+  const dx = (old.x - p.prevX) * (1 - t) + (b.x - p.x) * t;
+  if (dx * (shot.target.x - shot.pushX) >= 0) return t;
+  return hit(0.55 + (radius - 0.55) * (1 - reach * 0.75));
 }
 
 export function save(w, p) {
