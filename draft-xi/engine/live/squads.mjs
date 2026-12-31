@@ -1,5 +1,5 @@
 // Stable test squads with the attributes and slots of Draft XI. Reports pass the real pool.
-import { TEST_SQUAD } from './test-squad.mjs';
+import { TEST_SQUAD } from './frozen-squad.mjs';
 import { FORMATIONS } from '../formations.mjs';
 export function fixture(pool = TEST_SQUAD) {
   const used = new Set();

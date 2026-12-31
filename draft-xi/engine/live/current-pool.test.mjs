@@ -1,4 +1,4 @@
-// The scenario tests use frozen squads (test-squad.mjs). This one plays whole matches with today's player pool, so a new
+// The scenario tests use frozen squads (frozen-squad.mjs). This one plays whole matches with today's player pool, so a new
 // pool that the live engine cannot handle is still noticed. It does not judge scores: ratings may change with every pool.
 import test from 'node:test';
 import assert from 'node:assert/strict';
