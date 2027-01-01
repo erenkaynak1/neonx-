@@ -452,15 +452,6 @@ export function createDirector(S, W, hooks) {
         dur = ctl.inAir ? headerWhenThere() : touchLoose(actor, () => header());
         break;
       }
-      case 'aerial_unused': {
-        dur = touchLoose(actor, () => {
-          [actor, loser].forEach((x) => setState(body(x), 'jump', 0.55));
-          if (land && actor) { const hd = clamp(metres(W.ball, land) / 12, 0.4, 1.4); kick(W.ball, land, hd, 'air', 1.4); return hd + 0.1; }
-          if (actor) giveBall(W.ball, actor);
-          return 0.45;
-        });
-        break;
-      }
       case 'clear': {
         const toCorner = nextE?.type === 'corner', prevT = S.E[k - 1]?.type;
         const dest = toCorner ? outBehind(1 - e.team, W.ball.x) : e.dest ? rebound(k, fromEngine(e.dest[0], e.dest[1]), SPEED.clear) : landReach(k, SPEED.clear);
