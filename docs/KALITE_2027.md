@@ -120,6 +120,7 @@ Birleşen #339–#342, işi yapmamış üç ajana yeniden inceletildi. Motorun �
 | Futbol Imposter açılırken hâlâ Google Fonts bekliyor | Test `.txt` parçalarını okumuyordu |
 | Yayından sonraki on dakikada Higher or Lower ve Kariyer İkizi açılmıyor | Değişen dosyaların `?v=` etiketi yükselmemişti |
 | Haftalık veri, iki ülkede oynayan üç tanınmış oyuncuyu yanlış ülkeye geçirecekti | Deneme koşusu yayımlanmadan gösterdi |
+| Uygulama paketinin son denetimi, #342'nin paketten çıkardığı bir dosyayı arıyor | O denetim yalnız imzalı paketle çalışıyor; #348 düzeltiyor |
 
 ## Testleri çalıştırmak
 
@@ -170,7 +171,7 @@ Depodaki `.claude/skills` klasörüne dokunulmadı.
 
 | İş | Neden kaldı |
 |---|---|
-| Gerçek telefonda deneme | Bu ortamda telefon yok. Denenecekler `ANDROID_PERFORMANS.md` sonunda |
+| Gerçek telefonda deneme: isim kutusuna "ğışöü" yazmak, oyunda ve maçta geri tuşu, maç sırasında uygulamayı arkaya almak, test reklamı, RE:VERSE mikrofonu, zayıf bir telefonda açılış süresi ve ısınma | Bu ortamda telefon yok |
 | XOX, Kariyer İkizi ve EN 11'de çevrimiçi hamle süresi | Ürün kararı |
 | RE:VERSE'te skor ve bitiş | Ürün kararı |
 | RE:VERSE'te rakibin çıktığının gösterilmesi | Küçük geliştirme |
