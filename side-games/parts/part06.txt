@@ -2,7 +2,7 @@
 function startOnlineRound(){
   const O = state.online;
   if(!O.isHost || O.players.length < 3) return;
-  const footballer = pick(FOOTBALLERS);
+  const footballer = pickFootballer();
   const imposter = pick(O.players).id;
   const newRound = O.round + 1;
 

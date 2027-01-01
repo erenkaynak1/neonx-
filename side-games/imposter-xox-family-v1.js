@@ -166,7 +166,7 @@
         if(opened&&F&&wrap&&!wrap.dataset.nxFx){
           wrap.dataset.nxFx='1';
           const t=wrap.querySelector('.bottom-paper .player-name')||wrap;
-          if(isImposter){F.burst(t,{tone:'red',size:300});F.shake(wrap);F.vibrate([60,40,90]);}
+          if(isImposter){F.burst(t,{tone:'red',size:300});F.shake(wrap);F.vibrate(25);}   // the same buzz as everyone: a longer one told the table who it was
           else{F.burst(t,{tone:'lime',size:260});F.pop(t);F.vibrate(25);}
         }
         return typeof onChange==='function'?onChange.apply(this,arguments):undefined;
