@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ort, puan } from './draft_xi_sim/rapor.mjs';
+import { ort, puan, eslesme } from './draft_xi_sim/rapor.mjs';
 import { AYAR_AD, PLAN_ID } from './draft_xi_sim/olcum.mjs';
 
 const klasor = mkdtempSync(join(tmpdir(), 'dxi-'));
@@ -47,11 +47,15 @@ const ayar = Object.entries(G.ayar).flatMap(([k, o]) => Object.entries(o).map(([
 sinir(`en güçlü tek ayar (${ayar[0][0]})`, ayar[0][1], 0, 0.3); sinir(`en zayıf tek ayar (${ayar.at(-1)[0]})`, ayar.at(-1)[1], -0.3, 0);
 
 console.log(`Hazır planlar · ${P.mac} maç, kadrolar yer değiştirerek`);
-const pair = [P.matris["kontra|pres"], P.matris["pres|kontra"]];
-console.log("Kontra ve yüksek pres", pair, "kontra averajı", (pair[0].gd - pair[1].gd) / (pair[0].n + pair[1].n));
+const pair = eslesme(P.matris, 'kontra', 'pres');
+console.log(`Kontra / yüksek pres: ${pair.n} maç, kontra averajı ${ort(pair).toFixed(2)}`);
 for (const a of PLAN_ID) {
   const h = PLAN_ID.filter((b) => b !== a).map((b) => [b, P.matris[a + '|' + b]]), t = h.reduce((t, [, x]) => ({ n: t.n + x.n, w: t.w + x.w, d: t.d + x.d }), { n: 0, w: 0, d: 0 });
-  sinir(`${a}: ortalama puan`, puan(t), 1.05, 1.62);
+  const tum = h.map(([b]) => eslesme(P.matris, a, b));
+  const toplam = tum.reduce((v, x) => v + x.n, 0);
+  const puanOrt = tum.reduce((v, x) => v + 3 * x.w + x.d, 0) / toplam;
+  console.log(`${a}: iki sıralama birlikte ${puanOrt.toFixed(2)} puan (${toplam} maç)`);
+  sinir(`${a}: ilk sıralamada ortalama puan`, puan(t), 1.05, 1.62);
   const zor = h.sort((x, y) => ort(x[1]) - ort(y[1]))[0]; sinir(`${a}: en zor rakibi ${zor[0]}, averaj`, ort(zor[1]), -1.3, -0.05);
   const of = PLAN_ID.map((b) => [b, P.ofsayt[a + '|' + b] / P.matris[a + '|' + b].n]).sort((x, y) => y[1] - x[1])[0]; sinir(`${a}: en çok ofsayt ${of[0]} karşısında`, of[1], 0, 7);
 }
