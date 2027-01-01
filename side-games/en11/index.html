@@ -58,7 +58,7 @@
     const norm=window.NeonSearch.norm; // ../player-search-v1.js
     const metric=function(id){return METRICS.find(function(m){return m.id===id})};
     const today=new Date();
-    function ageFor(p){if(!p.birthDate)return null;const b=new Date(p.birthDate+'T00:00:00Z');if(Number.isNaN(b.getTime()))return null;let a=today.getUTCFullYear()-b.getUTCFullYear();const before=today.getUTCMonth()<b.getUTCMonth()||(today.getUTCMonth()===b.getUTCMonth()&&today.getUTCDate()<b.getUTCDate());if(before)a--;return a>=0?a:null}
+    function ageFor(p){if(!p.birthDate)return null;const b=new Date(p.birthDate+'T00:00:00Z');if(Number.isNaN(b.getTime()))return null;let a=today.getUTCFullYear()-b.getUTCFullYear();const before=today.getUTCMonth()<b.getUTCMonth()||(today.getUTCMonth()===b.getUTCMonth()&&today.getUTCDate()<b.getUTCDate());if(before)a--;return a>=14?a:null} // a footballer listed as six years old won every 'youngest' match
     function dataCutoffLabel(){const raw=S.poolMeta&&S.poolMeta.source_cutoff;if(!raw)return 'kaynak tarihi bilinmiyor';const d=new Date(raw+'T00:00:00Z');return Number.isNaN(d.getTime())?raw:new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)}
     function valueFor(p,id){if(id==='age')return ageFor(p);const v=p[id];return typeof v==='number'&&Number.isFinite(v)?v:null}
     function number(v){return new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(v)}
@@ -438,7 +438,10 @@
       // About two matches in five are a target match when the data supports one.
       const targeted=ready.filter(function(x){return Array.isArray(x.targets)&&x.targets.length});
       if(targeted.length&&Math.random()<0.4){const t=targeted[Math.floor(Math.random()*targeted.length)];S.metric=t.id;S.direction='target';S.target=t.targets[Math.floor(Math.random()*t.targets.length)];return}
-      const m=ready[Math.floor(Math.random()*ready.length)];
+      // not the parameter of the last match again
+      let last='';try{last=localStorage.getItem('en11-son-parametre')||''}catch(e){}
+      const other=ready.filter(function(x){return x.id!==last}),m=(other.length?other:ready)[Math.floor(Math.random()*(other.length||ready.length))];
+      try{localStorage.setItem('en11-son-parametre',m.id)}catch(e){}
       S.metric=m.id;S.direction=m.default;S.target=null;
     }
     function init(){

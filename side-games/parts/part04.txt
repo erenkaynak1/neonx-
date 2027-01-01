@@ -224,7 +224,7 @@ function syncLocalNames(){
 
 function startLocalGame(){
   const names = state.local.names.map((n,i) => n.trim() || ('Oyuncu ' + (i+1)));
-  state.local.footballer = pick(FOOTBALLERS);
+  state.local.footballer = pickFootballer();
   state.local.imposterIdx = Math.floor(Math.random()*names.length);
   state.local.order = names;
   state.local.idx = 0;
@@ -239,7 +239,7 @@ function renderLocalReveal(app){
   const total = L.order.length;
   const name = L.order[L.idx];
 
-  header(app, 'SIRA SENDE', name.toUpperCase(), 'Telefonu ' + name + '\'e ver');
+  header(app, 'SIRA SENDE', name.toLocaleUpperCase('tr-TR'), 'Telefonu ' + name + '\'e ver');
 
   const isImp = L.idx === L.imposterIdx;
   const nextBtn = el('button','btn solid', L.idx < total-1 ? 'SIRAYI GEÇ' : 'BİTİR');
