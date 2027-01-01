@@ -18,11 +18,12 @@ function bak() {
   const W = innerWidth, H = innerHeight, sorun = [], ad = (e) => (e.innerText || e.getAttribute('aria-label') || e.title || e.id || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 34);
   const tasma = document.documentElement.scrollWidth - W; if (tasma > 1) sorun.push(`yatay taşma ${tasma} px`);
   const gorunur = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.width > 1 && r.height > 1 && e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false; };
+  const yanaKayan = (e) => { for (let u = e.parentElement; u; u = u.parentElement) if (u.scrollWidth > u.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(u).overflowX) && u !== document.scrollingElement) return true; return false; };
   const dugme = [...document.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select')].filter((e) => gorunur(e) && !e.disabled);
   const ortu = (e) => { const r = e.getBoundingClientRect(), x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = r.top + r.height / 2, u = y >= 0 && y < H ? document.elementFromPoint(x, y) : null; return u && u !== e && !e.contains(u) && !u.contains(e) && !u.closest('label')?.contains(e) ? u : null; };
   for (const e of dugme) {
     const r = e.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= H) continue;
-    if (r.right <= 0 || r.left >= W) continue;                                    // yana kaydırılan listeler
+    if (r.right <= 0 || r.left >= W) { if (!yanaKayan(e)) sorun.push(`ekranın dışında düğme: ${ad(e)} (${Math.round(r.left)}…${Math.round(r.right)} / ${W})`); continue; }   // yana kaydırılan listedekiler kaydırınca gelir
     const kaydirilan = e.closest('[style*=overflow],nav,ul,ol,.scroll') && (r.left < 0 || r.right > W);
     if (!kaydirilan && (r.left < -2 || r.right > W + 2)) sorun.push(`ekran dışına taşan düğme: ${ad(e)} (${Math.round(r.left)}…${Math.round(r.right)} / ${W})`);
     if (Math.min(r.width, r.height) < 32 && e.tagName !== 'A' && !/^(checkbox|radio|range)$/.test(e.type || '')) { sorun.push(`küçük dokunma alanı: ${ad(e)} ${Math.round(r.width)}×${Math.round(r.height)}`); }
