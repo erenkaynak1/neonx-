@@ -1,5 +1,7 @@
 # Draft XI — taktik motoru v7 (tutarlılık)
 
+> **Arşiv.** Klasik Draft motorunu anlatır; o motor 23 Aralık 2026'da (#284) kaldırıldı, aşağıdaki motor komutları artık çalışmaz. Bugünkü motor: `draft-xi/README.md`.
+
 v6'nın üzerine eklenir. Amaç: oyuncu nitelikleri, roller ve taktik birbirine bağlı olsun. Bir taktik, ona uygun oyunculara sahip takımı güçlendirsin, uygun olmayanı zorlasın.
 
 ## Değişenler
