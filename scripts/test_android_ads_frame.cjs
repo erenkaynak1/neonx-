@@ -29,6 +29,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
     return method === 'policy' ? {} : { ok: true, privacy: true };
   });
   await page.addInitScript(() => {
+    const read = Storage.prototype.getItem;   // the first-visit guide of each game has been seen
+    Storage.prototype.getItem = function (key) { return /^nx\.tutorial\./.test(key) ? '1' : read.call(this, key); };
     window.Capacitor = { getPlatform: () => 'android', isNativePlatform: () => true, Plugins: {}, nativePromise: (name, method, args) => window.__native(name, method, args) };
   });
   const errors = []; page.on('pageerror', (e) => { if (!/gstatic\.com/.test(e.message)) errors.push(e.message); });
@@ -38,6 +40,16 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   await page.goto('https://localhost/');
   const frame = () => page.frames().find((f) => f.parentFrame() === page.mainFrame());
   await wait(() => frame()?.url().includes('nxShell'), 'the menu runs in a frame');
+  // Ads wait for the player's own answer (neon-consent-v1.js). Signing in needs Firebase, which is blocked here: the
+  // account is reported from the frame, as social/neon-social.js does after the first login.
+  const signIn = (uid) => frame().evaluate((id) => window.top.NEON_CONSENT.account(id), uid);
+  const answer = (name) => page.getByRole('button', { name, exact: true }).tap();
+  await page.waitForTimeout(1500);
+  await signIn('reddeden'); await page.waitForTimeout(300);
+  assert.deepEqual(calls, [], 'nothing reaches the ad plugin before the player answers');
+  await answer('Reddet'); await page.waitForTimeout(500);
+  assert.deepEqual(calls, [], 'nothing reaches the ad plugin after a refusal');
+  await signIn('kabul-eden'); await answer('Kabul et');
   await wait(() => seen('start'), 'consent and the ad SDK start from the menu');
   await frame().waitForSelector('#nxPrivacy', { state: 'attached', timeout: 8000 });
   assert(!seen('prepare', (a) => a.interstitial || a.rewarded), 'no ad is loaded on the menu');
