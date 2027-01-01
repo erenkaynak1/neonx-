@@ -13,7 +13,7 @@ const sureli = (v, ms) => { let z; return Promise.race([v, new Promise((_, r) =>
 const bolum = async (ad, f) => { try { await sureli(f(), 120000); n++; console.log(`geçti  ${ad}`); } catch (e) { hatalar.push(ad); console.log(`KALDI  ${ad}\n       ${String(e.message).split('\n').slice(0, 4).join('\n       ')}`); } };
 // sayfaların kendi değişkenlerine bakmak için açılan kapılar; oyunun kodu aynen çalışır
 const k = await kur({ kok, degistir: {
-  'fethet/fethet-game-v2.js': [['  function offerEnd() {', '  window.__FX = { offerEnd: () => offerEnd(), askBack: () => askBack() };\n  function offerEnd() {']],
+  'fethet/fethet-game-v2.js': [['  function offerEnd() {', '  window.__FX = { S, offerEnd: () => offerEnd(), askBack: () => askBack(), ciz: (hl) => renderBoard(hl) };\n  function offerEnd() {']],
   'acik-artirma/aa-ui.mjs': [['let S = null; // oyun durumu', 'let S = null; // oyun durumu\nwindow.__AA = { get S() { return S; }, sonuc: () => sonuc(), yeni: () => baslat() };']],
   'higher-lower/hl-game-v1.js': [['  const S = { players: []', '  const S = window.__HL = { players: []']],
   'en11/index.html': [['    function pickRandomMetric(){', '    window.__EN={sec:function(){pickRandomMetric();return S.metric},oyna:function(m){makeGame(["a","b"],m,"max",null)},hazir:function(){return METRICS.filter(metricReady).length}};\n    function pickRandomMetric(){']],
@@ -33,6 +33,16 @@ await bolum('Saha Fethi: "SONUCU GÖR" ve "OYUNA DÖN" her ekranda alt çubuğun
     }
     await p.close();
   }
+});
+
+await bolum('Saha Fethi: telefonda harita, oyuncunun kendi üssünü gösterir (üsler karılıyor, doğudaki üs ekranın dışında kalıyordu)', async () => {
+  const { p } = await ac('fx', 'side-games/fethet/index.html', { width: 360, height: 640 }); assert.ok(await kadar(() => p.evaluate(() => { const b = document.querySelector('[data-view=bots]'); b?.click(); return !!b; }), 15000));
+  await p.evaluate(() => { document.querySelector('[data-count="4"]').click(); document.getElementById('fxPlay').click(); }); assert.ok(await kadar(() => p.evaluate(() => document.querySelectorAll('.fx-reg').length > 40), 15000), 'harita çizilmedi');
+  const s = await p.evaluate(() => { const S = window.__FX.S, gor = (id) => { const w = document.querySelector('.fx-mapwrap').getBoundingClientRect(), r = [...document.querySelectorAll('.fx-reg')].find((e) => e.dataset.id === id).getBoundingClientRect(), x = r.left + r.width / 2; return x > w.left && x < w.right; }, o = {};
+    S.players.forEach((_, i) => { S.me = i; window.__FX.ciz(); o[S.players[i].base] = gor(S.players[i].base); });
+    const b = S.players.find((x) => x.base === 'URF') || S.players[3]; S.me = S.players.indexOf(b); window.__FX.ciz(['EDİ']); o.parlayan = gor('EDİ');   // seçilecek bölge varsa o görünür
+    window.__FX.ciz(); const yer = document.querySelector('.fx-mapwrap').scrollLeft; b.alive = false; window.__FX.ciz(); o.elenen = Math.abs(document.querySelector('.fx-mapwrap').scrollLeft - yer) < 2 && yer > 50; return o; });
+  assert.deepEqual(Object.entries(s).filter(([, v]) => !v), [], 'görünmeyen: ' + JSON.stringify(s)); assert.ok(Object.keys(s).length === 6, JSON.stringify(s)); await p.close();
 });
 
 await bolum('Açık Artırma: hakem geç karar verirse menüye dönen ya da yeni oyun açan oyuncunun ekranı değişmez', async () => {

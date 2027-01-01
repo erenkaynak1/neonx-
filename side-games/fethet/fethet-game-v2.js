@@ -247,7 +247,7 @@
   function renderBoard(highlight = [], onPick = null) {document.documentElement.dataset.nxMusic='game';
     document.body.classList.remove('fx-menu', 'sg-skin');
     const m = S.map;
-    const counts = S.players.map(p => regionsOf(p.id).length);
+    const counts = S.players.map(p => regionsOf(p.id).length), seen = app.querySelector('.fx-mapwrap')?.scrollLeft || 0;
     app.innerHTML = `<header class="fx-hud">${S.players.map((p, i) => `<div class="fx-pl${p.alive ? '' : ' out'}${S.turnIdx === i ? ' turn' : ''}${i === S.me ? ' me' : ''}" style="--c:${p.color}"><b>${esc(p.name)}${i === S.me && online() ? ' · sen' : ''}</b><span>${counts[i]} köy · <i class="fx-goals" aria-label="${p.towers} kale">${Array.from({ length: TOWERS }, (_, k) => goalIcon(k < p.towers)).join('')}</i></span></div>`).join('')}</header>
       <div class="fx-phase" id="fxPhase">${S.phase === 'grab' ? `YERLEŞME${S.grab ? ` · ${Math.min(S.grab, GRAB_ROUNDS)}/${GRAB_ROUNDS}` : ''}` : S.phase === 'battle' ? `SAVAŞ · TUR ${Math.min(S.round, roundsFor())}/${roundsFor()}` : 'MAÇ SONU'} · <span>${free().length} boş köy</span></div>
       <div class="fx-mapwrap"><div class="fx-stage"><img class="fx-art" src="./assets/map-art${S.mapKey === 'S' ? '-2' : ''}.webp?v=20261116-art4" alt="" draggable="false">
@@ -265,11 +265,13 @@
       </svg></div></div>
       <p class="fx-panhint">Haritayı kaydırmak için sağa-sola sürükle</p>
       <div class="fx-msg" id="fxMsg" role="status"></div>`;
-    // Keep the playable regions in view on phones (the map is wider than the screen there).
-    const wrap = app.querySelector('.fx-mapwrap'), first = app.querySelector('.fx-reg.hl');
-    if (wrap && first && wrap.scrollWidth > wrap.clientWidth) {
-      const r = first.getBBox(), k = wrap.scrollWidth / S.artVB[2];
-      wrap.scrollLeft = Math.max(0, (r.x - S.artVB[0] + r.width / 2) * k - wrap.clientWidth / 2);
+    // Keep the playable regions in view on phones (the map is wider than the screen there), otherwise the player's own base: dealt
+    // in the east, it lay off the screen, which always began at İstanbul. Who is knocked out stays where he was looking.
+    const wrap = app.querySelector('.fx-mapwrap'), mine = S.players[S.me];
+    const first = app.querySelector('.fx-reg.hl') || (mine?.alive ? [...app.querySelectorAll('.fx-reg')].find(e => e.dataset.id === mine.base) : null);
+    if (wrap && wrap.scrollWidth > wrap.clientWidth) {
+      const r = first?.getBBox(), k = wrap.scrollWidth / S.artVB[2];
+      wrap.scrollLeft = r ? Math.max(0, (r.x - S.artVB[0] + r.width / 2) * k - wrap.clientWidth / 2) : seen;
     }
     if (onPick) app.querySelectorAll('.fx-reg.hl').forEach(el => el.addEventListener('click', () => onPick(el.dataset.id)));
   }
