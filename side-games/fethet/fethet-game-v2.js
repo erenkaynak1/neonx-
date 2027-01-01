@@ -250,7 +250,7 @@
     const counts = S.players.map(p => regionsOf(p.id).length), seen = app.querySelector('.fx-mapwrap')?.scrollLeft || 0;
     app.innerHTML = `<header class="fx-hud">${S.players.map((p, i) => `<div class="fx-pl${p.alive ? '' : ' out'}${S.turnIdx === i ? ' turn' : ''}${i === S.me ? ' me' : ''}" style="--c:${p.color}"><b>${esc(p.name)}${i === S.me && online() ? ' · sen' : ''}</b><span>${counts[i]} köy · <i class="fx-goals" aria-label="${p.towers} kale">${Array.from({ length: TOWERS }, (_, k) => goalIcon(k < p.towers)).join('')}</i></span></div>`).join('')}</header>
       <div class="fx-phase" id="fxPhase">${S.phase === 'grab' ? `YERLEŞME${S.grab ? ` · ${Math.min(S.grab, GRAB_ROUNDS)}/${GRAB_ROUNDS}` : ''}` : S.phase === 'battle' ? `SAVAŞ · TUR ${Math.min(S.round, roundsFor())}/${roundsFor()}` : 'MAÇ SONU'} · <span>${free().length} boş köy</span></div>
-      <div class="fx-mapwrap"><div class="fx-stage"><img class="fx-art" src="./assets/map-art${S.mapKey === 'S' ? '-2' : ''}.webp?v=20261116-art4" alt="" draggable="false">
+      <div class="fx-mapwrap"><div class="fx-stage"><img class="fx-art" width="3240" height="1527" src="./assets/map-art${S.mapKey === 'S' ? '-2' : ''}.webp?v=20261116-art4" alt="" draggable="false">
       <svg class="fx-map" viewBox="${S.artVB.join(' ')}" role="img" aria-label="Türkiye haritası">
         ${m.regions.map(r => {
           const o = S.owner[r.id], p = o == null ? null : S.players[o], hl = highlight.includes(r.id);
