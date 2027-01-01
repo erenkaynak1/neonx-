@@ -124,7 +124,7 @@ function baslat() {
       const durum = st.sampiyon != null || k < st.tur ? 'bitti' : k === st.tur ? 'simdi' : '';
       out.push(`<li class="${durum}"><span>${TUR_KISA[turBoy(k)] || turBoy(k)}</span></li>`);
     }
-    out.push(`<li class="kupa ${st.sampiyon != null ? 'simdi' : ''}"><span aria-label="Şampiyon">🏆</span></li>`);
+    out.push(`<li class="kupa ${st.sampiyon != null ? 'simdi' : ''}"><span aria-label="Şampiyon">KUPA</span></li>`);
     $('adim').innerHTML = out.join('');
   }
 
@@ -145,14 +145,13 @@ function baslat() {
     const yildiz = oyuncular(o).slice(0, 3);
     const rakipYol = yol(st, r).filter((x) => x.m.kazanan != null);
     const tahmin = Math.abs(fark) <= 1 ? 'Güçler denk: taktik farkı belirler.' : fark > 0 ? `Kâğıt üstünde favorisin (+${fark}).` : `Rakip kâğıt üstünde önde (${fark}); taktiğin farkı kapatabilir.`;
-    const taraf = (i, t, g, cls) => `<div class="tv-taraf ${cls}">${arma(i, 'buyuk')}<b>${ad(i)}</b><small>${esc(t.formation)} · ${esc(planAdi(t))}</small><span class="guc">GÜÇ <b>${g}</b></span></div>`;
-    return `<p class="tv-kicker">${turAdi(st.tur)} · SENİN MAÇIN</p>
-      <div class="tv-vs">${taraf(0, ben, gb, 'a')}<div class="vs" aria-hidden="true">VS</div>${taraf(r, o, go, 'b')}</div>
-      <div class="tv-gucbar" style="--rk:${renk(r)}" role="img" aria-label="Takım gücü: sen ${gb}, rakip ${go}"><i style="width:${(100 * gb) / (gb + go || 1)}%"></i></div>
+    const taraf = (i, t, g, cls) => `<div class="tv-taraf ${cls}">${arma(i, 'buyuk')}<b>${ad(i)}</b><small>${esc(t.formation)} · ${esc(planAdi(t))}</small><strong aria-label="Güç ${g}">${g}</strong></div>`;
+    return `<div class="tv-vs" style="--rk:${renk(r)}">${taraf(0, ben, gb, 'a')}<div class="vs" aria-hidden="true">VS</div>${taraf(r, o, go, 'b')}</div>
+      <div class="tv-gucbar" style="--rk:${renk(r)}" data-yazi="GÜÇ" role="img" aria-label="Takım gücü: sen ${gb}, rakip ${go}"><i style="width:${(100 * gb) / (gb + go || 1)}%"></i></div>
       <p class="tv-tahmin">${tahmin}</p>
-      <div class="tv-scout"><h3>RAKİBİN YILDIZLARI</h3><ul>${yildiz.map((p) => `<li><b>${p.guc}</b><span>${esc(kisa(p.id))}</span><i>${esc(p.mevki)}</i></li>`).join('')}</ul></div>
+      <div class="tv-scout" style="--rk:${renk(r)}"><h3 class="dx-label">RAKİBİN YILDIZLARI</h3><ul>${yildiz.map((p) => `<li><i>${esc(p.mevki)}</i><b>${p.guc}</b><span>${esc(kisa(p.id))}</span></li>`).join('')}</ul></div>
       ${rakipYol.length ? `<p class="tv-rakip-yol"><b>Rakibin yolu:</b> ${rakipYol.map((x) => `${turAdi(x.tur).toLocaleLowerCase('tr')}de ${sonucCumle(r, x.m)}`).join('; ')}.</p>` : ''}
-      <div class="tv-diz"><h3>DİZİLİŞİN</h3><div class="tv-diz-sec" role="radiogroup" aria-label="Bu maçın dizilişi">${uygunDizilisler(ben).map((x) => `<button type="button" role="radio" data-diz="${esc(x.f)}" aria-checked="${x.f === ben.formation}"><b>${esc(x.f)}</b><small>GÜÇ ${x.guc}</small></button>`).join('')}</div>
+      <div class="tv-diz"><h3 class="dx-label">DİZİLİŞİN</h3><div class="tv-diz-sec" role="radiogroup" aria-label="Bu maçın dizilişi">${uygunDizilisler(ben).map((x) => `<button type="button" role="radio" data-diz="${esc(x.f)}" aria-checked="${x.f === ben.formation}"><b>${esc(x.f)}</b><small>GÜÇ ${x.guc}</small></button>`).join('')}</div>
         <p class="tv-ipucu">Kadron aynı kalır; oyuncuların yeni dizilişte en güçlü oldukları yerlere geçer. Planı ve ayarları sonraki ekranda her maç için yeniden seçebilirsin.</p></div>
       <div class="tv-tuslar"><button type="button" class="tv-btn" id="hazirlan">TAKTİĞİNİ KUR · MAÇA ÇIK</button></div>`;
   }
@@ -180,14 +179,12 @@ function baslat() {
   function sampiyonKart() {
     const s = st.sampiyon, sen = s === 0, kr = golKralligi(st)[0], yz = turnuvaYildizi(st);
     const yolu = yol(st, s).filter((x) => x.m.kazanan != null);
-    return `<div class="tv-sampiyon${sen ? ' sen' : ''}">
-      <svg class="tv-kupa" viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="kupaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b3"/><stop offset=".5" stop-color="#ffd34d"/><stop offset="1" stop-color="#c98a12"/></linearGradient></defs>
-        <path d="M18 6h28v14c0 9-6 16-14 16S18 29 18 20z" fill="url(#kupaG)"/><path d="M18 10H9c0 10 5 15 11 16M46 10h9c0 10-5 15-11 16" fill="none" stroke="#ffd34d" stroke-width="3.2" stroke-linecap="round"/>
-        <path d="M28 36h8l2 12h-12z" fill="url(#kupaG)"/><rect x="18" y="48" width="28" height="7" rx="2" fill="url(#kupaG)"/><rect x="14" y="56" width="36" height="9" rx="2.5" fill="#c98a12"/></svg>
+    return `<div class="tv-sampiyon${sen ? ' sen' : ''}" style="--rk:${renk(s)}">
+      <div class="tv-sahne" aria-hidden="true"><img class="tv-kupa" src="./ui/kupa-v1.webp" width="540" height="604" alt=""></div>
       <p class="tv-kicker altin">ŞAMPİYON</p>
-      <h2 class="tv-hero-baslik">${arma(s)}${ad(s)}</h2>
+      <h2 class="tv-hero-baslik">${ad(s)}</h2>
       <p class="tv-hero-yazi">${sen ? 'Kupa senin! Draft ettiğin takım turnuvayı kazandı.' : 'Turnuva bitti.'}</p>
-      <ol class="tv-yol">${yolu.map((x) => `<li><span>${TUR_KISA[turBoy(x.tur)] || ''}</span><em>${sonucCumle(s, x.m)}</em></li>`).join('')}</ol>
+      <ol class="tv-yol">${yolu.map((x) => { const ev = x.m.a === s, rk = ev ? x.m.b : x.m.a; return `<li><span>${TUR_KISA[turBoy(x.tur)] || ''}</span>${arma(rk, 'kucuk')}<em>${ad(rk)}${x.m.pen ? `<small>penaltılarla ${x.m.pen.skor[ev ? 0 : 1]}-${x.m.pen.skor[ev ? 1 : 0]}</small>` : ''}</em><b>${x.m.skor[ev ? 0 : 1]} – ${x.m.skor[ev ? 1 : 0]}</b></li>`; }).join('')}</ol>
       <div class="tv-odul">${kr ? `<div><small>GOL KRALI</small><b>${esc(kisa(kr.id))}</b><span>${ad(kr.takim)} · ${kr.gol} gol</span></div>` : ''}${yz ? `<div><small>TURNUVANIN YILDIZI</small><b>${esc(kisa(yz.id))}</b><span>${ad(yz.takim)} · ort. ${yz.ort.toFixed(1)}</span></div>` : ''}</div>
       <div class="tv-tuslar"><a class="tv-btn" href="${ODA.on ? '../index.html' : './draft.html?mod=turnuva'}">${ODA.on ? 'ANA MENÜ' : 'YENİ TURNUVA'}</a></div></div>`;
   }
@@ -205,7 +202,7 @@ function baslat() {
         <button type="button" class="tv-skor" data-mac="${son.tur}:${son.list.indexOf(mine)}">${arma(mine.a)}<span>${ad(mine.a)}</span><b>${skorYazi(mine)}${mine.pen ? `<small>${penYazi(mine)}</small>` : ''}</b><span>${ad(mine.b)}</span>${arma(mine.b)}</button>
         ${golcu(mine)}${mine.pen ? penSira(mine) : ''}`;
     }
-    return `<h2 class="tv-h2">${turAdi(son.tur)} SONUÇLARI</h2>${ust}
+    return `<h2 class="dx-label">${turAdi(son.tur)} SONUÇLARI</h2>${ust}
       ${diger.length ? `<ul class="tv-diger">${diger.map((m, n) => `<li style="--n:${n}"><button type="button" data-mac="${son.tur}:${son.list.indexOf(m)}"><span class="${kazanan(m) === m.a ? 'kaz' : ''}">${ad(m.a)}</span><b>${skorYazi(m)}${m.pen ? `<small>${penYazi(m)}</small>` : ''}</b><span class="${kazanan(m) === m.b ? 'kaz' : ''}">${ad(m.b)}</span></button></li>`).join('')}</ul>` : ''}`;
   }
   const golcu = (m) => {
@@ -221,16 +218,20 @@ function baslat() {
 
   // ── the bracket: pairs of matches joined to the next round's match ──
   function agac() {
+    // the road your team has taken: lit lines from match to match up to the cup
+    const yolum = (m, k) => (!benimMi(m) || (ODA.on && m.skor && !izlendi(k)) ? '' : `${k > 0 ? ' geldim' : ''}${kazanan(m) === 0 ? ' gectim' : ''}`);
     const turSay = Math.log2(N0), yeni = new Set(son ? son.list.map((_, j) => `${son.tur}:${j}`) : []), cols = [];
     for (let k = 0; k < turSay; k++) {
       const list = st.turlar[k] || Array.from({ length: turBoy(k) / 2 }, () => null);
       const ciftler = [];
       for (let j = 0; j < list.length; j += 2) ciftler.push(list.slice(j, j + 2).map((m, x) => [m, j + x]));
-      cols.push(`<div class="tv-tur${k === 0 ? ' ilk' : ''}${k === turSay - 1 ? ' son' : ''}" role="listitem"><h3>${turAdi(k)}</h3><div class="tv-tur-ic">${ciftler.map((c) => `<div class="cift${c.length === 1 ? ' tek' : ''}">${c.map(([m, j]) => `<div class="yuva">${macKart(m, k, j, yeni.has(`${k}:${j}`))}</div>`).join('')}</div>`).join('')}</div></div>`);
+      cols.push(`<div class="tv-tur${k === 0 ? ' ilk' : ''}${k === turSay - 1 ? ' son' : ''}" role="listitem"><h3>${turAdi(k)}</h3><div class="tv-tur-ic">${ciftler.map((c) => `<div class="cift${c.length === 1 ? ' tek' : ''}">${c.map(([m, j]) => `<div class="yuva${yolum(m, k)}">${macKart(m, k, j, yeni.has(`${k}:${j}`))}</div>`).join('')}</div>`).join('')}</div></div>`);
     }
     const s = st.sampiyon;
-    cols.push(`<div class="tv-tur kupa-kol" role="listitem"><h3>ŞAMPİYON</h3><div class="tv-tur-ic"><div class="cift tek"><div class="yuva"><div class="tv-kupa-kart${s === 0 ? ' sen' : ''}${s == null ? ' bos' : ''}">${s == null ? '<span>?</span>' : `${arma(s)}<b>${ad(s)}</b>`}</div></div></div></div></div>`);
+    cols.push(`<div class="tv-tur kupa-kol" role="listitem"><h3>ŞAMPİYON</h3><div class="tv-tur-ic"><div class="cift tek"><div class="yuva${s === 0 ? ' geldim' : ''}"><div class="tv-kupa-kart${s === 0 ? ' sen' : ''}${s == null ? ' bos' : ''}">${s == null ? '<span>?</span>' : `${arma(s)}<b>${ad(s)}</b>`}</div></div></div></div></div>`);
     $('agac').innerHTML = cols.join('');
+    const kol = $('agac').children[st.sampiyon != null ? turSay : st.tur], kap = kol?.closest('.tv-agac-kap');   // the round being played is in view
+    if (kap) kap.scrollLeft = st.sampiyon == null && st.tur === 0 ? 0 : kol.offsetLeft + kol.offsetWidth - kap.clientWidth + 16;
   }
   function macKart(m, k, j, yeni) {
     if (m && ODA.on && benimMi(m) && m.skor && !izlendi(k)) m = { ...m, skor: null, pen: null, kazanan: null };   // watch it first
@@ -256,8 +257,10 @@ function baslat() {
   }
 
   function render() {
-    $('ustYazi').textContent = `DRAFT XI · ${N0} TAKIM`;
-    $('boyYazi').textContent = st.sampiyon != null ? 'BİTTİ' : turAdi(st.tur);
+    const turSay = Math.log2(N0);
+    $('ustYazi').textContent = `TURNUVA · ${N0} TAKIM`;
+    $('boyYazi').textContent = st.sampiyon != null ? 'TURNUVA BİTTİ' : turAdi(st.tur);
+    $('turNo').innerHTML = st.sampiyon != null ? '' : `0${st.tur + 1} <span>/ 0${turSay}</span>`;
     adimlar();
     $('hero').innerHTML = hero();
     $('hero').classList.toggle('kupa', st.sampiyon != null);
