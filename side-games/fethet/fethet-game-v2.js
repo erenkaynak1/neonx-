@@ -10,7 +10,9 @@
   const app = document.getElementById('app');
   const COLORS = ['#baff18', '#00eaff', '#ff8a3d', '#a77bff'];
   const BOT_NAMES = ['Kaptan Bot', 'Libero Bot', 'Forvet Bot'];
-  const LEVEL = { easy: { acc: 0.45, spread: 0.45 }, normal: { acc: 0.62, spread: 0.28 }, hard: { acc: 0.78, spread: 0.15 } };
+  // normal 0.62 / 0.28 → 0.53 / 0.37, hard 0.78 / 0.15 → 0.70 / 0.20: an average player (a model, scripts/test_fethet_denge.cjs)
+  // won 46 % of two-player matches on easy and 3 % on normal
+  const LEVEL = { easy: { acc: 0.45, spread: 0.45 }, normal: { acc: 0.53, spread: 0.37 }, hard: { acc: 0.70, spread: 0.20 } };
   const T_MC = 20, T_EST = 25, TOWERS = 3;
   const START_VILLAGES = 3, GRAB_ROUNDS = 4, TIEBREAKS = 3;
   // Battle rounds by player count: the match ends when one empire is left, or after these rounds.
@@ -63,7 +65,7 @@
     // A career path or a comparison set is part of the question.
     const key = q => JSON.stringify([
       q.q.trim().toLocaleLowerCase('tr').replace(/\s+/g, ' '),
-      q.path || (['older', 'caps', 'colors', 'symbol', 'notplayed'].includes(q.type)
+      q.path || (['older', 'caps', 'colors', 'symbol', 'notplayed', 'titles'].includes(q.type)
         ? [...q.options].sort() : null)
     ]);
     for (const row of rows) for (const q of [row, row.followUp]) {
@@ -211,11 +213,18 @@
     app.querySelector('#fxPlay')?.addEventListener('click', () => { keepName(); start(); });
   }
 
+  // Seats are dealt afresh every match. They were fixed, and on the four-player map two of the four bases almost never won
+  // (2 % and 2 % against 40 % and 49 % between equal bots); the human, and online the host, always had one of those.
+  function startBases(n) {
+    const b = S.map.starts[String(n)].slice();
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    return b;
+  }
   function start(joker = false) {
     S.adJoker = joker === true;
-    S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null;
+    S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null; S.endNow = false;
     useMap(mapFor(S.count));
-    const bases = S.map.starts[String(S.count)];
+    const bases = startBases(S.count);
     S.players = bases.map((base, i) => ({ id: i, name: i === 0 ? S.name : BOT_NAMES[i - 1], kind: i === 0 ? 'local' : 'bot', color: COLORS[i], base, towers: TOWERS, alive: true }));
     S.map.regions.forEach(r => { S.owner[r.id] = null; });
     S.players.forEach(p => { S.owner[p.base] = p.id; });
@@ -574,6 +583,7 @@
     cur.cancel = () => { done = true; clearTimeout(timer); };
     if (est) {
       const num = el.querySelector('#fxNum'); setTimeout(() => num.focus(), 50);
+      num.oninput = () => { num.value = num.value.replace(/\D/g, ''); };   // '50.000', as the game itself writes it, was refused by the form check while the clock ran
       el.querySelector('#fxEst').onsubmit = e => { e.preventDefault(); const v = parseInt(num.value, 10); if (Number.isFinite(v) && v >= 0) { num.disabled = true; e.target.querySelector('button').disabled = true; finish(v); } };
     } else {
       el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-o]').forEach(x => x.disabled = true); b.classList.add('picked'); b.style.setProperty('--pc', S.players[S.me]?.color || '#baff18'); finish(b.dataset.o); });
@@ -718,11 +728,11 @@
   /* ---------- phase 2: battle — ends when one empire is left or the rounds run out ---------- */
   async function battleLoop() {
     const R = roundsFor();
-    while (S.round <= R && alive().length > 1) {
+    while (S.round <= R && alive().length > 1 && !S.endNow) {
       await emit({ c: 'board', st: snap() });
       await emit({ c: 'banner', title: S.round === R ? 'SON TUR' : `TUR ${S.round}/${R}`, sub: S.round === R ? 'son saldırılar!' : '' });
       for (const p of S.players) {
-        if (!p.alive || alive().length < 2) continue;
+        if (!p.alive || alive().length < 2 || S.endNow) continue;
         await turn(p);
       }
       S.round++;
@@ -739,23 +749,31 @@
     await emit({ c: 'board', st: snap() });
     await emit({ c: 'turn', pid: p.id });
     if (!ts.length) { await emit({ c: 'say', html: `${esc(p.name)} saldıracak komşu bulamadı.` }); await emit({ c: 'wait', ms: 1000 }); return; }
-    const botTarget = () => ts.slice().sort((a, b) => score(b, p.id) - score(a, p.id))[0];
+    const aim = () => botTarget(p, ts);
     let target;
     if (p.kind === 'bot') {
-      target = botTarget();
+      target = aim();
       await emit({ c: 'board', st: snap(), hl: [target] });
       await emit({ c: 'say', html: `<b style="color:${p.color}">${esc(p.name)}</b> → ${esc(S.byId[target].name)}${S.owner[target] == null ? ' (boş köy)' : ' saldırısı!'}` });
       await emit({ c: 'wait', ms: 900 });
-    } else target = await pickBy(p.id, ts, botTarget, 'Boş bir köy al ya da rakip şehre saldır.', 'hamlesini seçiyor…');
+    } else target = await pickBy(p.id, ts, aim, 'Boş bir köy al ya da rakip şehre saldır.', 'hamlesini seçiyor…');
     await emit({ c: 'arc', from: originFor(p.id, target), to: target, color: p.color });
     if (S.owner[target] == null) await claim(p, target);
     else await battle(p, S.players[S.owner[target]], target);
+  }
+  // The levels differ in what the bot makes of the board, not only in what it knows: easy takes whatever lies next to it,
+  // normal prefers damaged bases and well-connected land, hard also turns on the rival who is ahead.
+  function botTarget(p, ts) {
+    if (S.level === 'easy') return pickOne(ts);
+    const v = new Map(ts.map(id => [id, score(id, p.id)]));   // once each: the score has a random part
+    return ts.slice().sort((a, b) => v.get(b) - v.get(a))[0];
   }
   function score(id, me) {  // bots: bases low on towers first, then rivals' land, then empty villages
     const o = S.owner[id];
     if (o == null) return 1.2 + S.byId[id].neighbors.length * 0.1 + Math.random() * 1.5;
     const def = S.players[o];
-    return (def.base === id ? 4 - def.towers : 0) * 2 + 1 + S.byId[id].neighbors.length * 0.1 + Math.random();
+    const ahead = S.level === 'hard' && S.players.every(p => regionsOf(p.id).length <= regionsOf(o).length) ? 0.8 : 0;
+    return (def.base === id ? 4 - def.towers : 0) * 2 + 1 + S.byId[id].neighbors.length * 0.1 + ahead + Math.random();
   }
   // An empty village: answer one question alone; right → it is yours.
   async function claim(p, target) {
@@ -838,6 +856,7 @@
         await emit({ c: 'banner', title: 'İMPARATORLUK DÜŞTÜ', sub: `${def.name} oyundan çıktı` });
         await emit({ c: 'board', st: snap() });
         await emit({ c: 'say', html: esc(`${def.name}'in ana stadyumu düştü! Tüm şehirleri ${att.name}'e geçti.`) });
+        if (def.id === S.me && !online() && alive().length > 1) offerEnd();
         await emit({ c: 'wait', ms: 900 });
         return;
       }
@@ -857,6 +876,12 @@
   }
 
   /* ---------- end ---------- */
+  // Knocked out of a match against bots: they play on, but he need not watch up to fifteen more rounds.
+  function offerEnd() {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fx-play fx-bitir'; b.id = 'fxBitir'; b.textContent = 'SONUCU GÖR';
+    b.onclick = () => { S.endNow = true; b.disabled = true; b.textContent = 'TUR BİTİYOR…'; };
+    document.body.appendChild(b);
+  }
   async function finishMatch() {
     S.phase = 'over'; S.turnIdx = null;
     const table = S.players.map(p => ({ pid: p.id, n: regionsOf(p.id).length, towers: p.towers })).sort((a, b) => b.n - a.n || b.towers - a.towers);
@@ -864,7 +889,7 @@
     await emit({ c: 'end', table });
   }
   async function end(table) {
-    S.phase = 'over'; S.turnIdx = null; S.over = true;
+    S.phase = 'over'; S.turnIdx = null; S.over = true; document.getElementById('fxBitir')?.remove();
     renderBoard();
     const rows = table.filter(r => S.players[r.pid]);
     if (!rows.length) return;
@@ -975,7 +1000,7 @@
     NET.started = true;
     const lobby = NET.lobby.slice(0, 4);
     useMap(mapFor(lobby.length));
-    const bases = S.map.starts[String(lobby.length)];
+    const bases = startBases(lobby.length);
     S.owner = {}; S.used = new Set(); S.over = false; S.reported = false; S.round = 0; S.grab = 0; S.turnIdx = null;
     S.players = lobby.map((x, i) => ({ id: i, name: x.name, color: COLORS[i], base: bases[i], towers: TOWERS, alive: true, kind: i === 0 ? 'local' : 'remote' }));
     NET.conns = lobby.map(x => x.conn); NET.uids = lobby.map(x => x.uid);
