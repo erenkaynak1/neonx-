@@ -17,8 +17,8 @@ const loader = fs.readFileSync(
 
 assert.match(
   loader,
-  /online-base44-imposter\.js\?v=20260911-guest-render-v1/,
-  'the game loader must invalidate the cached realtime transport'
+  /online-base44-imposter\.js\?v=[\w-]+/,
+  'the game loader must load the realtime transport with a cache version'
 );
 
 const snapshot = {

@@ -32,6 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Every check below runs even when an earlier one has failed (`!cancelled()`): the job still ends red, but one broken
+      # contract no longer hides the forty checks after it (29–30 December: nine red runs in a row, nothing after
+      # test_nx_fx.cjs had been tested).
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -41,90 +44,149 @@ jobs:
           node-version: '22'
       - name: Install pool test dependencies
         run: pip install --disable-pip-version-check duckdb requests
+      - name: Her test bir iş akışında çalışıyor mu
+        if: ${{ !cancelled() }}
+        run: node scripts/test_ci_kapsami.mjs
       - name: HTML içindeki betiklerin sözdizimi
+        if: ${{ !cancelled() }}
         run: python scripts/test_inline_scripts.py
       - name: Draft XI kısa denge testi
+        if: ${{ !cancelled() }}
         run: node scripts/test_draft_xi_kisa_denge.mjs
       - name: Runtime hygiene regressions
+        if: ${{ !cancelled() }}
         run: python scripts/test_runtime_hygiene.py
       - name: Shared navigation and single-menu contracts
+        if: ${{ !cancelled() }}
         run: node scripts/test_arcade_navigation.cjs
       - name: Home screen v2 contracts
+        if: ${{ !cancelled() }}
         run: node scripts/test_home_v2.cjs
       - name: OYNA game shelf contract
+        if: ${{ !cancelled() }}
         run: node scripts/test_oyna_shelf.cjs
       - name: Shared side-game effects (nx-fx) contract
+        if: ${{ !cancelled() }}
         run: node scripts/test_nx_fx.cjs
       - name: Saha Fethi online contracts
+        if: ${{ !cancelled() }}
         run: node scripts/test_fethet_online.cjs
       - name: RE:VERSE name matcher
+        if: ${{ !cancelled() }}
         run: node scripts/test_reverse_name_match.cjs
       - name: RE:VERSE microphone (raw samples, reverse, error messages)
+        if: ${{ !cancelled() }}
         run: node scripts/test_reverse_mic.mjs
       - name: Draft XI v2 engine (determinism, event log, sanity)
+        if: ${{ !cancelled() }}
         run: node scripts/test_draft_xi_engine.mjs
       - name: Draft XI cross duel (ability ladders, 100-match balance, telemetry recount, on-screen parity)
+        if: ${{ !cancelled() }}
         run: node scripts/draft_xi_cross_harness.mjs --quick
+      - name: Draft XI canlı motor (deneme modu) birim testleri
+        if: ${{ !cancelled() }}
+        run: node --test "draft-xi/engine/live/*.test.mjs"
       - name: Draft XI balance / verification Worker (local run of the deployed source)
+        if: ${{ !cancelled() }}
         run: node scripts/test_draft_xi_denge_worker.mjs
       - name: Draft XI match screen state (stats = engine, goals in the reel)
+        if: ${{ !cancelled() }}
         run: node scripts/test_stadyum.mjs && node scripts/test_draft_xi_mac.mjs && node scripts/test_draft_xi_online.cjs && node scripts/test_draft_xi_turnuva.mjs && node scripts/test_draft_xi_oda.mjs && node scripts/test_draft_xi_akici.mjs && node scripts/test_match_wait.mjs && node scripts/test_hafif_yuk.mjs && node scripts/test_sgm_menus.mjs && node scripts/test_dokunma.mjs && node scripts/test_rtdb_indexes.mjs && node scripts/test_rules_index_sync.cjs && node scripts/test_online_regressions.cjs && node scripts/test_play_readiness.cjs
       - name: Moderation bot mock delivery and admin syntax
+        if: ${{ !cancelled() }}
         run: node scripts/test_moderation_bot.mjs && node --check admin/admin.js && node --check bot-worker/bot-worker.js
       - name: Draft XI v2 player pool (built file up to date, engine-ready, random squads)
+        if: ${{ !cancelled() }}
         run: node scripts/build_draft_xi_pool.mjs --check && node scripts/test_draft_xi_pool.mjs 120
       - name: Draft XI Excel player pool (havuz-neon.mjs matches the Excel, engine-ready)
-        run: pip install --disable-pip-version-check openpyxl && python scripts/draft_xi_havuz_excel_oku.py --check && node scripts/test_draft_xi_pool_neon.mjs 120
+        if: ${{ !cancelled() }}
+        run: pip install --disable-pip-version-check openpyxl && python scripts/draft_xi_havuz_excel_oku.py --check && python scripts/test_draft_xi_neon27.py && node scripts/test_draft_xi_pool_neon.mjs 120
       - name: Açık Artırma topic list integrity
+        if: ${{ !cancelled() }}
         run: node scripts/test_acik_artirma_konular.mjs
       - name: Question pools the app refreshes from the site (list up to date, checks and fallbacks)
+        if: ${{ !cancelled() }}
         run: node scripts/build_havuz_surum.mjs --check && node scripts/test_havuz.mjs
       - name: Android ads (frequencies, rewards, remote switch; never on the web)
+        if: ${{ !cancelled() }}
         run: node scripts/test-android-ads.cjs
       - name: Açık Artırma online contract
+        if: ${{ !cancelled() }}
         run: node scripts/test_auction_online.cjs
       - name: Açık Artırma judge Worker (built file up to date, auth, validation, rate limit)
+        if: ${{ !cancelled() }}
         run: node scripts/build_hakem_worker.mjs --check && node scripts/test_hakem_worker.mjs
       - name: First-login Firebase session and exact artwork contracts
+        if: ${{ !cancelled() }}
         run: node scripts/test_neon_entry.cjs
       - name: Shared interface motion
+        if: ${{ !cancelled() }}
         run: node scripts/test_nx_motion.cjs
       - name: Welcome controller JavaScript syntax
+        if: ${{ !cancelled() }}
         run: node --check side-games/neon-entry-v1.js
       - name: Welcome Firebase bridge JavaScript syntax
+        if: ${{ !cancelled() }}
         run: node --check side-games/neon-entry-auth-v1.js
       - name: Social system regressions
+        if: ${{ !cancelled() }}
         run: python scripts/test_social_system.py
       - name: Social drawer integrity
+        if: ${{ !cancelled() }}
         run: python scripts/test_social_drawer_integrity.py
       - name: Social identity synchronization
+        if: ${{ !cancelled() }}
         run: python scripts/test_social_identity_sync.py
       - name: Party membership integrity
+        if: ${{ !cancelled() }}
         run: python scripts/test_party_membership_integrity.py
       - name: Social consistency contracts
+        if: ${{ !cancelled() }}
         run: python scripts/test_social_consistency.py
       - name: Social consistency JavaScript syntax
+        if: ${{ !cancelled() }}
         run: node --check social/neon-social-consistency-v1.js
       - name: Social stress lab JavaScript syntax
+        if: ${{ !cancelled() }}
         run: node --check scripts/neon_social_stress_lab.mjs
+      - name: Ses, hesap, sohbet, bot ve bilgi yarışması gerilemeleri
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          for t in test-account-consent.cjs test-audio-cues.cjs test-live-friend-names.cjs test_admin_presence.mjs \
+                   test_bot_worker.mjs test_draft_xi_gorsel.mjs test_imposter_realtime_render.cjs test_inline_feedback.cjs \
+                   test_match_quiz_regression.mjs test_menu_music.cjs test_xox_anelka_runtime.cjs test_xox_answer_review.cjs \
+                   test_career_additions.mjs; do
+            node "scripts/$t" || { echo "::error::$t"; rc=1; }
+          done
+          python scripts/test_reconcile_career.py || { echo "::error::test_reconcile_career.py"; rc=1; }
+          exit $rc
       - name: Side-game builder contracts
+        if: ${{ !cancelled() }}
         run: python scripts/test_side_game_pool_builders.py
       - name: XOX data integrity regressions
+        if: ${{ !cancelled() }}
         run: python scripts/test_xox_data_integrity.py
       - name: XOX data integrity JavaScript syntax
+        if: ${{ !cancelled() }}
         run: node --check side-games/football-xox/xox-data-integrity-v1.js
       - name: XOX browser lab JavaScript syntax
+        if: ${{ !cancelled() }}
         run: node --check scripts/xox_ui_lab.mjs
       - name: Yan oyun verileri ve çevrimdışı erişim önerisi
+        if: ${{ !cancelled() }}
         run: |
           python scripts/test_player_integrity.py
           python scripts/test_verified_players.py
           python scripts/build_side_slim.py --check
           node scripts/test_side_slim.mjs
+          node scripts/test_shared_career.mjs
           node scripts/test_party_proposal.cjs
       - name: Validate committed player pools
+        if: ${{ !cancelled() }}
         run: python scripts/validate_side_game_pools.py
       - name: Generate report-only Football XOX data audit
+        if: ${{ !cancelled() }}
         run: python scripts/audit_xox_player_pool.py --sample-size 500
       - name: Upload Football XOX audit reports
         if: always()

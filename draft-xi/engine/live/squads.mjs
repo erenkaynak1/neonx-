@@ -1,7 +1,7 @@
-// Stable test squads from the same attributes and slots used in Draft XI.
-import { HAVUZ } from '../../data/havuz-neon.mjs';
+// Stable test squads with the attributes and slots of Draft XI. Reports pass the real pool.
+import { TEST_SQUAD } from './frozen-squad.mjs';
 import { FORMATIONS } from '../formations.mjs';
-export function fixture(pool = HAVUZ) {
+export function fixture(pool = TEST_SQUAD) {
   const used = new Set();
   return ['Lime', 'Mavi'].map((name) => {
     const formation = '4-3-3',
