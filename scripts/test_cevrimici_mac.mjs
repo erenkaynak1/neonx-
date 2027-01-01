@@ -1,8 +1,9 @@
 // Çevrimiçi maçlar uçtan uca: oyunun gerçek sayfaları, iki ya da üç "telefon", bellekteki sahte Firebase (scripts/cevrimici/duzenek.mjs).
 //   node scripts/test_cevrimici_mac.mjs [ad parçası]     hepsi ya da adı eşleşen senaryolar (KAYNAK_KOK=başka çalışma ağacı)
 // Her senaryo 31 Aralık 2026 denetiminde yeniden üretilmiş bir hatadır; ayrıntılar docs/CEVRIMICI_DAYANIKLILIK.md.
+// Veri tabanı security/database.rules.json kurallarını uygular: kuralın reddettiği bir okuma ya da yazma senaryoyu düşürür (adı "kurallar:" ile başlayanlar dışında).
 import assert from 'node:assert/strict';
-import { bekle, bitir, ic, kadar, kop, kur, macAdresi, metin, oldur } from './cevrimici/duzenek.mjs';
+import { bekle, bitir, ic, kadar, kop, kur, macAdresi, metin, oldur, redler } from './cevrimici/duzenek.mjs';
 
 const OYUN = {
   xox: ['side-games/football-xox/index.html', 'rooms/XOX-4321', /Pas geç/],
@@ -130,6 +131,21 @@ const SENARYO = {
     const k = await kur(kok), p = await (await k.oyuncu('u1', 'Ali')).sayfa('side-games/futbol-imposter.html?nxAuto=1&nxRole=host&nxCode=ABCDE&nxPartySize=3&nxName=Ali&nxUid=u1&nxMatch=mac_1');
     assert.ok(await kadar(async () => /LOBİ SAHİBİSİN/.test(await metin(p)), 12000)); assert.ok(await kadar(() => ic(p).evaluate(() => !document.querySelector('.nx-sgl:not(.hide)')), 2500), 'yükleme ekranı lobinin üstünde duruyor'); await k.kapat();
   },
+  // EN 11'in yeni bekleme ekranı, yükleme perdesinin altında 20 saniye kalıyordu.
+  async 'bütün oyunlar: rakip beklerken yükleme perdesi ekranı örtmez'() {
+    const k = await kur(kok), A = await k.oyuncu('u1', 'Ali');
+    for (const yol of [...Object.values(OYUN).map((x) => x[0]), 'side-games/futbol-imposter.html', 'side-games/reverse-xi/index.html', 'draft-xi/draft.html']) for (const rol of ['host', 'guest']) {
+      const p = await A.sayfa(macAdresi(yol, rol, 'u1', 'u9', 'Ali', /imposter|reverse/.test(yol) ? { nxCode: 'ABCDEF' } : {}));
+      assert.ok(await kadar(() => ic(p).evaluate(() => document.body && !document.querySelector('.nx-sgl:not(.hide)')), 12000), `${yol} (${rol}): yükleme perdesi kalkmadı`); await p.close();
+    }
+    await k.kapat();
+  },
+  // Sahte veri tabanı kuralları gerçekten uyguluyor mu, oyun reddi oyuncuya anlatıyor mu?
+  async 'kurallar: askıdaki oyuncu ve bakım modu oda kuramaz, nedeni ekranda yazar'() {
+    const k = await kur(kok); k.s.set('moderation/suspensions/u1', { actor: 'x', at: Date.now(), durationMs: 86400000, reason: 'deneme sebebi' });
+    const dene = async (o, neden) => { for (const yol of [OYUN.xox[0], OYUN.en11[0], OYUN.fethet[0]]) { const p = await o.sayfa(macAdresi(yol, 'host', o.uid, 'u9', o.ad)); assert.ok(await kadar(async () => { const t = await metin(p); return /Oda kurulamadı/.test(t) && neden.test(t); }, 15000), `${yol}: ${(await metin(p)).slice(0, 200)}`); await p.close(); } assert.equal(k.s.get('rooms'), null); };
+    await dene(await k.oyuncu('u1', 'Ali'), /askıya alındı: deneme sebebi/); k.s.set('gameControl/settings', { maintenance: true }); await dene(await k.oyuncu('u2', 'Veli'), /bakımda/); await k.kapat();
+  },
   async 'imposter: oyuncu adı kod olarak çalışmaz'() {
     const k = await kur(kok), init = 'window.a=()=>{window.top.__xss=1}', adres = (r, u, ad) => `side-games/futbol-imposter.html?nxAuto=1&nxRole=${r}&nxCode=ABCDE&nxPartySize=5&nxName=${encodeURIComponent(ad)}&nxUid=${u}&nxMatch=mac_1`;
     const ev = await (await k.oyuncu('u1', 'Ali', { init })).sayfa(adres('host', 'u1', 'Ali')); assert.ok(await kadar(() => k.s.get('rooms/IMP-ABCDE'), 15000)); const mis = await (await k.oyuncu('u2', 'Veli', { init })).sayfa(adres('guest', 'u2', 'Veli'));
@@ -141,8 +157,8 @@ const SENARYO = {
 
 const suz = process.argv[2] || '', liste = Object.entries(SENARYO).filter(([ad]) => ad.includes(suz)); let kotu = 0;
 for (const [ad, f] of liste) {
-  const t = Date.now(); let hata = null;
-  try { await Promise.race([f(), bekle(110000).then(() => { throw new Error('110 sn içinde bitmedi'); })]); } catch (e) { hata = e; kotu++; }
+  const t = Date.now(); let hata = null; redler.length = 0;
+  try { await Promise.race([f(), bekle(110000).then(() => { throw new Error('110 sn içinde bitmedi'); })]); if (!ad.startsWith('kurallar:')) assert.deepEqual([...new Set(redler.map((r) => `${r.tur} ${r.uid} ${r.yol.slice(0, 120)}`))], [], 'kurallar oyunun yaptığı işi reddetti'); } catch (e) { hata = e; kotu++; }
   console.log(`${hata ? 'HATA  ' : 'geçti '}${((Date.now() - t) / 1000).toFixed(1).padStart(5)} sn  ${ad}${hata ? '\n        ' + String(hata.stack || hata).split('\n').slice(0, 4).join('\n        ') : ''}`);
 }
 await bitir();

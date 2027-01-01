@@ -6,7 +6,8 @@
 //   await kop(p, 4000)      bağlantı 4 saniyeliğine düşer      · await oldur(p)      uygulama kapanır, hiçbir şey yollayamaz
 //   k.s.get('rooms/XOX-4321')   veri tabanından okur           · k.s.set(yol, değer)
 //
-// Sınırlar: güvenlik kurallarını uygulamaz, gecikme ve gerçek SDK'nın yeniden bağlanma süresi yoktur.
+// Her okuma ve yazma security/database.rules.json kurallarından geçer (scripts/kurallar/motor.mjs); reddedilen iş canlıdaki gibi
+// PERMISSION_DENIED alır ve redler listesine yazılır. Sınırlar: gecikme ve gerçek SDK'nın yeniden bağlanma süresi yoktur.
 // Gerekenler: playwright ve Chrome (CHROMIUM_PATH, yoksa /usr/bin/google-chrome).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -14,6 +15,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RulesDB, compile, kuralDosyasi } from '../kurallar/motor.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const KOK = fileURLToPath(new URL('../../', import.meta.url)), SAHTE = fileURLToPath(new URL('./sahte-firebase/', import.meta.url));
@@ -63,9 +65,17 @@ function wsBaglan(istek, soket) {
   return c;
 }
 
+/** kuralların reddettiği her okuma ve yazma, bütün düzeneklerden */
+export const redler = [];
+
 /** depo dosyaları + bellekteki veri tabanı, tek portta. degistir: { 'dosya/sonu.js': [['eski', 'yeni']] } yalnız bellekte değiştirir */
-export async function sunucu({ kok = KOK, degistir = {} } = {}) {
+export async function sunucu({ kok = KOK, degistir = {}, kural = true } = {}) {
   let agac = {}; const uclar = new Set(), yazilar = [];
+  const K = kural ? new RulesDB(compile(kuralDosyasi(join(kok, 'security/database.rules.json')))) : null;
+  // kurallar izin veriyor mu? Vermiyorsa kaydeder
+  const izin = (tur, uid, yol, sor) => { if (!K) return true; K.data = agac; K.now = Date.now(); const r = sor(uid ? { uid } : null); if (!r.ok) redler.push({ tur, uid, yol, kural: r.log.filter((x) => !x.ok).slice(-1)[0]?.path || '(kural yok)' }); return r.ok; };
+  const yazabilir = (tur, uid, yaz) => izin(tur, uid, yaz.map(([p]) => p).join(' + '), (auth) => K.update(auth, '', Object.fromEntries(yaz), { commit: false }));
+  const okuyabilir = (uid, yol) => izin('okuma', uid, yol, (auth) => K.read(auth, yol));
   const yay = (ps) => { for (const c of uclar) for (const yol of c.dinle) { const p = parca(yol); if (ps.some((q) => basi(q, p) || basi(p, q))) c.yolla({ t: 'value', path: yol, value: al(agac, p) }); } };
   const uygula = (yaz, kim) => { for (const [p, v] of yaz) { const q = parca(p); agac = koy(agac, q, sunucuDegeri(v, al(agac, q))) || {}; yazilar.push({ at: Date.now(), kim, p, v }); } yay(yaz.map(([p]) => parca(p))); };
   const srv = http.createServer((q, s) => {
@@ -80,15 +90,16 @@ export async function sunucu({ kok = KOK, degistir = {} } = {}) {
   srv.on('upgrade', (q, soket) => {
     const c = wsBaglan(q, soket); Object.assign(c, { no: ++no, dinle: new Set(), kopunca: [] }); uclar.add(c);
     c.mesaj = (m) => {
-      const yanit = (x) => c.yolla({ t: 'ack', id: m.id, ...x });
-      if (m.t === 'listen') { c.dinle.add(m.path); c.yolla({ t: 'value', path: m.path, value: al(agac, parca(m.path)) }); }
+      const yanit = (x) => c.yolla({ t: 'ack', id: m.id, ...x }), ret = () => c.yolla({ t: 'nack', id: m.id });
+      if (m.uid !== undefined) c.uid = m.uid;
+      if (m.t === 'listen') { if (!okuyabilir(m.uid, m.path)) { c.yolla({ t: 'cancel', path: m.path }); return; } c.dinle.add(m.path); c.yolla({ t: 'value', path: m.path, value: al(agac, parca(m.path)) }); }
       else if (m.t === 'unlisten') c.dinle.delete(m.path);
-      else if (m.t === 'get') yanit({ value: al(agac, parca(m.path)) });
-      else if (m.t === 'write') { uygula(m.writes, c.no); yanit({}); }
-      else if (m.t === 'cas') { const v = al(agac, parca(m.path)); if (ayni(v, m.old)) { uygula([[m.path, m.val]], c.no); yanit({ value: { ok: true, value: al(agac, parca(m.path)) } }); } else yanit({ value: { ok: false, value: v } }); }
-      else if (m.t === 'ondis') { if (m.op === 'add') c.kopunca.push(...m.writes); else { const y = parca(m.path); c.kopunca = c.kopunca.filter(([p]) => !basi(y, parca(p))); } yanit({}); }
+      else if (m.t === 'get') !okuyabilir(m.uid, m.path) ? ret() : yanit({ value: al(agac, parca(m.path)) });
+      else if (m.t === 'write') { if (!yazabilir('yazma', m.uid, m.writes)) { ret(); return; } uygula(m.writes, c.no); yanit({}); }
+      else if (m.t === 'cas') { const v = al(agac, parca(m.path)); if (ayni(v, m.old)) { if (!yazabilir('işlem', m.uid, [[m.path, m.val]])) { ret(); return; } uygula([[m.path, m.val]], c.no); yanit({ value: { ok: true, value: al(agac, parca(m.path)) } }); } else yanit({ value: { ok: false, value: v } }); }
+      else if (m.t === 'ondis') { if (m.op === 'add') { if (!yazabilir('kopunca', m.uid, m.writes)) { ret(); return; } c.kopunca.push(...m.writes); } else { const y = parca(m.path); c.kopunca = c.kopunca.filter(([p]) => !basi(y, parca(p))); } yanit({}); }
     };
-    c.kapanis = () => { uclar.delete(c); const w = c.kopunca; c.kopunca = []; if (w.length) uygula(w, 'onDisconnect#' + c.no); };
+    c.kapanis = () => { uclar.delete(c); const w = c.kopunca; c.kopunca = []; for (const x of w) if (yazabilir('koptu', c.uid, [x])) uygula([x], 'onDisconnect#' + c.no); };
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${srv.address().port}/`, yazilar, get: (p) => al(agac, parca(p)), set: (p, v) => uygula([[p, v]], 'deneme'),

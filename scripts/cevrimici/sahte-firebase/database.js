@@ -15,14 +15,16 @@ const isPrefix=(a,b)=>a.length<=b.length&&a.every((x,i)=>x===b[i]);
 let S=globalThis.__fbRTDB;
 if(!S){
   S=globalThis.__fbRTDB={ws:null,connected:false,wantOnline:true,seq:1,subs:new Map(),pending:[],calls:new Map(),info:new Set(),offset:Number(localStorage.getItem('__clockSkew')||0)*-1,stats:{listens:0,unlistens:0,gets:0,sets:0,tx:0},log:[]};
-  S.send=m=>{if(S.connected)S.ws.send(JSON.stringify(m))};
+  const kimlik=()=>{try{return JSON.parse(localStorage.getItem('__fakeAuth')||'null')?.uid??null}catch{return null}};   // kurallar için: kim istiyor
+  S.send=m=>{if(S.connected)S.ws.send(JSON.stringify({...m,uid:kimlik()}))};
   S.open=()=>{
     if(!S.wantOnline||S.ws)return;
     const ws=S.ws=new WebSocket(`ws://${location.hostname}:${location.port}/rtdb`);
     ws.onopen=()=>{S.connected=true;for(const [path] of S.subs)S.send({t:'listen',path});for(const [,c] of S.calls)S.send(c.msg);for(const w of S.pending)S.send(w.msg);S.fireInfo()};
     ws.onclose=()=>{const was=S.connected;S.connected=false;S.ws=null;if(was)S.fireInfo();if(S.wantOnline)setTimeout(S.open,300)};
     ws.onmessage=e=>{const m=JSON.parse(e.data);
-      if(m.t==='value'){const s=S.subs.get(m.path);if(s){s.server=m.value;s.loaded=true;S.flush()}}
+      if(m.t==='cancel'){const s=S.subs.get(m.path);if(s)for(const l of [...s.cbs])l.red?.(Object.assign(new Error('permission_denied at /'+m.path+': Client doesn\'t have permission to access the desired data.'),{code:'PERMISSION_DENIED'}))}
+      else if(m.t==='value'){const s=S.subs.get(m.path);if(s){s.server=m.value;s.loaded=true;S.flush()}}
       else if(m.t==='ack'){const i=S.pending.findIndex(w=>w.msg.id===m.id);if(i>=0){const w=S.pending[i];S.pending.splice(i,1);w.res();S.flush()}else{const c=S.calls.get(m.id);if(c){S.calls.delete(m.id);c.res(m.value)}}}
       else if(m.t==='nack'){const i=S.pending.findIndex(w=>w.msg.id===m.id);const er=Object.assign(new Error('PERMISSION_DENIED'),{code:'PERMISSION_DENIED'});if(i>=0){const w=S.pending[i];S.pending.splice(i,1);w.rej(er);S.flush()}else{const c=S.calls.get(m.id);if(c){S.calls.delete(m.id);c.rej(er)}}}
     };
@@ -59,7 +61,7 @@ export async function get(r){S.stats.gets++;(S.stats.getPaths||(S.stats.getPaths
 export function onValue(r,cb,err,opts){const o=typeof err==='object'?err:opts;
   if(r._path==='.info/connected'){const l={kind:'connected',cb:v=>cb(new Snap(r,v))};S.info.add(l);queueMicrotask(()=>S.info.has(l)&&l.cb(S.connected));return()=>S.info.delete(l)}
   if(r._path==='.info/serverTimeOffset'){queueMicrotask(()=>cb(new Snap(r,S.offset)));return()=>{}}
-  let last,first=true,off;const l={see:v=>{const sn=mk(r,v);if(!first&&same(sn._v,last))return;first=false;last=clone(sn._v);if(o?.onlyOnce)off?.();try{cb(sn)}catch(e){console.error('onValue cb',r._path,e);setTimeout(()=>{throw e})}}};off=S.listen(r._path,l);return off}
+  let last,first=true,off;const l={red:typeof err==='function'?err:null,see:v=>{const sn=mk(r,v);if(!first&&same(sn._v,last))return;first=false;last=clone(sn._v);if(o?.onlyOnce)off?.();try{cb(sn)}catch(e){console.error('onValue cb',r._path,e);setTimeout(()=>{throw e})}}};off=S.listen(r._path,l);return off}
 export function onChildAdded(r,cb){const seen=new Set();const l={see:v=>{const [x,ks]=applyQ(v,r._q||{order:'key'});for(const k of [...seen])if(!x||x[k]==null)seen.delete(k);for(const k of ks||[]){if(seen.has(k))continue;seen.add(k);try{cb(new Snap(new Ref(r._path+'/'+k),x[k]))}catch(e){console.error('childAdded',e)}}}};return S.listen(r._path,l)}
 export function onChildRemoved(r,cb){let prev={};const l={see:v=>{const cur=v||{};for(const k in prev)if(cur[k]==null)cb(new Snap(new Ref(r._path+'/'+k),prev[k]));prev=clone(cur)||{}}};return S.listen(r._path,l)}
 export function onChildChanged(r,cb){let prev=null;const l={see:v=>{const cur=v||{};if(prev)for(const k in cur)if(prev[k]!=null&&!same(prev[k],cur[k]))cb(new Snap(new Ref(r._path+'/'+k),cur[k]));prev=clone(cur)||{}}};return S.listen(r._path,l)}
