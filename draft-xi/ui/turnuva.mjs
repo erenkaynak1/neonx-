@@ -180,7 +180,7 @@ function baslat() {
     const s = st.sampiyon, sen = s === 0, kr = golKralligi(st)[0], yz = turnuvaYildizi(st);
     const yolu = yol(st, s).filter((x) => x.m.kazanan != null);
     return `<div class="tv-sampiyon${sen ? ' sen' : ''}" style="--rk:${renk(s)}">
-      <div class="tv-sahne" aria-hidden="true"><img class="tv-kupa" src="./ui/kupa-v1.webp" width="540" height="604" alt=""></div>
+      <div class="tv-sahne" aria-hidden="true"><img class="tv-kupa" src="./ui/kupa-v2.webp" width="840" height="970" alt=""></div>
       <p class="tv-kicker altin">ŞAMPİYON</p>
       <h2 class="tv-hero-baslik">${ad(s)}</h2>
       <p class="tv-hero-yazi">${sen ? 'Kupa senin! Draft ettiğin takım turnuvayı kazandı.' : 'Turnuva bitti.'}</p>

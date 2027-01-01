@@ -89,10 +89,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 .tv-sampiyon{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
 .tv-sahne{position:relative;display:grid;justify-items:center;width:calc(100% + 32px);margin:-16px -16px 4px}
 .tv-sahne::before{content:"";position:absolute;inset:-4% 0 4%;pointer-events:none;background:radial-gradient(closest-side at 29% 40%,rgba(186,255,24,.24),transparent),radial-gradient(closest-side at 71% 40%,rgba(0,234,255,.2),transparent)}
-.tv-sahne::after{content:"";position:absolute;bottom:-1%;width:min(70vw,310px);height:34px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(186,255,24,.34),transparent)}
-.tv-kupa{position:relative;z-index:1;display:block;width:min(62vw,270px);height:auto}
-.tv-sahne .tv-kupa{animation:kupa 3.2s ease-in-out infinite}
-@keyframes kupa{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.tv-kupa{position:relative;z-index:1;display:block;width:min(70vw,300px);height:auto}
+.tv-sahne .tv-kupa{animation:kupa 3.6s ease-in-out infinite}
+@keyframes kupa{0%,100%{filter:brightness(1)}50%{filter:brightness(1.09)}}   /* the cup stands on the floor in the picture: only its light breathes */
 .tv-sampiyon .tv-hero-baslik{color:var(--rk,var(--fg))}
 .tv-sampiyon.sen .tv-hero-baslik{color:var(--a)}
 .tv-sampiyon .tv-kicker{color:var(--fg)}
@@ -161,7 +160,7 @@ button.tv-mac{cursor:pointer;transition:border-color .15s ease}
 .tv-mac .nokta{width:20px;height:20px;border-radius:50%;border:1px dashed var(--kenar)}
 .tv-mac .pen{color:var(--ice);font:600 12.5px/1 var(--body);padding-left:28px}
 .tv-kupa-kart{display:grid;justify-items:center;gap:4px;padding:10px 8px 14px;border-radius:10px;background:var(--card);border:1px solid var(--a);text-align:center}
-.tv-kupa-kart::before{content:"";width:74px;aspect-ratio:540/604;background:url(./kupa-v1.webp) center/contain no-repeat}
+.tv-kupa-kart::before{content:"";width:74px;aspect-ratio:840/970;background:url(./kupa-v2.webp) center/contain no-repeat}
 .tv-kupa-kart b{font:700 21px/1.05 var(--disp);text-transform:uppercase;overflow-wrap:anywhere}.tv-kupa-kart.sen b{color:var(--a)}
 .tv-kupa-kart.bos{background:rgba(9,13,16,.6);border:1px dashed var(--kenar)}.tv-kupa-kart.bos::before{opacity:.4}.tv-kupa-kart .arma,.tv-kupa-kart.bos span{display:none}
 .tv-tur.kupa-kol{width:136px}
