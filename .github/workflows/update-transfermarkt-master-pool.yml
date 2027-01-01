@@ -45,7 +45,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: transfermarkt-master-player-pool
+  group: transfermarkt-master-player-pool${{ inputs.deneme && '-deneme' || '' }}   # bir daldaki deneme, main'deki gerçek koşuyu durdurmasın
   cancel-in-progress: true
 
 jobs:
@@ -127,7 +127,7 @@ jobs:
       - name: Veri kurallarını denetle
         run: |
           set -o pipefail
-          python scripts/oyuncu_verisi/denetim.py --denetle --haftalik --cikti artifacts/oyuncu-verisi | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/oyuncu_verisi/denetim.py --denetle --haftalik --son-yaz --cikti artifacts/oyuncu-verisi | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Veri raporunu sakla
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -144,7 +144,7 @@ jobs:
           git add side-games/data/master/transfermarkt-meta.json
           git add side-games/data/master/xox-players.json side-games/data/master/xox-players.slim.json
           git add side-games/data/master/xox-meta.json
-          git add side-games/data/master/veri-gunlugu.json scripts/oyuncu_verisi/kanit-milli.json
+          git add side-games/data/master/veri-gunlugu.json scripts/oyuncu_verisi/kanit-milli.json scripts/oyuncu_verisi/taban.json
           git add side-games/data/master/country-tr.json
           git add side-games/career-twin/data
           git add side-games/en11/data

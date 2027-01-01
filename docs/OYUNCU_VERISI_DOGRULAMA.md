@@ -48,7 +48,17 @@ Haftalık iş akışı kayıt yapmadan önce iki kapıdan geçer:
 
 Dünya Kupası sınırı (%0,2) son altı veri sürümünün beş geçişinde ölçülerek seçildi: kadroların kaybolduğu üç geçişte tanınan 21, 30 ve 33 oyuncunun sayısı düşmüştü (%0,42–0,66), sağlam iki geçişte hiç düşmedi. Kapı bu üç geçişi durdurur.
 
-Aynı denetim, veriye dokunan her PR'da `oyuncu-verisi.yml` ile paysız çalışır.
+Aynı denetim, veriye dokunan her PR'da `oyuncu-verisi.yml` ile çalışır. Orada pay yoktur: sınır, son yayımlanan verinin sayılarıdır (`taban.json` içinde `son`, haftalık iş yazar). Asıl taban değişmediği için haftalık artışlar birikmez.
+
+Haftalık iş yaklaşık 40 dakika sürer. Bitince `main` ilerlemişse veri yeni değişikliklerin üstüne taşınır; aynı veri dosyasına dokunulmuşsa iş durur.
+
+### Yayımlamadan denemek
+
+```bash
+gh workflow run update-transfermarkt-master-pool.yml --ref <dal> -f deneme=true
+```
+
+Bütün adımlar gerçek kaynaklarla çalışır, hiçbir şey kaydedilmez. Karşılaştırma adımı, tanınan oyunculardaki değişiklikleri tek tek günlüğe yazar (`--ayrinti`). Deneme, `main`'deki gerçek koşuyu durdurmaz.
 
 ### Kaynaklar anlaşmazsa
 
@@ -56,6 +66,9 @@ Doğum tarihi ve uyruk, kaydın doğru kişiye ait olduğunu gösteren alanlard�
 
 - **Doğum tarihi:** Transfermarkt'ın tarihi kalır. Reep, Transfermarkt bağlarını Wikidata'dan aldığı için "Wikidata ve Reep aynı" iki kaynak sayılmaz. Bağımsız hakem olan Dünya Kupası kadroları, kariyer katmanındaki anlaşmazlıklarda 28 kez Transfermarkt'ı, 4 kez Wikidata'yı doğruluyor. Yalnız Wikidata'da bulunan oyuncunun iki tarihi varsa sıra: kariyer sayılarının bağlı olduğu tarih, kadro kaydının doğruladığı, yayımlanmış olan, en erken olan.
 - **Uyruk:** Transfermarkt'ta boşsa oynadığı Dünya Kupası kadrosunun ülkesi. İki ülkede oynamış oyuncuda yayımlanmış değer kalır. Wikidata'nın maç sayısı en son gelir: Izet Hajrović'te İsviçre için 1 maç yazıyor, Bosna için sayı yok.
+- **Millî takımı bilinmeyen oyuncu:** spor ülkesi, yoksa vatandaşlık. Birden çoksa yayımlanmış olan kalır; dağılmış bir devlet, yanında bugünkü bir ülke varsa sayılmaz. Wikidata satırları sabit bir sırayla gelmediği için "ilk sıradaki" alınmaz.
+- **Mevki (yalnız Wikidata'da bulunan oyuncu):** Wikidata hâlâ sayıyorsa yayımlanmış mevki kalır. Yoksa en çok adın toplandığı bölge, eşitlikte orta saha.
+- **1 Ocak doğumlular:** çoğu kez "yalnız yılı biliniyor" demektir; aynı yılın tam tarihi biliniyorsa tamamlanır.
 
 1 Ocak 2027'deki deneme koşusunu denetim bu yüzden durdurdu: 439 oyuncunun tarihi Wikidata'ya dönmüş, kariyer sayılarıyla bağı kopmuştu (Gvardiol 23 Ocak yerine 23 Haziran 2002). Hiçbir şey yayımlanmadı. Denetim artık kötüleşen kuralın altına oyuncuları adıyla yazar.
 

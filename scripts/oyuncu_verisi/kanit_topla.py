@@ -16,6 +16,7 @@ import csv
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from collections import defaultdict
 from datetime import date
@@ -168,6 +169,10 @@ def main() -> None:
             ],
             "oyuncular": {str(i): {k: v for k, v in (("gol", g.get(i)), ("dk", d.get(i)), ("ad_farkli", farkli.get(i))) if v} for i in sorted(set(g) | set(d) | set(farkli))},
         }
+    # Kaynak biçim değiştirir ve boş okunursa kanıt silinir, kanıta dayanan kurallar da "sorun yok" der: eski dosya kalsın
+    onceki = len(json.loads(arg.cikti.read_text(encoding="utf-8"))["oyuncular"]) if arg.cikti.exists() else 0
+    if len(belge["oyuncular"]) < 0.9 * onceki:
+        sys.exit(f"Kanıt {onceki} oyuncudan {len(belge['oyuncular'])} oyuncuya düştü: kaynaklardan biri okunamamış, dosya değiştirilmedi")
     # satır başına bir oyuncu: haftalık değişiklik farkta okunabilsin
     o = belge.pop("oyuncular"); bas = json.dumps(belge, ensure_ascii=False, indent=1)[:-2]
     arg.cikti.write_text(bas + ',\n "oyuncular": {\n' + ",\n".join(f"{json.dumps(k)}:{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in o.items()) + "\n}}\n", encoding="utf-8")

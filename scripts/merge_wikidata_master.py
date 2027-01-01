@@ -24,7 +24,7 @@ import math
 import re
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +62,8 @@ COUNTRY_FIX = {
     "Yugoslavia": "Serbia", "Socialist Federal Republic of Yugoslavia": "Serbia", "Czechoslovakia": "Czech Republic",
     "Kingdom of Portugal": "Portugal", "Kingdom of Belgium": "Belgium", "Kingdom of Denmark": "Denmark",
     "Kingdom of Sweden": "Sweden", "Kingdom of Norway": "Norway", "Kingdom of Hungary": "Hungary",
+    # Transfermarkt's spelling. Without it these countries were "unknown", and a Bosnian with an old Yugoslav citizenship became a Serb.
+    "Bosnia and Herzegovina": "Bosnia-Herzegovina", "Gambia": "The Gambia", "Curaçao": "Curacao", "Hong Kong": "Hongkong",
 }
 
 
@@ -85,6 +87,18 @@ def pick_birth(wd: dict[str, Any], proof: dict[str, Any] | None, old: dict[str, 
         if b in options:
             return b
     return wd.get("birth_date")
+
+
+def listed_country(wd: dict[str, Any], old: dict[str, Any] | None, labels: dict[str, str], known: set[str]) -> str | None:
+    """Country of a player without a known national team: the one he represents in sport, else his citizenship. Wikidata gives several in no
+    fixed order, so the published one stays while it is listed. Yugoslavia, the Soviet Union and Czechoslovakia count only when nothing else is."""
+    for field in ("nationality", "citizenship"):
+        names = {labels.get(q, "") for q in wd.get(field, [])}
+        for group in (names - DISSOLVED, names & DISSOLVED):
+            options = sorted({COUNTRY_FIX.get(n, n) for n in group} & known)
+            if options:
+                return old["nationality"] if old and old.get("nationality") in options else options[0]
+    return None
 
 
 def pick_country(proof: dict[str, Any] | None, old: dict[str, Any] | None, wikidata: str | None) -> str | None:
@@ -231,8 +245,8 @@ def national_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> str |
                 blank.add(m.group(1))
     if not apps:
         return None
-    if max(apps.values()) < 10 and any(apps[c] < max(apps.values()) for c in blank):
-        return None
+    if max(apps.values()) < 10 and any(apps[c] < max(apps.values()) for c in blank - DISSOLVED):
+        return None  # a blank spell for a dissolved state (Croatia 5, Yugoslavia blank) leaves no doubt about today's country
     # Successor teams often repeat one total (Yugoslavia 10, Serbia 10). A tie must not depend on the order of the query result.
     top = [c for c in apps if apps[c] == max(apps.values())]
     today = [c for c in top if c not in DISSOLVED]
@@ -470,7 +484,7 @@ def main() -> None:
         # Transfermarkt leaves it empty for some players (Burak Yılmaz, Seferović, Handanović), who then matched no country at all.
         nt = s["national_country"] if s["national_country"] in known_countries else None
         if not row.get("nationality"):
-            nat = nt or next((country(c) for c in [*wd.get("nationality", []), *wd.get("citizenship", [])] if country(c) in known_countries), None)
+            nat = nt or listed_country(wd, before.get(str(row["id"])), labels, known_countries)
             nat = pick_country(proof.get(str(row["id"])), before.get(str(row["id"])), nat)
             if nat:
                 row["nationality"] = nat; stats["nationality_filled"] = stats.get("nationality_filled", 0) + 1
@@ -508,9 +522,7 @@ def main() -> None:
             continue
         # The country he played for comes first (Hernán Crespo was listed as Italian, Roberto Acuña as Argentine: second citizenships).
         nt = s["national_country"] if s["national_country"] in known_countries else None
-        nat = nt or next((country(c) for c in wd.get("nationality", []) if country(c) in known_countries), None) \
-            or next((country(c) for c in wd.get("citizenship", []) if country(c) in known_countries), None) \
-            or (country(wd["nationality"][0]) if wd.get("nationality") else None)
+        nat = nt or listed_country(wd, before.get(str(pid)), labels, known_countries) or min(filter(None, map(country, wd.get("nationality", []))), default=None)
         apps = s["career_appearances"] or 0
         recognition = round((s["international_caps"] or 0) * 0.75 + math.sqrt(apps) * 2.5 + (s["club_count"] or 0) * 5
                             + (wd.get("sitelinks") or 0) * 2.2, 2)

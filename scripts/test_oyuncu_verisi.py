@@ -17,7 +17,7 @@ from denetim import KURAL, Denetim  # noqa: E402
 from duzelt import uygula  # noqa: E402
 from kanit_topla import dunya_kupasi  # noqa: E402
 from karsilastir import karsilastir  # noqa: E402
-from ortak import DUZELTME, KANIT, MASTER, TAKMA, oku, tm_ulkeleri, yedek_takim  # noqa: E402
+from ortak import AYNI, DUZELTME, KANIT, MASTER, TAKMA, oku, tm_ulkeleri, yedek_takim  # noqa: E402
 
 
 def oyuncu(i: int = 1, **k) -> dict:
@@ -180,6 +180,74 @@ class Birlestirme(unittest.TestCase):
             self.assertTrue(M.REGIONAL_TEAM.search(ad), ad)
         for ad in ("Spain", "Türkiye", "Republic of Ireland", "Bosnia and Herzegovina", "Serbia and Montenegro", "New Caledonia", "Netherlands", "Wales", "Curaçao", "Georgia"):
             self.assertFalse(M.REGIONAL_TEAM.search(ad), ad)
+
+
+class TamBirlestirme(unittest.TestCase):
+    """merge_wikidata_master.main() uydurma, küçük bir dünyada baştan sona: yayımlanan havuz (git), kariyer katmanı, kadro kanıtı ve Wikidata birlikte"""
+    ULKELER = {"HR": "Croatia", "YU": "Yugoslavia", "SU": "Soviet Union", "UA": "Ukraine", "ES": "Spain", "BA": "Bosnia and Herzegovina", "CH": "Switzerland", "IT": "Italy", "AR": "Argentina", "FR": "France"}
+    TAKIM = {"k1": {"label": "FC Alfa", "kind": "club"}, **{"m" + k: {"label": f"{v} men's national football team", "kind": "national"} for k, v in ULKELER.items()}}
+    MEVKI = {"kanat": "winger", "bek": "full-back"}
+
+    def kos(self, satirlar: list[dict], wd: dict[str, dict], yayin: dict | None = None, kanit: dict | None = None, katman: dict | None = None) -> dict:
+        """satirlar: Transfermarkt'tan gelen oyuncular (id ↔ Q<id>). wd'de olup satirlar'da olmayan, listeye Wikidata'dan eklenir (900.000.000 + numara)."""
+        import contextlib, io, subprocess, tempfile
+        taban = {"slug": None, "status": "recent", "recognition_score": 50.0, "national_team": None, "position": "Attack", "sub_position": None, "club_count": 1, "career_goals": 1, "career_appearances": 10,
+                 "international_caps": None, "international_goals": None, "height_cm": 180}
+        dolgu = [{**taban, "id": 100 + n, "name": f"Dolgu {n}", "birth_date": "1990-01-02", "nationality": u} for n, u in enumerate(("Croatia", "Serbia", "Ukraine", "Russia", "Spain", "Bosnia-Herzegovina", "Switzerland", "Italy", "Argentina", "France"))]
+        oyuncular = {f"Q{i}": {"label_en": f"Oyuncu {i}", "label_tr": None, "sitelinks": 40, "in_master": any(s["id"] == i for s in satirlar), "positions": w.get("mevki", ["kanat"]), "nationality": [], "citizenship": w.get("vatan", ["ES"]),
+                               "birth_dates": w.get("dogum", ["1990-05-04"]), "birth_date": min(w.get("dogum", ["1990-05-04"])),
+                               "stints": [{"team": "k1", "start": "2008-07-01", "end": "2012-06-30", "apps": 100, "goals": 20}, *({"team": "m" + u, "start": "2010-01-01", "end": "2012-01-01", "apps": n, "goals": 0 if n is not None else None} for u, n in w.get("milli", []))]}
+                     for i, w in wd.items()}
+        eski = {k: getattr(M, k) for k in ("ROOT", "MASTER", "META", "SUPPLEMENT", "WORLD_CUPS", "KANIT", "INFOBOX", "REEP")}
+        with tempfile.TemporaryDirectory() as y:
+            y = Path(y); ana = y / "ana"; (ana / "career-v1").mkdir(parents=True); git = lambda *a: subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", "-C", str(y), *a], check=True, capture_output=True)
+            (ana / "havuz.json").write_text(json.dumps([{"id": i, **v} for i, v in (yayin or {}).items()])); (ana / "career-v1" / "part-00.json").write_text(json.dumps([[i, d] for i, d in (katman or {}).items()]))
+            git("init", "-q"); git("add", "ana/havuz.json"); git("commit", "-qm", "yayımlanan"); (ana / "havuz.json").write_text(json.dumps([*dolgu, *({**taban, "name": f"Oyuncu {s['id']}", "birth_date": "1990-05-04", "nationality": "Spain", **s} for s in satirlar)]))
+            (y / "meta.json").write_text("{}"); (y / "kanit.json").write_text(json.dumps({"oyuncular": {str(k): v for k, v in (kanit or {}).items()}}))
+            (y / "ek.json").write_text(json.dumps({"teams": self.TAKIM, "labels": {**self.ULKELER, **self.MEVKI}, "players": oyuncular, "by_tm_id": {str(s["id"]): f"Q{s['id']}" for s in satirlar}}))
+            M.ROOT, M.MASTER, M.META, M.SUPPLEMENT, M.KANIT, M.WORLD_CUPS, M.INFOBOX, M.REEP = y, ana / "havuz.json", y / "meta.json", y / "ek.json", y / "kanit.json", y / "yok", y / "yok", y / "yok"
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    M.main()
+                return {p["id"]: p for p in json.loads((ana / "havuz.json").read_text())}
+            finally:
+                for k, v in eski.items():
+                    setattr(M, k, v)
+
+    @staticmethod
+    def kadro(ulke: str, dogum: str = "1990-05-04", eslesme: str = "ad+doğum") -> dict:
+        return {"dk": {"takim": [ulke], "yil": [2014], "mevki": "FW", "dogum": {"fjelstul": dogum}, "eslesme": eslesme}}
+
+    def test_dogum_tarihi(self):
+        iki = ["1955-09-25", "1955-11-25"]; L = M.LEGEND_ID_BASE
+        h = self.kos([{"id": 1, "birth_date": "1993-01-01"}, {"id": 2, "birth_date": None}, {"id": 3, "birth_date": None}, {"id": 4, "birth_date": None}], {1: {"dogum": ["1993-03-07"]}, 2: {"dogum": iki}, 3: {"dogum": iki}, 4: {"dogum": iki}, 11: {"dogum": iki}, 12: {"dogum": iki}, 13: {"dogum": iki}, 14: {"dogum": iki}},
+                     yayin={3: {"birth_date": iki[1]}, L + 11: {"birth_date": iki[1]}}, kanit={4: self.kadro("Spain", iki[1]), L + 12: self.kadro("Spain", iki[1])}, katman={2: iki[1], L + 13: iki[1]})
+        self.assertEqual(h[1]["birth_date"], "1993-03-07", "yalnız yılı bilinen tarih tamamlanır")
+        self.assertEqual([h[i]["birth_date"] for i in (2, 3, 4)], [iki[1]] * 3, "Transfermarkt oyuncusu: kariyer katmanı, yayımlanan, kadro")
+        self.assertEqual([h[L + i]["birth_date"] for i in (11, 12, 13, 14)], [iki[1], iki[1], iki[1], iki[0]], "Wikidata oyuncusu: yayımlanan, kadro, kariyer katmanı; hiçbiri yoksa en erken")
+
+    def test_ulke(self):
+        L = M.LEGEND_ID_BASE; hr = {"vatan": ["CH", "BA"], "milli": [("CH", 5), ("BA", None)]}   # Hajrović: bir ülkede birkaç maç, öbüründe rakam yok
+        h = self.kos([{"id": i, "nationality": None} for i in (1, 2, 3, 4)], {1: {"milli": [("AR", 18)]}, 2: hr, 3: {"milli": [("HR", 5), ("YU", None)], "vatan": ["YU"]}, 4: {"vatan": ["SU", "UA"]},
+                     11: {"milli": [("AR", 18)]}, 12: hr, 13: {"milli": [("UA", 8), ("SU", None)], "vatan": ["SU", "UA"]}, 14: {"vatan": ["UA", "SU"]}, 15: {"milli": [("AR", 18)]}, 16: {"vatan": ["FR", "AR"]}},
+                     yayin={2: {"nationality": "Bosnia-Herzegovina"}, L + 12: {"nationality": "Bosnia-Herzegovina"}, L + 16: {"nationality": "France"}},
+                     kanit={1: self.kadro("Italy"), 2: self.kadro("Bosnia and Herzegovina"), L + 11: self.kadro("Italy"), L + 15: self.kadro("Italy", eslesme="ad+ülke, doğum farklı")})
+        U = lambda i: (h[i]["nationality"], h[i]["national_team"])
+        self.assertEqual(U(1)[0], "Italy", "kadro kaydı Wikidata'dan önce gelir"); self.assertEqual(U(2)[0], "Bosnia-Herzegovina")
+        self.assertEqual(U(3)[0], "Croatia", "Yugoslavya dönemindeki boş rakam bugünkü ülkeyi şüpheli yapmaz"); self.assertEqual(U(4)[0], "Ukraine", "dağılan devlet, yanında bugünkü bir ülke varsa sayılmaz")
+        self.assertEqual(U(L + 11), ("Italy", "Italy"), "reddedilen ülke millî takımda da kalmaz"); self.assertEqual(U(L + 12)[0], "Bosnia-Herzegovina", "5 maç, öbür ülkede boş rakam: kararsız, yayımlanan kalır")
+        self.assertEqual(U(L + 13), ("Ukraine", "Ukraine")); self.assertEqual(U(L + 14)[0], "Ukraine", "vatandaşlık sırası sonucu değiştirmez")
+        self.assertEqual(U(L + 15)[0], "Argentina", "doğum günü tutmayan kadro eşleşmesine güvenilmez"); self.assertEqual(U(L + 16)[0], "France")
+
+    def test_iki_yazimli_ulkeler(self):
+        # Wikidata "Bosnia and Herzegovina" der, Transfermarkt "Bosnia-Herzegovina". Çevrilmeyen ülke tanınmıyor, oyuncu eski vatandaşlığına (Yugoslavya → Sırbistan) düşüyordu.
+        self.assertEqual({a for a, b in AYNI.items() if M.COUNTRY_FIX.get(a) != b}, {"Palestine"}, "Filistin'in yazımı iki kaynakta aynı")
+        L = M.LEGEND_ID_BASE; h = self.kos([], {11: {"milli": [("BA", 30)], "vatan": ["YU"]}}); self.assertEqual((h[L + 11]["nationality"], h[L + 11]["national_team"]), ("Bosnia-Herzegovina",) * 2)
+
+    def test_mevki_ve_kararlilik(self):
+        L = M.LEGEND_ID_BASE; wd = {11: {"mevki": ["bek", "kanat"], "vatan": ["FR", "AR"]}, 12: {"mevki": ["kanat", "bek"]}}; yayin = {L + 11: {"position": "Attack", "sub_position": "Winger", "nationality": "France"}}
+        a = self.kos([{"id": 1}], {1: {}, **wd}, yayin); ters = {i: {**w, "mevki": w["mevki"][::-1], "vatan": w.get("vatan", ["ES"])[::-1]} for i, w in wd.items()}
+        self.assertEqual((a[L + 11]["position"], a[L + 11]["sub_position"]), ("Attack", "Winger")); self.assertEqual(a, self.kos([{"id": 1}], {1: {}, **ters}, yayin), "satır sırası sonucu değiştirmez")
 
 
 class Kurallar(unittest.TestCase):

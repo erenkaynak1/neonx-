@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from build_xox_master_pool import COUNTRY_INDEX, norm  # Turkish country names shared with XOX
 MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 OUT_DIR = ROOT / "side-games" / "higher-lower" / "data"
+COUNTRY_TR = MASTER.parent / "country-tr.json"  # {name without accents: Turkish name}, every country in the master pool
 
 # compact key -> master field
 FIELDS = {
@@ -64,12 +65,14 @@ def build(args: argparse.Namespace) -> dict:
     chosen = ranked[: args.size]
     seen = {p["id"] for p in chosen}
     chosen += [p for p in ranked if p["id"] not in seen and (p.get("superlig_appearances") or 0) >= 60][:900]
+    country_tr = json.loads(COUNTRY_TR.read_text(encoding="utf-8"))
     rows = []
     for p in chosen:
+        country = norm(p.get("nationality") or "")
         row = {
             "id": int(p["id"]),
             "n": str(p["name"]).strip(),
-            "nat": COUNTRY_INDEX.get(norm(p.get("nationality") or "")) or p.get("nationality") or None,
+            "nat": COUNTRY_INDEX.get(country) or country_tr.get(country) or p.get("nationality") or None,
             "pos": p["position"],
             "club": p.get("current_club") if p.get("status") == "active" else None,
             "st": p.get("status") or "unknown",

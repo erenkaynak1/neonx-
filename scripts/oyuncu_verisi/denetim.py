@@ -313,6 +313,7 @@ def kariyer_katmani_oku() -> list[list]:
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("--master", type=Path, default=MASTER); a.add_argument("--denetle", action="store_true"); a.add_argument("--taban-yaz", action="store_true")
     a.add_argument("--haftalik", action="store_true", help="--denetle ile: yeni gelen oyuncular için P1 kurallarında küçük pay")
+    a.add_argument("--son-yaz", action="store_true", help="denetim geçerse sayıları taban.json'a \"son\" olarak yazar (haftalık iş); asıl taban değişmez, artış birikmez")
     a.add_argument("--cikti", type=Path); a.add_argument("--yalniz-ana", action="store_true", help="oyun havuzlarını karşılaştırma")
     arg = a.parse_args()
     master = oku(arg.master); d = Denetim(master, oku(KANIT) if KANIT.exists() else None, oku(ANA / "country-tr.json"), oku(TAKMA)["adlar"] if TAKMA.exists() else None).calistir()
@@ -324,6 +325,8 @@ def main() -> None:
     tan = {i for i in map(int, sabit["taninan"].split()) if i in dizin} if sabit.get("taninan") and not arg.taban_yaz else set(ilk)
     say = {k: {"hepsi": len(d.bulgu[k]), "taninan": sum(1 for i, _ in d.bulgu[k] if i in tan)} for k in KURAL}
     taban = sabit.get("kurallar", {})
+    if not arg.haftalik:  # PR'lar son yayımlanan veriyle karşılaştırılır: haftalık işin payı içinde kalan artış sonraki PR'ları kırmızıya düşürmesin
+        taban = {k: {o: max(t[o], sabit.get("son", {}).get(k, t)[o]) for o in ("hepsi", "taninan")} for k, t in taban.items()}
     satir = ["| Kural | Seviye | Tür | Açıklama | Bütün havuz | Tanınan oyuncular | Taban |", "|---|---|---|---|---:|---:|---:|"]
     kotu = []
     for k, (sv, tur, ac) in KURAL.items():
@@ -370,6 +373,8 @@ def main() -> None:
         TABAN.write_text(json.dumps({"aciklama": "P0/P1 kurallarının izin verilen en yüksek sayısı. Sayı düşünce --taban-yaz ile kilitlenir; yükselirse CI durur.", "tarih": BUGUN.isoformat(), "oyuncu": len(master), "kurallar": say, "taninan_aciklama": "Karşılaştırma hep bu oyuncularla yapılır (tanınırlığa göre ilk 5.000).", "taninan": " ".join(map(str, sorted(tan)))}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     if arg.denetle and kotu:
         print("KÖTÜLEŞEN KURALLAR:\n- " + "\n- ".join(kotu)); sys.exit(1)
+    if arg.son_yaz:
+        TABAN.write_text(json.dumps({**sabit, "son": say}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
