@@ -178,3 +178,6 @@ body.fx-menu .fx-lobby-list{margin-bottom:12px}
 .fx-goals{display:inline-flex;gap:3px;vertical-align:-2px;color:var(--fx-lime);font-style:normal}
 .fx-gki.off{color:#ff7a8a;opacity:.4}
 .fx-lbl .fx-tw{filter:drop-shadow(0 0 3px rgba(186,255,24,.55))}
+
+/* "OYUNA DÖN": a bot plays for this player until it is tapped (askBack in fethet-game-v2.js) */
+.fx-idle{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:60;width:auto;max-width:460px;margin:0 auto}

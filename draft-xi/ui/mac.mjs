@@ -7,8 +7,8 @@ import { FORMATIONS } from '../engine/formations.mjs?v=2';
 import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
 import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
 import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
-import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20261231-neon27';
+import { connectRoom, reportResult } from './online.mjs?v=20261231-online';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20261231-online';
 import { maçAnalizi } from './analiz.mjs?v=4';
 import { buildState, createStats, highlights } from './mac/durum.mjs?v=7';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
@@ -578,8 +578,11 @@ $('tekrarOyna').addEventListener('click', () => {
             hazir = true; $('izlemeVs').innerHTML = eslesme(d); durum(''); basla();
           }
         },
-        onLost(t) { if (hazir || gitti) return; gitti = true; durum(`${t} Ana menüden yeniden deneyebilirsin.`); },
+        onLost(t) { bitir(`${t} Ana menüden yeniden deneyebilirsin.`); },
       });
+      // nobody waits for ever: the guest gives up after five minutes (connectRoom), the host had no limit
+      function bitir(t) { if (hazir || gitti) return; gitti = true; durum(t); $('macBaslat').hidden = true; $('macBaslat').insertAdjacentHTML('afterend', '<a class="go" href="../index.html">ANA MENÜ</a>'); }
+      if (me === 0) setTimeout(() => bitir('Rakibin maça gelmedi. Ana menüden yeni bir maç arayabilirsin.'), 300000);
       window.addEventListener('pagehide', () => room.close());
       $('tekrarOyna').textContent = 'ANA MENÜ'; $('sonLink').hidden = true;
     }

@@ -26,8 +26,12 @@ assert.ok(WAIT_HINT_MS >= 20_000 && WAIT_HINT_MS <= 60_000);
   const stop = waitLoop(async () => { calls++; return { n: calls }; }, () => { seen++; });
   for (let i = 0; i < 3; i++) await queue.shift()();
   assert.equal(calls, 3); assert.equal(seen, 3);
+  globalThis.document = { hidden: true }; await queue.shift()();
+  assert.equal(calls, 3, 'an app in the background does not refresh its place in the queue');
+  globalThis.document = { hidden: false }; await queue.shift()();
+  assert.equal(calls, 4, 'the search goes on when the player is back'); delete globalThis.document;
   stop(); const pending = queue.shift(); if (pending) await pending();
-  assert.equal(calls, 3, 'stopped loop must not call attempt again');
+  assert.equal(calls, 4, 'stopped loop must not call attempt again');
   globalThis.setTimeout = realSet;
 }
 
