@@ -25,7 +25,8 @@
     'Adana Demirspor': ['#00a3e0', '#003b71'], Hatayspor: ['#7a1f2b', '#ffffff'], Ankaragücü: ['#003da5', '#ffd200'], Gençlerbirliği: ['#c8102e', '#111111'],
     Konyaspor: ['#007a3d', '#ffffff'], Kayserispor: ['#e30613', '#ffd200'], Sivasspor: ['#e30613', '#ffffff'], Samsunspor: ['#e30613', '#ffffff'],
     Rizespor: ['#007a3d', '#003da5'], Erzurumspor: ['#003da5', '#ffffff'], Malatyaspor: ['#ffd200', '#111111'], Gaziantep: ['#e30613', '#111111'],
-    Amedspor: ['#007a3d', '#e30613'], Vanspor: ['#003da5', '#e30613'], Balıkesirspor: ['#e30613', '#ffffff'], Denizlispor: ['#007a3d', '#111111']
+    Amedspor: ['#007a3d', '#e30613'], Vanspor: ['#003da5', '#e30613'], Balıkesirspor: ['#e30613', '#ffffff'], Denizlispor: ['#007a3d', '#111111'],
+    Bodrumspor: ['#007a3d', '#ffffff'], Şanlıurfaspor: ['#ffd200', '#007a3d']
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf0 = new Intl.NumberFormat('tr-TR');
@@ -218,8 +219,8 @@
     app.querySelector('#fxPlay')?.addEventListener('click', () => { keepName(); start(); });
   }
 
-  // Seats are dealt afresh every match. They were fixed, and on the four-player map two of the four bases almost never won
-  // (2 % and 2 % against 40 % and 49 % between equal bots); the human, and online the host, always had one of those.
+  // Dealt afresh every match: the human, and online the host, always had the same base. The bases themselves are chosen so that each
+  // wins about as often (STARTS in scripts/build_fethet_map.py); two of the four used to win 4 % and 1 % between equal bots.
   function startBases(n) {
     const b = S.map.starts[String(n)].slice();
     for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }

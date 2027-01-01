@@ -5,7 +5,7 @@
 * Regions: one per football city; every point of Turkey belongs to the nearest city (Voronoi cells clipped to
   the outline), so the regions tile the country with natural borders.
 * Neighbours: regions that share a border of real length.
-* Start regions for 2, 3 and 4 players: the base cities that are furthest apart on the region graph.
+* Start regions: STARTS, chosen by simulation; for a player count the map is not used with, the base cities furthest apart.
 Coordinates are projected to an SVG viewBox (equirectangular, x scaled by cos of the mean latitude).
 """
 from __future__ import annotations
@@ -82,7 +82,11 @@ SMALL = ["İstanbul", "Kocaeli", "Bursa", "Eskişehir", "İzmir", "Balıkesir", 
          "Konya", "Kayseri", "Sivas", "Samsun", "Trabzon", "Rize", "Erzurum", "Malatya", "Gaziantep", "Diyarbakır", "Van",
          "Çanakkale", "Sakarya", "Manisa", "Aydın", "Afyon", "Çorum", "Ordu", "Elazığ", "Urfa"]
 MAPS = {"map-tr.json": None, "map-tr-2.json": SMALL}
-# Bases sit on strong football cities; the corners are chosen among these.
+# The bases the games start from. Furthest apart is not fair: with İstanbul, İzmir, Trabzon and Van, equal bots won 4, 43, 1 and 52 %
+# of the matches, with İzmir, Van and Samsun 30, 60 and 10 %. These were picked among all sets at least three regions apart so that
+# every base wins about as often at each of the three bot levels (scripts/test_fethet_denge.cjs counts the wins per base).
+STARTS = {"map-tr.json": {3: ["İstanbul", "Hatay", "Trabzon"], 4: ["İstanbul", "Muğla", "Trabzon", "Urfa"]}, "map-tr-2.json": {2: ["İzmir", "Erzurum"]}}
+# Player counts a map is not used with: the corners are chosen among these strong football cities.
 BASE_CANDIDATES = ["İstanbul", "İzmir", "Antalya", "Ankara", "Trabzon", "Gaziantep", "Erzurum", "Van", "Samsun", "Adana"]
 W = 1000  # viewBox width
 
@@ -135,6 +139,9 @@ def build(OUT: Path, CITIES: list) -> None:
     cands = [by_name[n] for n in BASE_CANDIDATES if n in by_name]
     starts = {}
     for k in (2, 3, 4):
+        if k in STARTS[OUT.name]:
+            starts[str(k)] = [by_name[n] for n in STARTS[OUT.name][k]]
+            continue
         # Furthest apart first; among equals, the bigger football cities (earlier in BASE_CANDIDATES).
         best = max(itertools.combinations(cands, k), key=lambda combo: (min(dist(a, b) for a, b in itertools.combinations(combo, 2)),
                                                                          -sum(cands.index(c) for c in combo),
