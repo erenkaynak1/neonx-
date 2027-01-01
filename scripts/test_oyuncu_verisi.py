@@ -188,7 +188,7 @@ class TamBirlestirme(unittest.TestCase):
     TAKIM = {"k1": {"label": "FC Alfa", "kind": "club"}, **{"m" + k: {"label": f"{v} men's national football team", "kind": "national"} for k, v in ULKELER.items()}}
     MEVKI = {"kanat": "winger", "bek": "full-back"}
 
-    def kos(self, satirlar: list[dict], wd: dict[str, dict], yayin: dict | None = None, kanit: dict | None = None, katman: dict | None = None) -> dict:
+    def kos(self, satirlar: list[dict], wd: dict[str, dict], yayin: dict | None = None, kanit: dict | None = None, katman: dict | None = None, kutu: dict | None = None) -> dict:
         """satirlar: Transfermarkt'tan gelen oyuncular (id ↔ Q<id>). wd'de olup satirlar'da olmayan, listeye Wikidata'dan eklenir (900.000.000 + numara)."""
         import contextlib, io, subprocess, tempfile
         taban = {"slug": None, "status": "recent", "recognition_score": 50.0, "national_team": None, "position": "Attack", "sub_position": None, "club_count": 1, "career_goals": 1, "career_appearances": 10,
@@ -205,7 +205,9 @@ class TamBirlestirme(unittest.TestCase):
             git("init", "-q"); git("add", "ana/havuz.json"); git("commit", "-qm", "yayımlanan"); (ana / "havuz.json").write_text(json.dumps([*dolgu, *({**taban, "name": f"Oyuncu {s['id']}", "birth_date": "1990-05-04", "nationality": "Spain", **s} for s in satirlar)]))
             (y / "meta.json").write_text("{}"); (y / "kanit.json").write_text(json.dumps({"oyuncular": {str(k): v for k, v in (kanit or {}).items()}}))
             (y / "ek.json").write_text(json.dumps({"teams": self.TAKIM, "labels": {**self.ULKELER, **self.MEVKI}, "players": oyuncular, "by_tm_id": {str(s["id"]): f"Q{s['id']}" for s in satirlar}}))
-            M.ROOT, M.MASTER, M.META, M.SUPPLEMENT, M.KANIT, M.WORLD_CUPS, M.INFOBOX, M.REEP = y, ana / "havuz.json", y / "meta.json", y / "ek.json", y / "kanit.json", y / "yok", y / "yok", y / "yok"
+            M.ROOT, M.MASTER, M.META, M.SUPPLEMENT, M.KANIT, M.WORLD_CUPS, M.INFOBOX, M.REEP = y, ana / "havuz.json", y / "meta.json", y / "ek.json", y / "kanit.json", y / "yok", y / "kutu.json", y / "yok"
+            if kutu:
+                M.INFOBOX.write_text(json.dumps({"players": {f"Q{i}": {"clubs": [], "national": [{"team": self.TAKIM["m" + u]["label"], "label": "", "caps": n, "goals": 0, "youth": bool(genc)} for u, n, *genc in l]} for i, l in kutu.items()}}))
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
                     M.main()
@@ -238,6 +240,14 @@ class TamBirlestirme(unittest.TestCase):
         self.assertEqual(U(L + 11), ("Italy", "Italy"), "reddedilen ülke millî takımda da kalmaz"); self.assertEqual(U(L + 12)[0], "Bosnia-Herzegovina", "5 maç, öbür ülkede boş rakam: kararsız, yayımlanan kalır")
         self.assertEqual(U(L + 13), ("Ukraine", "Ukraine")); self.assertEqual(U(L + 14)[0], "Ukraine", "vatandaşlık sırası sonucu değiştirmez")
         self.assertEqual(U(L + 15)[0], "Argentina", "doğum günü tutmayan kadro eşleşmesine güvenilmez"); self.assertEqual(U(L + 16)[0], "France")
+
+    def test_iki_ulkede_oynayan(self):
+        # Valon Berisha: Wikidata'da Norveç maçı daha çok görünür, bilgi kutusunda Norveç 20, Kosova 52. Transfermarkt ülkesi (burada İsviçre) kalmalı
+        sw = [{"id": i, "nationality": "Switzerland"} for i in (1, 2, 3, 4, 5)]
+        h = self.kos(sw, {1: {"milli": [("AR", 20), ("CH", 16)]}, 2: {"milli": [("AR", 2)]}, 3: {"milli": [("IT", 3)]}, 4: {"milli": [("IT", 3)]}, 5: {"milli": [("AR", 9)]}},
+                     kutu={1: [("AR", 20), ("CH", 52)], 2: [("AR", 2), ("CH", 2)], 3: [("IT", 3), ("CH", 40, "genç takım")], 5: [("AR", 9), ("IT", 30)]})
+        self.assertEqual([h[i]["national_team"] for i in (1, 2, 3, 4, 5)], [None, None, "Italy", "Italy", "Italy"], "çok maç, eşitlik, tek ülke, kutusu yok, kutu Wikidata'dan güncel")
+        self.assertEqual({h[i]["nationality"] for i in (1, 2, 3, 4, 5)}, {"Switzerland"})
 
     def test_iki_yazimli_ulkeler(self):
         # Wikidata "Bosnia and Herzegovina" der, Transfermarkt "Bosnia-Herzegovina". Çevrilmeyen ülke tanınmıyor, oyuncu eski vatandaşlığına (Yugoslavya → Sırbistan) düşüyordu.
@@ -375,6 +385,8 @@ class Karsilastirma(unittest.TestCase):
             p["national_team"] = "Argentina"
         r = karsilastir(a, b); self.assertEqual(r["alan"]["oyun_ulkesi"]["taninan"], 5); self.assertTrue(r["asan"]); self.assertEqual(r["ornek"]["oyun_ulkesi"][0][1:], ("Türkiye", "Argentina"))
         b = copy.deepcopy(a); b[0]["national_team"] = "Türkiye"; self.assertNotIn("oyun_ulkesi", karsilastir(a, b)["alan"])
+        # yalnız yazımı değişen ülke (kaynaktan "Turkey" gelen kayıtların düzelmesi) kimlik değişikliği sayılmaz, güncellemeyi durdurmaz
+        c = [{**p, "nationality": "Turkey"} for p in a]; r = karsilastir(c, a); self.assertEqual(r["asan"], []); self.assertNotIn("nationality", r["alan"]); self.assertNotIn("oyun_ulkesi", r["alan"])
 
     def test_kayit_adimi_main_ilerlese_de_kaydeder(self):
         # Haftalık iş 40 dakika sürer. 1 Ocak 2027'de o sırada main ilerledi, itme reddedildi ve denetimden geçen veri kaydedilmedi.

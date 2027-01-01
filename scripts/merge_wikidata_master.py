@@ -101,6 +101,24 @@ def listed_country(wd: dict[str, Any], old: dict[str, Any] | None, labels: dict[
     return None
 
 
+def infoboxes() -> dict[str, Any]:
+    return json.loads(INFOBOX.read_text(encoding="utf-8")).get("players", {}) if INFOBOX.exists() else {}
+
+
+def represented(box: dict[str, Any] | None, wikidata: str, listed: str, known: set[str]) -> str:
+    """National team of a player whom Transfermarkt lists under another country than Wikidata's figures say. The infobox names every senior team
+    with its caps and is kept more current: for Valon Berisha Wikidata has more matches for Norway than for Kosovo, the infobox 20 and 52.
+    Equal caps (Mahmoud Dahoud: two for Germany, two for Syria) leave the listed country."""
+    caps: dict[str, int] = {}
+    for t in (box or {}).get("national") or []:
+        m = re.match(r"^(.+?) (men's )?national (association )?(football|soccer) team$", t.get("team") or "", re.I)
+        name = m.group(1) if m else t.get("label") or ""; name = COUNTRY_FIX.get(name, name)
+        if not t.get("youth") and name in known:
+            caps[name] = caps.get(name, 0) + (t.get("caps") or 0)
+    top = [c for c, n in caps.items() if n and n == max(caps.values())]
+    return wikidata if not top else top[0] if len(top) == 1 else listed
+
+
 def pick_country(proof: dict[str, Any] | None, old: dict[str, Any] | None, wikidata: str | None) -> str | None:
     """Country for a player Transfermarkt has none for. The World Cup squads he was in decide; a player of two countries (Altafini) keeps the
     published one. Wikidata's figures come last: for Izet Hajrović it has one match for Switzerland and no number for Bosnia."""
@@ -323,9 +341,9 @@ def cross_check_infoboxes(master: list[dict[str, Any]], stats: dict[str, Any]) -
     * Club count: distinct first-team clubs in the infobox (loans included, youth/reserve sides out).
     * Height: fills gaps; Transfermarkt wins on conflict.
     Agreement/disagreement counts land in meta wikidata_merge.infobox."""
-    if not INFOBOX.exists():
+    boxes = infoboxes()
+    if not boxes:
         return
-    boxes = json.loads(INFOBOX.read_text(encoding="utf-8")).get("players", {})
     xs = {"players": 0, "apps_agree": 0, "apps_replaced": 0, "apps_stale_skipped": 0, "caps_agree": 0, "caps_raised": 0,
           "clubs_agree": 0, "clubs_changed": 0, "height_filled": 0, "height_conflict": 0}
     norm = lambda name: re.sub(r"[^a-z0-9]", "", re.sub(r"\(.*?\)", "", name.lower()))
@@ -439,7 +457,7 @@ def main() -> None:
     country = lambda q: (lambda l: COUNTRY_FIX.get(l, l))(labels.get(q, "")) or None
 
     proof = json.loads(KANIT.read_text(encoding="utf-8"))["oyuncular"] if KANIT.exists() else {}
-    before, career = published(), career_layer()
+    before, career, boxes = published(), career_layer(), infoboxes()
     stats = {"matched": 0, "club_count": 0, "career_stats": 0, "filled": 0, "added": 0}
     master_ids = set()
     known_qids = {r.get("wikidata_id") for r in master if r.get("wikidata_id")}  # makes re-runs idempotent
@@ -488,7 +506,7 @@ def main() -> None:
             nat = pick_country(proof.get(str(row["id"])), before.get(str(row["id"])), nat)
             if nat:
                 row["nationality"] = nat; stats["nationality_filled"] = stats.get("nationality_filled", 0) + 1
-        elif nt and not row.get("national_team") and (nt := pick_country(proof.get(str(row["id"])), row, nt)) != row["nationality"]:
+        elif nt and not row.get("national_team") and (nt := pick_country(proof.get(str(row["id"])), row, represented(boxes.get(q), nt, row["nationality"], known_countries))) != row["nationality"]:
             row["national_team"] = nt; stats["national_team_filled"] = stats.get("national_team_filled", 0) + 1
         for field, value in (("international_caps", s["international_caps"]), ("international_goals", s["international_goals"]),
                              ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None),

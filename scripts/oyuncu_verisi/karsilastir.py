@@ -20,7 +20,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ortak import KOK, MASTER, oku, ulke
+from ortak import KOK, MASTER, oku, ulke, ulke_esit
 
 SABIT = ("name", "birth_date", "nationality", "oyun_ulkesi", "position", "height_cm", "foot")   # nadiren değişir; oyun_ulkesi: soruların kullandığı ülke (ortak.ulke)
 ARTAN = ("career_goals", "career_appearances", "career_assists", "international_caps", "international_goals", "world_cups", "superlig_appearances")  # azalmaz
@@ -52,7 +52,7 @@ def karsilastir(eski: list[dict], yeni: list[dict]) -> dict:
         a, b = E[i], Y[i]
         for f in (*SABIT, *ARTAN, *DIGER):
             x, y = (ulke(a), ulke(b)) if f == "oyun_ulkesi" else (a.get(f), b.get(f))
-            if x == y:
+            if x == y or (f in ("nationality", "oyun_ulkesi", "national_team") and ulke_esit(x, y)):   # Turkey → Türkiye değişiklik değil, aynı ülkenin öbür yazımı
                 continue
             t = i in tan; say[f, t] += 1
             if x not in (None, "", []) and y in (None, "", []):
