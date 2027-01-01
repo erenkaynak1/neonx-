@@ -10,7 +10,9 @@
   const app = document.getElementById('app');
   const COLORS = ['#baff18', '#00eaff', '#ff8a3d', '#a77bff'];
   const BOT_NAMES = ['Kaptan Bot', 'Libero Bot', 'Forvet Bot'];
-  const LEVEL = { easy: { acc: 0.45, spread: 0.45 }, normal: { acc: 0.62, spread: 0.28 }, hard: { acc: 0.78, spread: 0.15 } };
+  // normal 0.62 / 0.28 → 0.53 / 0.37, hard 0.78 / 0.15 → 0.70 / 0.20: an average player (a model, scripts/test_fethet_denge.cjs)
+  // won 46 % of two-player matches on easy and 3 % on normal
+  const LEVEL = { easy: { acc: 0.45, spread: 0.45 }, normal: { acc: 0.53, spread: 0.37 }, hard: { acc: 0.70, spread: 0.20 } };
   const T_MC = 20, T_EST = 25, TOWERS = 3;
   const START_VILLAGES = 3, GRAB_ROUNDS = 4, TIEBREAKS = 3;
   // Battle rounds by player count: the match ends when one empire is left, or after these rounds.
@@ -60,12 +62,17 @@
   // Quarantine conflicting prompts across regular play and tie-breakers without changing IDs.
   function consistentQuestions(rows) {
     const answers = new Map(), conflicts = new Set();
-    // A career path or a comparison set is part of the question.
-    const key = q => JSON.stringify([
-      q.q.trim().toLocaleLowerCase('tr').replace(/\s+/g, ' '),
-      q.path || (['older', 'caps', 'colors', 'symbol', 'notplayed'].includes(q.type)
-        ? [...q.options].sort() : null)
-    ]);
+    // A career path or a comparison set is part of the question. Each of the 17,000 texts is read once (it was up to three times).
+    const SETS = new Set(['older', 'caps', 'colors', 'symbol', 'notplayed', 'titles']), keys = new Map();
+    const key = q => {
+      let k = keys.get(q);
+      if (k === undefined) {
+        const t = q.q.trim(), extra = q.path || (SETS.has(q.type) ? [...q.options].sort() : null);
+        k = (/[Iİ]/.test(t) ? t.toLocaleLowerCase('tr') : t.toLowerCase()).replace(/\s+/g, ' ') + (extra ? '\n' + JSON.stringify(extra) : '');
+        keys.set(q, k);
+      }
+      return k;
+    };
     for (const row of rows) for (const q of [row, row.followUp]) {
       if (!q) continue;
       const k = key(q), a = String(q.answer).trim();
@@ -76,9 +83,15 @@
       (!row.followUp || !conflicts.has(key(row.followUp))) &&
       (!row.options || (new Set(row.options).size === row.options.length && row.options.includes(row.answer))));
   }
+  // inside the store app the questions may be newer than the ones it came with (nx-havuz-v1.mjs)
+  async function soruHavuzu() {
+    const paketten = () => fetch('./data/questions.json').then(r => r.json());
+    const gecerli = d => Array.isArray(d?.questions) && d.questions.length > 5000 && d.questions.every(q => q && q.id != null && typeof q.type === 'string' && typeof q.q === 'string' && q.answer != null);
+    try { return await (await import('../nx-havuz-v1.mjs?v=1')).havuz('fethet', paketten, gecerli); } catch { return paketten(); }
+  }
   async function load() {
     const [big, small, bank, art] = await Promise.all([fetch('./data/map-tr.json').then(r => r.json()), fetch('./data/map-tr-2.json').then(r => r.json()),
-      fetch('./data/questions.json').then(r => r.json()), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
+      soruHavuzu(), fetch('./assets/map-art.json').then(r => r.json()).catch(() => null)]);
     S.maps = { L: big, S: small }; S.bank = consistentQuestions(bank.questions); S.artVB = art?.viewBox || big.viewBox;  // both arts share one projection
     useMap('L');
   }
@@ -188,13 +201,39 @@
     const keepName = () => { const i = document.getElementById('fxName'); if (i) S.name = (i.value || 'Sen').trim().slice(0, 16); };
     app.querySelectorAll('[data-count]').forEach(b => b.onclick = () => { keepName(); S.count = +b.dataset.count; renderMenu('bots'); });
     app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { keepName(); S.level = b.dataset.level; renderMenu('bots'); });
+    const playButton = app.querySelector('#fxPlay');
+    if (playButton && window.NXAds?.rewards) {
+      const joker = document.createElement('button');
+      joker.className = 'sgm-btn'; joker.type = 'button';
+      joker.textContent = '▶ Reklam izle · İlk çoktan seçmeli soruda 2 yanlış şıkkı ele';
+      joker.onclick = async event => {
+        joker.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        joker.disabled = false;
+        if (!earned || !joker.isConnected || online()) return;
+        keepName(); start(true);
+      };
+      playButton.after(joker);
+    }
     app.querySelector('#fxPlay')?.addEventListener('click', () => { keepName(); start(); });
   }
 
-  function start() {
-    S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null;
+  // Seats are dealt afresh every match. They were fixed, and on the four-player map two of the four bases almost never won
+  // (2 % and 2 % against 40 % and 49 % between equal bots); the human, and online the host, always had one of those.
+  function startBases(n) {
+    const b = S.map.starts[String(n)].slice();
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    return b;
+  }
+  function start(joker = false) {
+    if (!S.maps) {   // the menu opens before the map and the questions: who is quicker waits on the button
+      const b = document.getElementById('fxPlay'); if (b) { b.disabled = true; b.textContent = 'HARİTA YÜKLENİYOR…'; }
+      loaded.then(() => { if (S.phase === 'menu' && (joker === true || b?.isConnected)) start(joker); }, () => {}); return;   // a joker earned with an ad is never lost
+    }
+    S.adJoker = joker === true;
+    S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null; S.endNow = false;
     useMap(mapFor(S.count));
-    const bases = S.map.starts[String(S.count)];
+    const bases = startBases(S.count);
     S.players = bases.map((base, i) => ({ id: i, name: i === 0 ? S.name : BOT_NAMES[i - 1], kind: i === 0 ? 'local' : 'bot', color: COLORS[i], base, towers: TOWERS, alive: true }));
     S.map.regions.forEach(r => { S.owner[r.id] = null; });
     S.players.forEach(p => { S.owner[p.base] = p.id; });
@@ -430,7 +469,7 @@
     size: Math.min(4, Math.max(2, Number(Q.get('nxPartySize')) || 2))
   } : null;
   const PREFIX = 'neonxi-fethet-', LOBBY_WAIT = 45000, PICK_MS = 30000;
-  const NET = { role: 'off', peer: null, conn: null, conns: [], lobby: [], pending: new Map(), queue: Promise.resolve(), backlog: 0, started: false, rid: 0 };
+  const NET = { role: 'off', peer: null, conn: null, conns: [], lobby: [], pending: new Map(), queue: Promise.resolve(), backlog: 0, started: false, rid: 0, missed: {} };
   const ABORT = new Error('fethet-aborted');
   const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || 'Oyuncu';
   const okColor = c => /^#[0-9a-f]{6}$/i.test(String(c)) ? c : '#baff18';
@@ -463,7 +502,7 @@
     if (S.aborted) throw ABORT;
     if (NET.role === 'host') {
       const w = wire(m);
-      NET.conns.forEach((c, pid) => { if (c && S.players[pid]?.kind === 'remote') { try { c.send(w); } catch (e) { console.warn(e); } } });
+      NET.conns.forEach((c, pid) => { if (c && (S.players[pid]?.kind === 'remote' || S.players[pid]?.idle)) { try { c.send(w); } catch (e) { console.warn(e); } } });
     }
     await exec(m);
     if (S.aborted) throw ABORT;
@@ -498,6 +537,7 @@
       case 'tower': if (S.byId[m.id]) await animTower(m.id); break;
       case 'empire': await animEmpire((m.ids || []).filter(id => S.byId[id]), okColor(m.color)); break;
       case 'cinema': await cinema(m); break;
+      case 'idle': askBack(); break;
       case 'note': toast(String(m.text || '').slice(0, 120)); break;
       case 'end': await end(Array.isArray(m.table) ? m.table : []); break;
     }
@@ -510,11 +550,33 @@
     return new Promise(res => {
       const key = `${rid}:${pid}`;
       const done = v => { if (!NET.pending.has(key)) return; NET.pending.delete(key); clearTimeout(t); res(v); };
-      const t = setTimeout(() => done(fallback(true)), ms);
+      const t = setTimeout(() => { missed(pid); done(fallback(true)); }, ms);
       NET.pending.set(key, { pid, done, fallback });
     });
   }
-  const resolveAnswer = (rid, pid, v) => NET.pending.get(`${rid}:${pid}`)?.done(v);
+  const resolveAnswer = (rid, pid, v) => { if (v != null) NET.missed[pid] = 0; NET.pending.get(`${rid}:${pid}`)?.done(v); };
+  // 3–4 players: someone who left two questions in a row without an answer (app closed, phone put down) must not make the
+  // others wait for the full time at every turn. A bot plays until they tap "OYUNA DÖN".
+  function missed(pid) {
+    const p = S.players[pid];
+    if (NET.role !== 'host' || p?.kind !== 'remote' || S.players.length < 3) return;
+    NET.missed[pid] = (NET.missed[pid] || 0) + 1;
+    if (NET.missed[pid] < 2) return;
+    p.kind = 'bot'; p.idle = true;
+    try { NET.conns[pid]?.send({ c: 'idle' }); } catch { /* gone: the note below is enough */ }
+    emit({ c: 'note', text: `${p.name} cevap vermiyor; dönene kadar yerine bot oynuyor.` }).catch(() => {});
+  }
+  function back(pid) {
+    const p = S.players[pid]; if (!p?.idle) return;
+    p.idle = false; p.kind = 'remote'; NET.missed[pid] = 0;
+    emit({ c: 'note', text: `${p.name} oyuna döndü.` }).catch(() => {});
+  }
+  function askBack() {
+    document.getElementById('fxIdle')?.remove();
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'fxIdle'; b.className = 'fx-play fx-idle'; b.textContent = 'OYUNA DÖN · yerine bot oynuyor';
+    b.onclick = () => { try { NET.conn?.send({ c: 'here' }); } catch { /* closed */ } b.remove(); };
+    document.body.appendChild(b);
+  }
   function dropPlayer(pid) { for (const p of [...NET.pending.values()]) if (p.pid === pid) p.done(p.fallback(false)); }
   function toast(text) {
     const el = document.createElement('div'); el.className = 'fx-toast'; el.textContent = text; document.body.appendChild(el);
@@ -553,6 +615,7 @@
     cur.cancel = () => { done = true; clearTimeout(timer); };
     if (est) {
       const num = el.querySelector('#fxNum'); setTimeout(() => num.focus(), 50);
+      num.oninput = () => { num.value = num.value.replace(/\D/g, ''); };   // '50.000', as the game itself writes it, was refused by the form check while the clock ran
       el.querySelector('#fxEst').onsubmit = e => { e.preventDefault(); const v = parseInt(num.value, 10); if (Number.isFinite(v) && v >= 0) { num.disabled = true; e.target.querySelector('button').disabled = true; finish(v); } };
     } else {
       el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-o]').forEach(x => x.disabled = true); b.classList.add('picked'); b.style.setProperty('--pc', S.players[S.me]?.color || '#baff18'); finish(b.dataset.o); });
@@ -590,13 +653,20 @@
   async function askMany(q, opts, pids) {
     const rid = ++NET.rid, fu = opts.followUp || null, est = q.type === 'estimate' || !!fu, T = (est ? T_EST : T_MC) * 1000;
     const truth = fu ? fu.answer : q.answer;
+    let question = publicQ(q);
+    if (!online() && S.adJoker && !est && pids.includes(S.me) && q.options?.length >= 4 && q.options.includes(truth)) {
+      const wrong = q.options.filter(x => x !== truth);
+      const keep = pickOne(wrong);
+      question.options = q.options.filter(x => x === truth || x === keep);
+      S.adJoker = false;
+    }
     const botAns = () => ({ v: est ? botEstimate(truth, fu ? fu.unit : q.unit) : botChoice(q), ms: Math.round(rnd(1500, 9000)) });
     const waits = pids.map(pid => {
       const p = S.players[pid];
       if (p.kind === 'bot') return sleep(rnd(1200, est ? 5500 : 3800)).then(botAns);
       return expect(rid, pid, T + (p.kind === 'remote' ? 6000 : 400), timedOut => !timedOut && S.players[pid].kind === 'bot' ? botAns() : { v: null, ms: 1e9 });
     });
-    await emit({ c: 'ask', rid, q: publicQ(q), opts: { title: opts.title || '', followUp: fu ? { q: fu.q, unit: fu.unit || '' } : null }, who: pids.filter(pid => S.players[pid].kind !== 'bot') });
+    await emit({ c: 'ask', rid, q: question, opts: { title: opts.title || '', followUp: fu ? { q: fu.q, unit: fu.unit || '' } : null }, who: pids.filter(pid => S.players[pid].kind !== 'bot') });
     const got = await Promise.all(waits);
     const out = {};
     pids.forEach((pid, i) => {
@@ -690,11 +760,11 @@
   /* ---------- phase 2: battle — ends when one empire is left or the rounds run out ---------- */
   async function battleLoop() {
     const R = roundsFor();
-    while (S.round <= R && alive().length > 1) {
+    while (S.round <= R && alive().length > 1 && !S.endNow) {
       await emit({ c: 'board', st: snap() });
       await emit({ c: 'banner', title: S.round === R ? 'SON TUR' : `TUR ${S.round}/${R}`, sub: S.round === R ? 'son saldırılar!' : '' });
       for (const p of S.players) {
-        if (!p.alive || alive().length < 2) continue;
+        if (!p.alive || alive().length < 2 || S.endNow) continue;
         await turn(p);
       }
       S.round++;
@@ -711,23 +781,31 @@
     await emit({ c: 'board', st: snap() });
     await emit({ c: 'turn', pid: p.id });
     if (!ts.length) { await emit({ c: 'say', html: `${esc(p.name)} saldıracak komşu bulamadı.` }); await emit({ c: 'wait', ms: 1000 }); return; }
-    const botTarget = () => ts.slice().sort((a, b) => score(b, p.id) - score(a, p.id))[0];
+    const aim = () => botTarget(p, ts);
     let target;
     if (p.kind === 'bot') {
-      target = botTarget();
+      target = aim();
       await emit({ c: 'board', st: snap(), hl: [target] });
       await emit({ c: 'say', html: `<b style="color:${p.color}">${esc(p.name)}</b> → ${esc(S.byId[target].name)}${S.owner[target] == null ? ' (boş köy)' : ' saldırısı!'}` });
       await emit({ c: 'wait', ms: 900 });
-    } else target = await pickBy(p.id, ts, botTarget, 'Boş bir köy al ya da rakip şehre saldır.', 'hamlesini seçiyor…');
+    } else target = await pickBy(p.id, ts, aim, 'Boş bir köy al ya da rakip şehre saldır.', 'hamlesini seçiyor…');
     await emit({ c: 'arc', from: originFor(p.id, target), to: target, color: p.color });
     if (S.owner[target] == null) await claim(p, target);
     else await battle(p, S.players[S.owner[target]], target);
+  }
+  // The levels differ in what the bot makes of the board, not only in what it knows: easy takes whatever lies next to it,
+  // normal prefers damaged bases and well-connected land, hard also turns on the rival who is ahead.
+  function botTarget(p, ts) {
+    if (S.level === 'easy') return pickOne(ts);
+    const v = new Map(ts.map(id => [id, score(id, p.id)]));   // once each: the score has a random part
+    return ts.slice().sort((a, b) => v.get(b) - v.get(a))[0];
   }
   function score(id, me) {  // bots: bases low on towers first, then rivals' land, then empty villages
     const o = S.owner[id];
     if (o == null) return 1.2 + S.byId[id].neighbors.length * 0.1 + Math.random() * 1.5;
     const def = S.players[o];
-    return (def.base === id ? 4 - def.towers : 0) * 2 + 1 + S.byId[id].neighbors.length * 0.1 + Math.random();
+    const ahead = S.level === 'hard' && S.players.every(p => regionsOf(p.id).length <= regionsOf(o).length) ? 0.8 : 0;
+    return (def.base === id ? 4 - def.towers : 0) * 2 + 1 + S.byId[id].neighbors.length * 0.1 + ahead + Math.random();
   }
   // An empty village: answer one question alone; right → it is yours.
   async function claim(p, target) {
@@ -810,6 +888,7 @@
         await emit({ c: 'banner', title: 'İMPARATORLUK DÜŞTÜ', sub: `${def.name} oyundan çıktı` });
         await emit({ c: 'board', st: snap() });
         await emit({ c: 'say', html: esc(`${def.name}'in ana stadyumu düştü! Tüm şehirleri ${att.name}'e geçti.`) });
+        if (def.id === S.me && !online() && alive().length > 1) offerEnd();
         await emit({ c: 'wait', ms: 900 });
         return;
       }
@@ -829,6 +908,12 @@
   }
 
   /* ---------- end ---------- */
+  // Knocked out of a match against bots: they play on, but he need not watch up to fifteen more rounds.
+  function offerEnd() {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fx-play fx-bitir'; b.id = 'fxBitir'; b.textContent = 'SONUCU GÖR';
+    b.onclick = () => { S.endNow = true; b.disabled = true; b.textContent = 'TUR BİTİYOR…'; };
+    document.body.appendChild(b);
+  }
   async function finishMatch() {
     S.phase = 'over'; S.turnIdx = null;
     const table = S.players.map(p => ({ pid: p.id, n: regionsOf(p.id).length, towers: p.towers })).sort((a, b) => b.n - a.n || b.towers - a.towers);
@@ -836,7 +921,7 @@
     await emit({ c: 'end', table });
   }
   async function end(table) {
-    S.phase = 'over'; S.turnIdx = null; S.over = true;
+    S.phase = 'over'; S.turnIdx = null; S.over = true; document.getElementById('fxBitir')?.remove();
     renderBoard();
     const rows = table.filter(r => S.players[r.pid]);
     if (!rows.length) return;
@@ -887,7 +972,8 @@
     if (!online()) return;
     S.aborted = true;
     try { NET.conn?.close(); } catch {} try { NET.peer?.destroy(); } catch {}
-    NET.role = 'off'; NET.conn = null; NET.peer = null; NET.conns = []; NET.lobby = []; NET.started = false;
+    NET.role = 'off'; NET.conn = null; NET.peer = null; NET.conns = []; NET.lobby = []; NET.started = false; NET.missed = {};
+    document.getElementById('fxIdle')?.remove();
     NET.pending.forEach(p => p.done(null)); NET.pending.clear();
     S.me = 0;  // S.aborted stays set so a host loop still running stops at its next step; start() clears it
   }
@@ -929,6 +1015,7 @@
       const pid = NET.conns.indexOf(conn);
       if (pid > 0 && Number.isInteger(m.rid)) resolveAnswer(m.rid, pid, m.v);
     }
+    if (m.c === 'here' && NET.started) { const pid = NET.conns.indexOf(conn); if (pid > 0) back(pid); }
   }
   function onHostClose(conn) {
     if (!NET.started) {
@@ -937,8 +1024,8 @@
       return;
     }
     const pid = NET.conns.indexOf(conn);
-    if (pid <= 0 || S.over || S.players[pid]?.kind !== 'remote') return;
-    S.players[pid].kind = 'bot'; NET.conns[pid] = null;
+    if (pid <= 0 || S.over || (S.players[pid]?.kind !== 'remote' && !S.players[pid]?.idle)) return;
+    S.players[pid].kind = 'bot'; S.players[pid].idle = false; NET.conns[pid] = null;
     dropPlayer(pid);
     emit({ c: 'note', text: `${S.players[pid].name} oyundan ayrıldı; yerine bot oynuyor.` }).catch(() => {});
   }
@@ -947,7 +1034,7 @@
     NET.started = true;
     const lobby = NET.lobby.slice(0, 4);
     useMap(mapFor(lobby.length));
-    const bases = S.map.starts[String(lobby.length)];
+    const bases = startBases(lobby.length);
     S.owner = {}; S.used = new Set(); S.over = false; S.reported = false; S.round = 0; S.grab = 0; S.turnIdx = null;
     S.players = lobby.map((x, i) => ({ id: i, name: x.name, color: COLORS[i], base: bases[i], towers: TOWERS, alive: true, kind: i === 0 ? 'local' : 'remote' }));
     NET.conns = lobby.map(x => x.conn); NET.uids = lobby.map(x => x.uid);
@@ -993,7 +1080,8 @@
     if (m.c === 'full') { renderLobby('Bu maç dolu ya da başladı.', true); return; }
     if (m.c === 'start') {
       NET.started = true; S.me = Number.isInteger(m.pid) ? m.pid : 1;
-      NET.queue = NET.queue.then(() => useMap(m.map));  // after the data has loaded NET.uids = Array.isArray(m.uids) ? m.uids.map(String) : [];
+      NET.queue = NET.queue.then(() => useMap(m.map));  // after the data has loaded
+      NET.uids = Array.isArray(m.uids) ? m.uids.map(String) : [];
       S.over = false; S.reported = false; S.lost = false; S.endTimer = 0; S.used = new Set();
       return;
     }
@@ -1007,8 +1095,8 @@
     if (document.querySelector('.nxff-end')) return;  // the forfeit screen already explains it
     setTimeout(() => {
       if (S.over || document.querySelector('.nxff-end')) return;
-      CUR?.el.remove(); CUR = null;
-      const el = document.createElement('div'); el.className = 'fx-q fx-end';
+      CUR?.el.remove(); CUR = null; document.getElementById('fxIdle')?.remove();
+      const el = document.createElement('div'); el.className = 'fx-q fx-lost';  // not "fx-end": that is a finished match (neon-android-ads.js shows an ad there)
       el.innerHTML = `<div class="fx-qbox"><small class="fx-qt">BAĞLANTI KOPTU</small><b class="fx-qq">Maçı kuran oyuncuyla bağlantı kesildi</b>
         <div class="fx-endbtns"><button type="button" class="fx-play" id="fxLobby">LOBİYE DÖN</button><button type="button" class="fx-ghost" id="fxMenu">MENÜ</button></div></div>`;
       document.body.appendChild(el);
@@ -1026,8 +1114,8 @@
   const loaded = load();
   NET.queue = loaded;
   if (AUTO) { if (AUTO.role === 'host') hostOnline(); else guestOnline(); }
-  loaded.then(() => { if (!AUTO) renderMenu(); })
-    .catch(() => { app.innerHTML = '<div class="fx-error">Oyun verisi yüklenemedi. Sayfayı yenile.</div>'; });
+  if (!AUTO) renderMenu();
+  loaded.catch(() => { app.innerHTML = '<div class="fx-error">Oyun verisi yüklenemedi. Sayfayı yenile.</div>'; });
   window.addEventListener('beforeunload', () => { try { NET.conn?.close(); } catch {} try { NET.peer?.destroy(); } catch {} });
   window.NEON_FETHET = { get state() { return S; }, get net() { return NET; }, crest, fx: { animCapture, animTower, animEmpire, banner, renderBoard } };
 })();

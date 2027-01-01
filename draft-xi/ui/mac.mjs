@@ -1,24 +1,28 @@
-import { matchSoundLevels, playMatchSound, unlockMatchSounds } from './mac/ses.mjs?v=1';
+import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unlockMatchSounds } from './mac/ses.mjs?v=2';
 // Draft XI — match screen. Layers (see ui/mac/): durum (game state + stats + highlight reel), taktik (tactical engine),
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
-import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch } from '../engine/match.mjs?v=17';
-import { createSpiker, dakika } from './spiker.mjs?v=3';
-import { PLANLAR, planTaktik, hangiPlan, guc } from './ortak.mjs?v=6';
-import { connectRoom, reportResult } from './online.mjs?v=1';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=4';
-import { maçAnalizi } from './analiz.mjs?v=1';
-import { buildState, createStats, highlights } from './mac/durum.mjs?v=4';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=9';
-import { basePositions } from './mac/taktik.mjs?v=12';
+import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=20261231-neon27';
+import { FORMATIONS } from '../engine/formations.mjs?v=3';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=22';
+import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
+import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=9';
+import { connectRoom, reportResult } from './online.mjs?v=20261231-online';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20270101-motor10';
+import { maçAnalizi } from './analiz.mjs?v=5';
+import { buildState, createStats, highlights } from './mac/durum.mjs?v=8';
+import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
+import { basePositions } from './mac/taktik.mjs?v=17';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=14';
-import { createRenderer } from './mac/cizim.mjs?v=9';
-import { macOzeti } from './turnuva-ortak.mjs?v=8';
+import { createDirector } from './mac/yonetmen.mjs?v=22';
+import { createRenderer } from './mac/cizim.mjs?v=14';
+import { liveMatch } from './mac/canli.mjs?v=2';
+import { macOzeti } from "./turnuva-ortak.mjs?v=20270101-motor10";
 
 const $ = (id) => document.getElementById(id);
+// inside the store app a reload brings the same files back: only an update from the store changes the engine
+const UYGULAMADA = location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port); // the store app's own address
+const YENILE = UYGULAMADA ? 'Uygulamayı mağazadan güncelle' : 'Sayfayı yenile';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const Q = new URLSearchParams(location.search);
@@ -27,27 +31,29 @@ const RATE = { 1: 1.6, 2: 3.0 };                     // match seconds per real s
 const TEXT_RATE = { 1: 60, 2: 120 };                 // commentary only: match seconds per real second (≈ 1.5 min a match)
 // viewing modes: commentary only, key moments, long highlights
 const MODES = {
-  spiker: { ad: 'SADECE SPİKER', alt: 'Saha yok: dakika dakika anlatım ve canlı istatistik.', sure: '≈ 1,5 dk' },
-  onemli: { ad: 'ÖNEMLİ ANLAR', alt: 'Goller, pozisyonlar ve kritik anlar sahada oynanır.', sure: '≈ 4–5 dk', budget: 640, lead: 6 },
-  uzun: { ad: 'UZUN ÖZET', alt: 'Daha çok pozisyon, her atak kuruluşundan itibaren.', sure: '≈ 7 dk', budget: 1250, lead: 10 },
+  canli: { ad: 'CANLI MOTOR · TEST', alt: 'Kesintisiz 11’e 11, ayrı test sonucu.', sure: '3 dk' },
+  spiker: { ad: 'SADECE SPİKER', alt: 'Canlı anlatım ve istatistikler.', sure: '≈ 1,5 dk' },
+  onemli: { ad: 'ÖNEMLİ ANLAR', alt: 'Goller ve kritik pozisyonlar.', sure: '≈ 6 dk', budget: 640, lead: 6 },
+  uzun: { ad: 'UZUN ÖZET', alt: 'Atakları başından itibaren izle.', sure: '≈ 11 dk', budget: 1250, lead: 10 },
 };
 let izle = 'onemli';
 try { if (MODES[localStorage.getItem('nxDraftIzle')]) izle = localStorage.getItem('nxDraftIzle'); } catch { /* default */ }
 if (MODES[Q.get('izle')]) izle = Q.get('izle'); // test aid
 const modeButtons = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}"><b>${m.ad}</b><span>${m.alt}</span><small>${m.sure}</small></button>`).join('');
-// the pre-match screen's version: an icon, what you get, how long (a bar against the longest)
+// the pre-match screen's version: an icon, what you get, how long
 const MOD_IKON = {
+  canli: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>',
   spiker: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>',
   onemli: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   uzun: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>',
 };
-const MOD_DK = { spiker: 1.5, onemli: 4.5, uzun: 7 };
+
 const modKartlari = (sel) => Object.entries(MODES).map(([id, m]) => `<button type="button" data-izle="${id}" aria-pressed="${sel === id}" class="mo-mod ${id}">
   <i class="mo-ikon">${MOD_IKON[id] || ''}</i><span class="mo-metin"><b>${m.ad}</b><span>${m.alt}</span></span>
-  <span class="mo-sure"><small>${m.sure}</small><i style="--w:${Math.round((100 * MOD_DK[id]) / 7)}%"></i></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
+  <span class="mo-sure"><small>${m.sure}</small></span><i class="mo-tik" aria-hidden="true"></i></button>`).join('');
 function drawModes() { $('izleSec').innerHTML = modeButtons(izle); }
 drawModes();
-$('izleSec').addEventListener('click', (e) => { const b = e.target.closest('[data-izle]'); if (!b) return; izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ } drawModes(); });
+$('izleSec').addEventListener('click', (e) => { const b = e.target.closest('[data-izle]'); if (!b) return; izle = b.dataset.izle; try { if (izle !== 'canli') localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ } drawModes(); });
 
 // ── setup ──────────────────────────────────────────────────────────────────────────────────────────
 const clubs = {};
@@ -72,23 +78,41 @@ function bestXI(club) {
   }
   return { name: club, formation: '4-3-3', players };
 }
-// the match-up on the pre-match screen: both teams (initials in their colour), shape, plan, strength and the balance bar
+// the match-up on the pre-match screen: both teams (player portraits), shape, plan, strength and the balance bar.
+// Strength includes chemistry (each player's suitability × his chemistry boost, as the engine applies it), and the
+// chemistry itself is shown with its boost: a team of 90 with chemistry 2 is weaker than 88 with chemistry 9.6.
+function showMatchup(d) {
+  $('izlemeVs').innerHTML = eslesme(d);
+  window.NEON_SOCIAL?.syncDraftFaces?.();
+}
 function eslesme(d) {
-  const T = (sq) => { const tpl = FORMATIONS[sq.formation] || []; const g = tpl.map(([s, , m]) => (sq.players[s] ? guc(sq.players[s], m) : 0)).filter(Boolean); return g.length ? Math.round(g.reduce((a, b) => a + b, 0) / g.length) : 0; };
-  const harf = (n) => { const w = String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w[1]?.[0] || w[0]?.[1] || '')).toLocaleUpperCase('tr'); };
+  const T = (sq) => Math.round(etkinGuc(sq));
   const plan = (t) => { const id = hangiPlan(t || {}); return (PLANLAR.find((x) => x[0] === id) || [null, 'Özel taktik'])[1]; };
   const ga = T(d.home), gb = T(d.away);
-  const taraf = (sq, tac, g, cls) => `<div class="mo-taraf ${cls}"><span class="mo-arma">${esc(harf(sq.name))}</span><b>${esc(sq.name)}</b><small>${esc(sq.formation)} · ${esc(plan(tac))}</small><span class="mo-guc">GÜÇ <b>${g}</b></span></div>`;
-  return `${taraf(d.home, d.tacA, ga, 'a')}<span class="mo-x" aria-hidden="true">VS</span>${taraf(d.away, d.tacB, gb, 'b')}
-    <div class="mo-bar" role="img" aria-label="Takım gücü ${ga} – ${gb}"><i style="width:${(100 * ga) / (ga + gb || 1)}%"></i></div>`;
+  const taraf = (sq, tac, g, cls) => {
+    const k = takimKimya(sq.formation, sq.players);
+    const owner = sq.portraitOwner || '';
+    const avatar = window.NEON_AVATARS.html(sq.avatar || (cls === 'a' ? 'a02' : 'a06'));
+    return `<div class="mo-taraf ${cls}"><div class="dx-face" data-draft-owner="${esc(owner)}">${avatar}</div><b>${esc(sq.name)}</b>
+      <small>${esc(sq.formation)} · ${esc(plan(tac))}</small><strong>${g}</strong>
+      <span class="mo-kim" title="Klasik motor: ${esc(kimyaYuzde(k))}. Canlı test: saha koordinasyonu.">KİMYA <b>${k.toFixed(1).replace('.',',')}</b></span></div>`;
+  };
+  return `${taraf(d.home,d.tacA,ga,'a')}<span class="mo-x">VS</span>${taraf(d.away,d.tacB,gb,'b')}
+    <div class="mo-bar" role="img" aria-label="Klasik motor, kimya dahil takım gücü ${ga} – ${gb}"><span>GÜÇ</span><i style="width:${100*ga/(ga+gb||1)}%"></i></div>`;
 }
 function fromDraft() {
   if (!Q.has('draft')) return null;
   try {
     const d = JSON.parse(sessionStorage.getItem('draftxi-mac') || 'null');
     if (!d) return null;
-    const sq = (t) => ({ name: t.name, formation: t.formation, players: Object.fromEntries(Object.entries(t.slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])) });
-    const home = sq(d.home), away = sq(d.away);
+    const owner = (t, side) => {
+      if (d.online) return side === d.online.me ? 'self' : d.online.opponent || t.portraitUid;
+      if (t.bot) return '';
+      if (d.turnuva?.oda) return side === d.turnuva.oda.ben ? 'self' : t.uid;
+      return d.turnuva || side === 0 ? 'self' : '';
+    };
+    const sq = (t, side) => ({ name: t.name, avatar: t.avatar, portraitOwner: owner(t, side), formation: t.formation, players: Object.fromEntries(Object.entries(t.slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])) });
+    const home = sq(d.home, 0), away = sq(d.away, 1);
     if (Object.values(home.players).some((p) => !p) || Object.values(away.players).some((p) => !p)) return null;
     return { home, away, tacA: d.home.tactic || planTaktik(d.home.plan), tacB: d.away.tactic || planTaktik(d.away.plan), online: d.online || null, turnuva: d.turnuva || null, seed: d.turnuva?.seed || undefined };
   } catch { return null; }
@@ -100,21 +124,12 @@ const NUM = { GK: 1, RB: 2, RWB: 2, LB: 3, LWB: 3, RCB: 4, CB: 5, LCB: 5, DM: 6,
 let M = null;
 const TWIN = '~2';
 const byId = (id) => HAVUZ_BY_ID[String(id).replace(TWIN, '')];
-let crowdAudio;
+// the stands: a crowd loop while the match plays (paused, hidden or over: silent)
 function syncCrowdAudio() {
-  if (!M?.playing || document.hidden || $('mac').hidden) {
-    crowdAudio?.pause();
-    return;
-  }
-  if (!crowdAudio) {
-    crowdAudio = new Audio(new URL('../../side-games/audio/mac_sesi_1.ogg', import.meta.url).href);
-    crowdAudio.loop = true;
-  }
-  crowdAudio.volume = 0.18 * matchSoundLevels().master;
-  if (crowdAudio.paused) crowdAudio.play().catch(() => {});
+  setCrowdBed(!!M?.playing && !document.hidden && !$('mac').hidden, matchSoundLevels().master);
 }
 document.addEventListener('visibilitychange', syncCrowdAudio);
-window.addEventListener('pagehide', () => crowdAudio?.pause());
+window.addEventListener('pagehide', () => setCrowdBed(false));
 window.addEventListener('pageshow', syncCrowdAudio);
 
 function start(given) {
@@ -127,9 +142,21 @@ function start(given) {
   if (Object.values(away.players).some((p) => homeIds.has(p.id))) away = { ...away, players: Object.fromEntries(Object.entries(away.players).map(([s, p]) => [s, homeIds.has(p.id) ? { ...p, id: p.id + TWIN } : p])) };
   const fixed = Number(Q.get('tohum'));
   const seed = given?.seed || (fixed > 0 ? fixed : (Date.now() % 100000) + 1);   // online: the host's seed, so both phones play the same match
-  const r = simulateMatch({ home, away, seed, tacticHome: given?.tacA || planTaktik($('pA').value), tacticAway: given?.tacB || planTaktik($('pB').value), frames: true });
+  const options = { home, away, seed, tacticHome: given?.tacA || planTaktik($('pA').value), tacticAway: given?.tacB || planTaktik($('pB').value) };
+  if (izle === 'canli' && !given?.online && !given?.turnuva) {
+    M?.render?.dispose();
+    M = liveMatch(options, { numbers: NUM, score: scoreGoal, toast, line: addLine, stats: renderStats, finish, fast: FAST });
+    showMatch();
+    $('yari').textContent = 'TEST';
+    M.run();
+    return;
+  }
+  const r = simulateMatch({ ...options, frames: true });
   const S = buildState(r);
-  const short = (id) => { const n = byId(id)?.name || id; const parts = n.split(' '); return parts.length > 1 && n.length > 13 ? parts.slice(-1)[0] : n; };
+  // one short name per player for the whole match (commentary, pitch labels, goals, ratings): van Dijk, De Bruyne,
+  // Vinícius Jr.; two players of this match with the same surname get their initial (R. García / A. García)
+  const ADLAR = kisaAdlar(S.lineup.flat().map((pl) => { const p = byId(pl.id); return p ? { ...p, id: pl.id } : null; }));
+  const short = (id) => ADLAR.get(id) || kisaAd(byId(id)) || String(id);
   // world: one physics body per player, starting from the engine's first positions
   const W = {
     lineup: S.lineup, tactic: S.tactic, time: 0, minute: 0, k: 0,
@@ -144,35 +171,46 @@ function start(given) {
   };
   const komik = $('komik').checked;
   try { localStorage.setItem('nxDraftKomik', komik ? '1' : '0'); } catch { /* ignore */ }
-  document.documentElement.dataset.nxMusic = 'game';
-  M = { r, S, W, seed, short, names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
+  M?.render?.dispose();
+  M = { r, S, W, seed, short, ht: devreAni(S.E), names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
     view: izle, reel: izle === 'spiker' ? [] : highlights(S, { budget: MODES[izle].budget, lead: MODES[izle].lead }), hi: -1, tt: 0, mode: 'cut', cutT: 0, cutFrom: 0, playing: true, speed: 1, score: [0, 0],
     acc: 0, last: performance.now(), dim: 0, recent: [], shown: -1, online: given?.online || null, turnuva: given?.turnuva || null, reported: false };
   M.render = createRenderer($('saha'), W, {
+    score: M.score,
     number: (s, i) => String(NUM[S.lineup[s][i].slot] ?? ''),
     name: ([s, i]) => short(S.lineup[s][i].id),
     get dim() { return M.dim; },
+    get ctl() { return M.dir?.ctl; },
     get flip() { return M.flip; },
     get focus() { return camFocus(); },
   });
   M.dir = createDirector(S, W, { event: (k) => onEvent(k, false), goal: onGoal, cue: onCue, fade: (dur) => { M.fade = { t0: W.time, dur }; }, reshape: () => { W.base = S.lineup.map((list, s) => basePositions(r.teams[s].formation, list)); } });
-  $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
-  tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
-  $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
-  if (crowdAudio) crowdAudio.currentTime = 0;
-  syncCrowdAudio();
-  $('oynat').textContent = '❚❚'; $('hiz').textContent = '1x';
-  window.__draftMac = M; // inspection aid for tests
+  showMatch();
   M.render.resize();
-  renderStats();
-  $('mac').classList.toggle('yalniz-spiker', izle === 'spiker');
   if (izle === 'spiker') { M.mode = 'text'; requestAnimationFrame(loop); return; }
   if (Number(Q.get('an')) > 0) M.hi = Math.min(M.reel.length - 1, Number(Q.get('an'))) - 1; // test aid: ?an=N starts at highlight N
   nextHighlight();
   requestAnimationFrame(loop);
 }
 
-// between highlights: the pitch dims, the clock runs, skipped events still count (stats, commentary of note)
+function showMatch() {
+  $('oynat').disabled = $('hiz').disabled = $('atla').disabled = false;
+  $('atla').textContent = 'SONUCA ATLA';
+  $('ozet').hidden = $('kutlama').hidden = $('anlik').hidden = true;
+  $('oynat').setAttribute('aria-label', 'Duraklat');
+  document.documentElement.dataset.nxMusic = 'game';
+  $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
+  tabelaSifirla(); $('dk').textContent = "1'"; $('spiker').innerHTML = '';
+  $('kur').hidden = true; $('son').hidden = true; $('mac').hidden = false;
+  window.NXAds?.watch(true);
+  syncCrowdAudio();
+  $('oynat').textContent = '❚❚'; $('hiz').textContent = '1x';
+  window.__draftMac = M; // inspection aid for tests
+  renderStats();
+  $('mac').classList.toggle('yalniz-spiker', izle === 'spiker');
+  $('mac').classList.toggle('canli-test', !!M.sim);
+}
+
 function nextHighlight() {
   M.hi++;
   const h = M.reel[M.hi];
@@ -225,7 +263,7 @@ function onEvent(k, silent) {
     M.stats.add(j);
     if (ev.type === 'half_time') { M.flip = true; $('yari').textContent = 'DEVRE'; }   // teams change ends
     else if (ev.type === 'full_time') { $('yari').textContent = 'MAÇ SONU'; $('tabela').classList.add('bitti'); }
-    else if (ev.t > 27000 && $('yari').textContent !== '2. YARI' && $('yari').textContent !== 'MAÇ SONU') $('yari').textContent = '2. YARI';
+    else if (ev.t > M.ht && $('yari').textContent !== '2. YARI' && $('yari').textContent !== 'MAÇ SONU') $('yari').textContent = '2. YARI';
     if (ev.type === 'foul' && ev.card) $(ev.team === 0 ? 'krA' : 'krB').insertAdjacentHTML('beforeend', `<i class="${ev.card === 'red' ? 'k' : ''}" title="${ev.card === 'red' ? 'Kırmızı kart' : 'Sarı kart'}"></i>`);
     if (ev.team != null) { M.recent.push(M.S.poss[j]); if (M.recent.length > 40) M.recent.shift(); }
     const lines = M.spiker(ev, j).reverse();
@@ -242,11 +280,14 @@ function onEvent(k, silent) {
           window.NXFX.playSound(sound, { key: M.seed + '|' + j });
           if (ev.type === 'foul' && ev.card) playMatchSound({ type: ev.card });
         } else if (ev.type !== 'save' && ev.type !== 'full_time') playMatchSound(ev);
+        playCrowdReaction(ev.type === 'foul' && ev.card ? { type: ev.card } : ev);   // the stands answer
       }
       if (['pass', 'through', 'cross', 'pass_bad', 'clear'].includes(ev.type)) {
         const a = M.S.F[j].b, b = (M.S.F[j + 1] || M.S.F[j]).b;
         M.render.cue({ kind: 'line', a, b, color: ev.team === 0 ? 'rgba(186,255,24,.9)' : 'rgba(47,224,255,.9)', dash: ev.type === 'pass_bad', life: 1.1 });
       }
+      if (ev.type === 'miss' || ev.type === 'post' || ev.type === 'save')
+        M.render.react(ev.type === 'save' ? 1 - ev.team : ev.team, false);
       if (ev.type === 'aerial') M.render.cue({ kind: 'ring', x: M.W.ball.x, y: M.W.ball.y, color: ev.team === 0 ? '#baff18' : '#2fe0ff', life: 0.6 });
       if (ev.type === 'foul' && ev.card === 'red') toast('KIRMIZI KART', 'red');
       else if (ev.type === 'foul' && ev.card === 'yellow') toast('SARI KART', 'yel');
@@ -255,15 +296,21 @@ function onEvent(k, silent) {
   M.shown = k;
   const ev = M.S.E[k];
   $('dk').textContent = dakika(ev.t);
-  M.W.minute = ev.t / 600;
+  M.W.minute = saat(ev.t, M.ht) / 600;
   const sh = M.recent.length ? M.recent.filter((x) => x === 0).length / M.recent.length : 0.5;
   $('baski').style.width = `${Math.round(sh * 100)}%`;
   if (k % 6 === 0 || silent || M.mode === 'text') renderStats();   // commentary only: the stats are on screen, keep them live
 }
 // camera: zoom in on the goalmouth while a cross, corner, header or shot is on, and for the goal celebration
-const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush']);
+// match minute with this match's half-time whistle (0.7: stoppage time 45+2', 90+4')
+const dakika = (t) => dakikaT(t, M?.ht ?? 27000);
+/** goal list suffix: penalty (P), own goal (K.K.) */
+const golEk = (ev) => (ev.own ? ' (K.K.)' : ev.shotType === 'pen' ? ' (P)' : '');
+const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush', 'claim', 'punch']);
 function camFocus() {
   if (!M || M.mode !== 'play' || reduced()) return null;
+  // Keep the close-up through the finish, then let the crowd enter the shot during the celebration.
+  if (M.dir?.ctl?.celebrate && M.W.time - M.goalViewStart >= 1.25) return null;
   const E = M.S.E, k = M.W.k;
   let on = false, close = !!M.dir?.ctl?.celebrate;
   for (let j = Math.max(0, k - 1); j <= Math.min(E.length - 1, k + 2); j++) {
@@ -284,7 +331,7 @@ function scoreGoal(ev) {
   // the scorer goes under his team's name; the board sweeps in his team's colour and a ribbon drops under it
   const gl = $(ev.team === 0 ? 'glA' : 'glB');
   gl.querySelectorAll('i.yeni').forEach((x) => x.classList.remove('yeni'));
-  gl.insertAdjacentHTML('beforeend', `${gl.children.length ? ' · ' : ''}<i class="yeni">${esc(M.short(ev.p))} ${dakika(ev.t)}${ev.shotType === 'pen' ? ' (P)' : ''}</i>`);
+  gl.insertAdjacentHTML('beforeend', `${gl.children.length ? ' · ' : ''}<i class="yeni">${esc(M.short(ev.p))} ${dakika(ev.t)}${golEk(ev)}</i>`);
   const tb = $('tabela');
   tb.classList.remove('gol-a', 'gol-b'); void tb.offsetWidth; tb.classList.add(ev.team === 0 ? 'gol-a' : 'gol-b');
   clearTimeout(scoreGoal.h); scoreGoal.h = setTimeout(() => tb.classList.remove('gol-a', 'gol-b'), 1700);
@@ -293,7 +340,7 @@ function scoreGoal(ev) {
     const sr = $('golSerit'), wait = reduced() ? 900 : 2300 / FAST;
     clearTimeout(scoreGoal.s); clearTimeout(scoreGoal.s2); sr.hidden = true;
     scoreGoal.s2 = setTimeout(() => {
-      $('golSeritAd').textContent = `${M.short(ev.p)} ${dakika(ev.t)}${ev.shotType === 'pen' ? ' (P)' : ''} · ${M.score[0]} – ${M.score[1]}`;
+      $('golSeritAd').textContent = `${M.short(ev.p)} ${dakika(ev.t)}${golEk(ev)} · ${M.score[0]} – ${M.score[1]}`;
       sr.className = 'gol-serit' + (ev.team === 1 ? ' b' : ''); sr.hidden = false;
       scoreGoal.s = setTimeout(() => { sr.classList.add('cik'); setTimeout(() => { sr.hidden = true; }, 420); }, reduced() ? 1800 : 3200 / FAST);
     }, wait);
@@ -316,6 +363,8 @@ function onGoal(k) {
   onEvent(k, false);
   const ev = M.S.E[k];
   scoreGoal(ev);
+  M.goalViewStart = M.W.time;
+  M.render.react(ev.team, true);
   renderStats();
   $('kutlamaAd').textContent = `${M.short(ev.p)} · ${M.names[ev.team]}`;
   $('kutlama').className = 'kutlama' + (ev.team === 1 ? ' b' : '');
@@ -337,6 +386,7 @@ function onCue(c) {
 function toast(text, tone = '') {
   if (reduced()) return;
   const t = $('anlik');
+  $('ozet').hidden = true;   // the big minute of the cut and the banner never stand on top of each other
   t.textContent = text; t.className = 'anlik ' + tone; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 1200 / FAST);
 }
@@ -385,6 +435,18 @@ function loop(now) {
 
 // ── stats ──────────────────────────────────────────────────────────────────────────────────────────
 // short labels for the narrow stats column on phones
+const reportButtons = document.querySelectorAll('.son-sec button');
+function showReport(id) {
+  for (const button of reportButtons) {
+    const panel = button.getAttribute('aria-controls');
+    button.setAttribute('aria-pressed', String(panel === id));
+    $(panel).classList.toggle('secili', panel === id);
+  }
+}
+for (const button of reportButtons) {
+  button.addEventListener('click', () => showReport(button.getAttribute('aria-controls')));
+}
+
 const KISA = { 'Topla oynama': 'Top %', 'İsabetli şut': 'İsabetli', 'Pas isabeti': 'Pas %', 'Başarılı çalım': 'Çalım', 'Top kazanma': 'Kazanma', 'Kurtarış': 'Kurtarış' };
 function statRows(T) {
   const p = T[0].possession + T[1].possession || 1;
@@ -392,7 +454,7 @@ function statRows(T) {
   const rows = [
     ['Topla oynama', `${Math.round((T[0].possession / p) * 100)}%`, `${Math.round((T[1].possession / p) * 100)}%`, T[0].possession, T[1].possession],
     ['Şut', T[0].shots, T[1].shots], ['İsabetli şut', T[0].onTarget, T[1].onTarget],
-    ['Pas', T[0].passes, T[1].passes], ['Pas isabeti', pct(T[0].passesOk, T[0].passes), pct(T[1].passesOk, T[1].passes), T[0].passesOk, T[1].passesOk],
+    ['Pas', T[0].passes, T[1].passes], ['Pas isabeti', pct(T[0].passesOk, T[0].passes), pct(T[1].passesOk, T[1].passes), ...T.map(t => t.passes ? Math.round(100 * t.passesOk / t.passes) : 0)],
     ['Başarılı çalım', T[0].dribbles, T[1].dribbles], ['Top kazanma', T[0].wins, T[1].wins],
     ['Kurtarış', T[0].saves, T[1].saves], ['Korner', T[0].corners, T[1].corners], ['Ofsayt', T[0].offsides, T[1].offsides],
     ['Faul', T[0].fouls, T[1].fouls], ['Kart', T[0].yellows + T[0].reds, T[1].yellows + T[1].reds],
@@ -404,11 +466,7 @@ function statRows(T) {
 }
 const renderStats = () => { $('ist').innerHTML = statRows(M.stats.T); };
 
-function finish() {
-  if (!M || M.finished) return;
-  M.finished = true;
-  M.playing = false;
-  syncCrowdAudio();
+function classicResult() {
   if (M.turnuva?.oda) {   // party tournament: the room holds the official result; note that this phone has watched it
     const o = odaBilgi(), k = `${o?.code}:${o?.match}:${M.turnuva.oda.tur}`;
     try { const l = JSON.parse(sessionStorage.getItem('draftxi-oda-izlendi') || '[]'); if (!l.includes(k)) { l.push(k); sessionStorage.setItem('draftxi-oda-izlendi', JSON.stringify(l)); } } catch { /* the bracket shows the score anyway */ }
@@ -420,14 +478,12 @@ function finish() {
   M.stats.add(M.S.E.length - 1);
   for (let k = M.shown + 1; k < M.S.E.length; k++) if (M.S.E[k].type === 'goal') scoreGoal(M.S.E[k]);
   const r = M.r, P = M.stats.P;
-  $('sonSkor').innerHTML = `<span class="a">${esc(M.names[0])}</span><strong>${r.score[0]} – ${r.score[1]}</strong><span class="b">${esc(M.names[1])}</span>`;
   // post-match analysis: cause → effect from the engine's own numbers and both tactics
   try {
     const an = maçAnalizi(r, M.names, (id) => M.short(id)), ikon = { iyi: '✓', kotu: '✕', not: '•' };
     $('sonAnaliz').innerHTML = `<h3>MAÇ ANALİZİ</h3><p class="an-baslik">${esc(an.baslik)}</p><div class="an-grid">${an.taraf.map((list, s) => `<div class="an-taraf ${s ? 'b' : 'a'}"><b>${esc(M.names[s])}</b>
       ${list.length ? `<ul>${list.map((x) => `<li class="${x.ton}"><i aria-hidden="true">${ikon[x.ton]}</i><span>${esc(x.metin)}</span></li>`).join('')}</ul>` : '<p class="an-bos">Planın belirgin bir artısı ya da eksisi öne çıkmadı.</p>'}</div>`).join('')}</div>`;
-  } catch (e) { console.warn('analiz', e); $('sonAnaliz').innerHTML = ''; }
-  $('sonIst').innerHTML = `<h2>İSTATİSTİK</h2>${statRows(M.stats.T)}`;
+  } catch (e) { console.warn('analiz', e); $('sonAnaliz').innerHTML = '<p>Maç analizi hazırlanamadı.</p>'; }
   const all = r.ratings.flatMap((list, side) => list.map((x) => ({ ...x, side }))).sort((a, b) => b.rating - a.rating);
   const line = (x) => { const s = P[x.id] || {}; const bits = [s.goals ? `${s.goals} gol` : '', s.assists ? `${s.assists} asist` : '', s.shots ? `${s.shots} şut` : '', s.passes ? `pas %${Math.round(((s.passesOk || 0) / s.passes) * 100)}` : '', s.wins ? `${s.wins} top kazanma` : '', s.saves ? `${s.saves} kurtarış` : ''].filter(Boolean).join(' · '); return bits; };
   // players: the man of the match on top, then both teams side by side, one compact row each (best first); the
@@ -438,11 +494,34 @@ function finish() {
   const satir = (x) => { const d = line(x); return `<li><details${d ? '' : ' class="bos"'}><summary><i class="mv">${esc(mevkiOf(x.side, x.id))}</i><span class="ad">${x.id === r.motm.id ? '★ ' : ''}${esc(M.short(x.id))}</span><b class="${sinif(x.rating)}">${x.rating.toFixed(1)}</b></summary>${d ? `<small>${esc(d)}</small>` : ''}</details></li>`; };
   const takim = (side) => `<div class="pt ${side ? 'b' : 'a'}"><h3>${esc(M.names[side])}</h3><ol>${all.filter((x) => x.side === side).map(satir).join('')}</ol></div>`;
   $('sonPuan').innerHTML = `<h2>OYUNCULAR</h2>${motm ? `<div class="motm-kart ${motm.side ? 'b' : 'a'}"><span class="etiket">★ MAÇIN OYUNCUSU</span><b class="ad">${esc(M.short(motm.id))}</b><span class="tk">${esc(M.names[motm.side])} · ${esc(mevkiOf(motm.side, motm.id))}</span><small>${esc(line(motm))}</small><strong>${motm.rating.toFixed(1)}</strong></div>` : ''}<div class="puan-iki">${takim(0)}${takim(1)}</div>`;
+}
+
+function finish() {
+  if (!M || M.finished) return;
+  M.finished = true;
+  M.playing = false;
+  syncCrowdAudio();
+  if (M.sim) {
+    const goals = M.goals.map(e => '<li>' + esc(M.names[e.team]) + ' · ' + esc(M.short(e.p)) + ' ' + dakika(e.t) + golEk(e) + '</li>');
+    $('sonAnaliz').textContent = 'Canlı motor · 3 dakikalık test maçı';
+    $('sonPuan').innerHTML = '<h2>GOLLER</h2>' + (goals.length ? '<ul>' + goals.join('') + '</ul>' : '<p>Gol olmadı.</p>');
+    M.score = [...M.sim.w.score];
+    M.r = { score: M.score };
+  } else {
+    classicResult();
+  }
+  const r = M.r;
+  $('sonSkor').innerHTML = `<span class="a">${esc(M.names[0])}</span><strong>${r.score[0]} <i>–</i> ${r.score[1]}</strong><span class="b">${esc(M.names[1])}</span>`;
+  showReport('sonAnaliz');
+  $('sonIst').innerHTML = `<h2>İSTATİSTİKLER</h2><div class="son-legend"><span class="a">${esc(M.names[0])}</span><span class="b">${esc(M.names[1])}</span></div>${statRows(M.stats.T)}`;
+  document.querySelector('[aria-controls="sonPuan"]').textContent = M.sim ? 'Goller' : 'Oyuncular';
+  window.NXAds?.watch(false);
   $('mac').hidden = true; $('son').hidden = false;
   const match = M, fx = window.NXFX;
   const whistle = fx?.hasSound('finish')
     ? fx.playSound('finish', { key: 'full-time|' + M.seed + '|' + M.names.join('|') })
     : (playMatchSound({ type: 'full_time' }), Promise.resolve(0.76));
+  playCrowdReaction({ type: 'full_time' });
   if (r.score[0] !== r.score[1] && fx) {
     whistle.then((duration) => {
       setTimeout(() => {
@@ -458,51 +537,72 @@ $('basla').addEventListener('click', () => start());
 $('oynat').addEventListener('click', () => { M.playing = !M.playing; M.last = performance.now(); $('oynat').textContent = M.playing ? '❚❚' : '▶'; $('oynat').setAttribute('aria-label', M.playing ? 'Duraklat' : 'Oynat'); });
 $('hiz').addEventListener('click', () => { M.speed = M.speed === 1 ? 2 : 1; $('hiz').textContent = `${M.speed}x`; });
 $('oynat').addEventListener('click', () => { unlockMatchSounds(); syncCrowdAudio(); });
-$('atla').addEventListener('click', finish);
+$('atla').addEventListener('click', () => M?.sim ? M.skip() : finish());
 $('istAc').addEventListener('click', () => { const open = $('istPanel').classList.toggle('acik'); $('istAc').setAttribute('aria-expanded', String(open)); renderStats(); });
 $('tekrarOyna').addEventListener('click', () => {
   if (Q.has('draft')) { location.href = M?.turnuva?.oda ? './turnuva.html?oda=1' : M?.turnuva ? './turnuva.html' : M?.online ? '../index.html' : './draft.html'; return; }
+  M?.render?.dispose();
   $('son').hidden = true; $('kur').hidden = false; M = null;
 });
 // coming from the draft: ask how to watch, then kick off
 {
   const d = fromDraft();
   if (d) {
+    if (d.online || d.turnuva) {
+      delete MODES.canli;
+      if (izle === 'canli') izle = 'onemli';
+    }
     $('tekrarOyna').textContent = d.turnuva ? 'TURNUVAYA DÖN' : 'YENİ DRAFT';
+    // against the bot or on one phone: the same two XIs again (a new seed), or back to the tactics screen first
+    // (it keeps the tactics just played); online and tournament matches are one-off
+    if (!d.online && !d.turnuva) {
+      $('rovans').hidden = $('taktikDon').hidden = false; $('tekrarOyna').classList.add('ikincil');
+      $('rovans').addEventListener('click', () => { const t = fromDraft(); if (t) start({ ...t, seed: (Date.now() % 100000) + 1 }); });
+      $('taktikDon').addEventListener('click', () => { location.href = './taktik.html'; });
+    }
     // online: both tactics and one seed are agreed through the room first (host decides), then each phone plays the
     // same match from the deterministic engine at its own pace
     let hazir = !d.online, secilen = null;
-    const basla = () => { if (!hazir || !secilen) return; $('izleme').hidden = true; start({ ...d, seed: d.seed }); };
+    const basla = () => { if (!hazir || !secilen) return; secilen = null; $('izleme').hidden = true; start({ ...d, seed: d.seed }); };
     if (d.online) {
       const o = d.online, me = o.me, myTac = me === 0 ? d.tacA : d.tacB;
       const durum = (t) => { $('izlemeDurum').hidden = !t; $('izlemeDurum').textContent = t || ''; };
       durum('Rakibin taktiğini bitirmesi bekleniyor…');
-      let other = null, gitti = false;
+      let other = null, gitti = false, farkli = false;
       const room = connectRoom(o, {
-        onOpen() { if (me === 1) { const yolla = () => { if (hazir) return; room.send({ c: 'tac', tac: myTac }); setTimeout(yolla, 3000); }; yolla(); } },
+        onOpen() { if (me === 1) { const yolla = () => { if (hazir || farkli) return; room.send({ c: 'tac', tac: myTac, v: ENGINE_VERSION }); setTimeout(yolla, 3000); }; yolla(); } },
         onData(m) {
+          // 0.6: both phones play the match from the same seed with their own engine: a phone still on a cached older
+          // engine would play a different match. Each message carries the engine version; a mismatch stops the start
+          if ((m.c === 'tac' || m.c === 'go' || m.c === 'ver') && m.v !== ENGINE_VERSION) {
+            if (!farkli) { farkli = true; durum(`Rakibin oyunu farklı bir sürümde. ${YENILE}; rakibin de oyununu güncellesin. Sonra yeniden eşleşin.`); room.send({ c: 'ver', v: ENGINE_VERSION }); }
+            return;
+          }
           if (me === 0 && m.c === 'tac' && m.tac && typeof m.tac === 'object') {
             other = m.tac;
             if (!d.seed) d.seed = (Date.now() % 100000) + 1;
             d.tacB = other;
-            room.send({ c: 'go', seed: d.seed, tacA: d.tacA, tacB: d.tacB });
-            hazir = true; durum(''); basla();
+            room.send({ c: 'go', seed: d.seed, tacA: d.tacA, tacB: d.tacB, v: ENGINE_VERSION });
+            hazir = true; showMatchup(d); durum(''); basla();
           } else if (me === 1 && m.c === 'go' && Number(m.seed) > 0 && !hazir) {
             d.seed = Number(m.seed); d.tacA = m.tacA; d.tacB = m.tacB;
-            hazir = true; durum(''); basla();
+            hazir = true; showMatchup(d); durum(''); basla();
           }
         },
-        onLost(t) { if (hazir || gitti) return; gitti = true; durum(`${t} Ana menüden yeniden deneyebilirsin.`); },
+        onLost(t) { bitir(`${t} Ana menüden yeniden deneyebilirsin.`); },
       });
+      // nobody waits for ever: the guest gives up after five minutes (connectRoom), the host had no limit
+      function bitir(t) { if (hazir || gitti) return; gitti = true; durum(t); $('macBaslat').hidden = true; $('macBaslat').insertAdjacentHTML('afterend', '<a class="go" href="../index.html">ANA MENÜ</a>'); }
+      if (me === 0) setTimeout(() => bitir('Rakibin maça gelmedi. Ana menüden yeni bir maç arayabilirsin.'), 300000);
       window.addEventListener('pagehide', () => room.close());
-      $('tekrarOyna').textContent = 'ANA MENÜ';
+      $('tekrarOyna').textContent = 'ANA MENÜ'; $('sonLink').hidden = true;
     }
     if (d.turnuva?.oda && !d.turnuva.oda.izle) {
       const o = d.turnuva.oda, info = odaBilgi(), durum = (t) => { $('izlemeDurum').hidden = !t; $('izlemeDurum').textContent = t || ''; };
       hazir = false; durum('Taktiğin turnuva odasına gönderiliyor…');
       let raw = null; try { raw = JSON.parse(sessionStorage.getItem('draftxi-mac') || 'null'); } catch { raw = null; }
       const benim = o.ben === 0 ? raw?.home : raw?.away;
-      const sq = (t, dz) => ({ name: t.name, formation: dz?.formation || t.formation, players: Object.fromEntries(Object.entries(dz?.slots || t.slots).map(([sl, id]) => [sl, HAVUZ_BY_ID[id]])) });
+      const sq = (t, dz) => ({ name: t.name, avatar: t.avatar, formation: dz?.formation || t.formation, players: Object.fromEntries(Object.entries(dz?.slots || t.slots).map(([sl, id]) => [sl, HAVUZ_BY_ID[id]])) });
       (async () => {
         if (!info || !benim) { durum('Turnuva bilgisi bulunamadı. Turnuvaya dönüp yeniden dene.'); return; }
         const api = await odaAc(info);
@@ -518,6 +618,8 @@ $('tekrarOyna').addEventListener('click', () => {
           if (!r || hazir || !raw) return;
           d.home = sq(raw.home, r.diz?.[0]); d.away = sq(raw.away, r.diz?.[1]);
           if (Array.isArray(r.tak)) { d.tacA = r.tak[0]; d.tacB = r.tak[1]; }
+          // the result was played on another phone: with another engine version this replay would be another match
+          if (r.v && r.v !== ENGINE_VERSION) { durum(`Bu maç oyunun başka bir sürümüyle oynandı. ${YENILE}, sonra turnuvaya dön.`); api.kapat(); return; }
           hazir = true; durum(''); api.kapat(); basla();
         });
       })().catch((e) => durum(`${e?.message || 'Turnuva odasına bağlanılamadı.'} Turnuvaya dönüp yeniden dene.`));
@@ -527,15 +629,23 @@ $('tekrarOyna').addEventListener('click', () => {
       $('kur').hidden = true; $('izleme').hidden = false;
       $('izlemeAlt').textContent = `${d.home.name} – ${d.away.name}`;
       $('izleBuyuk').innerHTML = modKartlari(izle);
-      $('izlemeVs').innerHTML = eslesme(d);
+      showMatchup(d);
+      if (d.online || d.turnuva) $('izleme').querySelector('.dx-top a').hidden = true;
       if (d.turnuva) $('izlemeUst').textContent = d.turnuva.oda ? 'PARTİ TURNUVASI · MAÇ ÖNÜ' : 'TURNUVA · MAÇ ÖNÜ';
       else if (d.online) $('izlemeUst').textContent = 'ONLINE MAÇ · MAÇ ÖNÜ';
       $('izleBuyuk').addEventListener('click', (e) => {
         const b = e.target.closest('[data-izle]'); if (!b) return;
-        izle = b.dataset.izle; try { localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ }
-        secilen = izle;
+        izle = b.dataset.izle; try { if (izle !== 'canli') localStorage.setItem('nxDraftIzle', izle); } catch { /* ignore */ }
+        $('izleBuyuk').querySelectorAll('[data-izle]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      });
+      $('macBaslat').addEventListener('click', () => {
         unlockMatchSounds();
-        if (!hazir) { b.closest('#izleBuyuk').querySelectorAll('[data-izle]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); return; }
+        secilen = izle;
+        $('macBaslat').disabled = true;
+        if (!hazir) {
+          $('macBaslat').textContent = 'RAKİP BEKLENİYOR…';
+          $('izleBuyuk').querySelectorAll('button').forEach(x => { x.disabled = true; });
+        }
         basla();
       });
     }

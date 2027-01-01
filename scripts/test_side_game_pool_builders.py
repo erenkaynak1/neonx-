@@ -56,6 +56,7 @@ def create_fixture(path: Path, player_count: int = 300) -> None:
           date DATE, competition_id VARCHAR, goals INTEGER, assists INTEGER,
           yellow_cards INTEGER, red_cards INTEGER
         );
+        CREATE TABLE games(game_id INTEGER, home_club_id INTEGER, away_club_id INTEGER);
         """
     )
     leagues = list(xox_builder.LEAGUE_ALIASES)
@@ -120,6 +121,12 @@ def create_fixture(path: Path, player_count: int = 300) -> None:
                     0,
                 )
             )
+    # one match of player 10_000 against 141 (Galatasaray) written on the opponent's side; he plays on for his own club a day later
+    appearance_rows.append(("a-wrong", 999_001, 10_000, 141, date(2024, 7, 31), "L1", 0, 0, 0, 0))
+    # player 10_003 really moved: his only matches for the new club are not against the old one
+    appearance_rows.append(("a-moved", 999_002, 10_003, 141, date(2024, 9, 1), "L1", 0, 0, 0, 0))
+    own = club_rows[0][0]
+    connection.executemany("INSERT INTO games VALUES (?, ?, ?)", [(999_001, own, 141), (999_002, 141, 114)])
     connection.executemany("INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", player_rows)
     connection.executemany("INSERT INTO appearances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", appearance_rows)
     connection.close()
@@ -186,6 +193,9 @@ class SideGamePoolPipelineTest(unittest.TestCase):
             validator.validate_xox(xox, xox_meta, rules, {row["id"] for row in master}, 100)
             validator.validate_career(career_meta, 100)
             self.assertEqual(len(master), 300)
+            clubs_of = {row["id"]: row["club_ids"] for row in master}
+            self.assertNotIn(141, clubs_of[10_000], "a match written on the opponent's side is no club link")
+            self.assertIn(141, clubs_of[10_003], "a real move keeps its club")
             self.assertEqual(len(xox), 300)
             self.assertEqual(master_meta["historical_player_count"], 100)
             self.assertEqual(xox_meta["historical_player_count"], 100)

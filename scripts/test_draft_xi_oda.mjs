@@ -2,7 +2,7 @@
 // bots fill to 8, picks are validated in order, a formation change re-places the team, every round is played from
 // the room's set-ups, and two phones (different local numbering) see the same tournament.
 import assert from 'node:assert/strict';
-import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { uygun, planTaktik } from '../draft-xi/ui/ortak.mjs';
 import { golKralligi } from '../draft-xi/ui/turnuva-ortak.mjs';

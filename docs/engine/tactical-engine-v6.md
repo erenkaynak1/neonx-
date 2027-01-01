@@ -1,5 +1,7 @@
 # Draft XI — taktik motoru v6
 
+> **Arşiv.** Klasik Draft motorunu anlatır; o motor 23 Aralık 2026'da (#284) kaldırıldı, aşağıdaki motor komutları artık çalışmaz. Bugünkü motor: `draft-xi/README.md`.
+
 Bu sürüm mevcut üretim motorunu değiştirir. Oyun sonucunu ayrı bir basitleştirilmiş test motoruyla üretmez. Football Manager'ın kapalı motorunun kopyası değildir; amaç mevcut faz tabanlı simülasyonda kararların tutarlı neden ve sonuçlara sahip olmasıdır.
 
 ## Değişen davranış

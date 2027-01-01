@@ -12,7 +12,7 @@
  // The waiting card has a .label row; the games' own old boot card (.card.center with only a spinner) does not,
  // so it no longer counts as ready and the loader stays up until the real menu appears.
  // data-ready="sel|sel" replaces the list (the NEON XI home: its own screens decide, not the legacy app inside it)
- const READY_ALL=['.fx-hero .fx-play','.aa-lobby','.fx-lobby','.fx-map','.hl-hero .hl-play','.hl-card','.boardWrap .cell','.scorebar','.metricTitle','.card.center > .label','.lobbyCenter','.gameTop','.menuPanel .menuMode','.sgm .sgm-mode','.nx-imp-menu .nx-imp-mode','#board .tile','.pitch','#game:not([hidden])','.error','.status.error:not(:empty)'];
+ const READY_ALL=['.fx-hero .fx-play','.aa-lobby','.fx-lobby','.fx-map','.hl-hero .hl-play','.hl-card','.boardWrap .cell','.scorebar','.metricTitle','.card.center > .label','.lobbyCenter','.lobi','.gameTop','.menuPanel .menuMode','.sgm .sgm-mode','.nx-imp-menu .nx-imp-mode','.player-list','.peel-caption','.og-timer','#board .tile','.pitch','#game:not([hidden])','.error','.status.error:not(:empty)'];
  const READY=me.dataset.ready?me.dataset.ready.split('|'):READY_ALL;
  const font=f=>new URL('../assets/ui/fonts/'+f,me.src).href;
  const css=`

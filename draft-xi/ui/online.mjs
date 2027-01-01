@@ -11,7 +11,7 @@ export function autoFromUrl() {
   const q = new URLSearchParams(location.search);
   if (q.get('nxAuto') !== '1' || !/^\d{4}$/.test(q.get('nxCode') || '')) return null;
   const info = { role: q.get('nxRole') === 'host' ? 'host' : 'guest', code: q.get('nxCode'), uid: clean(q.get('nxUid'), 64),
-    name: clean(q.get('nxName'), 16) || 'NEON Oyuncu', match: clean(q.get('nxMatch'), 120), opponent: clean(q.get('nxOpponent'), 64) };
+    name: clean(q.get('nxName'), 16) || 'NEON Oyuncu', match: clean(q.get('nxMatch'), 120), opponent: clean(q.get('nxOpponent'), 64), party: clean(q.get('nxParty'), 128) };
   info.me = info.role === 'host' ? 0 : 1;
   try { sessionStorage.setItem(KEY, JSON.stringify(info)); } catch { /* the draft still works; later pages need it */ }
   return info;
@@ -62,6 +62,9 @@ export function connectRoom(info, { onOpen, onData, onLost } = {}, patience = 30
     close() { st.closed = true; try { st.conn?.close(true); } catch { /* ignore */ } try { st.peer?.destroy(); } catch { /* ignore */ } },
   };
 }
+
+/** Address of the match page. A party's Rally counts a result only from a page that carries the party (party-rally-v1.js). */
+export const macAdresi = (online) => './mac.html?draft=1' + (online?.party ? '&nxParty=' + encodeURIComponent(online.party) : '');
 
 /** Result of an online match → leaderboards, head-to-head and rally (social/neon-social.js, party-rally-v1.js listen). */
 export function reportResult(info, myGoals, theirGoals) {

@@ -15,6 +15,7 @@ h1{font:800 26px/1.1 system-ui;margin:4px 0 6px;letter-spacing:.02em}h1 span{col
 .takim b{font:800 12px/1 system-ui;letter-spacing:.16em}
 .takim.a b{color:var(--a)}.takim.b b{color:var(--b)}
 select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--s2);padding:0 10px}
+a.go{display:grid;place-items:center;text-decoration:none}
 .go{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:12px;background:var(--a);color:#0a0f02;font:800 18px system-ui;letter-spacing:.12em;cursor:pointer}
 @media (max-width:520px){.kur-grid{grid-template-columns:1fr}}
 
@@ -74,7 +75,7 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 .kutlama b{font:900 44px/1 system-ui;letter-spacing:.06em;color:var(--a);text-shadow:0 0 24px rgba(186,255,24,.7)}
 .kutlama.b b{color:var(--b);text-shadow:0 0 24px rgba(47,224,255,.7)}
 .kutlama span{font:700 16px/1.2 system-ui}
-.anlik{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);padding:8px 16px;border-radius:10px;background:rgba(7,11,10,.85);border:2px solid var(--b);color:#fff;font:900 26px/1 system-ui;letter-spacing:.08em;animation:gir .25s ease;pointer-events:none}
+.anlik{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);padding:8px 16px;border-radius:10px;background:rgba(7,11,10,.85);border:2px solid var(--b);color:#fff;font:900 26px/1 system-ui;letter-spacing:.08em;animation:gir .25s ease;pointer-events:none}
 .anlik.red{border-color:var(--red);color:var(--red)}.anlik.yel{border-color:var(--yel);color:var(--yel)}
 .tekrar{position:absolute;top:10px;left:10px;padding:4px 8px;border-radius:6px;background:var(--red);color:#fff;font:800 11px/1 system-ui;letter-spacing:.14em}
 
@@ -100,14 +101,9 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 @media (max-width:899px) and (max-height:720px){.saha-panel,.ist-panel{max-height:52dvh}}
 
 /* full time */
-.son-skor{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:16px;border-radius:14px;background:var(--s1);border:1px solid var(--line);margin-bottom:12px}
-.son-skor .a{color:var(--a);font-weight:800}.son-skor .b{color:var(--b);font-weight:800;text-align:right}
-.son-skor strong{font:900 36px/1 system-ui;font-variant-numeric:tabular-nums}
-.son-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.son-grid>div{padding:12px;border-radius:14px;background:var(--s1);border:1px solid var(--line)}
 .puan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}
 .puan b{font-variant-numeric:tabular-nums}.puan.motm{color:var(--yel)}
-@media (max-width:640px){.son-grid{grid-template-columns:1fr}}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-property:opacity,color,background-color,border-color,box-shadow!important}}
 
 /* viewing modes */
@@ -241,6 +237,173 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 .pt b{min-width:34px;padding:3px 0;border-radius:6px;text-align:center;font:800 12.5px/1 system-ui;font-variant-numeric:tabular-nums;color:#0a0f0a}
 .pt b.p1{background:var(--a)}.pt b.p2{background:#7fdc6a}.pt b.p3{background:#c9d2cc}.pt b.p4{background:#ffb0a0}
 .pt details small{display:block;padding:4px 6px 6px 36px;color:var(--mut);font-size:11.5px;line-height:1.35}
-.son-grid{grid-template-columns:1fr}   /* players get the full width: names are not cut */
+
 /* the social button sat on top of SONUCA ATLA: the match itself is full screen, social stays on the pre-match and full-time screens */
-body:has(#mac:not([hidden])) .nx-social-launch{display:none}
+/* the floating "SOSYAL" button lay on top of "MAÇA ÇIK" */
+body:has(:is(#mac,#izleme):not([hidden])) .nx-social-launch{display:none!important}
+/* result: rematch / change tactics / new draft (bot and same-phone drafts) */
+.son-tuslar{display:grid;gap:10px;margin-top:14px}
+.son-tuslar .go{margin-top:0}
+.son-tuslar .go[hidden]{display:none}
+.go.ikincil{background:transparent;color:var(--a);box-shadow:inset 0 0 0 2px var(--a)}
+@media (min-width:560px){.son-tuslar{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}}
+/* the event banner (KURTARIŞ!, OFSAYT …) sits above the centre so it never covers the minute shown between highlights */
+
+/* ══ 2026-12-26: calm pass, mobile first. The NEON XI faces (Barlow / Barlow Condensed) on the board, the panels and the
+   controls; on a phone the pitch gets the full width and the stats share the lower panel with the commentary (the
+   İSTATİSTİK button switches them) instead of a 9px column beside the pitch. The pitch canvas itself is unchanged. ══ */
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/Barlow-Medium.woff") format("woff")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/Barlow-SemiBold.woff") format("woff")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/BarlowCondensed-Bold.woff") format("woff")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:normal;font-display:swap;src:url("../../assets/ui/fonts/BarlowCondensed-ExtraBold.woff") format("woff")}
+:root{--disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{font-family:var(--body)}
+.mac{height:100vh;height:100dvh}
+/* board */
+.tabela{padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(186,255,24,.07),var(--s1) 32%,var(--s1) 68%,rgba(47,224,255,.07))}
+.tk .ad{font:700 18px/1.1 var(--disp);letter-spacing:.03em;text-transform:uppercase}
+.tk .ad::before,.tk.b .ad::after{width:8px;height:8px;box-shadow:none}
+.tk .golcu{font:500 12px/1.25 var(--body)}
+.skor{font:800 34px/1 var(--disp);box-shadow:none}
+.skor small{font:700 13px/1 var(--disp);letter-spacing:.06em}
+.saat em{font-size:11px;letter-spacing:.08em}
+.canli-nokta{box-shadow:none}
+.baski{height:3px}
+.baski b{box-shadow:none}
+/* panels */
+.panel-baslik{font:700 13px/1 var(--disp);letter-spacing:.12em}
+.panel-baslik i{box-shadow:none}
+#spiker li{font-size:15px;line-height:1.45}
+#spiker li time{font:700 13px/1.6 var(--disp)}
+#spiker li.build{font-size:14px}
+#spiker li.reason,#spiker li.obs{font-size:14px}
+.st{font-size:14px}
+.st em{font-size:13px}
+/* controls */
+.kontrol{padding:8px max(10px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.kontrol button{min-height:48px;font:700 15px/1 var(--disp);letter-spacing:.1em;transition:background-color .15s,border-color .15s,transform .16s cubic-bezier(.2,.8,.2,1)}
+.kontrol button:active{transform:scale(.97)}
+#istAc[aria-expanded="true"]{border-color:var(--a);color:var(--a)}
+.gol-serit{font:700 15px/1 var(--body)}
+.gol-serit b{font:800 14px/1 var(--disp)}
+.kutlama b{font-family:var(--disp)}
+.anlik{font-family:var(--disp);font-weight:800}
+.tekrar{font:700 12px/1 var(--disp)}
+
+@media (max-width:899px){
+  .tk .ad{font-size:16px}
+  .tk .golcu{font-size:11px}
+  .skor{font-size:30px}
+  .paneller{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+  .saha-panel{grid-column:1;grid-row:1;justify-self:center;width:auto;height:min(58dvh,calc((100vw - 16px) * 105 / 68));max-height:none;aspect-ratio:68/105}
+  .ist-panel,.spiker-panel{grid-column:1;grid-row:2;max-height:none;align-self:stretch}
+  .ist-panel:not(.acik){display:none}
+  .paneller:has(.ist-panel.acik) .spiker-panel{display:none}
+  .ist-panel{padding:0 12px 8px}
+  .ist-panel .panel-baslik{font-size:13px;letter-spacing:.12em;padding:10px 0 8px}
+  .ist-panel .st{grid-template-columns:3ch minmax(0,1fr) 3ch;gap:8px;font-size:14px;margin-bottom:8px}
+  .ist-panel .st em{font-size:13px;line-height:1.2}
+  .ist-panel .st em .uzun{display:inline}.ist-panel .st em .kisa{display:none}
+  .ist-panel .st .bar{height:4px;margin-top:-4px}
+  #istAc{display:block}
+  #spiker li{font-size:14.5px}
+}
+@media (max-width:899px) and (max-height:720px){.saha-panel{height:min(50dvh,calc((100vw - 16px) * 105 / 68));max-height:none}}
+/* full time: same faces, no italics or glows, nothing under 11px */
+.son h2{font:700 15px/1 var(--disp);letter-spacing:.12em}
+.son-analiz h3{font-weight:700;letter-spacing:.12em}
+.son-analiz h3::before{width:3px;box-shadow:none}
+.an-taraf > b{font-style:normal;font-weight:700}
+.motm-kart .etiket{font:700 12px/1 var(--disp);letter-spacing:.12em}
+.motm-kart .ad{font:700 24px/1.1 var(--disp);letter-spacing:.02em}
+.motm-kart strong{font:800 34px/1 var(--disp)}
+.pt h3{font:700 14px/1.2 var(--disp);letter-spacing:.04em}
+.pt .mv{font:700 11px/1 var(--disp)}
+.pt b{font:700 14px/1 var(--disp)}
+.pt details small{font-size:12.5px}
+.go{font:700 19px/1 var(--disp)}
+.son-linkler{font-family:var(--disp);font-size:15px}
+
+/* Keep the original mobile pitch height. The end boards use the two 8px grid gutters. */
+.paneller .saha-panel{border-radius:5px;min-width:0}
+@media (max-width:899px){
+  .paneller .saha-panel{width:100%;aspect-ratio:auto;box-sizing:content-box;padding-block:7px;margin-block:-7px}
+  #saha{position:absolute;inset:0}
+}
+
+@media (max-width:899px) and (orientation:landscape) {
+  .canli-test .paneller{grid-template-columns:minmax(0,1.7fr) minmax(195px,1fr);grid-template-rows:minmax(0,1fr)}
+  .canli-test .paneller .saha-panel{height:100%;padding:0;margin:0}
+  .canli-test .ist-panel,.canli-test .spiker-panel{grid-column:2;grid-row:1;min-height:0;overflow-y:auto}
+  .canli-test .tabela{padding-block:max(2px,env(safe-area-inset-top)) 5px}
+  .canli-test .kontrol{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+  .canli-test .kontrol button{min-height:40px;padding-block:4px}
+}
+/* Full-time report */
+.son{
+  max-width:1080px;overflow-wrap:anywhere;
+  padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(80px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))
+}
+.son-hero{
+  border:1px solid var(--line);border-radius:18px;text-align:center;padding:18px 10px 26px;
+  background:
+    radial-gradient(circle at 50% 65%,transparent 54px,#ffffff0b 55px 56px,transparent 57px),
+    linear-gradient(90deg,transparent calc(50% - 1px),#ffffff0a 50%,transparent calc(50% + 1px)),
+    linear-gradient(105deg,#baff1826,transparent 35% 65%,#2fe0ff24),
+    repeating-linear-gradient(115deg,#ffffff02 0 26px,transparent 26px 52px),#0d1316
+}
+.son #sonBaslik{font-size:13px;letter-spacing:.2em;color:#c1cecc;margin-bottom:8px}
+.son-skor{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(6px,3vw,36px)}
+.son-skor span{font:700 clamp(17px,3vw,30px)/1.1 var(--disp)}
+.son-skor .a,.son-legend .a{color:var(--a);text-align:right}
+.son-skor .b,.son-legend .b{color:var(--b);text-align:left}
+.son-skor strong{font:800 clamp(36px,7vw,68px)/1 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.son-skor i{font-style:normal;color:#95a39e;font-size:.65em;vertical-align:12%}
+.son-tuslar{margin:12px 0 16px;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.son-tuslar .go{min-height:46px;font-size:clamp(14px,2vw,17px);letter-spacing:.04em;padding:6px;border-radius:10px}
+.son-tuslar .ikincil{color:var(--fg);background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.son-tuslar button:hover{filter:brightness(1.15)}
+.son-sec{display:none}
+.son-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.son-grid> *{margin:0;min-width:0;border:1px solid var(--line);border-radius:16px;padding:20px;background:linear-gradient(150deg,#141a1e,#0c1013)}
+.son-grid h2,.son-analiz h3{font:700 16px/1.2 var(--disp);letter-spacing:.09em;color:var(--fg);margin:0 0 16px}
+.son-analiz h3::before{display:none}
+.an-baslik{font-size:16px;line-height:1.45;text-wrap:pretty}
+.an-grid{grid-template-columns:1fr;gap:16px}
+.an-taraf{border-top:1px solid var(--line);padding-top:16px}
+.an-taraf > b{margin-bottom:12px;line-height:1.15}
+.an-taraf li{font-size:14px;line-height:1.5}
+.son-legend{display:flex;justify-content:space-between;gap:16px;font:700 15px/1.2 var(--disp);margin-bottom:12px}
+.son-legend .a{text-align:left}.son-legend .b{text-align:right}
+#sonIst .st{grid-template-columns:5ch minmax(0,1fr) 5ch;margin-bottom:9px;font-weight:700;line-height:1.4}
+#sonIst .st:last-child{margin:0}
+#sonIst .st span:nth-of-type(2){text-align:right}
+#sonIst em{color:#bcc8c7;font-weight:500}
+#sonIst .bar{height:4px;background:#263035}
+#sonIst .bar i{box-shadow:inset -1px 0 var(--s1)}
+#sonIst .bar u{box-shadow:inset 1px 0 var(--s1)}
+#sonPuan{grid-column:1/-1}
+#sonPuan .pt details summary{min-height:40px;font-size:14px}
+#sonPuan .pt .ad,#sonPuan .pt h3{white-space:normal}
+#sonPuan .pt h3{font-size:16px}
+@media(max-width:759px){
+  .son-hero{padding:14px 8px 20px}
+  .son-grid{grid-template-columns:minmax(0,1fr)}
+  .son-grid>*{padding:15px}
+  .son-grid>:not(.secili){display:none}
+  .son-sec{display:flex;border-bottom:1px solid var(--line);margin:0 0 12px}
+  .son-sec button{flex:1;min-height:44px;background:none;color:#a3b1b5;border:0;border-bottom:3px solid transparent;font-weight:700;font-size:14px;cursor:pointer}
+  .son-sec [aria-pressed=true]{border-color:var(--a);color:var(--a)}
+  .son-tuslar{margin-bottom:4px}
+  .an-baslik{font-size:15px}
+}
+@media(max-width:540px){
+  .puan-iki{grid-template-columns:minmax(0,1fr);gap:18px}
+  .son-tuslar .go{letter-spacing:0;padding:6px 3px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sonIst .bar{animation:son-bar .38s ease-out}
+  @keyframes son-bar{from{transform:scaleX(0)}}
+}
+/* page to page fade: see neon-arcade-ui-v1.css */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

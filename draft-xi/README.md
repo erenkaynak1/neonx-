@@ -39,6 +39,65 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Motor 0.7.1 · bire bir, ceza sahası şutları, ofsayt, duran top, xG (2026-12-25)
+
+Denetim raporunun kalan motor bulguları. 800 maçlık pano (kulüp kadroları, karışık planlar; önce 0.7.0 → sonra 0.7.1):
+
+| | önce | sonra | gerçek |
+|---|---|---|---|
+| gol / maç | 2,96 | 2,78 | ~2,7 |
+| şut / takım | 10,8 | 11,2 | 12–14 |
+| şut türleri: ceza sahası / uzak / kafa / bire bir | %32 / %26 / %26 / %16 | %42 / %27 / %21 / %9 | ~%50 / %33 / %15 / %7 |
+| gol türleri: bire bir / ceza sahası / kafa | %33 / %25 / %23 | %22 / %35 / %23 | ~%15 bire bir |
+| penaltı / maç | 0,22 | 0,28 | ~0,3 |
+| ofsayt / maç | 2,97 | 2,43 | ~2 |
+| en çok şut atanın takım şutlarındaki payı (medyan) | %42 | %40 | %25–35 |
+| hat-trick / maç | 0,086 | 0,074 | ~0,035 |
+| xG / takım (gol / takım) | 0,73 (1,40) | 1,42 (1,39) | xG ≈ gol |
+| +8 güç farkıyla galibiyet | %83 | %82 | %75–80 |
+
+- **Bire bir**: kazanılan her ara pası koşusu kaleciyle yalnız kalmak demekti. Artık yarışı açık farkla kazanan (yarısı) yalnız kalır; ötekinde rakip omzundadır: çoğunlukla baskı altında ceza sahasından vurur (bloklanabilir), yoksa oyun sürer.
+- **Ceza sahası şutları**: ceza sahasında boştaki oyuncu daha sık vurur (17/12 → 30/21), ceza sahası dışından şut ağırlığı 19 → 23. Sık şut atan oyuncunun sonraki şutu biraz daha zor (her şut −%15, en az %25), pas da ona biraz daha az gider.
+- **Ofsayt**: orta ve alçak blokta ofsayt toleransı 4/6 (önce 2/4); ara pası iki katına çıktığı için ofsayt 3'e yükselmişti.
+- **Penaltı**: ceza sahası içindeki faul payı %12 → %15.
+- **Duran top**: korner köşe bayrağından, ceza sahası yakınındaki serbest vuruş ortası faulün yerinden kullanılır (önce düello kullananın durduğu yerden ölçülüyordu). Kafa topu kazanan her zaman kaleye vurmaz: uzaktan, dar açıdan, kötü toptan indirir ya da uzatır (temel olasılık %95 → %75, en çok %90). Kafa şutu payı %26 → %21, kafa golü payı %23'te kaldı.
+- **Yerleşme (posn)**: ceza sahası şutunda bitiricilik 70, yerleşme 15, ilk dokunuş 15 (önce 80/0/20); rakip yarı sahada yerleşmesi iyi oyuncu pas seçiminde ±1,5 m daha boş sayılır. Ayna testinde ±15 yerleşme: galibiyet %29/%33 → %32/%38.
+- **xG**: her şut için (bloklanan ve dışarı giden dahil), zarı atmadan önce, ortalama vuruşla hesaplanır; penaltının xG'si de sayılır. Önce yalnızca isabetli şutlarda ekleniyordu, bu yüzden golün yarısıydı. Zar sırası değişmedi.
+- Ekran: ara pasının peşindeki rakibin faulü artık pastan sonra kaydedilir (önce pastan önceydi: top hâlâ pasörün ayağındayken serbest vuruş oradan, 60–90 m öteden kullanılıyordu; 8 maçlık ölçümde topun 40 m/sn'yi aştığı adım 139 → 4, eski motorda 2).
+- Taraf simetrisi: aynı kadro iki tarafta, 800 maç %34,9 / %36,0; kulüp başına 60 kulüp × 24 maç ev/deplasman farkı gürültü düzeyinde (eski motorla aynı).
+- Kalan: şut sayısı hâlâ gerçeğin biraz altında (11,2), en çok şut atanın payı ve hat-trick yüksek, +8 güç farkı %82.
+
+## Maç ekranı: korner yerleşimi, kanat planının eni (2026-12-26)
+
+- **Korner**: ceza sahasındaki her oyuncunun kendi noktası var (forma sırasıyla `i % 6` / `i % 7` dağıtılıyordu, iki oyuncu aynı noktaya düşüyordu). Hücum: ön direk, arka direk, altı pas ortası, penaltı noktası, geç gelen, ceza sahası ağzı. Savunma: altı pas çizgisinde bölge, önünde ikinci hat, ağızda bir kişi. Savunmacı adamını bir adım öteden tutar (rakibinin durduğu yere ve koştuğu noktaya en az 2,2 m; topa giden ve kaleci hariç, top havadayken değil); takım arkadaşları arasında en az 2,2 m (barajda ve gol sevincinde 1,6 m kalır).
+  - 12 maçlık uzun özet, korner kurulumunun her karesi: 2 m içindeki oyuncu çifti 5,3 → 1,1; 1,5 m içindeki 3,0 → 0,6.
+  - 8 maçlık ekran ölçümü (`draft_xi_fizik_olcum.mjs 8 uzun`, önce → sonra): itişme adımı 20 494 → 16 889, zaman aşımı 5 → 5, sahipsiz top sıçraması 4 → 0, ışınlanma 0 → 0, izleme süresi 10,7 → 10,8 dk. Orta düellosu görsel eşleşmesi aynı (iniş farkı p90 0,00 m, karşılayanın topa uzaklığı medyan 0,05 → 0,04 m).
+- **Kanat planının orta sahada dar görünmesi bir ölçüm yanılgısıydı**: top aynı yerdeyken kanat planı dengeli kadar geniş (top kenardayken 46,2 m / 44,7 m, ortadayken 48,7 m / 51,4 m). Kanat planı topu daha sık kenarda tutuyor (2060 / 1395 kare) ve top kenardayken uzak taraf doğal olarak daralıyor; ortalamayı düşüren bu. Kod değişmedi.
+
+## Maç ekranı: top hızı, bekleyişler, yürüyüş, destek (2026-12-25)
+
+Denetim raporunun 4. paketi. Sadece görsel katman değişti (`ui/mac/taktik.mjs`, `ui/mac/yonetmen.mjs`); motor, sonuçlar, olasılıklar aynı. Ölçüm: 24 maçlık uzun özet, ekrandaki 22 oyuncu ve top (önce → sonra):
+
+| | önce | sonra |
+|---|---|---|
+| top 40 m/sn'yi aşan adım | 1802 | 5 |
+| 35 m+ havadan topun en yüksek hızı (ort.) | 23,3 m/sn | 20,3 m/sn |
+| zaman aşımına düşen bekleyiş (serbest vuruş, aut, ikinci top…) | 69 | 17–21 |
+| topa 30 m+ uzaktaki oyuncunun yürüdüğü süre | %32 | %58 |
+| topu tutanın 15 m içinde 2+ takım arkadaşı | %49 | %60 |
+| kontra planı savunurken orta sahada top taşıyana en yakın oyuncu | 11,6 m | 8,8 m |
+| kanat planı son üçte birde hücum eni (dengeli) | 50,2 m (50,3) | 52,0 m (49,9) |
+| savunma hattının düzlüğü (std, medyan / p90) | 1,72 / 7,89 m | 1,79 / 8,18 m |
+
+- **Top hızı**: havadan top yerden en fazla ortalama 26 m/sn, yerden top 22 m/sn gider. Motor duran top ortasının süresini köşe bayrağından değil kullananın durduğu yerden ölçüyor; 40 m'lik korner 0,6 sn'de (70 m/sn) uçuyordu. Kaleciden, direkten, bloktan seken top en fazla 24 m/sn, sekip yuvarlanan 18 m/sn.
+- **Bekleyişler**: serbest vuruşta 9,15 m içindeki oyuncu topun tam tersine, koşarak çıkar (eskiden çemberin içinden yerine yürüyordu); kale vuruşunda rakip ceza sahasından koşarak çıkar, bekleme 4 sn; ikinci topa varış süresi oyuncunun gerçek hızıyla (durmadan kalkıp topta yavaşlayarak) hesaplanır, duran topa bir adım öteden uzanılır.
+- **Yürüyüş**: topa 30 m+ uzaktaki oyuncunun yeri en fazla 1,6 m/sn kayar (15–30 m: 5,5 m/sn); geri dönmesi gerekiyorsa koşar. Kanat planında topa sahip takımın kanat oyuncuları hızını korur (genişlik onların işi).
+- **Destek**: topu tutanın yanında üç (kısa pas planında dört) seçenek: içeride yan yana, arkasında, önünde koridorunda. Pas yoldayken başlarlar; stoperler yalnızca oyun kuruluşunda, kontrada yalnızca orta sahacılar gelir.
+- **Kontra / alçak blok**: alçak blok topa kendi yarı sahasından önce, orta blok kadar erken çıkar (eskiden yalnızca kendi yarısında, 11 m içindekine).
+- **Kanat planı**: uzak kanattaki kanat oyuncusunun ve bekin yeri çizgiye yakın, kanat oyuncusunun arkaya koşusu kendi koridorunda kalır. Son üçte birde dengeliden ~2 m geniş (önce aynıydı); orta üçte birde hâlâ dengeliden dar (45,8 m / 49,8 m), kalan iş.
+- Motor tarafı (duran top ortasının köşe bayrağından ölçülmesi) 0.7.1'de yapıldı; kafa şutu sayısı da birlikte azaltıldı.
+- Özet süreleri ölçüldü (1x): önemli anlar 5,9 dk, uzun özet 11,1 dk (etiketlerde ≈ 4–5 ve ≈ 7 dk yazıyordu); mod seçimindeki etiketler ve süre çubukları buna göre.
+
 ## Maç ekranı: takım bir bütün, akıcı hareket (2026-12-17)
 
 Sorun (kullanıcı, Codex önerisiyle): takımlar bir bütün olarak hareket etmiyor, savunma dağınık, gerçek futbolda görülmeyen hareketler var (FM 2D gibi akıcı değil). Sadece görsel katman değişti; **motor (`engine/`), sonuçlar ve olasılıklar, oyuncu güçleri, kimya, taktiklerin motora etkisi, draft, online eşleme, saha ve tribün, renkler aynı** (`git diff draft-xi/engine` boş).
@@ -210,7 +269,7 @@ Plan ekranı: bekler artık dörtlü savunma hattında çizilir (topa sahip dizi
 ## Motor 0.5 · bitirişte çeşitlilik, kornerler, top sürüşü (2026-11-23)
 
 Sorunlar (kullanıcı): şutları hep aynı oyuncu çekiyor; top sürüşü kale ağzına kadar gidip geri dönüyor; topa kimse dokunmadan korner; kornerden kafa golü yok.
-Ölçüm: 400 draft maçı (FM havuzu) + eşit kadro (A–A) korner senaryoları.
+Ölçüm: 400 draft maçı (NEON XI havuzu) + eşit kadro (A–A) korner senaryoları.
 
 | | önce (0.4.1) | sonra (0.5.0) |
 |---|---|---|
@@ -237,20 +296,23 @@ Hedef (kullanıcı): eşit kadrolar, iki takım da dengeli → maç başına ~3 
 
 Değişenler: hat yüksekliğinin hücum karşılığı (alçak blok 10 m düşer, rakip yarı sahada destek az; yüksek hat paslarda derli toplu), alçak bloğa karşı uzaktan şut kolaylaşır; kapatılan alan +20/−10 ve +10/−20 (ortalamada eşit); sıklık çarpanları puan etkileri gibi birleşir (en fazla ×3); kısa pas daha isabetli ve son üçte birde şutu boğmuyor; kontra 2 aksiyon ×1,5, kontrayı kesen faulde sarı %30 (önce %60: kontra takımının rakibi maç başına 0,36 kırmızı görüyordu); uzun pas %40, ara pası okunmaya daha açık; serbest oyunun cezası hafifledi; temkinli müdahale −10; gole dönüşüm ×0,8.
 
-## Oyuncu havuzu: Excel (2026-11-23)
+## Oyuncu havuzu: NeonXI (2026-12-31)
+Yeni birincil kaynak `data/ozellik-kaynak/neonxi27.csv`: 100'lük 28 ham ve 14+4 birleşik yetenek, mevki puanları, güncel ve eski kulüpler. `python scripts/import_draft_xi_neon27.py <CSV>` mevcut Excel'e aktarır; ardından `python scripts/draft_xi_havuz_excel_oku.py` ile oyun havuzu üretilir. Birincil kimlik CSV'deki NX_… değeridir, görünen ad aynen korunur. Önceki ID yalnızca geçmiş kayıtları okumak için alias olarak saklanır; yaş, boy, ülke, ayak korunur ve tekil ad eşleşmesi zorunludur. Online eşleşmelerde aynı havuz sürümü gerekir. Eksik/kaleci çelişkili yeteneklerde eski puan korunur, kaynak durumu açıkça işaretlenir. Ana mevki ve 85+ ikincil uygunluk yeni kaynaktan gelir; uygunluk puanı genel oyuncu gücü değildir. Motor mevcut 14+4 birleşik nitelikleri doğrudan kullanır; 28 ham nitelik, 18 hazır birleşik nitelik ve mevki puanları ayrıca saklanır; yeni değeri olmayan oyuncunun kaynak nitelikleri null, motorun kullanılan puanları açıkça eski havuzdan gelir. Güncel kulüp tek ve geçerliyse CSV önceliklidir; çoklu, bilinmeyen veya aynı isimli farklı futbolcuyla eşleşen kulüplerde eski takım kullanılır. Geçmiş kulüplerin tarihleri ayrılır, tekrarlar/yer tutucular elenir ve eksik alan eski kayıtla doldurulur; lig yeni kulübe göre mevcut veri kaynağından eşleştirilir. Eski kalibrasyon betiği bu havuzdayken çalıştırılmaz.
 
-Oyunun kullandığı havuz **`data/eren-oyuncu-havuzu.xlsx`** dosyasıdır; `data/havuz-fm.mjs` ondan üretilir (Draft, Taktik, Maç ve İnceleme ekranları bunu okur).
+## Oyuncu havuzu: Excel (2026-11-23, tarihsel yöntem)
+
+Oyunun kullandığı havuz **`data/eren-oyuncu-havuzu.xlsx`** dosyasıdır; `data/havuz-neon.mjs` ondan üretilir (Draft, Taktik, Maç ve İnceleme ekranları bunu okur).
 
 - Düzenleme: Excel'de puan, mevki, kulüp, yaş vb. değiştir, satır ekle/sil, sonra `python3 scripts/draft_xi_havuz_excel_oku.py`. Hatalı hücre (1–99 dışı puan, bilinmeyen mevki, tekrar eden isim) varsa dosya yazılmaz, hatalar listelenir.
-- Kontrol: `python3 scripts/draft_xi_havuz_excel_oku.py --check` (CI'da çalışır) + `node scripts/test_draft_xi_pool_fm.mjs`.
+- Kontrol: `python3 scripts/draft_xi_havuz_excel_oku.py --check` (CI'da çalışır) + `node scripts/test_draft_xi_pool_neon.mjs`.
 - Excel'i havuzdan yeniden üretmek: `python3 scripts/draft_xi_havuz_excel.py`.
-- Mantık hatası düzeltmesi: `python3 scripts/draft_xi_havuz_duzelt.py --database <transfermarkt.duckdb>` (açık veri seti: dcaribou/transfermarkt-datasets). Yaş/boy/ayak, maç kadrolarından mevki (3-5'li savunmada kanat bek), 2025-26'yı bitirdiği kulüp, gollerden zayıf ayak, özellik çelişkileri (mevki grubu tutarlılık modeli + eski açık veri havuzu), kaleci derinliği ve kimliği eşleşen dışarıda kalanlar. Her değişiklik `data/fm-kaynak/duzeltmeler.json`'a ve Excel'in **Düzeltmeler** sayfasına yazılır; ikinci çalıştırmada yeni değişiklik çıkmaz.
-- Değerlerin kaynağı: kullanıcının FM özellik listeleri (`data/fm-kaynak/partiler/*.csv`), `scripts/fm_havuz_birlestir.py` ile birleştirilip `scripts/build_draft_xi_havuz_fm.py` ile 14+4 özelliğe çevrildi. Ölçek dönüşümü `scripts/draft_xi_fm_olcek.py`: mevki grubuna göre eşit yüzdelik eşleme, uçlar kırpılmaz (çapraz doğrulamada eski havuza fark 5,87 → 4,94); düzeltme betiği dönüşümü düzeltilmiş mevkilerle yeniden uygular. Bu dönüştürücü havuzu sıfırdan yazar; Excel'de elle yapılan düzeltmeler üzerine yazılmasın diye yeni FM partisi eklendiğinde yeni oyuncular Excel'e eklenir, sonra Excel okunur.
+- Mantık hatası düzeltmesi: `python3 scripts/draft_xi_havuz_duzelt.py --database <transfermarkt.duckdb>` (açık veri seti: dcaribou/transfermarkt-datasets). Yaş/boy/ayak, maç kadrolarından mevki (3-5'li savunmada kanat bek), 2025-26'yı bitirdiği kulüp, gollerden zayıf ayak, özellik çelişkileri (mevki grubu tutarlılık modeli + eski açık veri havuzu), kaleci derinliği ve kimliği eşleşen dışarıda kalanlar. Her değişiklik `data/ozellik-kaynak/duzeltmeler.json`'a ve Excel'in **Düzeltmeler** sayfasına yazılır; ikinci çalıştırmada yeni değişiklik çıkmaz.
+- Değerlerin kaynağı: NEON XI özellik listeleri (`data/ozellik-kaynak/partiler/*.csv`), `scripts/ozellik_partileri_birlestir.py` ile birleştirilip `scripts/build_draft_xi_havuz_neon.py` ile 14+4 özelliğe çevrildi. Ölçek dönüşümü `scripts/draft_xi_olcek.py`: mevki grubuna göre eşit yüzdelik eşleme, uçlar kırpılmaz (çapraz doğrulamada eski havuza fark 5,87 → 4,94); düzeltme betiği dönüşümü düzeltilmiş mevkilerle yeniden uygular. Bu dönüştürücü havuzu sıfırdan yazar; Excel'de elle yapılan düzeltmeler üzerine yazılmasın diye yeni özellik partisi eklendiğinde yeni oyuncular Excel'e eklenir, sonra Excel okunur.
 
 ## Oyuncu havuzu (ilk geçiş, 2026-11-21)
 
 - `data/havuz.mjs`: aktif NEON XI havuzundan (502 oyuncu) üretildi. Kaynak kopyası `data/kaynak-havuz.json`, dönüştürücü `scripts/build_draft_xi_pool.mjs` (`--extract` canlı oyundan yeniden çeker).
 - Eski 7 değer (hız, pas, şut, dribling, savunma, kafa, oyun zekâsı) + orta açma → v2'nin 14 özelliği formülle; kaleciler 4 değerden. Ayak, zayıf ayak ve boy **tahmini** (mevki ve kafa değerinden).
-- 236 oyuncunun değerleri dış bir kaynaktan (FMInside FM26) türetilmiş; `kaynak` alanında işaretli, kalıcı havuzda kendi değerlerimizle değiştirilecek.
+- İlk havuzun ham arşivi (`data/kaynak-havuz-v1.json`), onu yeniden üreten eski betikler ve formül ağırlıkları 2026-12-23'te depodan kaldırıldı; oyun ve araçlar kullanmıyordu.
 - Bilinen eksik: canlı oyundaki Süper Lig güncellemesi açılışta hata verdiği için havuzda yalnızca 9 Süper Lig oyuncusu vardı; düzeltildi (2026-11-21), şimdi 35.
 - Test: `scripts/test_draft_xi_pool.mjs` (her oyuncu motora uygun; rastgele kadrolarla maçlar hatasız).

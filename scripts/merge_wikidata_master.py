@@ -22,15 +22,21 @@ from __future__ import annotations
 import json
 import math
 import re
+import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "oyuncu_verisi"))
+from ad import benzerlik  # noqa: E402  name similarity, shared with the data audit
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 META = ROOT / "side-games" / "data" / "master" / "transfermarkt-meta.json"
 SUPPLEMENT = ROOT / ".tmp-wikidata" / "wikidata-supplement.json"
 WORLD_CUPS = ROOT / ".tmp-wikidata" / "world-cups.json"  # from build_world_cups.py (optional)
+KANIT = ROOT / "scripts" / "oyuncu_verisi" / "kanit-milli.json"  # World Cup squads and international goals, from open data
 INFOBOX = ROOT / ".tmp-wikipedia" / "infobox.json"  # from build_wikipedia_infobox.py (optional)
 REEP = ROOT / ".tmp-reep" / "links.json"  # from build_reep_links.py (optional)
 
@@ -59,6 +65,60 @@ COUNTRY_FIX = {
 }
 
 
+def published() -> dict[str, dict[str, Any]]:
+    """The pool in the last commit, by player ID: what the games show now. Empty outside a git checkout."""
+    r = subprocess.run(["git", "show", f"HEAD:{MASTER.relative_to(ROOT).as_posix()}"], cwd=ROOT, capture_output=True)
+    return {str(p["id"]): p for p in json.loads(r.stdout)} if r.returncode == 0 else {}
+
+
+def career_layer() -> dict[str, str]:
+    """{player ID: birth date} of the shared career numbers. Three games find a player's numbers by ID and birth date together."""
+    return {str(r[0]): r[1] for f in sorted(MASTER.parent.glob("career-v1/part-*.json")) for r in json.loads(f.read_text(encoding="utf-8"))}
+
+
+def pick_birth(wd: dict[str, Any], proof: dict[str, Any] | None, old: dict[str, Any] | None, career: str | None = None) -> str | None:
+    """Wikidata can carry two birth dates for one player. The one his career numbers are filed under, else the one a World Cup squad
+    list confirms, else the one already published, else the earliest."""
+    options = [b[:10] for b in wd.get("birth_dates") or [wd.get("birth_date")] if b]
+    published_date = old.get("birth_date") if old else None
+    for b in (career, *((proof or {}).get("dk") or {}).get("dogum", {}).values(), published_date):
+        if b in options:
+            return b
+    return wd.get("birth_date")
+
+
+def pick_country(proof: dict[str, Any] | None, old: dict[str, Any] | None, wikidata: str | None) -> str | None:
+    """Country for a player Transfermarkt has none for. The World Cup squads he was in decide; a player of two countries (Altafini) keeps the
+    published one. Wikidata's figures come last: for Izet Hajrović it has one match for Switzerland and no number for Bosnia."""
+    from duzelt import tek_ulke  # here, not above: duzelt.py imports first_team from this file
+    from ortak import tm_ulkeleri, ulke_esit
+    dk = (proof or {}).get("dk")
+    if not dk or dk["eslesme"] == "ad+ülke, doğum farklı":
+        return wikidata
+    when = f"{dk['yil'][-1]}-07-01"; before = (old or {}).get("nationality")
+    if before and any(ulke_esit(before, c) for team in dk["takim"] for c in tm_ulkeleri(team, when)):
+        return before
+    return tek_ulke(dk["takim"], when) or wikidata
+
+
+def same_person(row: dict[str, Any], wd: dict[str, Any], wd_countries: set[str]) -> bool:
+    """The birth dates differ. Is it still the player whose Transfermarkt ID Wikidata records?
+
+    One differing digit used to be enough to drop the link, and with it the player's clubs and World Cups: about 1,000 players,
+    Pepe, Ibrahim Sangaré and Alireza Beiranvand among them. The name must agree now, and the difference must look like a slip:
+    one digit, one part of the date, day and month swapped, only the year known, or a neighbouring year with the same country."""
+    a, b = row.get("birth_date") or "", wd.get("birth_date") or ""
+    if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) and re.match(r"\d{4}-\d{2}-\d{2}", b)):
+        return False
+    names = [n for n in (wd.get("label_en"), wd.get("label_tr")) if n]
+    if not any(benzerlik(row.get("name") or "", n) >= 0.9 for n in names):
+        return False
+    (y, m, d), (y2, m2, d2) = a.split("-"), b[:10].split("-")
+    slip = (sum(p != q for p, q in zip(a, b[:10])) == 1 or (y != y2) + (m != m2) + (d != d2) == 1
+            or (y == y2 and (m, d) == (d2, m2)) or (y == y2 and "01-01" in (a[5:], b[5:10])))
+    return slip or (abs(int(y) - int(y2)) <= 1 and row.get("nationality") in wd_countries)
+
+
 def position_of(labels: list[str]) -> tuple[str, str | None]:
     text = " ".join(labels).lower()
     if "goalkeeper" in text:
@@ -82,12 +142,22 @@ def position_of(labels: list[str]) -> tuple[str, str | None]:
 RESERVE_TEAM = re.compile(
     r"(\s(B|C|II|III|IV)$|\bU-?\d{2}s?\b|\bUnder[- ]?\d{2}s?\b|\bSub-?\d{2}\b|\bYouth\b|\bAcadem(y|ia)\b|\bJuvenil|"
     r"\bPrimavera\b|\bReserves?\b|\bCastilla\b|\bAtl[eè]tic$|^Jong\s|\bJunior Team\b|\bNext Gen\b|\bAmateure\b|\bJugend\b|"
-    r"\bFutures\b|\bDevelopment Squad\b|\bB team\b)", re.I)
+    r"\bFutures\b|\bDevelopment Squad\b|\bB team\b"
+    # numbered and lettered second sides: "Bryne 2", "FC Zenit-2", "FC Shakhtar-3 Donetsk", "FC Flora II Tallinn", "Galatasaray A2"
+    r"|\s[23]$|-[23](?=\s|$)|\s(II|III)\s|\s[BC]\s+F\.?C\.?$|-B$|\bA2$|\bcantera\b"
+    # second sides with a name of their own (Spain, United States, Belgium, Italy)
+    r"|^Sevilla Atl[eé]tico$|\bMestalla$|^Atl[eé]tico (Malague|Madrile)ño$|^Deportivo Fabril$|\bCelta Fortuna$|\bRayo Cantabria$|"
+    r"\bElche.*\bIlicitano$|\bBarcelona Atl[eé]tico$|^Bilbao Athletic$|^Betis Deportivo\b|^Recreativo Granada$|\bMirandilla$|\bVetusta$|"
+    r"\b(Osasuna|Valladolid) Promesas$|^Deportivo Aragón$|^Real Monarchs\b|^Tacoma Defiance$|^Ventura County FC$|^Club NXT$|^SL16\b|^Milan Futuro$)", re.I)
+# Wikidata also lists these under "member of sports team": league select sides, US college teams and other sports
+NOT_A_CLUB = re.compile(r"\b(League|League of Ireland|Europe|London) XI$|\bmen's soccer$|\bfutsal\b|\bbeach soccer\b|\bbasket(ball|s)\b|\bhandball\b|"
+                        r"\bhockey\b|\brugby (union|league)\b|\bcounty cricket club$|\bcricket team$|^Marylebone Cricket Club$|^Free agent$", re.I)
 SENIOR_EXCEPTIONS = {"Willem II"}
 
 
 def first_team(label: str) -> bool:
-    return bool(label) and (label in SENIOR_EXCEPTIONS or not RESERVE_TEAM.search(label))
+    """A club's senior side: not a reserve, youth or academy team, and a football club at all."""
+    return bool(label) and (label in SENIOR_EXCEPTIONS or not (RESERVE_TEAM.search(label) or NOT_A_CLUB.search(label)))
 
 
 def senior(spell: dict[str, Any], birth_year: int | None) -> bool:
@@ -128,6 +198,39 @@ def senior_national(label: str) -> bool:
     return bool(label and SENIOR_NT.match(label) and not NOT_SENIOR_NT.search(label))
 
 
+# Infoboxes list matches for regional selections beside the national team. They are not A internationals, but they were added
+# to the caps: Xavi 145 instead of 133 (12 for Catalonia), Piqué 112 instead of 102, Xabi Alonso 119 instead of 114 (Basque Country).
+REGIONAL_TEAM = re.compile(r"\b(Catalonia|Catalan|Catalunya|Katalonya|Basque|Euskadi|Bask|Galicia|Galiçya|Andalusia|Andalucía|Endülüs|Asturias|Asturya|Valencian? Community|Canary Islands|"
+                           r"Kanarya|Cantabria|Castile|Aragon|Extremadura|Murcia|Navarre|Balearic|Brittany|Bretonya|Corsica|Korsika|Occitania|Padania|Sardinia|Sicily|Flanders|Wallonia|"
+                           r"Jersey|Guernsey|Isle of Man|Cornwall|Yorkshire|Kurdistan|Kürdistan|Northern Cyprus|Kuzey Kıbrıs|Zanzibar|Tibet|Abkhazia|South Ossetia|Lapland|Sápmi|XI|Unofficial|Selection|League)\b", re.I)
+
+# States that no longer exist: having played for them does not say which of today's countries a player belongs to.
+DISSOLVED = {"Soviet Union", "Yugoslavia", "Kingdom of Yugoslavia", "Socialist Federal Republic of Yugoslavia", "Czechoslovakia", "Serbia and Montenegro",
+             "CIS", "Commonwealth of Independent States"}
+
+
+def national_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> str | None:
+    """Country of the senior national team he played most for; None for a dissolved state or when nothing is known.
+
+    A few matches for one country say nothing while another country's spell has no number (Izet Hajrović: Switzerland 1, Bosnia blank)."""
+    apps: dict[str, int] = {}
+    blank: set[str] = set()
+    for s in nats:
+        m = re.match(r"^(.+?) (men's )?national (association )?(football|soccer) team$", teams.get(s["team"], {}).get("label") or "", re.I)
+        if m and (s.get("apps") is None or s["apps"] > 0):
+            apps[m.group(1)] = apps.get(m.group(1), 0) + (s.get("apps") or 0)
+            if s.get("apps") is None:
+                blank.add(m.group(1))
+    if not apps:
+        return None
+    if max(apps.values()) < 10 and any(apps[c] < max(apps.values()) for c in blank):
+        return None
+    # Successor teams often repeat one total (Yugoslavia 10, Serbia 10). A tie must not depend on the order of the query result.
+    top = [c for c in apps if apps[c] == max(apps.values())]
+    today = [c for c in top if c not in DISSOLVED]
+    return COUNTRY_FIX.get(today[0], today[0]) if len(today) == 1 else None
+
+
 def womens_player(stints: list[dict[str, Any]], teams: dict[str, Any]) -> bool:
     return any(WOMEN_TEAM.search(teams.get(s["team"], {}).get("label") or "") for s in stints)
 
@@ -135,7 +238,9 @@ def womens_player(stints: list[dict[str, Any]], teams: dict[str, Any]) -> bool:
 def summarize(stints: list[dict[str, Any]], teams: dict[str, Any], labels: dict[str, str], birth: str | None = None,
               goalkeeper: bool = False) -> dict[str, Any]:
     by = int(birth[:4]) if birth and re.match(r"\d{4}", birth) else None
-    stints = [clean(s, goalkeeper) for s in stints]
+    # SPARQL returns rows in no fixed order: 764-1,476 players "changed" every week only because their spells were shuffled.
+    stints = sorted((clean(s, goalkeeper) for s in stints),
+                    key=lambda s: (s.get("start") or "9999", s.get("end") or "9999", s["team"], s.get("apps") or 0, s.get("goals") or 0))
     clubs = [s for s in stints if teams.get(s["team"], {}).get("kind") == "club" and senior(s, by)
              and first_team(teams.get(s["team"], {}).get("label") or "")
              and not WOMEN_TEAM.search(teams.get(s["team"], {}).get("label") or "")]
@@ -171,7 +276,9 @@ def summarize(stints: list[dict[str, Any]], teams: dict[str, Any], labels: dict[
         "career_appearances": sum(s["apps"] for s in clubs) if apps_ok else None,
         "career_goals": sum(s.get("goals") or 0 for s in clubs) if goals_ok else None,
         "international_caps": sum(s["apps"] for s in caps) if caps else None,
-        "international_goals": sum(s.get("goals") or 0 for s in caps) if caps else None,
+        # A missing figure stays unknown: it used to be added up as 0 (Chilavert 74 caps "0 goals", Ove Kindvall 43 caps "0 goals").
+        "international_goals": sum(s.get("goals") or 0 for s in caps) if caps and all(s.get("goals") is not None or not s["apps"] for s in caps) else None,
+        "national_country": national_country(nats, teams),
         "career_clubs": path,
         "xox_career_stints": [
             {"club": teams.get(s["team"], {}).get("label"), "apps": s["apps"],
@@ -239,16 +346,19 @@ def cross_check_infoboxes(master: list[dict[str, Any]], stats: dict[str, Any]) -
             if 0 < n <= MAX_CLUBS:
                 xs["clubs_agree" if n == row.get("club_count") else "clubs_changed"] += 1
                 row["club_count"] = n
-        senior = [t for t in box.get("national", []) if not t.get("youth") and t.get("caps") is not None]
+        senior = [t for t in box.get("national", []) if not t.get("youth") and t.get("caps") is not None and not REGIONAL_TEAM.search(t.get("label") or "")]
         if senior:
             caps, goals = sum(t["caps"] for t in senior), sum(t.get("goals") or 0 for t in senior)
+            goals_known = all(t.get("goals") is not None or not t["caps"] for t in senior)
             have = row.get("international_caps") or 0
             if caps <= MAX_CAPS and goals <= caps:
                 if abs(caps - have) <= max(1, have * 0.1):
                     xs["caps_agree"] += 1
                 if caps > have:
                     xs["caps_raised"] += 1
-                    row["international_caps"], row["international_goals"] = caps, max(goals, row.get("international_goals") or 0)
+                    row["international_caps"] = caps
+                    if goals_known or row.get("international_goals") is not None:  # an empty goals cell is unknown, not 0
+                        row["international_goals"] = max(goals, row.get("international_goals") or 0)
         h = box.get("height_cm")
         if h:
             if not row.get("height_cm"):
@@ -261,11 +371,13 @@ def cross_check_infoboxes(master: list[dict[str, Any]], stats: dict[str, Any]) -
 def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats: dict[str, Any]) -> None:
     """Birth date and height by majority of Transfermarkt, Wikidata, Wikipedia (height) and Reep.
 
-    Transfermarkt stays unless at least two other sources agree with each other and not with it; gaps are
-    filled when one other source has a value (two must agree when they are available)."""
+    Height: Transfermarkt stays unless at least two other sources agree with each other and not with it; gaps are
+    filled when one other source has a value (two must agree when they are available).
+    Birth date: Transfermarkt always stays. Reep takes its Transfermarkt links from Wikidata, so those two agreeing is one source, not
+    two, and where World Cup squads can judge (career layer, 33 players) they side with Transfermarkt 28 times, with Wikidata 4 times."""
     reep = json.loads(REEP.read_text())["by_tm"] if REEP.exists() else {}
     boxes = json.loads(INFOBOX.read_text(encoding="utf-8")).get("players", {}) if INFOBOX.exists() else {}
-    xs = {"birth_confirmed": 0, "birth_fixed": 0, "birth_filled": 0, "height_confirmed": 0, "height_fixed": 0, "height_filled": 0}
+    xs = {"birth_confirmed": 0, "birth_kept": 0, "birth_filled": 0, "height_confirmed": 0, "height_fixed": 0, "height_filled": 0}
     for row in master:
         q, r = row.get("wikidata_id"), reep.get(str(row.get("id")), {})
         wd = players.get(q, {}) if q else {}
@@ -274,10 +386,7 @@ def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats
         tm = row.get("birth_date")
         if others:
             if tm and len(tm) >= 10:
-                if tm[:10] in others:
-                    xs["birth_confirmed"] += 1
-                elif len(others) == 2 and others[0] == others[1]:
-                    row["birth_date"] = others[0]; xs["birth_fixed"] += 1
+                xs["birth_confirmed" if tm[:10] in (*others, *wd.get("birth_dates", [])) else "birth_kept"] += 1
             elif len(set(others)) == 1:
                 row["birth_date"] = others[0]; xs["birth_filled"] += 1
         # height (cm)
@@ -303,6 +412,8 @@ def main() -> None:
     known_countries = {r.get("nationality") for r in master if r.get("nationality")}
     country = lambda q: (lambda l: COUNTRY_FIX.get(l, l))(labels.get(q, "")) or None
 
+    proof = json.loads(KANIT.read_text(encoding="utf-8"))["oyuncular"] if KANIT.exists() else {}
+    before, career = published(), career_layer()
     stats = {"matched": 0, "club_count": 0, "career_stats": 0, "filled": 0, "added": 0}
     master_ids = set()
     known_qids = {r.get("wikidata_id") for r in master if r.get("wikidata_id")}  # makes re-runs idempotent
@@ -312,9 +423,13 @@ def main() -> None:
         if not q or q not in players:
             continue
         wd = players[q]
-        if same_birth(row.get("birth_date"), wd.get("birth_date")) is False:
-            stats["birth_mismatch_skipped"] = stats.get("birth_mismatch_skipped", 0) + 1
-            continue  # a wrong link: never copy another person's career
+        births = wd.get("birth_dates") or [wd.get("birth_date")]
+        if all(same_birth(row.get("birth_date"), b) is False for b in births):
+            wd_countries = {country(c) for c in (*wd.get("nationality", []), *wd.get("citizenship", []))} - {None}
+            if not same_person(row, wd, wd_countries):
+                stats["birth_mismatch_skipped"] = stats.get("birth_mismatch_skipped", 0) + 1
+                continue  # a wrong link: never copy another person's career
+            stats["birth_mismatch_accepted"] = stats.get("birth_mismatch_accepted", 0) + 1
         stats["matched"] += 1
         s = summarize(wd.get("stints", []), teams, labels, wd.get("birth_date"), row.get("position") == "Goalkeeper")
         row["wikidata_id"] = q
@@ -339,8 +454,19 @@ def main() -> None:
                       + (wd.get("sitelinks") or 0) * 2.2, 2)
         if whole > float(row.get("recognition_score") or 0):
             row["recognition_score"] = whole; stats["recognition_raised"] = stats.get("recognition_raised", 0) + 1
+        # Nationality: the project's rule (xox-meta.json nationality_rule) is the senior national team when known, otherwise citizenship.
+        # Transfermarkt leaves it empty for some players (Burak Yılmaz, Seferović, Handanović), who then matched no country at all.
+        nt = s["national_country"] if s["national_country"] in known_countries else None
+        if not row.get("nationality"):
+            nat = nt or next((country(c) for c in [*wd.get("nationality", []), *wd.get("citizenship", [])] if country(c) in known_countries), None)
+            nat = pick_country(proof.get(str(row["id"])), before.get(str(row["id"])), nat)
+            if nat:
+                row["nationality"] = nat; stats["nationality_filled"] = stats.get("nationality_filled", 0) + 1
+        elif nt and not row.get("national_team") and (nt := pick_country(proof.get(str(row["id"])), row, nt)) != row["nationality"]:
+            row["national_team"] = nt; stats["national_team_filled"] = stats.get("national_team_filled", 0) + 1
         for field, value in (("international_caps", s["international_caps"]), ("international_goals", s["international_goals"]),
-                             ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None), ("birth_date", wd.get("birth_date"))):
+                             ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None),
+                             ("birth_date", pick_birth(wd, proof.get(str(row["id"])), before.get(str(row["id"])), career.get(str(row["id"]))))):
             if row.get(field) in (None, 0) and value:
                 if field == "international_goals" and value > (row.get("international_caps") or 0):
                     continue  # goals can't outnumber the caps they were scored in
@@ -358,23 +484,32 @@ def main() -> None:
         position, sub = position_of([labels.get(p, "") for p in wd.get("positions", [])])
         s = summarize(wd.get("stints", []), teams, labels, wd.get("birth_date"), position == "Goalkeeper")
         name = wd.get("label_en")
-        if not name or not s["career_clubs"]:
+        if not name:
+            stats["unnamed_skipped"] = stats.get("unnamed_skipped", 0) + 1
+            if (wd.get("sitelinks") or 0) >= 30:  # articles in 30 languages and no name: the label query is broken, not the item
+                stats["famous_unnamed"] = stats.get("famous_unnamed", 0) + 1
+            continue
+        if not s["career_clubs"]:
             continue
         if position == "Missing":
             continue
-        nat = next((country(c) for c in wd.get("nationality", []) if country(c) in known_countries), None) \
+        # The country he played for comes first (Hernán Crespo was listed as Italian, Roberto Acuña as Argentine: second citizenships).
+        nt = s["national_country"] if s["national_country"] in known_countries else None
+        nat = nt or next((country(c) for c in wd.get("nationality", []) if country(c) in known_countries), None) \
             or next((country(c) for c in wd.get("citizenship", []) if country(c) in known_countries), None) \
             or (country(wd["nationality"][0]) if wd.get("nationality") else None)
         apps = s["career_appearances"] or 0
         recognition = round((s["international_caps"] or 0) * 0.75 + math.sqrt(apps) * 2.5 + (s["club_count"] or 0) * 5
                             + (wd.get("sitelinks") or 0) * 2.2, 2)
         pid = int(tm) if tm.isdigit() else LEGEND_ID_BASE + int(q[1:])
+        chosen = pick_country(proof.get(str(pid)), before.get(str(pid)), nat)
+        nat, nt = chosen, nt if chosen == nat else chosen
         added.append({
             "id": pid, "name": name, "slug": None,
             "status": "unknown" if s["open_spell"] and s["last_year"] >= datetime.now().year - 1 else "legend",
-            "recognition_score": recognition, "nationality": nat, "national_team": None,
+            "recognition_score": recognition, "nationality": nat, "national_team": nt,
             "current_club": None, "current_league": None, "position": position, "sub_position": sub, "foot": None,
-            "birth_date": wd.get("birth_date"), "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None, "weight_kg": None,
+            "birth_date": pick_birth(wd, proof.get(str(pid)), before.get(str(pid)), career.get(str(pid))), "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None, "weight_kg": None,
             "club_ids": [], "clubs": s["career_clubs"], "leagues": [], "club_count": s["club_count"], "trophies": None,
             "career_goals": s["career_goals"], "career_assists": None, "career_appearances": s["career_appearances"],
             "career_yellow_cards": None, "career_red_cards": None,
@@ -399,6 +534,9 @@ def main() -> None:
             q = row.get("wikidata_id")
             row["world_cups"] = len(wc_years.get(q, [])) if q else None
         stats["world_cup_players"] = sum(1 for r in master if r.get("world_cups"))
+    from player_integrity import clean_player
+    for player in master:
+        clean_player(player)
     master.sort(key=lambda r: (-float(r.get("recognition_score") or 0), r["name"], str(r["id"])))
     MASTER.write_text(json.dumps(master, ensure_ascii=False, separators=(",", ":")))
 
@@ -426,6 +564,8 @@ def main() -> None:
     meta["historical_player_count"] = sum(1 for r in master if r.get("status") in {"recent", "legend"})
     META.write_text(json.dumps(meta, ensure_ascii=False, indent=2))
     print(json.dumps(stats), "total", len(master))
+    if stats.get("famous_unnamed", 0) > 5:
+        raise SystemExit(f"{stats['famous_unnamed']} well-known players came without a name: check the label query in build_wikidata_supplement.py")
 
 
 if __name__ == "__main__":

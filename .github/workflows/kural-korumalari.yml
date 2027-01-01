@@ -1,0 +1,31 @@
+name: Veri tabanı kuralları (emülatör)
+
+# scripts/kurallar/korumalar.mjs listesini gerçek Firebase emülatöründe çalıştırır. Canlı veriye ve canlı kurallara dokunmaz.
+# Aynı liste her PR'da emülatörsüz de çalışır (runtime-integrity.yml); bu iş iki motorun aynı kararı verdiğini de gösterir.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'security/database.rules.json'
+      - 'scripts/kurallar/**'
+      - 'scripts/test_kural_korumalari.mjs'
+      - '.github/workflows/kural-korumalari.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund firebase@12.19.0 @firebase/rules-unit-testing@5.0.2 firebase-tools@14.27.0
+      - run: npx firebase emulators:exec --only database --project demo-neonxi-korumalar 'node scripts/test_kural_korumalari.mjs'

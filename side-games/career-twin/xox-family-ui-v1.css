@@ -1,7 +1,6 @@
 /* Career Twin visual system v1.
    XOX's approved stadium / angular UI language, scoped to this game's states.
    No game rules, search fields, networking, or shared footer are replaced. */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600;700&family=Rajdhani:wght@500;600;700;800&display=swap');
 :root{--ct-x-green:#baff18;--ct-x-hot:#31ff76;--ct-x-cyan:#00eaff;--ct-x-dark:#00100b;--ct-x-white:#f5f8f5;--ct-x-muted:#a7c2b5}
 
 /* MENU: same stadium concept as approved XOX screen, independent career identity. */
@@ -129,7 +128,7 @@ body[data-ct-screen="game"] .brand::before{
   background:radial-gradient(circle at 87% 33%,#31ff761c,transparent 27%),linear-gradient(180deg,#00170f,#000b07)
 }
 body[data-ct-screen="game"] .brand>*{position:relative;z-index:1}
-body[data-ct-screen="game"] .brand .eyebrow{font:800 1.7cqw/1 Rajdhani,Arial,sans-serif;letter-spacing:.35em;color:#38ff8b}
+body[data-ct-screen="game"] .brand .eyebrow{font:800 1.7cqw/1 Barlow,Arial,sans-serif;letter-spacing:.35em;color:#38ff8b}
 body[data-ct-screen="game"] .brand h1{margin:1cqw 0;font:italic 900 9.7cqw/.85 'Barlow Condensed',Impact,sans-serif;letter-spacing:-.025em;white-space:nowrap;text-shadow:0 3px 6px #000}
 body[data-ct-screen="game"] .brand h1 span{color:var(--ct-x-green)}
 body[data-ct-screen="game"] .brand .subtitle{font:700 2.4cqw/1.1 'Barlow Condensed',Arial,sans-serif;letter-spacing:.1em;color:#d7e8db}
@@ -140,19 +139,19 @@ body[data-ct-screen="game"] .score{
   background:linear-gradient(180deg,#03190f,#000c08)
 }
 body[data-ct-screen="game"] .score.right{border-color:#00eaffaa;clip-path:polygon(0 0,94% 0,100% 22%,100% 100%,6% 100%,0 78%)}
-body[data-ct-screen="game"] .score .n{color:#beff79;font:800 2.2cqw/1 Rajdhani,Arial,sans-serif;letter-spacing:.04em}
+body[data-ct-screen="game"] .score .n{color:#beff79;font:800 2.2cqw/1 Barlow,Arial,sans-serif;letter-spacing:.04em}
 body[data-ct-screen="game"] .score.right .n{color:#80eeff}
 body[data-ct-screen="game"] .score .p{margin-top:1.3cqw;align-items:center}
 body[data-ct-screen="game"] .scorePoints{font:900 5.5cqw/.85 'Barlow Condensed',Impact,sans-serif;color:white}
-body[data-ct-screen="game"] .scoreState{font:800 1.65cqw/1 Rajdhani,Arial,sans-serif;color:#a9c5b8;max-width:56%;letter-spacing:0}
+body[data-ct-screen="game"] .scoreState{font:800 1.65cqw/1 Barlow,Arial,sans-serif;color:#a9c5b8;max-width:56%;letter-spacing:0}
 body[data-ct-screen="game"] .roundBadge{border:0;border-radius:0;background:linear-gradient(90deg,#baff1833,#07160c,#00eaff33);clip-path:polygon(6% 0,94% 0,100% 20%,100% 80%,94% 100%,6% 100%,0 80%,0 20%)}
-body[data-ct-screen="game"] .roundBadge span{color:#b7d3bd;font:800 1.75cqw/1 Rajdhani,Arial,sans-serif}
+body[data-ct-screen="game"] .roundBadge span{color:#b7d3bd;font:800 1.75cqw/1 Barlow,Arial,sans-serif}
 body[data-ct-screen="game"] .roundBadge b{color:var(--ct-x-green);font:900 4cqw/1 'Barlow Condensed',Impact,sans-serif}
 body[data-ct-screen="game"] .metricTitle{
   position:relative;overflow:hidden;text-align:center;margin:0 0 1cqw;padding:1.6cqw 2cqw 1.4cqw;
   background:linear-gradient(90deg,#00120b,#06361d,#00120b);border-top:1px solid #baff1873;border-bottom:1px solid #baff1873
 }
-body[data-ct-screen="game"] .metricTitle span{font:800 1.55cqw/1 Rajdhani,Arial,sans-serif;color:#65ff58;letter-spacing:.22em}
+body[data-ct-screen="game"] .metricTitle span{font:800 1.55cqw/1 Barlow,Arial,sans-serif;color:#65ff58;letter-spacing:.22em}
 body[data-ct-screen="game"] .metricTitle b{font:italic 900 4.7cqw/1 'Barlow Condensed',Impact,sans-serif;color:white}
 body[data-ct-screen="game"] .progress{margin:1.4cqw .5cqw 2.3cqw;gap:.7cqw}
 body[data-ct-screen="game"] .pip{height:.8cqw;min-height:3px;border-radius:0;background:#14251b}
@@ -172,7 +171,7 @@ body[data-ct-screen="game"] .slot.target{
 body[data-ct-screen="game"] .slot.win{border-color:var(--ct-x-green);box-shadow:0 0 19px #baff184d,inset 0 0 17px #baff181c}
 body[data-ct-screen="game"] .slot.draw{border-color:#ffd65a}
 body[data-ct-screen="game"] .slot .who{
-  min-height:2.8cqw;color:#8dff55;font:800 1.85cqw/1.1 Rajdhani,Arial,sans-serif;letter-spacing:.055em;white-space:normal;overflow-wrap:anywhere
+  min-height:2.8cqw;color:#8dff55;font:800 1.85cqw/1.1 Barlow,Arial,sans-serif;letter-spacing:.055em;white-space:normal;overflow-wrap:anywhere
 }
 body[data-ct-screen="game"] .slot.role-guest .who{color:#66e9ff}
 body[data-ct-screen="game"] .slotMonogram{
@@ -190,7 +189,7 @@ body[data-ct-screen="game"] .statRow{
   background:#06170d;min-height:6.1cqw
 }
 body[data-ct-screen="game"] .slot.role-guest .statRow{border-color:#00eaff33;background:#03171a}
-body[data-ct-screen="game"] .statLabel{font:800 1.35cqw/1.1 Rajdhani,Arial,sans-serif;color:#91af95}
+body[data-ct-screen="game"] .statLabel{font:800 1.35cqw/1.1 Barlow,Arial,sans-serif;color:#91af95}
 body[data-ct-screen="game"] .statValue{font:800 2cqw/1.08 'Barlow Condensed',Arial,sans-serif;color:#e9f8e8}
 body[data-ct-screen="game"] .statRow.targetValue .statValue{color:var(--ct-x-green)}
 body[data-ct-screen="game"] .slot.role-guest .statRow.playerValue .statValue{color:var(--ct-x-cyan)}
@@ -202,7 +201,7 @@ body[data-ct-screen="game"] .chatCard{
   background:linear-gradient(180deg,#00180f,#000a07);backdrop-filter:none;box-shadow:none
 }
 body[data-ct-screen="game"] .searchHead b,body[data-ct-screen="game"] .revealTitle,body[data-ct-screen="game"] .label{font:900 2.75cqw/1 'Barlow Condensed',Arial,sans-serif;color:var(--ct-x-green);letter-spacing:.05em}
-body[data-ct-screen="game"] .searchHead span{font:700 1.75cqw/1 Rajdhani,Arial,sans-serif;color:#92ae9b}
+body[data-ct-screen="game"] .searchHead span{font:700 1.75cqw/1 Barlow,Arial,sans-serif;color:#92ae9b}
 body[data-ct-screen="game"] .field{height:clamp(48px,8cqw,62px);border:1px solid #73ff2866;border-radius:0;background:#010b08;color:white;font:600 max(16px,2.8cqw)/1 Barlow,Arial,sans-serif}
 body[data-ct-screen="game"] .field:focus{border-color:#baff18;box-shadow:0 0 0 2px #baff1824}
 body[data-ct-screen="game"] .results{max-height:min(34dvh,260px);gap:1cqw}

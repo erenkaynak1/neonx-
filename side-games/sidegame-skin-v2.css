@@ -1,9 +1,10 @@
 /* NEON XI — shared skin for the side games that have their own layouts
-   (EN 11, Re:Verse, Football Wordle). Same tokens as the home screen and the
+   (Re:Verse, Football Wordle; EN 11 takes the tokens and the menu, its match
+   screen is in en11/en11-sahne-v1.css). Same tokens as the home screen and the
    XOX/Imposter/Career Twin menus: slate surfaces, white hairlines, white/grey
    text, Barlow type, lime only for accents and the primary action.
    Each page opts in with <body class="sg-skin sg-…">. Game-state colours
-   (Wordle tile/key results, EN 11 pitch) are left untouched. */
+   (Wordle tile/key results) are left untouched. */
 
 @font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url("../assets/ui/fonts/Barlow-Medium.woff") format("woff")}
 @font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url("../assets/ui/fonts/Barlow-SemiBold.woff") format("woff")}
@@ -39,71 +40,6 @@ body.sg-skin::before{display:none!important}
 
 /* ---------- shared building blocks ---------- */
 body.sg-skin :is(.sg-display){font-family:var(--sg-display)!important}
-
-/* =====================================================================
-   EN 11
-   ===================================================================== */
-body.sg-en11 .back{color:var(--sg-muted)!important;font:700 14px/1 var(--sg-display)!important;letter-spacing:.08em!important}
-body.sg-en11 .brandMini{color:var(--sg-lime)!important;font:800 13px/1 var(--sg-display)!important;letter-spacing:.2em!important}
-body.sg-en11 :is(.hero,.panel){
-  border:1px solid var(--sg-line)!important;border-radius:16px!important;
-  background:var(--sg-card)!important;box-shadow:0 12px 28px rgba(0,0,0,.34)!important;
-}
-body.sg-en11 .hero{padding:18px!important}
-body.sg-en11 .eyebrow{color:var(--sg-lime)!important;font:700 12px/1 var(--sg-display)!important;letter-spacing:.22em!important}
-body.sg-en11 h1{font:italic 800 clamp(38px,11vw,54px)/.95 var(--sg-display)!important;letter-spacing:-.01em!important;color:var(--sg-ink)!important;margin:8px 0 6px!important}
-body.sg-en11 h1 span{color:var(--sg-lime)!important;text-shadow:0 0 18px rgba(186,255,24,.28)!important}
-body.sg-en11 .desc{color:var(--sg-muted)!important;font-size:15px!important;line-height:1.45!important}
-body.sg-en11 .sectionTitle{
-  display:flex!important;align-items:center!important;gap:9px!important;
-  color:var(--sg-ink)!important;font:800 15px/1 var(--sg-display)!important;letter-spacing:.14em!important;margin:0 0 12px!important;
-}
-body.sg-en11 .sectionTitle::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--sg-lime);box-shadow:0 0 10px rgba(186,255,24,.55)}
-body.sg-en11 .metricGrid{gap:10px!important}
-body.sg-en11 .metric{
-  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;
-  min-height:72px!important;padding:11px 12px!important;border:1px solid var(--sg-line)!important;border-radius:12px!important;
-  background:rgba(23,29,35,.72)!important;box-shadow:none!important;transition:border-color .16s ease,background .16s ease!important;
-}
-body.sg-en11 .metric strong{color:var(--sg-ink)!important;font:700 17px/1.08 var(--sg-display)!important;letter-spacing:.01em!important}
-body.sg-en11 .metric small{color:var(--sg-muted)!important;font-size:12px!important;line-height:1.25!important;margin-top:4px!important}
-body.sg-en11 .metric:not(.locked):hover{border-color:var(--sg-line-2)!important;background:rgba(33,41,49,.8)!important}
-body.sg-en11 .metric.active{border-color:rgba(186,255,24,.7)!important;background:rgba(186,255,24,.08)!important;box-shadow:inset 0 0 0 1px rgba(186,255,24,.25),0 0 18px rgba(186,255,24,.08)!important}
-body.sg-en11 .metric.active strong{color:var(--sg-lime-2)!important}
-body.sg-en11 .metric.locked{border-style:dashed!important;opacity:.6!important}
-body.sg-en11 .metric.locked strong{color:var(--sg-muted)!important}
-/* the lock tag used to sit on top of the title; it now flows under the description */
-body.sg-en11 .metric .lock{
-  position:static!important;align-self:flex-start!important;order:3!important;margin-top:7px!important;
-  padding:3px 8px!important;border:1px solid var(--sg-line-2)!important;border-radius:999px!important;
-  color:var(--sg-faint)!important;font:700 10px/1 var(--sg-display)!important;letter-spacing:.12em!important;
-}
-body.sg-en11 .directionLabel{color:var(--sg-muted)!important;font:700 12px/1 var(--sg-display)!important;letter-spacing:.12em!important}
-body.sg-en11 .chip{border:1px solid var(--sg-line)!important;background:var(--sg-tile)!important;color:var(--sg-muted)!important;font:700 13px/1 var(--sg-display)!important;letter-spacing:.08em!important;padding:8px 14px!important}
-body.sg-en11 .chip.active{background:var(--sg-lime)!important;border-color:transparent!important;color:#0b1005!important}
-body.sg-en11 .fieldWrap label{color:var(--sg-muted)!important;font:700 12px/1 var(--sg-display)!important;letter-spacing:.12em!important;margin-bottom:7px!important}
-body.sg-en11 .field{min-height:48px!important;border:1px solid var(--sg-line-2)!important;border-radius:12px!important;background:#0a0d10!important;color:var(--sg-ink)!important;font-size:15px!important;padding:10px 13px!important}
-body.sg-en11 .field::placeholder{color:var(--sg-faint)!important}
-body.sg-en11 .field:focus{border-color:rgba(186,255,24,.7)!important;box-shadow:0 0 0 3px rgba(186,255,24,.1)!important}
-body.sg-en11 .btn{
-  min-height:50px!important;border:1px solid var(--sg-line-2)!important;border-radius:12px!important;background:var(--sg-tile)!important;
-  color:var(--sg-ink)!important;font:800 15px/1 var(--sg-display)!important;letter-spacing:.08em!important;
-}
-body.sg-en11 .btn.primary{background:var(--sg-lime)!important;border-color:transparent!important;color:#0b1005!important;box-shadow:0 0 22px rgba(186,255,24,.22)!important}
-body.sg-en11 .btn.secondary{border-color:var(--sg-line-2)!important;color:var(--sg-ink)!important}
-body.sg-en11 .btn:hover:not(:disabled){filter:none!important;border-color:rgba(186,255,24,.55)!important}
-body.sg-en11 .btn.primary:hover:not(:disabled){background:var(--sg-lime-2)!important}
-body.sg-en11 .status{border:1px solid var(--sg-line)!important;border-radius:12px!important;background:rgba(255,255,255,.03)!important;color:var(--sg-muted)!important;font-size:13px!important}
-body.sg-en11 .status.warn{border-color:rgba(255,196,84,.28)!important;background:rgba(255,196,84,.05)!important;color:#e9cf8f!important}
-body.sg-en11 .status.error,body.sg-en11 .error{color:#ff7a8a!important}
-body.sg-en11 .status:empty{display:none!important}
-body.sg-en11 .hint{color:var(--sg-muted)!important}
-body.sg-en11 .foot{color:var(--sg-faint)!important;font:700 11px/1 var(--sg-display)!important;letter-spacing:.2em!important}
-body.sg-en11 .code{color:var(--sg-lime)!important;font:800 48px/1 var(--sg-display)!important;letter-spacing:.2em!important}
-body.sg-en11 .lobbyName{border:1px solid var(--sg-line)!important;border-radius:12px!important;background:var(--sg-tile)!important}
-body.sg-en11 .vs{color:var(--sg-lime)!important;font:800 14px/1 var(--sg-display)!important}
-body.sg-en11 .gameTop h2{font:800 20px/1 var(--sg-display)!important;letter-spacing:.06em!important}
-body.sg-en11 :is(.paramBadge,.scoreTeam small){font-family:var(--sg-display)!important;letter-spacing:.06em!important}
 
 /* =====================================================================
    RE:VERSE
@@ -288,76 +224,5 @@ body.sg-skin .sgm-how p{margin:0!important;color:var(--sg-muted)!important;font:
 body.sg-reverse.rx-local #copy-link{display:none!important}
 body.sg-reverse #pass-panel{text-align:center}
 body.sg-reverse #pass-panel h3{font:800 22px/1.1 var(--sg-display)!important;letter-spacing:.04em;color:var(--sg-ink)}
-
-/* =====================================================================
-   EN 11 — in-game squad/pitch. One night pitch for both teams (the team
-   colour is an accent on the frame, slots and values, not a pitch tint),
-   slate glass player cards, Barlow type.
-   ===================================================================== */
-body.sg-en11 #app .gameTop h2{font:italic 800 24px/1 var(--sg-display)!important;letter-spacing:.02em!important}
-body.sg-en11 #app .gameTop p{color:var(--sg-muted)!important;font-size:13px!important}
-body.sg-en11 #app .paramBadge{border:1px solid rgba(186,255,24,.45)!important;border-radius:999px!important;background:rgba(186,255,24,.08)!important;color:var(--sg-lime-2)!important;font:700 12px/1.15 var(--sg-display)!important;letter-spacing:.06em!important;padding:7px 12px!important}
-body.sg-en11 #app .teamTab{border:1px solid var(--sg-line)!important;border-radius:12px!important;background:var(--sg-tile)!important;color:var(--sg-muted)!important;font:700 14px/1 var(--sg-display)!important;letter-spacing:.06em!important;padding:11px 8px!important;box-shadow:none!important}
-body.sg-en11 #app .teamTab.active{border-color:rgba(var(--team-rgb,186,255,24),.75)!important;background:rgba(var(--team-rgb,186,255,24),.1)!important;color:var(--team-color,var(--sg-lime))!important}
-body.sg-en11 #app .scoreTeam{border:1px solid var(--sg-line)!important;border-radius:14px!important;background:var(--sg-tile)!important;padding:10px 12px!important;box-shadow:none!important}
-body.sg-en11 #app .scoreTeam small{color:var(--sg-muted)!important;font:700 12px/1 var(--sg-display)!important;letter-spacing:.06em!important}
-body.sg-en11 #app .scoreTeam b{color:var(--sg-ink)!important;font:800 26px/1 var(--sg-display)!important;margin-top:4px!important;text-shadow:none!important}
-body.sg-en11 #app .scoreTeam.selected{border-color:rgba(var(--team-rgb,186,255,24),.6)!important;background:rgba(var(--team-rgb,186,255,24),.08)!important}
-body.sg-en11 #app .scoreTeam.selected b{color:var(--team-color,var(--sg-lime))!important}
-body.sg-en11 #app .turnCard{position:relative!important;overflow:hidden!important;border:1px solid var(--sg-line)!important;border-radius:14px!important;background:var(--sg-card)!important;padding:12px 14px 12px 18px!important;box-shadow:0 10px 22px rgba(0,0,0,.3)!important}
-body.sg-en11 #app .turnCard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--team-color,var(--sg-lime));box-shadow:0 0 12px rgba(var(--team-rgb,186,255,24),.6)}
-body.sg-en11 #app .turnCard strong{color:var(--sg-ink)!important;font:800 16px/1.1 var(--sg-display)!important;letter-spacing:.04em!important;text-shadow:none!important}
-body.sg-en11 #app .turnCard span{color:var(--sg-muted)!important;font-size:13px!important}
-
-/* pitch */
-body.sg-en11 #app .pitch{
-  border:1px solid rgba(255,255,255,.1)!important;border-radius:22px!important;
-  background:
-    radial-gradient(ellipse 80% 45% at 50% -8%,rgba(214,255,170,.2),transparent 70%),
-    radial-gradient(ellipse 120% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.45)),
-    repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 8.333%,rgba(0,0,0,.03) 8.333% 16.666%),
-    linear-gradient(180deg,#14502a,#0e3c1f 50%,#0a2c17)!important;
-  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 0 0 1px rgba(var(--team-rgb,186,255,24),.28),0 0 28px rgba(var(--team-rgb,186,255,24),.16),0 18px 36px rgba(0,0,0,.45)!important;
-}
-body.sg-en11 #app .pitch::before{border:2px solid rgba(236,255,228,.42)!important;border-radius:4px!important;box-shadow:0 0 10px rgba(214,255,190,.1)!important}
-body.sg-en11 #app .pitch::after{border-top:2px solid rgba(236,255,228,.42)!important;box-shadow:0 0 10px rgba(214,255,190,.1)!important}
-body.sg-en11 #app :is(.pitchBox,.centerCircle){border-color:rgba(236,255,228,.42)!important;border-width:2px!important;box-shadow:0 0 10px rgba(214,255,190,.1)!important}
-body.sg-en11 #app .centerCircle::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:rgba(236,255,228,.6);transform:translate(-50%,-50%)}
-body.sg-en11 #app .roleLabel{
-  padding:4px 11px!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:999px!important;background:rgba(5,9,8,.62)!important;
-  color:#e3ece6!important;font:700 11px/1 var(--sg-display)!important;letter-spacing:.2em!important;text-shadow:none!important;
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-}
-/* player cards */
-body.sg-en11 #app .slot{
-  min-height:56px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:14px!important;
-  background:linear-gradient(180deg,rgba(23,29,35,.92),rgba(12,16,20,.94))!important;
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  box-shadow:0 10px 20px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05)!important;padding:8px 12px!important;
-}
-body.sg-en11 #app .slot.occupied{border-color:rgba(var(--team-rgb,186,255,24),.42)!important;box-shadow:0 10px 20px rgba(0,0,0,.42),0 0 14px rgba(var(--team-rgb,186,255,24),.12),inset 0 1px 0 rgba(255,255,255,.05)!important}
-body.sg-en11 #app .slotName{color:var(--sg-ink)!important;font:700 16px/1.1 var(--sg-display)!important;letter-spacing:.01em!important}
-body.sg-en11 #app .slotValue{
-  border:1px solid rgba(var(--team-rgb,186,255,24),.5)!important;border-radius:999px!important;background:rgba(var(--team-rgb,186,255,24),.14)!important;
-  padding:4px 9px!important;color:var(--team-color,var(--sg-lime))!important;font:800 14px/1 var(--sg-display)!important;letter-spacing:.02em!important;text-shadow:none!important;
-}
-body.sg-en11 #app .slot.empty.slotTap{
-  justify-content:center!important;border:1.5px dashed rgba(var(--team-rgb,186,255,24),.5)!important;background:rgba(6,10,12,.55)!important;box-shadow:none!important;
-  color:rgba(236,244,240,.72)!important;font:700 13px/1 var(--sg-display)!important;letter-spacing:.12em!important;
-}
-body.sg-en11 #app .slot.empty.slotEntry{
-  border:1.5px solid var(--team-color,var(--sg-lime))!important;background:rgba(10,14,18,.94)!important;
-  box-shadow:0 0 0 4px rgba(var(--team-rgb,186,255,24),.14),0 0 24px rgba(var(--team-rgb,186,255,24),.28)!important;color:var(--team-color,var(--sg-lime))!important;
-}
-body.sg-en11 #app .slotInput{color:var(--sg-ink)!important;font:600 15px/1.2 var(--sg-body)!important}
-body.sg-en11 #app .slotInput::placeholder{color:var(--sg-faint)!important;font:600 14px/1.2 var(--sg-body)!important;letter-spacing:0!important}
-body.sg-en11 #app .rollNumber.inline{font:800 14px/1 var(--sg-display)!important;color:var(--team-color,var(--sg-lime))!important}
-/* search results */
-body.sg-en11 #app .result{border:1px solid var(--sg-line)!important;border-radius:12px!important;background:var(--sg-tile)!important;padding:10px 12px!important}
-body.sg-en11 #app .result:hover{border-color:rgba(var(--team-rgb,186,255,24),.5)!important}
-body.sg-en11 #app .result strong{color:var(--sg-ink)!important;font:700 16px/1.1 var(--sg-display)!important}
-body.sg-en11 #app .result small{color:var(--sg-muted)!important;font-size:12px!important}
-body.sg-en11 #app .resultSource{color:var(--sg-muted)!important;font:700 12px/1 var(--sg-display)!important;letter-spacing:.06em!important}
-body.sg-en11 #app .emptyResults{color:var(--sg-muted)!important}
-body.sg-en11 .winner{font:italic 800 clamp(26px,8vw,36px)/1 var(--sg-display)!important}
-body.sg-en11 #app[data-team-color] .sectionTitle::before{background:var(--team-color)!important;box-shadow:0 0 10px rgba(var(--team-rgb),.6)!important}
+/* page to page fade: see neon-arcade-ui-v1.css */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

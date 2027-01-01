@@ -29,11 +29,25 @@ function renderLocalDone(app){
   card.appendChild(el('div','info-text','Herkes rolünü gördü. Şimdi sırayla birer kelime ya da cümleyle ipucu verin. İmposter belli olmadan hayatta kalmaya çalışsın!'));
   app.appendChild(card);
 
-  const again = el('button','btn solid','AYNI OYUNCULARLA YENİ TUR');
+  // The game never said who it was. Shown only when the table asks for it
+  const show = el('button','btn solid','İMPOSTERİ GÖSTER');
+  show.onclick = () => {
+    card.textContent = '';
+    card.appendChild(el('div','tag','İMPOSTER'));
+    const who = el('div','player-name'); who.textContent = state.local.order[state.local.imposterIdx]; who.style.cssText = 'font-size:32px;line-height:1.1;margin:10px 0 6px';
+    const what = el('div','info-text'); what.textContent = 'Futbolcu: ' + state.local.footballer;
+    card.append(who, what);
+    show.remove(); again.className = 'btn solid';
+  };
+  app.appendChild(show);
+
+  const again = el('button','btn ghost','AYNI OYUNCULARLA YENİ TUR');
+  again.dataset.imposterEnd = '1';
   again.onclick = () => startLocalGame();
   app.appendChild(again);
 
   const menu = el('button','btn ghost','ANA MENÜYE DÖN');
+  menu.dataset.imposterEnd = '1';
   menu.onclick = () => { state.screen='menu'; render(); };
   app.appendChild(menu);
 }
@@ -384,7 +398,9 @@ function renderOnlineLobby(app){
   const ul = el('ul','player-list');
   O.players.forEach(p => {
     const li = el('li');
-    li.appendChild(el('span', null, p.name + (p.id===O.myId ? ' (sen)' : '')));
+    const name = el('span');
+    name.textContent = p.name + (p.id===O.myId ? ' (sen)' : ''); // a name comes from another player: never as HTML
+    li.appendChild(name);
     if(p.id === O.hostId) li.appendChild(el('span','host-badge','KURUCU'));
     ul.appendChild(li);
   });

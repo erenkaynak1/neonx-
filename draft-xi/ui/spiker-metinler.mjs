@@ -48,12 +48,19 @@ export const OLAY = {
     '{o} ortaladı, savunma uzaklaştırdı.',
     '{o} ortayı yaptı ama hedef yok, top uzaklaştırıldı.',
   ],
+  // 0.6: an engine cross says why it failed (cross-duel.mjs)
+  orta_kesildi: ['{o} ortayı yaptı, {r} araya girip kafayla kesti.', '{r} ortanın yolunu okudu, top ceza sahasına ulaşmadı.'],
+  orta_kisa: ['{o} ortayı kısa vurdu, ilk adam uzaklaştırdı.', '{o} ilk direğe vurdu, savunma ilk temasta kesti.'],
+  orta_bos: ['{o} ortaladı ama ceza sahasında koşu yoktu.', '{o} içeri gönderdi, topa kimse yetişemedi.'],
+  orta_dis: ['{o} ortayı uzun vurdu, top auta gitti.', '{o} ortası arka direğin de ötesine gitti.'],
+  kaleci_aldi: ['{o} çıktı, ortayı havada tuttu.', '{o} kalabalığın üstünden topu iki eliyle aldı.'],
+  kaleci_yumruk: ['{o} yumrukla uzaklaştırdı.', '{o} kalabalıkta yumruğuyla topu çeldi.'],
   korner: ['{t} korner kazandı.', 'Korner {t} takımının.'],
   faul: ['{o} faul yaptı, {r} yerde.', '{o} geç kaldı, {r} düştü, düdük çaldı.'],
-  sari: ['{o} sarı kartı gördü, {r} oyuncusuna yaptığı müdahale cezasız kalmadı.', 'Sarı kart! {o} {r} karşısında sert girdi.'],
+  sari: ['{o} sarı kartı gördü; {r} ile girdiği mücadele cezasız kalmadı.', 'Sarı kart! {o} {r} karşısında sert girdi.'],
   kirmizi: ['KIRMIZI KART! {o} oyundan atıldı, {t} 10 kişi!', '{o} kırmızıyla oyun dışı! {t} için büyük darbe.'],
   ofsayt: ['Ofsayt! {o} erken çıktı.', 'Bayrak havada, {o} ofsaytta.'],
-  calim: ['{o}, {r} karşısında çalımla sıyrıldı.', '{o} bir çalımla {r} oyuncusunu geride bıraktı.'],
+  calim: ['{o}, {r} karşısında çalımla sıyrıldı.', '{o} çalımı attı, {r} arkada kaldı.'],
   top_kapti: ['{o} topu kaptı.', '{o} araya girdi, top artık {t} takımında.'],
   pres: ['Pres işe yaradı: {o} topu rakip yarı alanda kazandı!', '{o} baskıyla topu çaldı, {t} tehlikeli!'],
   hata: ['{o} topu kaptırdı.', '{o} topu kontrol edemedi, top rakipte.'],
@@ -61,6 +68,8 @@ export const OLAY = {
   santra: ['{t} santrayı yaptı.', 'Hakem düdüğü çaldı, {t} başlıyor.'],
   devre: ['İlk yarı sona erdi.', 'Hakem ilk yarıyı bitirdi.'],
   bitis: ['Maç sona erdi.', 'Son düdük çaldı!'],
+  uzatma: ['Dördüncü hakem {n} dakika uzatma gösterdi.', 'Levhada {n} yazıyor: {n} dakika uzatma.', 'Uzatma {n} dakika.'],
+  kk: ['Kendi kalesine! {o} topu ağlara gönderdi, {t} için gol!', 'Talihsiz an: {o} uzaklaştırmak isterken topu kendi kalesine attı, {t} golü buldu.', 'Kendi kalesine gol! {o} için kötü bir an, {t} sevinçli.'],
 };
 
 // ── sebep cümleleri (anlamlı anlarda, olay kaydındaki gerçek bilgilerden) ──
@@ -89,11 +98,12 @@ export const SEBEP = {
 
 // ── taktik gözlemleri (her ~10 dakikada bir; aynı gözlem 15 dakika içinde tekrar etmez) ──
 export const GOZLEM = {
-  topa_sahip: ['{t} topu çok iyi saklıyor: son bölümde topa sahip olma %{n}.', 'Oyunun kontrolü {t} takımında, topa sahip olma %{n}.'],
-  sut_farki: ['{t} {n} şutla daha istekli taraf.', 'Şut sayısında {t} önde: {n}.'],
-  kanat: ['{t} kanatları zorluyor: {n} orta denendi.', 'Ataklar kanattan geliyor; {t} {n} kez ortaladı.'],
-  ara_pasi: ['{t} savunmanın arkasını kolluyor: {n} ara pası denemesi.'],
-  pres: ['{t} önde basıyor, {n} kez topu rakip yarı alanda kazandı.'],
+  // son ~10 dakikanın sayıları (spiker.mjs win): metin bunu söylemeli, yoksa maçın geneliyle çelişir ("şutta önde" 7'ye 30 geride iken)
+  topa_sahip: ['{t} topu çok iyi saklıyor: son bölümde topa sahip olma %{n}.', 'Son dakikalarda oyunun kontrolü {t} takımında, topa sahip olma %{n}.'],
+  sut_farki: ['Son dakikalarda {t} {n} şutla daha istekli taraf.', 'Son bölümde şut sayısında {t} önde: {n}.'],
+  kanat: ['{t} kanatları zorluyor: son bölümde {n} orta denendi.', 'Ataklar kanattan geliyor; {t} son dakikalarda {n} kez ortaladı.'],
+  ara_pasi: ['{t} savunmanın arkasını kolluyor: son bölümde {n} ara pası denemesi.'],
+  pres: ['{t} önde basıyor, son dakikalarda {n} kez topu rakip yarı alanda kazandı.'],
   sakin: ['Oyun orta sahada sıkıştı, iki takım da risk almıyor.', 'Tempo düştü; iki takım da birbirini kolluyor.'],
 };
 
@@ -210,7 +220,6 @@ export const ESPRI = {
     'Baskı, baskı, baskı!',
   ],
   sert_sut: [
-    'Gavura vurur gibi vurdu!!',
     'Ağları yırtacaktı!',
     'Top hava sürtünmesinden ısındı!',
     'Kalecinin elleri hâlâ sızlıyor olmalı.',

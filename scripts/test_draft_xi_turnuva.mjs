@@ -2,14 +2,14 @@
 // champion, every match has a winner (draws on penalties), the player's match is found each round, and a replay of the
 // same seeds gives the same tournament.
 import assert from 'node:assert/strict';
-import { HAVUZ } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { readFileSync } from 'node:fs';
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
 import { uygun } from '../draft-xi/ui/ortak.mjs';
 import { kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, penaltilar, kadro, macOzeti, motorMaci, golKralligi, turnuvaYildizi,
   izleVerisi, gecerliMi, kuraCek, secimSirasi, dizilisDegis, uygunDizilisler, takimGucu, oyuncular, yol, planAdi, taktik } from '../draft-xi/ui/turnuva-ortak.mjs';
-import { HAVUZ_BY_ID } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ_BY_ID } from '../draft-xi/data/havuz-neon.mjs';
 
 // simple drafted teams: walk the pool and fill each team's 4-3-3 with players who can play the slot
 function teams(n) {
@@ -53,16 +53,29 @@ assert.ok(w / 400 > 0.7, `strong side wins shootouts ${w}/400`);
 {
   const st = kur(teams(8), 404);
   while (st.sampiyon == null) { for (const x of st.turlar[st.tur]) if (x.kazanan == null) oyna(st, x); ilerle(st); }
-  let goals = 0;
+  let goals = 0, own = 0;
+  const expected = new Map();
   st.turlar.flat().forEach((m) => {
     assert.ok(m.ozet, 'every played match keeps a summary');
     assert.equal(m.ozet.goller.length, m.skor[0] + m.skor[1], 'one scorer per goal');
     assert.equal(m.ozet.goller.filter((g) => g.s === 0).length, m.skor[0], 'home scorers = home goals');
     assert.equal(m.ozet.ist.top[0] + m.ozet.ist.top[1], 100, 'possession adds up');
-    m.ozet.goller.forEach((g) => { assert.ok(g.dk >= 1 && g.dk <= 90); assert.ok(Object.values(st.teams[g.s === 0 ? m.a : m.b].slots).includes(g.id), 'the scorer plays for his side'); });
+    // 0.7: the minute as shown: 1–45, 45+N in first-half stoppage time, 46–90, 90+N; an own goal's man plays for the other side
+    m.ozet.goller.forEach((g) => {
+      const mm = /^(\d+)(?:\+(\d+))?$/.exec(g.dk); assert.ok(mm, `minute ${g.dk}`);
+      assert.ok(mm[2] ? (mm[1] === '45' || mm[1] === '90') && +mm[2] >= 1 && +mm[2] <= 9 : +mm[1] >= 1 && +mm[1] <= 90, `minute ${g.dk}`);
+      assert.ok(Object.values(st.teams[(g.s === 0) === (g.tip !== 'own') ? m.a : m.b].slots).includes(g.id), 'the scorer plays for his side');
+    });
     goals += m.skor[0] + m.skor[1];
     // the match screen plays the same match: same squads, seed and tactics (it asks for frames, here none)
     const ekran = simulateMatch({ home: kadro(st.teams[m.a]), away: kadro(st.teams[m.b]), seed: m.seed, tacticHome: taktik(st.teams[m.a]), tacticAway: taktik(st.teams[m.b]), frames: true });
+    // Count own goals independently from the engine log. They must be on
+    // the scoresheet, and must never give a defender a top-scorer credit.
+    for (const e of ekran.events) {
+      if (e.type !== 'goal') continue;
+      if (e.own) own++;
+      else expected.set(e.p, (expected.get(e.p) || 0) + 1);
+    }
     assert.deepEqual(ekran.score, m.skor, 'bracket result = match screen result');
     // watching it again replays the same score
     const iz = izleVerisi(st, m);
@@ -71,7 +84,8 @@ assert.ok(w / 400 > 0.7, `strong side wins shootouts ${w}/400`);
     assert.deepEqual(tekrar.score, m.skor, 'replay = recorded result');
   });
   const kr = golKralligi(st);
-  assert.equal(kr.reduce((n, x) => n + x.gol, 0), goals, 'top scorers count every goal');
+  assert.deepEqual(new Map(kr.map(x => [x.id, x.gol])), expected, 'every scorer matches the engine');
+  assert.equal(kr.reduce((n, x) => n + x.gol, 0) + own, goals, 'all goals accounted for including own goals');
   for (let i = 1; i < kr.length; i++) assert.ok(kr[i - 1].gol >= kr[i].gol, 'top scorers sorted');
   const yz = turnuvaYildizi(st);
   assert.ok(yz && HAVUZ_BY_ID[yz.id] && yz.ort > 0, 'a player of the tournament');

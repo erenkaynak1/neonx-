@@ -3,14 +3,14 @@
 // again), the round's results revealed one by one, top scorers, the teams, and the champion's story.
 // Your match → tactics screen → match screen → back here; every other match is played here by the same engine.
 // The tournament is kept on the device (localStorage), so closing the app does not lose it.
-import { HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
+import { HAVUZ_BY_ID, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
 import {
   kur, oyna, sonucYaz, ilerle, benimMac, elendi, kazanan, TUR_ADI, TUR_KISA, renk, planAdi, oyuncular, takimGucu,
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
-} from './turnuva-ortak.mjs?v=8';
-import { esc, planTaktik } from './ortak.mjs?v=6';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=4';
-import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=3';
+} from './turnuva-ortak.mjs?v=20270101-motor10';
+import { esc, planTaktik, kisaAd, kisaAdlar } from './ortak.mjs?v=9';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=20270101-motor10';
+import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=20270101-motor10';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'draftxi-turnuva';
@@ -49,6 +49,7 @@ async function odaBasla(info) {
   try { ODA.api = await odaAc(info); await ODA.api.katil(info.name); } catch (e) { $('hero').innerHTML = `<p class="tv-hero-yazi">${esc(e?.message || 'Turnuva odasına bağlanılamadı.')}</p>`; return; }
   ODA.api.izle((room) => {
     if (!room?.meta || !draftBitti(room.meta, room.log)) { $('hero').innerHTML = '<p class="tv-hero-yazi">Draft sürüyor ya da oda kapandı.</p><div class="tv-tuslar"><a class="tv-btn" href="../index.html">ANA MENÜ</a></div>'; return; }
+    if(room.meta.poolVersion!==POOL_VERSION){$('hero').innerHTML='<p>Turnuvanın oyuncu havuzu sürümü farklı. Yeni turnuva açın.</p>';return;}
     ODA.oda = room; ODA.map = ODA.map || sirala(room.meta, ODA.api.uid);
     if (!ODA.map) { $('hero').innerHTML = '<p class="tv-hero-yazi">Bu turnuvada takımın yok.</p>'; return; }
     turnuvaGorevi(ODA.api, info, room);
@@ -95,7 +96,8 @@ function baslat() {
   const turBoy = (k) => N0 / 2 ** k;                       // teams left in round k
   const turAdi = (k) => TUR_ADI[turBoy(k)] || `${turBoy(k)} TAKIM`;
   const ad = (i) => esc(st.teams[i]?.name ?? '—');
-  const kisa = (id) => { const n = HAVUZ_BY_ID[id]?.name || String(id); const p = n.split(' '); return p.length > 1 && n.length > 14 ? p.slice(-1)[0] : n; };
+  const ADLAR = kisaAdlar(st.teams.flatMap((t) => Object.values(t.slots || {}).map((id) => HAVUZ_BY_ID[id])));
+  const kisa = (id) => ADLAR.get(id) || kisaAd(HAVUZ_BY_ID[id]) || String(id);
   const harf = (i) => { const w = String(st.teams[i]?.name || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w[1]?.[0] || w[0]?.[1] || '')).toLocaleUpperCase('tr'); };
   // a shield in the team's colour with its initials (bots are fictional clubs: no real crests)
   const arma = (i, cls = '') => {
@@ -209,7 +211,7 @@ function baslat() {
   const golcu = (m) => {
     const g = m.ozet?.goller || [];
     if (!g.length) return '';
-    const yan = (s) => g.filter((x) => x.s === s).map((x) => `${esc(kisa(x.id))} ${x.dk}'${x.tip === 'pen' ? ' (P)' : ''}`).join(', ');
+    const yan = (s) => g.filter((x) => x.s === s).map((x) => `${esc(kisa(x.id))} ${x.dk}'${x.tip === 'pen' ? ' (P)' : x.tip === 'own' ? ' (K.K.)' : ''}`).join(', ');
     return `<p class="tv-golcu"><span>${yan(0) || '—'}</span><span>${yan(1) || '—'}</span></p>`;
   };
   function penSira(m) {

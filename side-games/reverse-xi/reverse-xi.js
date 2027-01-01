@@ -1,7 +1,7 @@
 import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInAnonymously} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
-import {getDatabase,ref,set,get,update,onValue,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
-import {startMic,stopMic,cancelMic,micMessage,reverseSamples,encodeWav as encodeMicWav,peak as micPeak,SILENCE as MIC_SILENCE,TARGET_RATE as MIC_RATE,isIOS} from './reverse-mic-v1.js?v=2';
+import {getDatabase,ref,set,get,update,onValue,onDisconnect,serverTimestamp} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
+import {startMic,stopMic,cancelMic,micMessage,reverseSamples,encodeWav as encodeMicWav,peak as micPeak,SILENCE as MIC_SILENCE,TARGET_RATE as MIC_RATE,isIOS} from './reverse-mic-v1.js?v=3';
 
 const firebaseConfig={apiKey:'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY',authDomain:'neonxi.firebaseapp.com',databaseURL:'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app',projectId:'neonxi',storageBucket:'neonxi.firebasestorage.app',messagingSenderId:'667191549799',appId:'1:667191549799:web:1e40feacbee09ed7f3d9c2'};
 const app=getApps().length?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
@@ -15,15 +15,29 @@ const uid=()=>state.uid||(state.local?'local':'');
 function applyPatch(target,patch){for(const [key,value] of Object.entries(patch)){const parts=key.split('/');let node=target;for(let i=0;i<parts.length-1;i++){node[parts[i]]=node[parts[i]]&&typeof node[parts[i]]==='object'?node[parts[i]]:{};node=node[parts[i]]}const last=parts[parts.length-1];if(value===null)delete node[last];else node[last]=value}}
 // A promise that never settles (slow network, Safari audio decode) used to leave buttons on "İŞLENİYOR…" forever.
 function withTimeout(promise,ms,message){let t;return Promise.race([promise,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(t))}
+const clearClips={reverseOriginal:null,reverseImitation:null};
 function roomWrite(patch){
+ if(state.left)return Promise.resolve();
  if(!state.local)return withTimeout(update(roomRef(),patch),20000,'Bağlantı çok yavaş, gönderilemedi. Tekrar dene.');
  applyPatch(state.localRoom,patch);
  const snapshot=JSON.parse(JSON.stringify(state.localRoom));
- return new Promise(resolve=>setTimeout(()=>{renderRoom(snapshot);validateIncomingGuess(snapshot);resolve()},0));
+ return new Promise(resolve=>setTimeout(()=>{if(!state.left){renderRoom(snapshot);validateIncomingGuess(snapshot)}resolve()},0));
 }
 const normalize=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss').replace(/ø/g,'o').replace(/ł/g,'l').replace(/đ/g,'d').replace(/þ/g,'th').replace(/ð/g,'d').replace(/[^a-z0-9]/g,'');
 function distance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old}}return row[b.length]}
-function answerMatches(guess,answer){const g=normalize(guess),a=normalize(answer);if(!g||!a)return false;if(g===a)return true;if(g.length>=4&&a.includes(g))return true;const aliases=(answer+'|'+answer.replace(/khvicha/i,'khvicha')+'|'+answer.replace(/kvaratskhelia/i,'kvaratskhelia')).split('|').map(normalize);if(aliases.includes(g))return true;if(Math.min(g.length,a.length)>=5&&Math.abs(g.length-a.length)<=Math.max(2,Math.floor(a.length*.2))&&distance(g,a)<=Math.max(2,Math.floor(a.length*.2)))return true;return false}
+// Is the guess the hidden footballer? Whole words, in any order: the surname is enough ("Ronaldo" for Cristiano Ronaldo) and so
+// is the full name when the answer is one word ("Lionel Messi" for Messi). Then small spelling slips, except when the guess
+// is itself another known footballer: "Rivaldo" is not a misspelt Ronaldo, nor "Pedri" Rodri.
+const wordsOf=s=>String(s||'').split(/[\s\-]+/).map(normalize).filter(Boolean);
+function answerMatches(guess,answer,isPlayer=window.NX_NAME_MATCH?.isPlayer){
+ const g=normalize(guess),a=normalize(answer);if(!g||!a)return false;if(g===a)return true;
+ const gw=wordsOf(guess),aw=wordsOf(answer),inside=(x,y)=>x.some(k=>k.length>=4)&&x.every(k=>y.includes(k));
+ if(inside(gw,aw))return true;
+ if(inside(aw,gw)&&!isPlayer?.(answer,true))return true; // the answer is a bare surname; "Ronaldo" is a player of his own
+ if(isPlayer?.(guess))return false;
+ if(g.length>=5&&aw.some(k=>k.startsWith(g)))return true; // "kvara", "lewan"
+ return [a,aw[aw.length-1]].some(x=>x.length>=5&&g.length>=5&&distance(g,x)<=(Math.min(x.length,g.length)<7?1:Math.max(2,Math.floor(x.length*.2))));
+}
 async function ensureAuth(){if(auth.currentUser){state.uid=auth.currentUser.uid;return}await new Promise((resolve,reject)=>{const off=onAuthStateChanged(auth,async user=>{off();try{if(user){state.uid=user.uid;resolve()}else{const result=await signInAnonymously(auth);state.uid=result.user.uid;resolve()}}catch(e){reject(e)}} ,reject)})}
 function makeCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 // Result moment, in the Saha Fethi style: a slammed neon word ("DOĞRU!" lime, "YANLIŞ!" red with a
@@ -85,10 +99,47 @@ async function validateIncomingGuess(data){
  if(!secret){state.validatingGuess='';toast('Soru sahibinin cevap anahtarı bulunamadı.');return}
  const guess=data.pendingGuess.guess;
  const result={guess,correct:answerMatches(guess,secret),answer:secret,byName:data.pendingGuess.byName||'Oyuncu',createdAt:data.pendingGuess.createdAt||Date.now()};
- try{await roomWrite({['guesses/'+data.pendingGuess.id]:result,lastResult:result,phase:'result'})}
+ try{await roomWrite({['guesses/'+data.pendingGuess.id]:result,lastResult:result,phase:'result',...clearClips})}
  catch(e){state.validatingGuess='';toast('Cevap kontrol edilemedi: '+e.message)}
 }
-function openRoom(){$('intro').hidden=true;$('game').hidden=false;document.body.classList.add('rx-oyunda');if(state.off)state.off();state.off=onValue(roomRef(),s=>{if(!s.exists()){toast('Oda kapatıldı.');return}const data=s.val();renderRoom(data);validateIncomingGuess(data)})}
+// The room has unlimited rounds. Commit deletion with the result, and cover
+// page exits with both an immediate update and a disconnect fallback.
+function clearAudio(){
+ stopPlayback();
+ cancelMic();
+ try{state.speech?.abort()}catch{}
+ state.speech=null;state.recordingMode='';state.recorder=null;
+ releaseStream();state.originalPcm=null;state.chunks=[];state.originalBlob=null;
+ for(const data of [state.localRoom,state.roomData])if(data)applyPatch(data,clearClips);
+ for(const id of ['reverse-audio','final-audio']){
+  const audio=$(id);audio.removeAttribute('src');delete audio.dataset.src;audio.load();
+ }
+}
+function leaveRoom(){
+ if(state.left||!state.room)return;
+ state.left=true;state.turnKey=null;
+ state.off?.();state.offConnection?.();
+ clearAudio();
+ if(!state.local&&state.joined)update(roomRef(),clearClips).catch(()=>{});
+}
+function openRoom(){
+ state.joined=true;
+ const room=roomRef();
+ state.offConnection?.();
+ state.offConnection=onValue(ref(db,'.info/connected'),snapshot=>{
+  if(snapshot.val()&&!state.left)onDisconnect(room).update(clearClips).catch(()=>toast('Bağlantı kesilirse sesler otomatik silinemeyebilir.'));
+ });
+$('intro').hidden=true;$('game').hidden=false;document.body.classList.add('rx-oyunda');if(state.off)state.off();state.off=onValue(roomRef(),s=>{if(state.left)return;
+ if(!s.exists()){clearAudio();toast('Oda kapatıldı.');return}
+ const data=s.val();
+ // A disconnect may have removed the clip mid-round. Resume from the
+ // speaking step without changing the score, speaker or turn number.
+ if((data.phase==='imitate'&&!data.reverseOriginal)||(data.phase==='guess'&&!data.reverseImitation)){
+  state.turnKey=null;clearAudio();
+  if(data.players?.[data.currentSpeaker]?.uid===uid())roomWrite({phase:'speak',...clearClips}).catch(()=>toast('Tur yeniden başlatılamadı.'));
+  return;
+ }
+ renderRoom(data);validateIncomingGuess(data)})}
 // The microphone is opened for each recording and released right after (reverse-mic-v1.js): a stream kept for the
 // whole match let iOS/Android mute the track after a few turns, and an open mic keeps iOS in call-audio mode.
 function releaseStream(){const s=state.stream;state.stream=null;try{s?.getTracks().forEach(t=>t.stop())}catch{}if(s)state.lastMicReleaseAt=Date.now()}
@@ -219,6 +270,11 @@ const baseRenderRoom=renderRoom;
 renderRoom=function(data){
  const key=(data?.turn||1)+':'+(data?.currentSpeaker||'A');
  if(state.turnKey!==key){state.turnKey=key;resetTurnUI()}
+ if(data.phase==='result'||['finished','ended','closed'].includes(data.status)){
+  const remaining=data.reverseOriginal||data.reverseImitation;
+  applyPatch(data,clearClips);clearAudio();
+  if(remaining&&!state.local)roomWrite(clearClips).catch(()=>toast('Odada ses temizliği tamamlanamadı.'));
+ }
  baseRenderRoom(data);
 };
 const baseUpdateStage=updateStage;
@@ -248,7 +304,8 @@ $('pass-ready')?.addEventListener('click',()=>{state.passAck=state.roomData?.tur
 $('local-start')?.addEventListener('click',startLocal);
 $('local-open')?.addEventListener('click',()=>{$('local-sheet').hidden=false;$('local-open').classList.add('active');$('local-a')?.focus()});
 $('start-solo').onclick=()=>toast('Yapay zekâya karşı modu sonraki geliştirme adımında etkinleştirilecek. Multiplayer çekirdeği hazırlandı.');
-window.addEventListener('beforeunload',()=>state.stream?.getTracks().forEach(t=>t.stop()));
+window.addEventListener('pagehide',leaveRoom);
+window.addEventListener('pageshow',event=>{if(event.persisted&&state.left)location.reload()});
 await ensureAuth().catch(e=>toast('Kimlik bağlantısı kurulamadı: '+e.message));
 const startup=new URLSearchParams(location.search),partyCode=startup.get('nxCode')||'',partyName=startup.get('nxName')||'NEON Oyuncu';
 if(startup.get('nxAuto')==='1'&&partyCode){

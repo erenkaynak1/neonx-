@@ -121,17 +121,18 @@ export const FORMATIONS = {
     ['LST', 'Sol forvet', 'ST', 'B6', 'B4'],
     ['RST', 'Sağ forvet', 'ST', 'D6', 'D4'],
   ],
+  // 0.10: with the ball the outer midfielders step up a line (it attacked with one man and lost 0.9 goals a match)
   '4-5-1': [
     ['GK', 'Kaleci', 'GK', 'C1', 'C1'],
     ['LB', 'Sol bek', 'LB', 'A3', 'A2'],
     ['LCB', 'Sol stoper', 'CB', 'B2', 'B2'],
     ['RCB', 'Sağ stoper', 'CB', 'D2', 'D2'],
     ['RB', 'Sağ bek', 'RB', 'E3', 'E2'],
-    ['LM', 'Sol orta saha', 'LM', 'A4', 'A3'],
-    ['LCM', 'Sol iç orta saha', 'CM', 'B3', 'B3'],
+    ['LM', 'Sol orta saha', 'LM', 'A5', 'A3'],
+    ['LCM', 'Sol iç orta saha', 'CM', 'B4', 'B3'],
     ['CM', 'Merkez orta saha', 'CM', 'C3', 'C3'],
-    ['RCM', 'Sağ iç orta saha', 'CM', 'D3', 'D3'],
-    ['RM', 'Sağ orta saha', 'RM', 'E4', 'E3'],
+    ['RCM', 'Sağ iç orta saha', 'CM', 'D4', 'D3'],
+    ['RM', 'Sağ orta saha', 'RM', 'E5', 'E3'],
     ['ST', 'Santrfor', 'ST', 'C6', 'C4'],
   ],
   '3-5-2': [

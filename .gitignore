@@ -15,3 +15,6 @@ side-games/career-twin/data/pipeline-status.json
 
 # local output of scripts/test_xox_data_integrity.py
 artifacts/xox-data-audit/
+
+# scripts/oyuncu_verisi raporları (CI bunları artifact olarak saklar)
+artifacts/oyuncu-verisi/

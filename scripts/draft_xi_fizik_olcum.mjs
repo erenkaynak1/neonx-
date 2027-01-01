@@ -2,12 +2,12 @@
 // director + physics the page uses and counts what reads as wrong to a viewer:
 //   • jumps: a player moving further in one step than his legs allow, while the picture is not dimmed
 //   • off-pitch: time the ball spends outside the lines while live, and players running out to fetch it
-//   • ball reversals: a moving free ball turning > 120° in one step without anybody touching it
+//   • ball reversals: a moving free ball turning > 120° in one step split by proximity at the turning point (not proof of contact)
 //   • overspeed: players faster than their own top speed (> 2 % over), and accelerations above 9 m/s²
 //   • stuck: gates that time out (a beat waiting for a man who never gets to the ball)
 // Usage: node scripts/draft_xi_fizik_olcum.mjs [matches=6] [mode=onemli|uzun] [--json]
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
-import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { planTaktik, PLANLAR } from '../draft-xi/ui/ortak.mjs';
 import { buildState, highlights } from '../draft-xi/ui/mac/durum.mjs';
@@ -34,7 +34,7 @@ function bestXI(club) {
   return { name: club, formation: '4-3-3', players };
 }
 
-const T = { steps: 0, liveSteps: 0, jumps: 0, jumpM: 0, bigJumps: 0, ballOut: 0, ballOutFar: 0, fetchOut: 0, reversals: 0, ballJumps: 0,
+const T = { steps: 0, liveSteps: 0, jumps: 0, jumpM: 0, bigJumps: 0, ballOut: 0, ballOutFar: 0, fetchOut: 0, reversals: 0, revNear: 0, revFar: 0, ballJumps: 0,
   overspeed: 0, overAcc: 0, gateTimeouts: 0, highlights: 0, seconds: 0, maxJump: 0, jumpWhere: {}, ballJumpWhere: {}, revWhere: {}, outWhere: {} };
 const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
 T.speedBands = [0, 0, 0, 0, 0]; T.bodySteps = 0; T.chaseOut = 0; T.chaseOutWhere = {}; T.freshJumps = 0; T.sprintMode = 0;
@@ -82,7 +82,7 @@ for (let m = 0; m < N; m++) {
       stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i]);
       const dim = t < 0.5 * RATE || (fade && W.time - fade.t0 < fade.dur);
       if (fade && W.time - fade.t0 >= fade.dur) fade = null;
-      if (dim) { prevB = null; continue; }
+      if (dim) { prevB = prevBV = null; lastV.clear(); continue; }
       T.liveSteps++;
       const ev = S.E[W.k]?.type || '?';
       W.bodies.forEach((L, s) => L.forEach((bb, i) => {
@@ -90,7 +90,8 @@ for (let m = 0; m < N; m++) {
         const d = Math.hypot((bb.x - q.x) * MX, (bb.y - q.y) * MY);
         const lim = bb.top * DT * 1.05 + 0.07;   // legs + the separation nudge
         if (d > lim) { T.jumps++; T.jumpM += d; T.maxJump = Math.max(T.maxJump, d); if (d > 1) { T.bigJumps++; bump(T.jumpWhere, ev); } }
-        const v = d / DT, key = s * 11 + i, pv = lastV.get(key);
+        // Only the player's own movement, before separate() pushes neighbours apart.
+        const v = Math.hypot((pre[s][i][0] - q.x) * MX, (pre[s][i][1] - q.y) * MY) / DT, key = s * 11 + i, pv = lastV.get(key);
         if (v > bb.top * 1.02 + 0.1 && d <= lim) T.overspeed++;
         T.bodySteps++; T.speedBands[BANDS.findIndex((x) => v < x) < 0 ? 4 : BANDS.findIndex((x) => v < x)]++;
         if (bb.mode === 'sprint') T.sprintMode++;
@@ -107,12 +108,17 @@ for (let m = 0; m < N; m++) {
       if (out && !dir.ctl?.dead) { T.ballOut++; bump(T.outWhere, ev); }
       if ((B.y < -6 / MY || B.y > 100 + 6 / MY || B.x < -6 / MX || B.x > 100 + 6 / MX)) T.ballOutFar++;
       if (prevB) {
-        const vx = (B.x - prevB.x) * MX, vy = (B.y - prevB.y) * MY, sp = Math.hypot(vx, vy) / DT;
+        const vx = (B.x - prevB.x) * MX / DT, vy = (B.y - prevB.y) * MY / DT, sp = Math.hypot(vx, vy);
         if (sp > 40 && B.state !== 'held' && prevOwner == null && B.fresh > 0) T.freshJumps++;
         if (sp > 40 && B.state !== 'held' && prevOwner == null && !(B.fresh > 0)) { T.ballJumps++; bump(T.ballJumpWhere, ev); }
         if (prevBV && B.state !== 'held' && prevOwner == null && B.owner == null) {
           const ps = Math.hypot(prevBV[0], prevBV[1]);
-          if (sp > 3 && ps > 3 && (vx * prevBV[0] + vy * prevBV[1]) / (Math.hypot(vx, vy) * ps) < -0.5) { T.reversals++; bump(T.revWhere, ev); }
+          if (sp > 3 && ps > 3 && (vx * prevBV[0] + vy * prevBV[1]) / (sp * ps) < -0.5) {
+            T.reversals++; bump(T.revWhere, ev);
+            // Compare the ball and players at the shared endpoint of the two samples.
+            const near = before.some(L => L.some(p => p && Math.hypot((p.x - prevB.x) * MX, (p.y - prevB.y) * MY) < 2));
+            if (near) T.revNear++; else T.revFar++;
+          }
         }
         prevBV = [vx, vy];
       }
@@ -121,6 +127,7 @@ for (let m = 0; m < N; m++) {
     T.seconds += t;
   }
 }
+T.gateTimeouts = globalThis.__gateLog.length;
 const per = (x) => (x / (T.seconds / 60)).toFixed(2);
 console.log(`maç ${N}, an ${T.highlights}, oynanan ${(T.seconds / 60).toFixed(1)} maç-dk (görünür adım ${T.liveSteps})`);
 console.log(`ışınlanma (bacak sınırını aşan adım): ${T.jumps}  (>1 m: ${T.bigJumps}, en büyük ${T.maxJump.toFixed(1)} m)  /dk ${per(T.jumps)}`);
@@ -129,10 +136,10 @@ console.log(`hız aşımı: ${T.overspeed}  ivme > 9 m/s²: ${T.overAcc}`);
 console.log(`top oyundayken saha dışında (adım): ${T.ballOut}  6 m+ dışarıda: ${T.ballOutFar}  oyuncu çizgi dışında: ${T.fetchOut}`);
 console.log(`  olay: ${JSON.stringify(T.outWhere)}`);
 console.log(`top sıçraması (>40 m/s, sahipsiz): ${T.ballJumps} ${JSON.stringify(T.ballJumpWhere)}`);
-console.log(`top kendiliğinden geri dönüş: ${T.reversals} ${JSON.stringify(T.revWhere)}`);
+console.log(`top yön değişimi: ${T.reversals} (oyuncu <2 m: ${T.revNear}, ≥2 m: ${T.revFar}) ${JSON.stringify(T.revWhere)}`);
 const bs = T.speedBands.map((x) => ((100 * x) / T.bodySteps).toFixed(1) + '%');
 console.log(`hız dağılımı (<2 | 2–4 | 4–5.5 | 5.5–7 | ≥7 m/s): ${bs.join(' | ')}   sprint modu: ${((100 * T.sprintMode) / T.bodySteps).toFixed(1)}%`);
 console.log(`saha dışındaki topa koşturma (adım): ${T.chaseOut} ${JSON.stringify(T.chaseOutWhere)}  yeni top belirmesi: ${T.freshJumps}`);
-console.log(`itişme (ayırma > 1 m/s): ${T.shoves}  zaman aşımına düşen bekleme: ${globalThis.__gateLog.length} ${JSON.stringify(globalThis.__gateLog.reduce((o, g) => { o[g.ev + '/' + (g.set || '')] = (o[g.ev + '/' + (g.set || '')] || 0) + 1; return o; }, {}))}`);
+console.log(`itişme (ayırma > 1 m/s): ${T.shoves}  zaman aşımına düşen bekleme: ${T.gateTimeouts} ${JSON.stringify(globalThis.__gateLog.reduce((o, g) => { o[g.ev + '/' + (g.set || '')] = (o[g.ev + '/' + (g.set || '')] || 0) + 1; return o; }, {}))}`);
 console.log(`gerçek izleme süresi ≈ ${((T.seconds / RATE) / 60 / N).toFixed(1)} dk/maç (1x, ölü zaman hızlandırması hariç)`);
 if (process.argv.includes('--json')) console.log(JSON.stringify(T));

@@ -5,12 +5,13 @@
 // "duty" phone: the first human team (room numbering) whose player is online — the leader, or whoever is still here.
 // The Firebase SDK is loaded only when a room is opened (odaAc): a static import made every Draft XI page (bot draft,
 // tactics, match) wait for three files from gstatic.com before it could show anything, and fail with no network.
+import { POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
 const FB = 'https://www.gstatic.com/firebasejs/12.16.0/';
 let sdk = null;
 const firebase = () => (sdk ||= Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-database.js'].map((f) => import(FB + f)))
   .then(([a, b, c]) => ({ ...a, ...b, ...c }))
   .catch((e) => { sdk = null; throw new Error('Online bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.', { cause: e }); }));
-import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=3';
+import { logDizi, secimGecerli, dizilisGecerli, draftBitti, turnuvaDurumu, macOyna, eksikTaktik, TAKTIK_SURE } from './oda-ortak.mjs?v=20270101-motor10';
 
 const CONFIG = { apiKey: 'AIzaSyBLpXHGGTHXykKrnu8_Hv1i71oc3tpTNvY', authDomain: 'neonxi.firebaseapp.com', databaseURL: 'https://neonxi-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'neonxi', storageBucket: 'neonxi.firebasestorage.app', messagingSenderId: '667191549799', appId: '1:667191549799:web:1e40feacbee09ed7f3d9c2' };
 const KEY = 'draftxi-oda';
@@ -60,8 +61,16 @@ export async function odaAc(info) {
     /** this player is in (and marked offline when the tab closes) */
     async katil(name) {
       const pr = ref(db, `${yol}/players/${uid}`);
-      await update(pr, { name: clean(name, 16) || 'NEON Oyuncu', on: true, at: serverTimestamp() });
-      onDisconnect(pr).update({ on: false });
+      await update(pr, { name: clean(name, 16) || 'NEON Oyuncu', pool: POOL_VERSION, on: true, at: serverTimestamp() });
+      // After a short drop the server has written on:false. Without taking it back the player lost their turn on duty, and once
+      // everybody had dropped once nobody was on duty: the tournament stopped.
+      let ilk = true;
+      offs.push(onValue(ref(db, '.info/connected'), (s) => {
+        if (s.val() !== true) return;
+        onDisconnect(pr).update({ on: false }).catch(() => {});
+        if (!ilk) update(pr, { on: true }).catch(() => {});
+        ilk = false;
+      }));
     },
     /** the set-up, once (the first writer wins; a reload keeps it) */
     async kur(meta) { await runTransaction(ref(db, `${yol}/meta`), (cur) => (cur ? undefined : meta), { applyLocally: false }); await update(kok, { status: 'draft' }); },
@@ -100,7 +109,7 @@ export function gorevliMi(oda, uid) {
  *  sides are set, and the default plan for a player who has not set up within the round's time. Returns the bracket. */
 const yazildi = new Set();
 export function turnuvaGorevi(api, info, room) {
-  if (!room?.meta || !draftBitti(room.meta, room.log)) return null;
+  if (!room?.meta || room.meta.poolVersion!==POOL_VERSION || !draftBitti(room.meta, room.log)) return null;
   const st = turnuvaDurumu(room.meta, room.log, room.res);
   if (st.sampiyon != null || !gorevliMi(room, api.uid)) return st;
   const key = `draftxi-oda-tur-${info.code}-${info.match || ''}-${st.tur}`;

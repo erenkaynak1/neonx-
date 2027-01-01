@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NEON XI · Gizlilik Politikası</title>
 <link rel="canonical" href="https://neonfootball.com/gizlilik.html">
@@ -22,11 +22,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 <main>
   <a class="top" href="./index.html" aria-label="NEON XI ana sayfa"><img src="./assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
   <h1>GİZLİLİK <span>POLİTİKASI</span></h1>
-  <p class="mut">Son güncelleme: 15 Aralık 2026</p>
+  <p class="mut">Son güncelleme: 29 Aralık 2026</p>
 
-  <p>Bu politika NEON XI web sitesi ve Android uygulamasında (Draft XI ve yan oyunlar) hangi bilgilerin toplandığını,
-  ne için kullanıldığını ve nasıl silebileceğini anlatır. Kısaca: oyunu oynatmak için gereken en az veriyi tutuyoruz
-  ve verini kimseye satmıyoruz. Web sitesinde Google AdSense reklamları gösterilebilir (aşağıda 3. bölüm).</p>
+  <p>Bu politika NEON XI web sitesi ve mobil uygulamalarında (Draft XI ve yan oyunlar) hangi bilgilerin toplandığını,
+  ne için kullanıldığını ve nasıl silebileceğini anlatır. Verini satmıyoruz. Web sitesinde Google AdSense, reklam destekli Android sürümlerinde Google AdMob kullanılabilir.</p>
 
   <h2>1. Topladığımız bilgiler</h2>
   <table>
@@ -38,12 +37,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
     <tr><td><b>Çevrimiçi durumu</b> (çevrimiçi / son görülme)</td><td>Arkadaşlarının seni davet edebilmesi, rakip eşleştirme</td><td>Diğer oyuncular</td></tr>
     <tr><td><b>Oyun odalarındaki hamleler</b> (RE:VERSE'te ters çevrilmiş ses kaydı dahil)</td><td>Çok oyunculu maçın iki telefonda aynı oynanması</td><td>Maçtaki oyuncular; oda geçicidir</td></tr>
     <tr><td><b>Bildirimler</b> (bir oyuncuyu ya da yapay zekâ kararını bildirdiğinde)</td><td>Kötüye kullanımı incelemek</td><td>Yalnızca biz</td></tr>
-    <tr><td><b>Kullanım istatistikleri</b> (Google Analytics, yalnızca web sitesinde: ziyaret edilen sayfalar, cihaz ve tarayıcı türü, IP adresinden yaklaşık konum)</td><td>Hangi oyunların oynandığını anlamak, hataları bulmak</td><td>Yalnızca biz (Google bizim adımıza işler)</td></tr>
+    <tr><td><b>Android reklam verileri</b> (IP adresi ve bundan tahmin edilebilen yaklaşık konum, reklam kimliği, uygulama grubu kimliği ve diğer cihaz veya hesap tanımlayıcıları, uygulama etkileşimleri, hata ve performans bilgileri)</td><td>Reklam gösterimi, ölçüm, analiz ve kötüye kullanımı önleme</td><td>Google Mobile Ads SDK bu bilgileri toplayabilir ve Google ile reklam iş ortaklarıyla paylaşabilir.</td></tr>
+    <tr><td><b>Kullanım istatistikleri</b> (Google Analytics, yalnızca web sitesinde ve yalnızca çerez kutusunda izin verirsen: ziyaret edilen sayfalar, cihaz ve tarayıcı türü, IP adresinden yaklaşık konum)</td><td>Hangi oyunların oynandığını anlamak, hataları bulmak</td><td>Yalnızca biz (Google bizim adımıza işler)</td></tr>
     <tr><td><b>Cihazındaki yerel ayarlar</b> (izleme şekli, ses, son seçimler)</td><td>Tercihlerini hatırlamak</td><td>Yalnızca senin cihazın</td></tr>
   </table>
   <p><b>Mikrofon (yalnızca RE:VERSE):</b> mikrofon sadece RE:VERSE oyununda sen kayıt düğmesine bastığında kullanılır.
-  Kaydın ters çevrilmiş hâli, online oyunda rakibine iletilmek için geçici oyun odasına yazılır ve tur bitince odadan silinir;
-  aynı telefonda oynarken cihazından çıkmaz. Ses kayıtlarını başka bir amaçla kullanmıyor ve saklamıyoruz.</p>
+  Tek telefonda oyun kayıtları cihazın belleğinde işlenir. Çevrimiçi oyunda ters çevrilen sesler rakibin dinleyebilmesi için oyun odasına yazılır.
+  Tur sonucu kaydedildiğinde sesler odadan silinir. Oyundan çıkıldığında cihazdaki kayıtlar temizlenir ve çevrimiçi odadaki seslerin silinmesi istenir.
+  Bağlantı kesilirse veya uygulama aniden kapanırsa silme işlemi gecikebilir ya da tamamlanamayabilir.
+  Futbolcu adını yazıya çevirmek için kullanılan konuşma tanıma özelliği, tek telefonda oynarken de sesi tarayıcının veya işletim sisteminin konuşma tanıma sağlayıcısına gönderebilir.</p>
   <p>Konum, kişiler, fotoğraf ya da ödeme bilgisi istemiyoruz.</p>
 
   <h2>2. Yapay zekâ hakemi (Açık Artırma)</h2>
@@ -59,10 +61,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
     <li><b>Cloudflare Workers</b>: yapay zekâ hakemine giden istekler (istek kayıtları kısa süre tutulur)</li>
     <li><b>Google Gemini / DeepSeek</b>: yapay zekâ hakem kararları</li>
     <li><b>GitHub Pages</b>: web sitesinin barındırılması</li>
+    <li><b>Cloudflare</b>: web sitesinin saldırılara karşı korunması ve hızlandırılması (IP adresi ve istek bilgileri kısa süre işlenir)</li>
     <li><b>Google AdSense</b>: web sitesindeki reklamlar</li>
   </ul>
-  <p>Bu hizmetler veriyi yalnızca bizim adımıza, yukarıdaki amaçlar için işler. Verini satmıyor ve başka şirketlerle
-  paylaşmıyoruz. Hesap, arkadaş ve oyun verilerin reklam için kullanılmaz.</p>
+  <p>Android uygulamasında Google AdMob geçiş reklamları, isteğe bağlı ödüllü reklamlar ve maç izleme ekranında banner gösterebilir.
+  İlk hesap girişinde misafir hesapları dahil olmak üzere gizlilik tercihlerini sorarız. Yanıtını bu cihazda hesabına göre saklarız.
+  Kabul etmeden isteğe bağlı reklam ve analiz hizmetleri başlamaz. Reddedersen de oynayabilirsin.
+  Seçimini <b>Hesap ve Gizlilik → Gizlilik tercihleri</b> üzerinden değiştirebilirsin.
+  Google’ın kullanıcı rızası aracı (UMP) gerektiğinde reklam tercihlerini sorar. Bu seçenek bölgen için sunuluyorsa ana menüde
+  <b>Reklam gizliliği</b> üzerinden tercihlerini değiştirebilirsin. Gösterim sıklığı sayaçları cihazında tutulur.
+  Reklam sağlayıcılarının veri işlemesi hakkında <a href="https://policies.google.com/technologies/partner-sites?hl=tr" rel="noopener">Google’ın açıklamasını</a> inceleyebilirsin.</p>
   <p><b>Reklamlar ve çerezler:</b> web sitesinde reklamları Google gibi üçüncü taraf sağlayıcılar gösterir. Google ve
   iş ortakları, bu sitedeki ve başka sitelerdeki ziyaretlerine göre reklam sunmak için çerez kullanabilir; Google'ın
   reklam çerezleri bunun için kullanılır. Kişiselleştirilmiş reklamları
@@ -72,7 +80,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
   <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</p>
 
   <h2>4. Saklama ve silme</h2>
-  <p>Verilerin, hesabını silene kadar saklanır. Hesabını istediğin an silebilirsin:</p>
+  <p>Oyun hesabına bağlı kayıtların, hesabını silene kadar saklanır. Google’ın reklam verileri için
+  <a href="https://policies.google.com/technologies/retention?hl=tr" rel="noopener">kendi saklama süreleri</a> geçerlidir. Hesabını istediğin an silebilirsin:</p>
   <div class="card"><b>Oyunun içinden:</b> Profil → en altta <b>HESAP VE GİZLİLİK</b> → <b>HESABIMI SİL</b>.
   Oyuncu adın, arkadaşların, istatistiklerin, liderlik ve rekor kayıtların ve giriş hesabın hemen ve kalıcı olarak silinir.
   Ayrıntılar ve uygulamaya giremiyorsan ne yapacağın: <a href="./hesap-silme.html">Hesap silme</a>.</div>
@@ -90,7 +99,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 
   <h2>7. Haklarınız</h2>
   <p>KVKK ve GDPR kapsamında verilerine erişme, düzeltme, silme ve itiraz etme hakkın vardır. Hesabını uygulama içinden
-  silebilir ya da aşağıdaki adresten bize yazabilirsin.</p>
+  silebilir ya da aşağıdaki adresten bize yazabilirsin. Veri sorumlusu, hukuki sebepler, yurt dışına aktarım ve
+  başvuru yolu: <a href="./kvkk.html">KVKK Aydınlatma Metni</a>. Çerezler ve tercihlerini değiştirme:
+  <a href="./kvkk.html#cerezler">Çerez politikası</a>.</p>
 
   <h2>8. Değişiklikler ve iletişim</h2>
   <p>Bu politikayı değiştirirsek bu sayfadaki tarihi güncelleriz. Soruların için: <span id="iletisim"><a href="mailto:neongametudio@gmail.com">neongametudio@gmail.com</a>

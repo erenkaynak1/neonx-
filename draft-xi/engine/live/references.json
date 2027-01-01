@@ -1,0 +1,22 @@
+[
+  {
+    "repo": "eozgit/footballsim",
+    "commit": "ea35bbd3245af9c822f7db5cb359b119fb60ab33"
+  },
+  {
+    "repo": "GallagherAiden/footballSimulationEngine",
+    "commit": "6188416f048395658770db970a15b26eef9c2a4f"
+  },
+  {
+    "repo": "DeltaBitsSystem/FootballEngine",
+    "commit": "114bba6fee03e879fa4281f79fe8f0b6e5ccf133"
+  },
+  {
+    "repo": "ZOXEXIVO/open-football",
+    "commit": "f269c73ce91ea61c14303877d08b528143f070f0"
+  },
+  {
+    "repo": "atas76/openengine",
+    "commit": "84bc2b32a1027e775321b57bc6e85c91ec3ba147"
+  }
+]

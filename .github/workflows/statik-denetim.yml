@@ -1,0 +1,32 @@
+name: Statik denetim
+
+# Oyunu çalıştırmadan görülen hatalar: tanımsız ad, olmayan dosyadan ya da dışa aktarılmayan adla import. Biçim ve üslup kuralı yoktur.
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: statik-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  statik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ESLint
+        run: npm install --no-save --package-lock=false --ignore-scripts eslint@10.16.0
+      - name: JavaScript
+        run: node scripts/test_statik.mjs
+      - name: Python
+        if: ${{ !cancelled() }}
+        run: pipx run ruff==0.16.9 check --no-cache --select E9,F63,F7,F82 --exclude .claude .

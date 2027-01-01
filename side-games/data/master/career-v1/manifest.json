@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "as_of": "2026-12-28",
+  "scope": "all reported club competitions; national team excluded",
+  "source": "user-supplied A; B/C comparison, D partial only",
+  "keys": [
+    "club_all_appearances",
+    "club_all_goals",
+    "club_all_assists",
+    "club_all_yellow_cards",
+    "club_all_red_cards",
+    "height_cm",
+    "weight_kg"
+  ],
+  "count": 40566,
+  "counts": {
+    "single_source": 40617,
+    "identity_review": 27,
+    "multi_source_compared": 20,
+    "no_covered_matches": 162,
+    "source_review": 2
+  },
+  "parts": [
+    "part-00.json",
+    "part-01.json",
+    "part-02.json",
+    "part-03.json",
+    "part-04.json",
+    "part-05.json",
+    "part-06.json",
+    "part-07.json",
+    "part-08.json",
+    "part-09.json",
+    "part-10.json",
+    "part-11.json",
+    "part-12.json",
+    "part-13.json"
+  ]
+}

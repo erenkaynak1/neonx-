@@ -1,13 +1,13 @@
 // Draft XI — draft screen (design doc 16.12): snake order, 11 rounds, whole pool visible with position filter and
 // search, every pick must fit an empty position (2.4), formation changeable during the draft, auto pick, bot
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-fm.mjs?v=1';
-import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
-import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
-import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK } from './ortak.mjs?v=6';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=8';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=4';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=3';
+import { HAVUZ, HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
+import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=20261231-online';
+import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=3';
+import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=9';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=20270101-motor10';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20270101-motor10';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=20270101-motor10';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -21,11 +21,19 @@ let S = null;
 let mod = 'bot', zor = 'orta', boy = 8;   // boy: number of teams in a tournament (4 or 8)
 // everyone starts on 4-3-3; the shape is changed in the team panel during the draft (it is not asked up front)
 const START_FORM = '4-3-3';
+const VARSAYILAN_AD = 'NEON FC';
+const adOku = (id) => String($(id)?.value || '').replace(/\s+/g, ' ').trim().slice(0, 16);
 // mode list → settings sheet (the shared NEON XI menu: .sgm in side-games/sidegame-skin-v2.css)
 function openMode(m) {
   mod = m;
   $('ayarBaslik').textContent = { bot: 'BOTA KARŞI', iki: 'AYNI TELEFON', turnuva: 'TURNUVA' }[m];
   $('zorlukSatiri').hidden = m === 'iki';
+  // team names: typed once, kept on the device; the default is a club-like name so commentary lines such as
+  // "Korner {takım} takımının" read right (the old default "Senin takımın" did not)
+  $('adEtiket').textContent = m === 'iki' ? '1. TAKIMIN ADI' : 'TAKIMININ ADI';
+  $('takimAdi').placeholder = m === 'iki' ? 'Oyuncu 1' : VARSAYILAN_AD;
+  $('adSatiri2').hidden = m !== 'iki';
+  try { $('takimAdi').value = localStorage.getItem('nxDraftAd') || ''; $('takimAdi2').value = localStorage.getItem('nxDraftAd2') || ''; } catch { /* empty */ }
   $('boySatiri').hidden = m !== 'turnuva';
   // a tournament already under way (kept on the device): offer to go back to it instead of starting a new draft
   let devam = null;
@@ -57,12 +65,16 @@ function start(o = {}) {
   if (o.oda) return odaStart(o.oda);
   const styleKeys = Object.keys(STYLE), pickStyle = () => styleKeys[Math.floor(Math.random() * styleKeys.length)];
   if (o.names) mod = 'online';
+  const ad1 = o.names ? '' : adOku('takimAdi'), ad2Ham = o.names || mod !== 'iki' ? '' : adOku('takimAdi2');
+  if (!o.names) try { localStorage.setItem('nxDraftAd', ad1); if (mod === 'iki') localStorage.setItem('nxDraftAd2', ad2Ham); } catch { /* not kept */ }
+  const ilk = o.names?.[0] || ad1 || (mod === 'bot' || mod === 'turnuva' ? VARSAYILAN_AD : 'Oyuncu 1');
+  const ad2 = ad2Ham && ad2Ham.toLocaleLowerCase('tr') === ilk.toLocaleLowerCase('tr') ? `${ad2Ham} (2)` : ad2Ham;
   const teams = [
-    { name: o.names?.[0] || (mod === 'bot' || mod === 'turnuva' ? 'Senin takımın' : 'Oyuncu 1'), formation: START_FORM, slots: {} },
-    { name: o.names?.[1] || (mod === 'bot' ? `Bot (${{ kolay: 'Kolay', orta: 'Orta', zor: 'Zor' }[zor]})` : 'Oyuncu 2'), formation: mod === 'bot' ? FORMS[Math.floor(Math.random() * 6)] : START_FORM, slots: {} },
+    { name: ilk, formation: START_FORM, slots: {} },
+    { name: o.names?.[1] || (mod === 'bot' ? `Bot (${{ kolay: 'Kolay', orta: 'Orta', zor: 'Zor' }[zor]})` : ad2 || 'Oyuncu 2'), formation: mod === 'bot' ? FORMS[Math.floor(Math.random() * 6)] : START_FORM, slots: {} },
   ];
   if (mod === 'turnuva') {   // you + (boy-1) bots, each with its own name, shape and style
-    const adlar = BOT_ADLARI.slice().sort(() => Math.random() - 0.5);
+    const adlar = BOT_ADLARI.filter((x) => x.toLocaleLowerCase('tr') !== ilk.toLocaleLowerCase('tr')).sort(() => Math.random() - 0.5);
     teams.length = 1;
     for (let i = 1; i < boy; i++) teams.push({ name: adlar[i - 1], formation: FORMS[Math.floor(Math.random() * 6)], slots: {} });
   }
@@ -130,11 +142,13 @@ function bestSlot(t, p) {
 }
 
 function place(t, id, slot) {
+  id=canonicalPlayerId(id); if(!id)return false;
   const p = HAVUZ_BY_ID[id];
   const target = slot ? emptySlots(t).find((x) => x.slot === slot && uygun(p, x.mevki)) : bestSlot(t, p);
   if (!target || S.taken.has(id)) return false;
   S.teams[t].slots[target.slot] = id;
   S.taken.add(id);
+  if (t === 0 && S.mod === 'bot') S.lastHumanPick = id;
   S.last = { t, slot: target.slot };
   if (S.mod === 'turnuva' && t !== 0) S.lastBot = t;
   S.selected = null;
@@ -150,28 +164,24 @@ function place(t, id, slot) {
   return true;
 }
 
-// ── formation change during the draft: placed players move to fitting slots of the new shape ──
+// ── formation change during the draft: placed players move to the slots of the new shape where they are strongest
+// (an exact assignment; it fails only if the players really cannot all be placed) ──
 function changeFormation(t, f) {
-  const tpl = FORMATIONS[f];
-  const ids = Object.values(S.teams[t].slots);
-  const opts = ids.map((id) => ({ id, slots: tpl.filter(([, , m]) => uygun(HAVUZ_BY_ID[id], m)).map(([s]) => s) })).sort((a, b) => a.slots.length - b.slots.length);
-  const used = new Set(), out = {};
-  for (const o of opts) {
-    const s = o.slots.find((x) => !used.has(x));
-    if (!s) return false;
-    used.add(s); out[s] = o.id;
-  }
+  const out = yerlesim(Object.values(S.teams[t].slots).map((id) => HAVUZ_BY_ID[id]), f);
+  if (!out) return false;
   S.teams[t].formation = f; S.teams[t].slots = out;
   return true;
 }
 
 // ── scoring for bots and auto pick ──
-function chemGain(t, p, slot) {
-  const base = kimya(S.teams[t].formation, Object.fromEntries(Object.entries(S.teams[t].slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])));
-  const withP = kimya(S.teams[t].formation, { ...Object.fromEntries(Object.entries(S.teams[t].slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])), [slot]: p });
-  const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-  return sum(withP) - sum(base);
+const kadroOf = (t) => Object.fromEntries(Object.entries(S.teams[t].slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]]));
+const kimyaSum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+/** how much the team's chemistry (sum over the slots) grows if p goes into slot; base: the current sum if known */
+function chemGain(t, p, slot, base = kimyaSum(kimya(S.teams[t].formation, kadroOf(t)))) {
+  return kimyaSum(kimya(S.teams[t].formation, { ...kadroOf(t), [slot]: p })) - base;
 }
+/** "+0,8": a chemistry gain on the 0–10 scale of the full XI (the team panel shows the same scale) */
+const kimyaArti = (gain) => `+${(gain / 11).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
 function candidates(t) {
   const out = [];
   for (const p of HAVUZ) {
@@ -186,11 +196,12 @@ function choose(t, level) {
   if (!cs.length) return null;
   if (level === 'kolay') { const top = cs.slice(0, 10); return top[Math.floor(Math.random() * top.length)]; }
   const st = STYLE[S.styles?.[t] || S.style];
-  // hard: aim at the opponent's weakest flank (slow full-backs → value pace on the wings)
+  // hard: aim at the opponent's weakest flank (slow full-backs → value pace on the wings). Against one bot the
+  // opponent is the other team; in a tournament the bracket is drawn after the draft, so every other team counts
   let paceBias = 0;
   if (level === 'zor') {
-    const opp = S.teams[t === 0 ? 1 : 0];
-    const backs = FORMATIONS[opp.formation].filter(([s, , m]) => ['LB', 'RB', 'LWB', 'RWB'].includes(m) && opp.slots[s]).map(([s]) => HAVUZ_BY_ID[opp.slots[s]].attrs.pac);
+    const opps = S.teams.length > 2 ? S.teams.filter((_, i) => i !== t) : [S.teams[1 - t]];
+    const backs = opps.flatMap((opp) => FORMATIONS[opp.formation].filter(([s, , m]) => ['LB', 'RB', 'LWB', 'RWB'].includes(m) && opp.slots[s]).map(([s]) => HAVUZ_BY_ID[opp.slots[s]].attrs.pac));
     if (backs.length && backs.reduce((a, b) => a + b, 0) / backs.length < 78) paceBias = 0.25;
   }
   const scored = cs.slice(0, 60).map((c) => {
@@ -226,7 +237,9 @@ function teamPanel(t) {
   const chem = kimya(tm.formation, players);
   const sel = S.selected && cur() === t ? HAVUZ_BY_ID[S.selected] : null;
   const count = Object.keys(tm.slots).length;
-  const avgChem = count ? (Object.values(chem).reduce((a, b) => a + b, 0) / count).toFixed(1) : '0.0';
+  // chemistry on the scale of a full XI (sum / 11): it grows with every linked pick, and the "+N" tags in the pool add
+  // straight onto it; the boost is what the engine gives every attribute of the team
+  const avgChemN = kimyaSum(chem) / 11, avgChem = avgChemN.toFixed(1);
   const avgG = count ? Math.round(Object.entries(tm.slots).reduce((n, [s, id]) => n + guc(HAVUZ_BY_ID[id], FORMATIONS[tm.formation].find((x) => x[0] === s)[2]), 0) / count) : 0;
   const canEdit = !isBot(t) && mine(t);
   // formation as lines (GK, then the formation's own numbers, e.g. 4-2-3-1): the template lists slots line by line
@@ -248,14 +261,29 @@ function teamPanel(t) {
     return `<div class="slot sg-${MEVKI_GRUP[mevki] || 'OS'}${p ? ' dolu' : ''}${hedef ? ' hedef' : ''}${yeni ? ' yeni' : ''}" data-slot="${slot}" data-mevki="${mevki}"${tasinir ? ' draggable="true"' : ''}
       ${hedef ? `role="button" tabindex="0" data-yer="${slot}" aria-label="${esc(sel.name)} → ${esc(label)}"` : ''} title="${esc(label)}">
       <span class="forma" aria-hidden="true">${FORMA_SVG}</span><span class="mv">${mevki}</span>${p
-        ? `<span class="ad">${esc(p.name.split(' ').slice(-1)[0])}</span><span class="kim" style="--k:${k * 10}%" aria-label="Kimya ${k}"><i></i><b>${k}</b></span>`
+        ? `<span class="ad">${esc(kisaAd(p))}</span><span class="kim" style="--k:${k * 10}%" aria-label="Kimya ${k}"><i></i><b>${k}</b></span>`
         : `<span class="ad bos-ad">${hedef ? 'BURAYA' : 'BOŞ'}</span>`}</div>`;
   };
   const slots = lines.slice().reverse().map((ln) => `<div class="hat">${ln.map(card).join('')}</div>`).join('');
   return `<div class="${cls}" style="display:contents">
     <div class="th ${cls}"><b>${esc(tm.name)}</b>${pickOf}${canEdit ? `<select data-dizilis="${t}" aria-label="Diziliş">${FORMS.map((f) => `<option${f === tm.formation ? ' selected' : ''}>${f}</option>`).join('')}</select>` : `<span class="tur-no">${tm.formation}</span>`}</div>
-    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya">Kimya <b>${avgChem}</b><i class="oz-bar" style="--p:${Math.round(avgChem * 10)}%"></i></span></div>
+    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya" title="Yakın mevkideki oyuncuların ülke, kulüp, lig ve eski takım bağları. Klasik motor özellik bonusu (10 kimya: ${kimyaYuzde(10)}). Canlı test motorunda kimya pas ve koşu koordinasyonunu etkiler.">Kimya <b>${avgChem}</b><em>${kimyaYuzde(avgChemN)}</em><i class="oz-bar" style="--p:${Math.round(avgChemN * 10)}%"></i></span></div>
     <div class="saha ${cls}" data-takim="${t}">${SAHA_SVG}${slots}</div></div>`;
+}
+
+// phone: the squad you are picking for, above the pool (the pitch is on another tab there). A free position is a
+// button that filters the pool to its group.
+function serit() {
+  const st = S.mod === 'iki' ? cur() : NET.on ? NET.me : 0, tm = S.teams[st];
+  if (!tm) return '';
+  const sira = { KL: 0, DEF: 1, OS: 2, FOR: 3 };
+  const yerler = FORMATIONS[tm.formation].slice().sort((u, v) => (sira[MEVKI_GRUP[u[2]]] ?? 9) - (sira[MEVKI_GRUP[v[2]]] ?? 9) || zonePoint(u[3]).x - zonePoint(v[3]).x);
+  const n = Object.keys(tm.slots).length;
+  return `<p class="serit-bas ${st === 0 ? 'a' : 'b'}"><b>${esc(tm.name)}</b><span>${n}/11 · ${tm.formation}</span></p><div class="serit-yer">${yerler.map(([slot, label, m]) => {
+    const p = tm.slots[slot] && HAVUZ_BY_ID[tm.slots[slot]];
+    return p ? `<span class="dolu" title="${esc(label)}: ${esc(p.name)}"><b>${m}</b><small>${esc(kisaAd(p))}</small></span>`
+      : `<button type="button" data-serit="${MEVKI_GRUP[m] || 'Tümü'}" aria-pressed="${S.filter === MEVKI_GRUP[m]}" aria-label="Boş ${esc(label)}: havuzu ${m} oyuncularına göre süz"><b>${m}</b><small>boş</small></button>`;
+  }).join('')}</div>`;
 }
 
 const FILTERS = ['Tümü', 'KL', 'DEF', 'OS', 'FOR', 'Uygun'];
@@ -268,14 +296,20 @@ function poolList() {
   let ps = HAVUZ.filter((p) => !S.taken.has(p.id));
   if (q) ps = ps.filter((p) => p.name.toLocaleLowerCase('tr').includes(q) || p.club.toLocaleLowerCase('tr').includes(q));
   if (S.filter === 'Uygun') ps = ps.filter((p) => bestSlot(t, p));
-  else if (S.filter !== 'Tümü') ps = ps.filter((p) => MEVKI_GRUP[p.positions[0]] === S.filter);
-  ps = ps.map((p) => ({ p, g: guc(p), r: rankOf(p), fit: !!bestSlot(t, p) })).sort((a, b) => (b.fit - a.fit) || (b.r - a.r)).slice(0, 150);
+  else if (S.filter !== 'Tümü') ps = ps.filter((p) => p.positions.some((m) => MEVKI_GRUP[m] === S.filter));   // every position he plays, not only the main one
+  // chemistry tag: what the player adds to the team on the clock in the slot he would take (only for that team's
+  // own picker; the bot's or the opponent's pool is not annotated)
+  const etiket = !isBot(t) && mine(t), base = etiket ? kimyaSum(kimya(S.teams[t].formation, kadroOf(t))) : 0;
+  ps = ps.map((p) => { const b = bestSlot(t, p); return { p, g: guc(p), r: rankOf(p), fit: !!b, k: etiket && b ? chemGain(t, p, b.slot, base) : 0 }; })
+    .sort((a, b) => (b.fit - a.fit) || (S.sirala === 'kimya' && b.k - a.k) || (b.r - a.r));
+  // the list shows 150 at a time (all 1947 rows slowed the phone); the rest load on request
+  const lim = S.listeLimit || 150, fazla = ps.length - lim; ps = ps.slice(0, lim);
   if (!ps.length) return '<li class="bos">Oyuncu yok.</li>';
   const surukle = FINE && !isBot(t) && mine(t);
-  return ps.map(({ p, g, fit }) => `<li class="oy${fit ? '' : ' uymaz'}${S.selected === p.id ? ' secili' : ''}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${!fit}"${surukle && fit ? ' draggable="true" title="Sahaya sürükleyebilirsin"' : ''}>
-    <span class="g gr-${MEVKI_GRUP[p.positions[0]]}">${p.positions[0]}</span><span class="n"><b>${esc(p.name)}</b><small>${esc(p.club)} · ${p.age} · ${p.foot === 'L' ? 'Sol' : 'Sağ'} ayak</small>
+  return ps.map(({ p, fit, k }) => `<li class="oy${fit ? '' : ' uymaz'}${S.selected === p.id ? ' secili' : ''}" data-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${!fit}"${surukle && fit ? ' draggable="true" title="Sahaya sürükleyebilirsin"' : ''}>
+    <span class="g gr-${MEVKI_GRUP[p.positions[0]]}">${p.positions[0]}</span><span class="n"><b>${esc(p.name)}</b><small>${k > 0 ? `<em class="kim-art" aria-label="Kimyana ${kimyaArti(k)}">${kimyaArti(k)} KİMYA</em>` : ''}${esc(p.club)} · ${p.age} · ${p.foot === 'L' ? 'Sol' : 'Sağ'} ayak</small>
     <span class="oz">${(ANA_OZELLIK[p.positions[0]] || []).map((k) => `<span class="${seviye(p.attrs[k])}"><em>${ATTR_KISA[k]}</em>${p.attrs[k]}</span>`).join('')}</span></span>
-    <span class="m">${p.positions.map((m) => `<i>${m}</i>`).join('')}</span></li>`).join('');
+    ${p.positions.length > 1 ? `<span class="m" aria-label="Diğer mevkileri">${p.positions.slice(1).map((m) => `<i>${m}</i>`).join('')}</span>` : '<span class="m"></span>'}</li>`).join('') + (fazla > 0 ? `<li class="bos daha"><button type="button" class="daha-btn" data-daha>${Math.min(150, fazla)} oyuncu daha göster</button><small>Toplam ${fazla} oyuncu daha var; adıyla ya da kulübüyle de arayabilirsin.</small></li>` : '');
 }
 
 const seviye = (v) => (v >= 85 ? 'v1' : v >= 75 ? 'v2' : v >= 65 ? 'v3' : 'v4');
@@ -298,10 +332,33 @@ function kartAc(id) {
       <div><h3 id="kartAd">${esc(p.name)}</h3><p>${esc(p.club)} · ${esc(p.league)}</p>
       <p class="kart-m">${p.positions.map((m) => `<i>${m}</i>`).join('')}<span>${esc(p.nation)} · ${p.age} yaş · ${p.height || '—'} cm · ${p.foot === 'L' ? 'Sol' : 'Sağ'} ayak (zayıf ${p.weakFoot || '—'}/5)</span></p></div></div>
     <div class="kart-gr">${grup}</div>
-    <div class="kart-alt">${b ? `<p class="kart-yer">Takımına <b>${b.mevki}</b> olarak girer</p>` : `<p class="kart-yer yok">Takımında bu oyuncuya uyan boş yer yok.</p>`}
-      ${bag.length ? `<p class="kart-bag">Kimya bağı: ${bag.map(({ o, ortak }) => `<b>${esc(o.name.split(' ').slice(-1)[0])}</b> (${ortak.join(', ')})`).join(' · ')}</p>` : ''}
+    <div class="kart-alt">${b ? `<p class="kart-yer">Takımına <b>${b.mevki}</b> olarak girer${(() => { const k = chemGain(t, p, b.slot); return k > 0 ? ` · kimyana <b class="kim-art">${kimyaArti(k)}</b>` : ''; })()}</p>` : `<p class="kart-yer yok">Takımında bu oyuncuya uyan boş yer yok.</p>`}
+      ${bag.length ? `<p class="kart-bag">Kimya bağı: ${bag.map(({ o, ortak }) => `<b>${esc(kisaAd(o))}</b> (${ortak.join(', ')})`).join(' · ')}</p>` : ''}
       <button type="button" class="kart-al" data-al="${esc(p.id)}" ${b && benim ? '' : 'disabled'}>${benim ? 'KADROYA AL' : NET.on || OT.on ? 'SIRA RAKİPTE' : 'SIRA BOTTA'}</button></div></div>`;
   clearTimeout(kartZaman); kartZaman = 0;
+  // Replace the last human pick once, without adding a turn or changing bot picks.
+  if (window.NXAds?.rewards && S.mod === 'bot' && !NET.on && !OT.on && t === 0 &&
+      !S.replaced && S.lastHumanPick != null && !S.taken.has(id)) {
+    const previous = S.lastHumanPick, draft = S;
+    const slot = FORMATIONS[tm.formation].find(([key,,position]) =>
+      tm.slots[key] === previous && uygun(p, position));
+    if (slot) {
+      const swap = document.createElement('button');
+      swap.type = 'button'; swap.className = 'kart-al';
+      swap.textContent = '▶ Reklam izle · ' + kisaAd(HAVUZ_BY_ID[previous]) + ' yerine al';
+      swap.onclick = async event => {
+        swap.disabled = true;
+        const earned = await window.NXAds.reward(event);
+        swap.disabled = false;
+        if (!earned || !swap.isConnected || S !== draft || S.replaced || cur() !== 0 ||
+            S.taken.has(id) || tm.slots[slot[0]] !== previous || done()) return;
+        tm.slots[slot[0]] = id;
+        S.taken.delete(previous); S.taken.add(id); S.replaced = true; S.lastHumanPick = id;
+        S.last = { t: 0, slot: slot[0] }; S.selected = null; kartKapat(); render();
+      };
+      $('kart').querySelector('.kart-alt').append(swap);
+    }
+  }
   $('kart').hidden = false;
   requestAnimationFrame(() => $('kart').classList.add('acik'));
   $('kart').querySelector('.kart-al:not(:disabled), .kart-x')?.focus({ preventScroll: true });
@@ -316,6 +373,13 @@ function kartKapat() {
 
 // ── pick banner: who went where (slides in, team colour) ──
 let bildirimH = null;
+/** a short warning in the same banner (instead of a blocking alert) */
+function uyar(text) {
+  const el = $('bildirim'); if (!el) return;
+  el.className = 'dx-bildirim uyari'; el.innerHTML = `<span>${esc(text)}</span>`;
+  el.hidden = false; void el.offsetWidth; el.classList.add('gor');
+  clearTimeout(bildirimH); bildirimH = setTimeout(() => { el.classList.remove('gor'); setTimeout(() => { el.hidden = true; }, 260); }, 2600);
+}
 function bildir(t, p, target) {
   const el = $('bildirim'); if (!el) return;
   el.className = 'dx-bildirim ' + (t === 0 ? 'a' : 'b');
@@ -336,10 +400,18 @@ function render() {
   $('sira').innerHTML = done() ? 'Draft tamam' : (isBot(t) || !mine(t)) ? `${esc(who)} seçiyor<span class="dusun" aria-hidden="true"><i></i><i></i><i></i></span><small>${NET.on ? `Rakibin seçiyor<span id="saatEl">${saatYazi()}</span>` : OT.on ? `Sıradaki seçimin: ${siradaki()}<span id="saatEl">${saatYazi()}</span>` : S.mod === 'turnuva' ? `Sıradaki seçimin: ${siradaki()}` : 'Bot düşünüyor'}</small>`
     : `Sıra: ${NET.on || OT.on ? 'SENDE' : esc(who)}<small>${S.bekliyor ? 'Seçimin iletiliyor…' : S.selected ? 'Sahada parlayan yere dokun ya da listeden başka oyuncu seç' : 'Bir oyuncu seç: en uygun boş yere yerleşir'}<span id="saatEl">${saatYazi()}</span></small>`;
   $('turNo').textContent = `Tur ${Math.min(11, round() + 1)}/11`;
+  // the draft clock: 11 rounds, the current one in the colour of the team on the clock
+  const tur = Math.min(11, round());
+  $('ilerleme').className = 'ilerleme ' + (t === 0 ? 'a' : 'b');
+  $('ilerleme').setAttribute('aria-valuenow', String(tur));
+  $('ilerleme').setAttribute('aria-valuetext', done() ? 'Draft tamam' : `Tur ${tur + 1}/11`);
+  $('ilerleme').innerHTML = Array.from({ length: 11 }, (_, i) => `<i class="${i < tur || done() ? 'ok' : i === tur ? 'simdi' : ''}"></i>`).join('');
+  $('serit').innerHTML = serit();
   $('otomatik').disabled = done() || isBot(t) || !mine(t) || !!S.bekliyor;
   $('panelA').innerHTML = teamPanel(0);
   $('panelB').innerHTML = teamPanel(ikinci());
-  $('cipler').innerHTML = FILTERS.map((f) => `<button type="button" data-filtre="${f}" aria-pressed="${S.filter === f}">${f === 'Uygun' ? 'Boş yerime uyan' : f}</button>`).join('');
+  $('cipler').innerHTML = FILTERS.map((f) => `<button type="button" data-filtre="${f}" aria-pressed="${S.filter === f}">${f === 'Uygun' ? 'Boş yerime uyan' : f}</button>`).join('')
+    + `<button type="button" data-sirala aria-pressed="${S.sirala === 'kimya'}">Kimyaya göre</button>`;
   $('liste').innerHTML = poolList();
   $('liste').classList.toggle('gir', !!S.listeAnim); S.listeAnim = false;
   // phone tabs: follow the team whose turn it is unless the user is browsing the pool
@@ -354,6 +426,7 @@ function render() {
 
 // ── interaction ──
 $('liste').addEventListener('click', (e) => {
+  if (e.target.closest('[data-daha]') && S) { S.listeLimit = (S.listeLimit || 150) + 150; $('liste').innerHTML = poolList(); return; }
   const li = e.target.closest('.oy'); if (!li || !S) return;
   kartAc(li.dataset.id);
 });
@@ -462,12 +535,19 @@ document.addEventListener('change', (e) => {
   const t = Number(sel.dataset.dizilis), old = S.teams[t].formation;
   if (!mine(t)) { sel.value = old; return; }
   if (OT.on) { const f = sel.value; sel.value = old; odaDiz(t, f); return; }
-  if (!changeFormation(t, sel.value)) { alert('Seçtiğin oyuncular bu dizilişe sığmıyor. Başka bir diziliş dene.'); sel.value = old; return; }
+  if (!changeFormation(t, sel.value)) { uyar('Seçtiğin oyuncular bu dizilişe sığmıyor. Başka bir diziliş dene.'); sel.value = old; return; }
   if (NET.on) NET.send({ c: 'form', t, f: sel.value });
   S.last = null; render();
 });
-$('cipler').addEventListener('click', (e) => { const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; render(); });
-$('ara').addEventListener('input', (e) => { S.query = e.target.value; $('liste').innerHTML = poolList(); });
+$('cipler').addEventListener('click', (e) => {
+  if (e.target.closest('[data-sirala]')) { S.sirala = S.sirala === 'kimya' ? 'guc' : 'kimya'; S.listeAnim = true; render(); return; }
+  const b = e.target.closest('[data-filtre]'); if (!b) return; S.filter = b.dataset.filtre; S.listeLimit = 150; render();
+});
+$('serit').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-serit]'); if (!b || !S) return;
+  S.filter = S.filter === b.dataset.serit ? 'Tümü' : b.dataset.serit; S.listeLimit = 150; S.listeAnim = true; render();
+});
+$('ara').addEventListener('input', (e) => { S.query = e.target.value; S.listeLimit = 150; $('liste').innerHTML = poolList(); });
 document.querySelectorAll('[data-sekme]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.sekme; render(); }));
 $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) return; const c = choose(t, 'orta'); if (c) sec(t, c.p.id, c.slot); });
 
@@ -475,18 +555,31 @@ $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) r
 function siradaki() { for (let k = 1; k <= 2 * NT(); k++) { if (teamAt(S.pick + k) === 0) return k === 1 ? 'hemen sonra' : `${k} seçim sonra`; } return '—'; }
 
 // ── end: the tactics screen (bot keeps the plan of its draft style), then the match ──
+// Only public portrait keys can arrive from another client.
+const publicAvatar = id => /^a(0[1-9]|1[0-6])$/.test(String(id)) ? String(id) : '';
+function myAvatar() {
+  const social = window.NEON_SOCIAL, id = social?.profile?.avatar;
+  return social?.profileUid ? window.NEON_AVATARS.resolve(id, social.profileUid) : publicAvatar(id);
+}
 function finish() {
   if (OT.on) { OT.bitti = true; clearTimeout(OT.gorevH); clearInterval(NET.saatI); render(); setTimeout(() => { OT.api?.kapat(); location.href = './turnuva.html?oda=1'; }, 1200); return; }
   if (S.mod === 'turnuva') {   // the bracket page takes over: every team with its bot plan, the player's team first
-    const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
+    const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, avatar: i ? '' : myAvatar(), bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
     try { sessionStorage.setItem('draftxi-turnuva-yeni', JSON.stringify(turnuva)); } catch { /* the bracket page shows a link back */ }
     location.href = './turnuva.html?yeni=1'; return;
   }
   const data = { mod: S.mod, home: { ...S.teams[0], bot: false }, away: { ...S.teams[1], bot: isBot(1), plan: STYLE[S.style].plan },
     online: NET.on ? { ...NET.info, me: NET.me } : null };
+  const sides = [data.home, data.away];
+  sides[NET.on ? NET.me : 0].avatar = myAvatar();
+  if (NET.on) {
+    sides[1-NET.me].avatar = NET.peerAvatar;
+    sides[1-NET.me].portraitUid = NET.info.opponent || NET.peerUid;
+  }
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(data)); } catch { /* the tactics screen shows a link back */ }
   if (!NET.on) { location.href = './taktik.html'; return; }
   NET.bitti = true; clearTimeout(NET.saatH);
+  window.NEON_FORFEIT?.handover?.();   // the match goes on in taktik.html and mac.html: leaving this page is not leaving the match
   render();
   setTimeout(() => { NET.room?.close(); location.href = './taktik.html'; }, 900);   // let the last pick reach the other phone
 }
@@ -523,12 +616,14 @@ function koptu(text) {
 $('odaGeri').addEventListener('click', () => { NET.room?.close(); clearOnline(); location.href = '../index.html'; });
 function hostData(m) {
   if (m.c === 'hello') {
-    if (NET.started) { NET.send({ c: 'start', names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
+    if(m.pool!==POOL_VERSION){NET.send({c:'reject',reason:'Aynı NeonXI oyuncu verisi sürümü gerekli.'});koptu('Rakibin uygulamasını güncellemesi gerekiyor.');return;}
+    NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
+    if (NET.started) { NET.send({ c: 'start', pool: POOL_VERSION, uid: NET.info.uid, avatar: publicAvatar(myAvatar()), names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
     NET.started = true;
     const names = [NET.info.name, String(m.name || 'Rakip').replace(/[\u0000-\u001f<>]/g, '').slice(0, 16) || 'Rakip'];
     NET.info.opponent = NET.info.opponent || String(m.uid || '').slice(0, 64);
     start({ names });
-    NET.send({ c: 'start', names, state: durum() });
+    NET.send({ c: 'start', pool: POOL_VERSION, uid: NET.info.uid, avatar: publicAvatar(myAvatar()), names, state: durum() });
     return;
   }
   if (!NET.started || !S) return;
@@ -542,21 +637,25 @@ function hostData(m) {
 const durum = () => ({ pick: S.pick, forms: S.teams.map((x) => x.formation), slots: S.teams.map((x) => x.slots) });
 function uygulaDurum(st) {
   if (!st || !S) return;
-  S.pick = st.pick; S.teams.forEach((x, i) => { x.formation = st.forms[i]; x.slots = { ...st.slots[i] }; });
+  S.pick = st.pick; S.teams.forEach((x, i) => { x.formation = st.forms[i]; x.slots = Object.fromEntries(Object.entries(st.slots[i]).map(([slot,id])=>[slot,canonicalPlayerId(id)||id])); });
   S.taken = new Set(S.teams.flatMap((x) => Object.values(x.slots)));
   S.bekliyor = false;
   if (done()) { finish(); return; }
   render(); saat();
 }
 function guestData(m) {
+  if(m.c==='reject'){koptu(m.reason||'Oyuncu havuzu sürümleri farklı.');return;}
   if (m.c === 'start') {
+    if(m.pool!==POOL_VERSION){koptu('Aynı NeonXI oyuncu verisi sürümü gerekli.');return;}
+    NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
+    NET.peerUid = String(m.uid || '').slice(0, 64);
     if (!NET.started) { NET.started = true; start({ names: m.names }); }
     uygulaDurum(m.state); return;
   }
   if (!NET.started || !S) return;
   if (m.c === 'pick') {
     if (m.n === S.pick && HAVUZ_BY_ID[m.id]) { S.bekliyor = false; place(cur(), m.id, m.slot); }
-    else if (m.n > S.pick) NET.send({ c: 'hello', name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
+    else if (m.n > S.pick) NET.send({ c: 'hello', pool: POOL_VERSION, avatar: publicAvatar(myAvatar()), name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
     return;
   }
   if (m.c === 'nope') { uygulaDurum(m.state); return; }
@@ -600,7 +699,7 @@ function odaSec(t, id, slot) {
   return true;
 }
 function odaDiz(t, f) {
-  OT.api.olay(OT.meta, { k: 'f', t: G(t), f }).then((ok) => { if (!ok) alert('Seçtiğin oyuncular bu dizilişe sığmıyor. Başka bir diziliş dene.'); }).catch(() => {});
+  OT.api.olay(OT.meta, { k: 'f', t: G(t), f }).then((ok) => { if (!ok) uyar('Seçtiğin oyuncular bu dizilişe sığmıyor. Başka bir diziliş dene.'); }).catch(() => {});
 }
 function odaSaat() {
   if (!S || done() || OT.bitti) return;
@@ -627,6 +726,7 @@ const insanlar = (room) => Object.entries(room.players || {}).map(([uid, p]) => 
 function odaKur(zaman) {
   const room = OT.oda; if (!room || room.meta || !OT.info.host) return;
   const h = insanlar(room);
+  if(Object.values(room.players||{}).some(p=>p?.on&&p.pool!==POOL_VERSION)){odaHata('Partide eski oyuncu havuzu sürümü var. Herkes uygulamasını güncellemeli.');return;}
   if (h.length < OT.info.size && !zaman) return;
   clearTimeout(OT.lobiH);
   OT.api.kur(metaKur(h.slice(0, 8), (Date.now() % 1000003) + 1, OT.api.uid)).catch((e) => odaHata(e?.message || 'Turnuva kurulamadı.'));
@@ -643,6 +743,7 @@ function odaGuncel(room) {
     $('odaBaslik').textContent = 'PARTİ TURNUVASI';
     odaKur(false); return;
   }
+  if(room.meta.poolVersion!==POOL_VERSION){odaHata('Turnuvanın oyuncu havuzu sürümü farklı. Yeni turnuva açın.');return;}
   if (!S) {
     OT.map = sirala(room.meta, OT.api.uid);
     if (!OT.map) { odaHata('Turnuva sen gelmeden başladı. Partinle bir sonraki turnuvaya katılabilirsin.'); return; }
@@ -674,13 +775,14 @@ async function odaGiris(info) {
     NET.room = connectRoom(info, {
       onOpen() {
         if (NET.host) return;
-        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
+        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', pool: POOL_VERSION, avatar: publicAvatar(myAvatar()), name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
         hello();
       },
       onData: (m) => (NET.host ? hostData(m) : guestData(m)),
       onLost: koptu,
     }, 60000);
     NET.send = (m) => NET.room.send(m);
+    if (NET.host) setTimeout(() => { if (!NET.started) { NET.room.close(); koptu('Rakibin maça bağlanamadı. Yeniden eşleşebilirsin.'); } }, 75000);   // the guest gives up after 60 s
   }
 }
 

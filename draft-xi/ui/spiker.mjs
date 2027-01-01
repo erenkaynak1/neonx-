@@ -2,10 +2,18 @@
 // Anlamlı anlarda konuşur, "neden"i olay kaydındaki gerçek bilgilerden ve taktiklerden anlatır, her ~10 dakikada
 // bir taktik gözlemi yapar, olaya bağlı espriler ekler (maç başına ~10–14, tekrarsız, aynı türden iki espri arasında
 // en az 5 dakika). Metinler spiker-metinler.mjs dosyasında; kod değişmeden eklenip çıkarılabilir.
-import { OLAY, SEBEP, GOZLEM, ESPRI } from './spiker-metinler.mjs?v=4';
+import { OLAY, SEBEP, GOZLEM, ESPRI } from './spiker-metinler.mjs?v=6';
 
-/** Match minute shown on the scoreboard for an engine time in deciseconds. */
-export const dakika = (t) => `${Math.min(90, Math.floor(t / 600) + 1)}'`;
+/** Football clock (deciseconds) for an engine time: the second half starts at 45:00 whatever stoppage time the first had.
+ *  ht: engine time of the half-time whistle (devreAni). */
+export const saat = (t, ht = 27000) => (t <= ht ? t : 27000 + t - ht);
+/** Match minute shown on the scoreboard (0.7: stoppage time reads 45+2', 90+4'). */
+export const dakika = (t, ht = 27000) => {
+  const m = Math.floor(saat(t, ht) / 600) + 1;
+  return t <= ht ? (m > 45 ? `45+${m - 45}'` : `${m}'`) : (m > 90 ? `90+${m - 90}'` : `${m}'`);
+};
+/** engine time of the half-time whistle in an event log (27000 for logs from before 0.7, which had no stoppage time) */
+export const devreAni = (E) => (E || []).find((e) => e.type === 'half_time')?.t ?? 27000;
 
 function rng(seed) {
   let s = (seed >>> 0) || 1;
@@ -118,6 +126,7 @@ export function createSpiker(r, nm, teams, { jokes = true, seed = 1 } = {}) {
     const shot = ev.type === 'goal' || ev.type === 'save' || ev.type === 'miss' || ev.type === 'post' ? recent(k, 1, (e) => e.type === 'shot') : null;
     switch (ev.type) {
       case 'goal': {
+        if (ev.own) { say('kk', {}, 'goal'); break; }   // 0.7: an own goal: {o} is the defender, {t} the side that scores
         say('gol', {}, 'goal');
         out.push(...goalReasons(ev, k, { ...v, r: ev.assist ? nm(ev.assist) : '' }));
         const j = shot?.shotType === 'out' ? joke('sert_sut', ev.t) || joke('gol', ev.t) : joke('gol', ev.t);
@@ -136,7 +145,16 @@ export function createSpiker(r, nm, teams, { jokes = true, seed = 1 } = {}) {
       case 'block': say('blok', {}, 'info'); break;
       case 'through': say('ara_pasi', { r: ev.to ? nm(ev.to) : '' }, 'chance'); break;
       case 'cross': say('orta', {}, 'build'); break;
-      case 'cross_bad': { if (rand() < 0.4) { say('orta_kotu'); const j = joke('orta_kotu', ev.t); if (j) out.push(j); } break; }
+      case 'cross_bad': {
+        // the keeper's claim / punch is said on its own event; a cut-out names the man who read it
+        if (ev.why === 'claim' || ev.why === 'punch') break;
+        if (ev.why === 'cut' && E[k + 1]?.p) { if (rand() < 0.6) say('orta_kesildi', { r: nm(E[k + 1].p) }, 'info'); break; }
+        const key = ev.why === 'short' ? 'orta_kisa' : ev.why === 'nobody' ? 'orta_bos' : ev.why === 'out' ? 'orta_dis' : 'orta_kotu';
+        if (rand() < 0.4) { say(key); const j = joke('orta_kotu', ev.t); if (j) out.push(j); }
+        break;
+      }
+      case 'claim': if (rand() < 0.7) say('kaleci_aldi', {}, 'info'); break;
+      case 'punch': say('kaleci_yumruk', {}, 'info'); break;
       case 'corner': say('korner', {}, 'info'); break;
       case 'foul': {
         const r2 = { r: ev.on ? nm(ev.on) : '' };
@@ -156,6 +174,7 @@ export function createSpiker(r, nm, teams, { jokes = true, seed = 1 } = {}) {
       case 'keeper_rush': say('kaleci_cikis', {}, 'info'); break;
       case 'possession': if (ev.how === 'kickoff' && k === 0) say('santra', {}, 'info'); break;
       case 'half_time': say('devre', {}, 'info'); break;
+      case 'added_time': say('uzatma', { n: ev.min }, 'info'); break;
       case 'full_time': say('bitis', {}, 'info'); break;
       case 'reshape': out.push({ kind: 'card-r', text: `${v.t} 10 kişi kaldı; ${v.o} boşalan bölgeye kaydı.` }); break;
       default: break;

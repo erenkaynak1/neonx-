@@ -1,7 +1,6 @@
 /* NEON XI · Futbol Imposter | XOX / Kariyer Ikizi family visual skin.
-   CSS only, except the menu presentation in its sibling JS. Do NOT change
+   Its sibling JS handles the menu and swipe hint. Preserve
    the peel overlay, input hit zone, multiplayer state or private role contents. */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600;700&family=Rajdhani:wght@500;600;700;800&display=swap');
 :root{
   --bg:#020806;--panel:#06150e;--panel2:#02100c;
   --green:#baff18;--green-dim:#679d1e;--cyan:#00eaff;--magenta:#db76ff;
@@ -34,13 +33,13 @@ body::after{
   background:linear-gradient(135deg,#052112,#010d09 60%,#031912);
   box-shadow:inset 0 0 24px #62ff2611
 }
-.screen .crest{color:var(--imp-hot);font:800 clamp(10px,1.8cqw,13px)/1 Rajdhani,Arial,sans-serif;letter-spacing:.3em;text-shadow:0 0 9px #31ff7675}
+.screen .crest{color:var(--imp-hot);font:800 clamp(10px,1.8cqw,13px)/1 Barlow,Arial,sans-serif;letter-spacing:.3em;text-shadow:0 0 9px #31ff7675}
 .screen .title{
   color:#f8fbf5;font:italic 900 clamp(29px,7.3cqw,48px)/.95 'Barlow Condensed',Impact,sans-serif;
   letter-spacing:-.025em;text-shadow:0 3px 8px #000;overflow-wrap:anywhere
 }
 .screen .title span{color:var(--imp-lime);text-shadow:0 0 10px #baff1866}
-.screen .subtitle{font:600 clamp(12px,2.5cqw,16px)/1.3 Rajdhani,Arial,sans-serif;letter-spacing:.025em;color:#bfd4c8}
+.screen .subtitle{font:600 clamp(12px,2.5cqw,16px)/1.3 Barlow,Arial,sans-serif;letter-spacing:.025em;color:#bfd4c8}
 .screen .card,.screen .reveal-card{
   margin:13px 0 16px;padding:19px 16px;border:1px solid #8bff295e;border-radius:0;
   clip-path:polygon(2.5% 0,97.5% 0,100% 6%,100% 94%,97.5% 100%,2.5% 100%,0 94%,0 6%);
@@ -79,7 +78,7 @@ body::after{
 }
 .screen .player-list li .host-badge{color:#baff18;border-color:#baff18}
 .screen .code-display{color:#baff18;text-shadow:0 0 17px #baff185a;font-size:clamp(29px,7vw,44px)}
-.screen .back-btn{color:#c7ff8b;font:800 14px Rajdhani,Arial,sans-serif;min-height:42px}
+.screen .back-btn{color:#c7ff8b;font:800 14px Barlow,Arial,sans-serif;min-height:42px}
 .screen .back-btn:hover{color:#f1ffcd}
 .screen .topbar{margin-bottom:9px}
 .screen .tag{color:#baff18;border-color:#baff1878}
@@ -106,7 +105,7 @@ body::after{
 .screen .og-turn,.screen .og-result{font-family:'Barlow Condensed',Impact,sans-serif}
 .screen .og-turn b{color:#baff18}
 .screen .og-feed{gap:8px}
-.screen .og-r{color:#baff18;font:800 12px Rajdhani,Arial,sans-serif}
+.screen .og-r{color:#baff18;font:800 12px Barlow,Arial,sans-serif}
 .screen .og-name{color:#dfffca}
 .screen .og-grid{gap:7px}
 .screen .og-em,.screen .og-vote{
@@ -262,8 +261,104 @@ body.sg-skin[data-nx-imp-screen="local-setup"]{background:var(--sg-bg)!important
 body.sg-skin[data-nx-imp-screen="local-setup"]::before,body.sg-skin[data-nx-imp-screen="local-setup"]::after{display:none!important}
 body.sg-skin[data-nx-imp-screen="local-setup"] .app{width:100%;max-width:none;padding:0;margin:0}
 
-/* role card cover: AI-rendered (a hooded figure among footballers in the players' tunnel), dark in the middle so
-   "Rolünü Aç" stays readable */
-.screen .top-paper-front{background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(3,10,6,.72),rgba(3,10,6,.35) 70%,rgba(3,10,6,.15)),
-  url("./assets/imposter/imp-kapak-v1.webp") center/cover no-repeat,#06160e}
-.screen .top-paper-front .paper-top-title,.screen .top-paper-front .paper-top-hint{text-shadow:0 2px 10px rgba(0,0,0,.95)}
+/* Use the shared menu type scale and graphite surfaces in the round too. */
+.imp-count-tag{position:absolute;z-index:2;right:7%;top:max(10cqw,env(safe-area-inset-top));border:1px solid #ffffff30;border-radius:24px;padding:7px 12px;background:#0c1116e6;font:700 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.07em}
+.imp-count-tag::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--imp-lime);margin:0 7px 2px 0}
+.nx-imp-menu-panel button[data-nx-learn]{
+  width:100%;margin:14px 0 0!important;border:1px solid #ffffff25!important;border-radius:14px!important;
+  background:#0d1419ed!important;color:#d8e2e8!important;font:600 15px Barlow,sans-serif!important;text-align:center;font-variant-emoji:text
+}
+body[data-nx-imp-screen]:not([data-nx-imp-screen="menu"]):not(.sg-skin) .app{
+  max-width:504px;padding:calc(70px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))
+}
+body[data-nx-imp-screen]:not([data-nx-imp-screen="menu"]) .sidegames-return{
+  position:absolute;top:calc(14px + env(safe-area-inset-top));left:max(18px,50% - 234px);height:44px;
+  border:1px solid #ffffff25;background:#10161be6;color:#e1e8ee;border-radius:14px;letter-spacing:.055em;font-weight:700
+}
+body:not(.sg-skin) .nx-imp-active{display:flow-root}
+body:not(.sg-skin) .nx-imp-active::before{
+  content:'FUTBOL IMPOSTER';position:absolute;top:-56px;right:0;line-height:44px;font-weight:800;
+  font-size:17px;letter-spacing:.06em;color:var(--imp-lime)
+}
+.nx-imp-active .title-wrap,.nx-imp-active .card,.nx-imp-active .btn{
+  clip-path:none;border-radius:16px;border:1px solid #ffffff20;background:linear-gradient(#161c22,#0c1115);
+  box-shadow:none;color:#f5f8fb
+}
+.nx-imp-active .card::after{display:none}
+.nx-imp-active .btn{min-height:52px;padding:12px 10px;letter-spacing:.045em;font:800 17px/1.15 'Barlow Condensed',sans-serif}
+.nx-imp-active .btn.solid{background:var(--imp-lime);color:#091004;box-shadow:none}
+.nx-imp-active .btn.danger{color:#ff8291}
+.nx-imp-active .btn:disabled{opacity:1;background:#161d22;box-shadow:none;color:#a3b0b7;border-color:#ffffff14}
+.nx-imp-active .crest,.nx-imp-active .section-title{color:var(--imp-lime);font:700 15px/1.2 'Barlow Condensed',sans-serif;text-shadow:none;letter-spacing:.14em}
+.nx-imp-active .subtitle,.nx-imp-active .info-text,.nx-imp-active .peel-caption{
+  color:#bfcad2;font:500 15px/1.4 Barlow,sans-serif;letter-spacing:0;text-transform:none
+}
+.nx-imp-active .title{font:italic 800 clamp(32px,10cqw,46px)/1.05 'Barlow Condensed',sans-serif;margin:6px 0;overflow-wrap:anywhere}
+.imp-turn .title-wrap{background:none;border:0;padding:0;margin:clamp(18px,5svh,48px) 0}
+.imp-turn .progress-dots{display:flex;gap:6px;margin:8px 0 0}
+.imp-turn .progress-dots span{flex:1;height:4px;border-radius:3px;background:#ffffff2e;box-shadow:none}
+.imp-turn .progress-dots span.done{background:#789849}
+.imp-turn .progress-dots span.current{background:var(--imp-lime);box-shadow:0 0 10px #baff1859}
+.imp-turn .peel-wrap{
+  width:100%;height:auto;aspect-ratio:5/3;min-height:174px;margin:0 auto;
+  background:linear-gradient(155deg,#263039,#0d1419 52%,#202a30);border-radius:23px;border:1px solid #ffffff38;
+  box-shadow:0 5px 0 #080d11,0 16px 30px #0007,inset 0 1px #ffffff16;user-select:none;-webkit-user-select:none
+}
+.imp-turn .top-paper-front{
+  border-color:#ffffff26;background:linear-gradient(180deg,transparent 50%,#02050991),linear-gradient(90deg,#01050847,transparent 34%,transparent 68%,#01050870),
+  url("./assets/imposter/imp-kapak-v2.webp?v=20261229-beam") center/cover no-repeat,#06160e
+}
+.imp-turn .top-paper-front::before{display:none}
+.imp-turn .paper-body{pointer-events:none}
+.imp-turn .paper-logo{display:none!important}
+.imp-turn .paper-top-title{position:absolute;bottom:8%;left:6%;font:italic 800 clamp(21px,6.7cqw,32px)/1 'Barlow Condensed',sans-serif;letter-spacing:0}
+.imp-turn .paper-top-hint{
+  position:absolute;top:10px;left:10px;margin:0;display:flex;align-items:center;gap:7px;color:white;
+  font:700 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;border-radius:30px;background:#070b10db;padding:6px 9px;border:1px solid #ffffff30
+}
+.imp-turn .paper-top-hint::before{content:'';width:7px;height:7px;background:#ff596c;border-radius:50%}
+.imp-turn .top-paper-back{background:linear-gradient(135deg,#6d9130,#dbff80 52%,#8db23a)}
+.imp-turn .peel-caption{margin:16px 0 20px;color:#e5edf2;display:flex;gap:8px;align-items:center;justify-content:center}
+.imp-turn .peel-wrap:not(.imp-open)+.peel-caption::before{content:'';width:15px;height:15px;background:linear-gradient(45deg,transparent 45%,currentColor 46% 56%,transparent 57%);border:solid currentColor;border-width:2px 0 0 2px;color:var(--imp-lime)}
+.imp-turn .peel-wrap:not(.imp-open,.imp-drag) .bottom-paper{visibility:hidden}
+.imp-turn .bottom-paper{gap:8px;padding:9px;background:radial-gradient(ellipse at top,#263525,#0b1116 78%);border-color:#baff1860;box-shadow:none}
+.imp-turn .bottom-paper.imposter{background:radial-gradient(ellipse at top,#3b1d26,#0b1116 78%);border-color:#ff596c66}
+.imp-turn .bottom-paper .player-name{color:white;font:italic 800 clamp(24px,8cqw,40px)/1.06 'Barlow Condensed',sans-serif;text-shadow:none;overflow-wrap:anywhere;max-width:100%}
+.imp-role-icon{display:grid;place-items:center;width:clamp(34px,13cqw,56px);aspect-ratio:1;border-radius:50%;background:#baff1812;border:1px solid #baff184d;color:var(--imp-lime)}
+.imp-role-icon svg{width:57%;height:auto}
+.imposter .imp-role-icon{background:#ff596c10;border-color:#ff596c55;color:#ff7989}
+.imp-turn .bottom-paper .role-label{font:700 16px 'Barlow Condensed',sans-serif}
+.imp-turn .bottom-paper.imposter .role-label{color:#ff7989}
+.imp-turn .peel-hit-zone{width:86px;height:86px}
+.imp-swipe{
+  position:absolute;bottom:10px;right:10px;width:33%;pointer-events:none;
+  color:var(--imp-lime);filter:drop-shadow(0 2px 4px #000a)
+}
+.imp-swipe svg{display:block;width:100%;overflow:visible}
+.imp-finger{animation:imp-pull 2.8s cubic-bezier(.4,0,.22,1) 3;transform:translate(-46px,-46px)}
+.imp-drag .imp-swipe,.imp-open .imp-swipe{display:none}
+@keyframes imp-pull{
+  0%,100%{opacity:0;transform:translate(0,0)}
+  10%,23%{opacity:1;transform:translate(0,0)}
+  70%,80%{opacity:1;transform:translate(-97px,-97px)}
+  90%{opacity:0;transform:translate(-97px,-97px)}
+}
+@media(prefers-reduced-motion:reduce){.imp-finger{animation:none}}
+@media(max-height:700px){
+  .imp-turn .title-wrap{margin:12px 0}
+  .imp-turn .bottom-paper{gap:7px;padding:10px}
+  .imp-turn .peel-caption{margin:10px 0 12px}
+}
+
+@media(hover:hover) and (pointer:fine){
+  body[data-nx-imp-screen] .rotate-overlay{display:none}
+}
+@media(max-width:350px){
+  body:not(.sg-skin) .nx-imp-active::before{font-size:14px}
+  .imp-turn .peel-caption{font-size:14px}
+  .imp-count-tag{font-size:12px}
+}
+/* Leave room for readiness, hide and host controls above the fixed navigation. */
+body[data-nx-imp-screen="online-reveal"] .imp-turn .title-wrap{margin:8px 0 14px}
+body[data-nx-imp-screen="online-reveal"] .imp-turn .card{margin:12px 0;padding:12px}
+body[data-nx-imp-screen="online-reveal"] .imp-turn .peel-caption{margin:12px 0}

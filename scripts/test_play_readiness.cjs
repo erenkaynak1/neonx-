@@ -36,4 +36,13 @@ assert.ok(rules.blocks?.$uid?.['.write']?.includes('auth.uid === $uid'), 'blocks
 const social = read('social/neon-social.js');
 assert.ok(!/googleEmail:\s*(state|result)\.user\.email/.test(social) && !/displayName:\s*(state|result)\.user\.displayName/.test(social), 'no e-mail / display name on the public profile');
 assert.ok(read('side-games/acik-artirma/aa-ui.mjs').includes('data-aa-report'), 'AI judge verdict can be reported');
+// invite links: the site names this app, the app claims only the home address, and both use the same package and upload key
+const links = JSON.parse(read('.well-known/assetlinks.json'))[0].target;
+const manifest = read('android-app/android/app/src/main/AndroidManifest.xml');
+assert.equal(links.package_name, read('android-app/android/app/build.gradle').match(/applicationId "([^"]+)"/)[1]);
+assert.ok(links.sha256_cert_fingerprints.every((f) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f)), 'certificate fingerprints');
+assert.ok(links.sha256_cert_fingerprints.includes(read('android-app/yukleme-sertifikasi.txt').match(/^[0-9A-F:]{95}$/m)[0]), 'upload key listed');
+assert.ok(/include:.*\.well-known/.test(read('_config.yml')), 'GitHub Pages publishes .well-known');
+assert.deepEqual([...manifest.matchAll(/<data android:path="([^"]+)"/g)].map((m) => m[1]), ['/', '/index.html'], 'privacy and account pages stay in the browser');
+
 console.log('PASS: Play readiness — manifest + icons + service worker, privacy and deletion pages, delete/report/block on ' + pages.length + ' pages, rules, no public e-mail, AI report.');

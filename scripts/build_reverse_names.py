@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from player_integrity import known_for_something_else
+
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 OUT = ROOT / "side-games" / "reverse-xi" / "data" / "names.json"
@@ -19,7 +21,8 @@ TOP = 7000
 
 def main() -> None:
     players = json.loads(MASTER.read_text(encoding="utf-8"))
-    rows = [p for p in players if p.get("name")]
+    skip = known_for_something_else()
+    rows = [p for p in players if p.get("name") and p.get("id") not in skip]
     rows.sort(key=lambda p: -float(p.get("recognition_score") or 0))
     keep, seen = [], set()
     for i, p in enumerate(rows):

@@ -14,7 +14,7 @@
 //   hareket: speed bands, players starting together (6+ in the same 0.3 s), team-mates on top of each other
 // Usage: node scripts/draft_xi_gorsel_olcum.mjs [matches=6] [onemli|uzun] [--json]
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
-import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-fm.mjs';
+import { HAVUZ, HAVUZ_BY_ID } from '../draft-xi/data/havuz-neon.mjs';
 import { FORMATIONS } from '../draft-xi/engine/formations.mjs';
 import { planTaktik, PLANLAR } from '../draft-xi/ui/ortak.mjs';
 import { buildState, highlights } from '../draft-xi/ui/mac/durum.mjs';

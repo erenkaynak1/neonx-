@@ -6,7 +6,8 @@
 // same move list on the same starting state. Timeouts are decided by the host only.
 // The AI judge is called through the Worker in HAKEM_URL. Until it exists the players pick the winner themselves
 // (same phone: one tap; online: both vote, a disagreement is a draw) — never a silent random verdict.
-import { KONULAR } from './konular.mjs?v=20261128';
+import { KONULAR as PAKET } from './konular.mjs?v=20261128';
+import { havuz, havuzTazele } from '../nx-havuz-v1.mjs?v=1';
 import { yeniOyun, hamle, secenekler, oynanabilir, harcanan, BUTCE, SECIM, MADDE } from './oyun.mjs';
 import { hakemCevabi } from './hakem.mjs';
 import { hakemSec, pikselSVG } from './hakemler.mjs';
@@ -23,6 +24,9 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('nxAA:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('nxAA:' + k, JSON.stringify(v)); } catch {} },
 };
+// inside the store app the topics may be newer than the ones it came with (nx-havuz-v1.mjs)
+const konularGecerli = (d) => Array.isArray(d) && oynanabilir(d).length >= 10 && d.every((k) => typeof k.id === 'string' && typeof k.baslik === 'string' && k.maddeler.every((m) => typeof m.id === 'string' && typeof m.ad === 'string'));
+let KONULAR = await havuz('auction', () => PAKET, konularGecerli);
 const KONU_LISTESI = oynanabilir(KONULAR);
 // NEON para: the coin image next to every amount (alt text keeps it readable for screen readers).
 const NP = '<img class="aa-np" src="./assets/neon-para.webp" alt=" NEON para" width="96" height="96" decoding="async">';
@@ -42,7 +46,7 @@ const AUTO = Q.get('nxAuto') === '1' && /^\d{4}$/.test(Q.get('nxCode') || '') ? 
   name: String(Q.get('nxName') || 'NEON Oyuncu').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'NEON Oyuncu', match: Q.get('nxMatch') || '',
 } : null;
 const PREFIX = 'neonxi-auction-';
-const NET = { role: 'off', peer: null, conn: null, me: 0, uids: ['', ''], started: false, queue: Promise.resolve(), votes: [null, null], final: undefined, reported: false };
+const NET = { role: 'off', peer: null, conn: null, me: 0, uids: ['', ''], started: false, bekleyen: null, queue: Promise.resolve(), votes: [null, null], final: undefined, reported: false };
 const online = () => NET.role !== 'off';
 const cleanName = (v) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || 'Rakip';
 const send = (m) => { try { NET.conn?.send(m); } catch (e) { console.warn('Açık Artırma', e); } };
@@ -272,6 +276,8 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
     </div>
   </div>`;
   document.getElementById('aaQuit').addEventListener('click', () => {
+    // Leaving a match in progress is a forfeit: it has to be written, or the player who stays is the one who loses later.
+    if (online() && !S.bitti && window.NEON_FORFEIT?.armed) { window.NEON_FORFEIT.leave(() => { leaveOnline(); menu(); }); return; }
     if (S.bitti || confirm(online() ? 'Maçtan çıkılsın mı? Rakibin maçı kazanır.' : 'Oyundan çıkılsın mı? Bu açık artırma kaybolur.')) { leaveOnline(); menu(); }
   });
   app.querySelectorAll('.aa-btn').forEach((b) => b.addEventListener('click', () => oyna(b.dataset.h)));
@@ -390,6 +396,15 @@ function sirayiBaslat() {
   const remaining = document.getElementById('aaRemaining');
   const still = reduced() || window.NXFX?.still?.();
   const bid = document.getElementById('aaBid');
+  // The clock runs on a timer, the ring on frames: no frames are drawn while the app is in the background, and the
+  // host's clock used to stop there for both players.
+  const doldu = () => {
+    stopTimer();
+    if (NET.role === 'guest') return;  // the host decides timeouts online
+    const sec = secenekler(S);
+    oyna(sec && !sec.pas ? String(sec.artirimlar[0]) : 'pas', true);
+  };
+  timer.out = setTimeout(doldu, SURE * 1000);
   const tick = () => {
     const left = Math.max(0, timer.end - performance.now());
     ring.setAttribute('stroke-dashoffset', String(100 * (1 - left / (SURE * 1000))));
@@ -398,18 +413,11 @@ function sirayiBaslat() {
     if (time.textContent !== clock) time.textContent = clock;
     remaining.style.transform = `scaleX(${(still ? seconds : left / 1000) / SURE})`;
     bid.classList.toggle('hurry', left < 3000);
-    if (left <= 0) {
-      stopTimer();
-      if (NET.role === 'guest') return;  // the host decides timeouts online
-      const sec = secenekler(S);
-      oyna(sec && !sec.pas ? String(sec.artirimlar[0]) : 'pas', true);
-      return;
-    }
-    timer.id = requestAnimationFrame(tick);
+    if (left > 0) timer.id = requestAnimationFrame(tick);
   };
   timer.id = requestAnimationFrame(tick);
 }
-function stopTimer() { cancelAnimationFrame(timer.id); timer.id = 0; }
+function stopTimer() { clearTimeout(timer.out); cancelAnimationFrame(timer.id); timer.id = 0; }
 
 const gecerli = (sec, h) => !!sec && (h === 'pas' ? sec.pas : sec.artirimlar.includes(Number(h)));
 
@@ -601,6 +609,7 @@ function sonuc(karar) {
       <button type="button" class="aa-ghost" id="aaMenu">MENÜ</button>
     </div>
   </div>`;
+  if (kazanan != null) app.querySelector('.aa-result').dataset.final = '1';
   const kazananBaslik = app.querySelector('.aa-res-head.win h2');
   if (kazananBaslik) window.NXFX?.winnerSound('aa|' + kazanan + '|' + JSON.stringify(S.oyuncular.map((p) => p.secimler)));
   if (kazananBaslik && window.NXFX?.once('aa-sonuc|' + kazanan + '|' + (S.oyuncular[0].secimler.length + S.oyuncular[1].secimler.length) + '|' + S.konu.baslik)) { window.NXFX.stamp(kazananBaslik); window.NXFX.burst(kazananBaslik, { tone: 'gold', size: 320, delay: 150 }); window.NXFX.vibrate([30, 40, 60]); }
@@ -658,10 +667,8 @@ async function kimlikJetonu() {
   ]);
   const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FB_CONFIG);
   const auth = authMod.getAuth(app);
-  let user = auth.currentUser || await new Promise((res) => {
-    const off = authMod.onAuthStateChanged(auth, (u) => { off(); res(u); });
-    setTimeout(() => res(auth.currentUser), 1500);
-  });
+  await auth.authStateReady();   // the stored session first: a time limit here opened a new guest account on slow phones
+  let user = auth.currentUser;
   if (!user) user = (await authMod.signInAnonymously(auth)).user;
   return user.getIdToken();
 }
@@ -694,6 +701,7 @@ function beklemeSatirlari() {
 }
 
 async function hakemeSor() {
+  const oyun = S;   // the verdict can take over a minute; a new game may have been started meanwhile
   const taraflar = S.oyuncular.map((p) => ({ maddeler: p.secimler.map((m) => ({ ad: m.ad, kunye: m.kunye, fiyat: m.fiyat })) }));
   const govde = { konu: S.konu.id, hakem: S.hakem.id, taraflar: S.oyuncular.map((p) => p.secimler.map((m) => ({ id: m.id, fiyat: m.fiyat }))) };
   hakemHatasi = '';
@@ -706,6 +714,7 @@ async function hakemeSor() {
       const r = await fetch(HAKEM_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(govde), signal: ctl.signal }).finally(() => clearTimeout(zaman));
       if (r.ok) {
         const cevap = await r.json();
+        if (S !== oyun) return;
         const k = Array.isArray(cevap?.sira) && hakemCevabi(cevap.karar, { sira: cevap.sira }, taraflar);
         if (k) { if (online()) { send({ c: 'karar', k }); rapor(k.kazanan); } sonuc({ ...k, hakem: true }); konfeti(k.kazanan); return; }
         hakemHatasi = 'cevap biçimi bozuk';
@@ -720,6 +729,7 @@ async function hakemeSor() {
       if (e?.name === 'AbortError') break;  // a second full wait would only double the delay
     }
   }
+  if (S !== oyun) return;
   // No verdict after two tries: never a silent random result — the players decide (online: both vote).
   oylama = true;
   if (online()) send({ c: 'oylama' });
@@ -811,21 +821,33 @@ function guestOnline() {
   });
 }
 
+// The host sends ids only. If its topics are newer than ours (one of us is on an older app), get them once and look again.
+async function misafirBaslat(m) {
+  const bul = () => {
+    const konu = KONULAR.find((k) => k.id === m.konu);
+    const maddeler = Array.isArray(m.maddeler) ? m.maddeler.map((id) => konu?.maddeler.find((x) => x.id === id)) : [];
+    return konu && maddeler.length === MADDE && maddeler.every(Boolean) ? { konu, maddeler } : null;
+  };
+  let oyun = bul();
+  if (!oyun) {
+    lobiEkrani('Konular güncelleniyor…');
+    const yeni = await havuzTazele('auction', konularGecerli).catch(() => null);
+    if (yeni) { KONULAR = yeni; oyun = bul(); }
+  }
+  if (!oyun) { NET.bekleyen = null; lobiEkrani('Oyun verisi uyuşmuyor. İkiniz de oyunun son sürümünü açıp tekrar deneyin.', true); return; }
+  NET.started = true;
+  NET.rakip = cleanName(m.adlar?.[0]);
+  NET.uids = Array.isArray(m.uids) ? m.uids.map((u) => String(u || '').slice(0, 64)) : ['', AUTO.uid];
+  S = yeniOyun({ ...oyun, adlar: [NET.rakip, AUTO.name], rnd: () => (m.ilkAcan === 1 ? 0.9 : 0.1) });
+  enqueue(() => oyunAkisi());
+  NET.bekleyen.splice(0).forEach(misafirVeri);
+}
+
 function misafirVeri(m) {
   if (!m || typeof m !== 'object') return;
   if (m.c === 'full') { lobiEkrani('Bu maç dolu.', true); return; }
-  if (m.c === 'start' && !NET.started) {
-    const konu = KONULAR.find((k) => k.id === m.konu);
-    const maddeler = Array.isArray(m.maddeler) ? m.maddeler.map((id) => konu?.maddeler.find((x) => x.id === id)) : [];
-    if (!konu || maddeler.length !== MADDE || maddeler.some((x) => !x)) { lobiEkrani('Oyun verisi uyuşmuyor. Sayfayı yenileyip tekrar dene.', true); return; }
-    NET.started = true;
-    NET.rakip = cleanName(m.adlar?.[0]);
-    NET.uids = Array.isArray(m.uids) ? m.uids.map((u) => String(u || '').slice(0, 64)) : ['', AUTO.uid];
-    S = yeniOyun({ konu, maddeler, adlar: [NET.rakip, AUTO.name], rnd: () => (m.ilkAcan === 1 ? 0.9 : 0.1) });
-    enqueue(() => oyunAkisi());
-    return;
-  }
-  if (!NET.started) return;
+  if (m.c === 'start' && !NET.started) { if (!NET.bekleyen) { NET.bekleyen = []; misafirBaslat(m); } return; }
+  if (!NET.started) { NET.bekleyen?.push(m); return; }   // the host may already be playing while we fetch the topics
   if (m.c === 'mv') { const h = m.h === 'pas' ? 'pas' : String(Number(m.h)); enqueue(() => { stopTimer(); return uygula(h, !!m.s); }); return; }
   if (m.c === 'nope') { busy = false; siraCiz(); return; }
   if (m.c === 'final') { enqueue(() => sonOy(m.v)); return; }
@@ -864,7 +886,8 @@ function rapor(kazanan) {
 }
 
 function baglantiKoptu(baslik) {
-  if (!S || NET.final !== undefined || document.querySelector('.nxff-end')) return;
+  // A decided match keeps its result on screen; one drop can be reported by the connection and by the room.
+  if (!S || NET.final !== undefined || NET.reported || document.querySelector('.nxff-end') || document.getElementById('aaLost')) return;
   stopTimer(); busy = true;
   const el = document.createElement('div');
   el.className = 'aa-intro';
@@ -883,7 +906,7 @@ function leaveOnline() {
   if (!online()) return;
   stopTimer();
   try { NET.conn?.close(); } catch {} try { NET.peer?.destroy(); } catch {}
-  Object.assign(NET, { role: 'off', peer: null, conn: null, me: 0, started: false, queue: Promise.resolve(), votes: [null, null], final: undefined });
+  Object.assign(NET, { role: 'off', peer: null, conn: null, me: 0, started: false, bekleyen: null, queue: Promise.resolve(), votes: [null, null], final: undefined });
   document.querySelectorAll('.aa-intro').forEach((x) => x.remove());
 }
 

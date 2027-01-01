@@ -1,0 +1,15 @@
+// Draft XI denge / doğrulama Worker'ı: Cloudflare'da "neonxi-draftxi-denge". Workers Builds (GitHub) ile kurulur:
+// Path = draft-xi/edge, deploy komutu "npx -y wrangler@4 deploy", main'e gelen ve draft-xi/edge, draft-xi/engine ya da
+// draft-xi/data/havuz-neon.mjs dosyalarına dokunan her push'ta yeniden kurulur; böylece Worker'daki motor telefondakiyle
+// hep aynı sürümdedir. Kök wrangler.jsonc yalnızca hakem Worker'ını kurar, bu dosyayı okumaz.
+// CPU: bir maç ~0,1 sn. Ücretsiz planda istek başına 10 ms sınır var (ve "limits" ayarı yazılamaz): /config çalışır,
+// /verify ve /ab ücretli plan ister. Ücretli planın varsayılan 30 sn sınırı yeter, bu yüzden "limits" yazılmadı.
+// DENGE_KEY (yalnızca /ab için) panelde Secret olarak eklenir; keep_vars panel değişkenlerini korur.
+{
+  "name": "neonxi-draftxi-denge",
+  "main": "denge-worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
