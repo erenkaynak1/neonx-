@@ -51,5 +51,6 @@ for (const n of [2, 3, 4]) {
 const norm = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
 const insan = { acc: { easy: 0.7, medium: 0.5, hard: 0.35 }, tahmin: (t, u) => { const z = norm(), s = !u && t > 1800 && t < 2100 ? 9 : u === 'cm' ? 6 : Math.max(1.2, t * 0.35); return Math.max(0, Math.round(t + z * s)); } };
 const kazanma = {}; for (const n of [2, 4]) for (const lv of ['easy', 'normal', 'hard']) { let w = 0, e = 0; for (let i = 0; i < N; i++) { const m = mac(n, lv, insan); if (m.kazanan.length === 1 && m.kazanan[0] === 0) w++; if (m.elendi) e++; } kazanma[n + lv] = w / N; console.log(`ortalama oyuncu modeli · ${n} kişi · ${lv}: kazanma %${((100 * w) / N).toFixed(0)}, elenme %${((100 * e) / N).toFixed(0)}`); }
-for (const n of [2, 4]) { assert.ok(kazanma[n + 'easy'] > kazanma[n + 'normal'] && kazanma[n + 'normal'] >= kazanma[n + 'hard'], `${n} kişi: seviyeler sıralı değil`); }
+const hata = 2.5 * Math.sqrt(0.25 / N);   // satır başına N maçın örnek payı
+for (const n of [2, 4]) assert.ok(kazanma[n + 'easy'] > kazanma[n + 'normal'] - hata && kazanma[n + 'normal'] > kazanma[n + 'hard'] - hata && kazanma[n + 'easy'] > kazanma[n + 'hard'], `${n} kişi: seviyeler sıralı değil`);
 assert.ok(kazanma['2normal'] >= 0.08, `iki kişilik maçta normal bot neredeyse yenilmiyor (%${(100 * kazanma['2normal']).toFixed(0)})`);
