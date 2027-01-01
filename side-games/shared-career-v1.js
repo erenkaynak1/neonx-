@@ -42,12 +42,18 @@
     for(const player of rows){
       const row=records.get(Number(player.id));
       const identity=row&&player[mapping.birth]===row[1];
+      // The game's own number covers fewer matches (league only, or official matches since 2012). A full-club total
+      // below it is therefore incomplete: with matches missing none of the five counts can be shown, otherwise only
+      // the field that contradicts is left out (Vardy: 586 "all" matches against 642 league matches).
+      const known=i=>mapping.fields[i]&&Number.isFinite(player[mapping.fields[i]])?player[mapping.fields[i]]:0;
+      const partial=identity&&row[2]!==null&&known(0)>row[2];
+      const low=[0,1,2,3,4].map(i=>partial||(identity&&row[i+2]!==null&&known(i)>row[i+2]));
       mapping.fields.forEach((field,i)=>{
         if(!field)return;
         // The old five counting fields have a different scope. Always erase
         // them, including when an identity or measurement cannot be matched.
         if(i<5)delete player[field];
-        if(identity&&row[i+2]!==null)player[field]=row[i+2];
+        if(identity&&row[i+2]!==null&&!low[i])player[field]=row[i+2];
       });
     }
     return rows;

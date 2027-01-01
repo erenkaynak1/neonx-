@@ -15,6 +15,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from player_integrity import known_for_something_else
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_xox_master_pool import COUNTRY_INDEX, norm  # Turkish country names shared with XOX
@@ -51,7 +53,8 @@ def number(value):
 
 
 def build(args: argparse.Namespace) -> dict:
-    master = json.loads(args.master.read_text(encoding="utf-8"))
+    skip = known_for_something_else()
+    master = [p for p in json.loads(args.master.read_text(encoding="utf-8")) if p.get("id") not in skip]
     ranked = sorted(
         (p for p in master if p.get("id") and p.get("name") and p.get("position") in {"Goalkeeper", "Defender", "Midfield", "Attack"}),
         key=lambda p: -float(p.get("recognition_score") or 0),
