@@ -20,7 +20,7 @@
   <div id="overlayRoot"></div>
   <script src="./corrections-runtime.js"></script>
   <script src="../player-search-v1.js?v=1"></script>
-  <script src="../player-pool-v1.js?v=2"></script>
+  <script src="../player-pool-v1.js?v=20270101-5480"></script>
   <script src="../career-twin/firebase-peer-shim-v1.js?v=20261231-online" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
 <script>
   (function(){
@@ -164,6 +164,7 @@
       ];
     }
     function makeGame(names,metricId,direction,target){
+      try{localStorage.setItem('en11-son-parametre',metricId)}catch(e){}
       const start=Math.random()<.5?0:1;
       return{metric:metricId,direction:direction,target:direction==='target'&&typeof target==='number'?target:null,mode:metric(metricId).mode,teams:names.map(function(n){return{name:n,squad:emptySquad()}}),turns:createTurns(start),turnIndex:0,used:[],phase:'draft',reveal:null,winner:null};
     }
@@ -433,15 +434,13 @@
     }
     // Each visit starts on a random parameter that has enough verified data; the player can still change it.
     function pickRandomMetric(){
-      const ready=METRICS.filter(metricReady);if(!ready.length)return;
+      // not the parameter of the last match again (makeGame remembers it)
+      let last='';try{last=localStorage.getItem('en11-son-parametre')||''}catch(e){}
+      const all=METRICS.filter(metricReady),rest=all.filter(function(x){return x.id!==last}),ready=rest.length?rest:all;if(!ready.length)return;
       // About two matches in five are a target match when the data supports one.
       const targeted=ready.filter(function(x){return Array.isArray(x.targets)&&x.targets.length});
       if(targeted.length&&Math.random()<0.4){const t=targeted[Math.floor(Math.random()*targeted.length)];S.metric=t.id;S.direction='target';S.target=t.targets[Math.floor(Math.random()*t.targets.length)];return}
-      // not the parameter of the last match again
-      let last='';try{last=localStorage.getItem('en11-son-parametre')||''}catch(e){}
-      const other=ready.filter(function(x){return x.id!==last}),m=(other.length?other:ready)[Math.floor(Math.random()*(other.length||ready.length))];
-      try{localStorage.setItem('en11-son-parametre',m.id)}catch(e){}
-      S.metric=m.id;S.direction=m.default;S.target=null;
+      const m=ready[Math.floor(Math.random()*ready.length)];S.metric=m.id;S.direction=m.default;S.target=null;
     }
     function init(){
       app.innerHTML=shell()+'<p class="yukleniyor" role="status">Oyuncu verisi hazırlanıyor…</p>';

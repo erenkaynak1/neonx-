@@ -2,11 +2,10 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<script src="../neon-android-ads.js?v=1"></script>
+<script src="../neon-android-ads.js?v=20270101-tek"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>NEON XI — Futbol Imposter</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap');
 
 :root{
   --bg: #04070a;
@@ -26,7 +25,7 @@ html,body{margin:0; padding:0; height:100%;}
 body{
   background: radial-gradient(ellipse at top, #0a1712 0%, #04070a 55%, #020403 100%);
   color: var(--text);
-  font-family: 'Rajdhani', sans-serif;
+  font-family: 'Barlow', sans-serif;
   min-height:100vh;
   display:flex;
   align-items:center;
@@ -53,7 +52,7 @@ body::before{
 }
 .title-wrap{ text-align:center; margin-bottom: 18px; }
 .crest{
-  font-family:'Orbitron', sans-serif;
+  font-family:'Barlow Condensed', sans-serif;
   font-weight:900;
   font-size: 13px;
   letter-spacing: 6px;
@@ -62,7 +61,7 @@ body::before{
   margin-bottom:6px;
 }
 .title{
-  font-family:'Orbitron', sans-serif;
+  font-family:'Barlow Condensed', sans-serif;
   font-weight:900;
   font-size: 34px;
   letter-spacing: 2px;
@@ -92,7 +91,7 @@ body::before{
 .btn{
   display:flex; align-items:center; justify-content:center; gap:10px;
   width:100%;
-  font-family:'Rajdhani', sans-serif;
+  font-family:'Barlow', sans-serif;
   font-weight:700;
   font-size: 17px;
   letter-spacing: 1px;
@@ -132,7 +131,7 @@ input[type=text], input[type=number]{
   border-radius: 10px;
   padding: 12px 14px;
   color: #fff;
-  font-family:'Rajdhani',sans-serif;
+  font-family:'Barlow',sans-serif;
   font-size: 16px;
   font-weight:600;
   letter-spacing:0.5px;
@@ -143,7 +142,7 @@ input[type=text]:focus, input[type=number]:focus{
   box-shadow: 0 0 12px rgba(57,255,136,0.3);
 }
 input.code-input{
-  text-align:center; letter-spacing: 8px; font-family:'Orbitron',sans-serif; font-size:22px;
+  text-align:center; letter-spacing: 8px; font-family:'Barlow Condensed',sans-serif; font-size:22px;
   text-transform:uppercase;
 }
 
@@ -153,7 +152,7 @@ input.code-input{
   background: rgba(0,0,0,0.3); color: var(--green); font-size:20px; font-weight:700; cursor:pointer;
 }
 .stepper .count{
-  font-family:'Orbitron',sans-serif; font-size:26px; color:#fff; text-shadow:0 0 10px rgba(57,255,136,0.6);
+  font-family:'Barlow Condensed',sans-serif; font-size:26px; color:#fff; text-shadow:0 0 10px rgba(57,255,136,0.6);
 }
 
 .player-name-input{ margin-bottom:8px; }
@@ -163,7 +162,7 @@ input.code-input{
   font-size:12px; letter-spacing:3px; text-transform:uppercase; color: var(--text-dim); margin-bottom:8px;
 }
 .big-name{
-  font-family:'Orbitron', sans-serif; font-weight:900; font-size:22px; text-align:center;
+  font-family:'Barlow Condensed', sans-serif; font-weight:900; font-size:22px; text-align:center;
   color: var(--text-dim);
 }
 
@@ -185,7 +184,7 @@ input.code-input{
   font-size:12px; letter-spacing:3px; text-transform:uppercase; opacity:0.85;
 }
 .reveal-card .player-name{
-  font-family:'Orbitron', sans-serif; font-weight:900; font-size:26px; line-height:1.2;
+  font-family:'Barlow Condensed', sans-serif; font-weight:900; font-size:26px; line-height:1.2;
 }
 .reveal-card.normal{ border-color: var(--green); box-shadow: 0 0 30px rgba(57,255,136,0.35), inset 0 0 30px rgba(57,255,136,0.08); }
 .reveal-card.normal .role-label{ color: var(--green); }
@@ -206,7 +205,7 @@ input.code-input{
 }
 
 .code-display{
-  font-family:'Orbitron',sans-serif; font-size: 40px; font-weight:900; text-align:center;
+  font-family:'Barlow Condensed',sans-serif; font-size: 40px; font-weight:900; text-align:center;
   letter-spacing: 10px; color: var(--cyan); text-shadow: 0 0 16px rgba(52,230,255,0.7);
   padding: 10px 0;
 }

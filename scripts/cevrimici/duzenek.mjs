@@ -70,8 +70,8 @@ export const redler = [];
 /** Her oyuncunun adı bu etiketle biter (ETIKET). Bir ekran adı metin yerine HTML olarak basarsa öğe oluşur; yeri buraya yazılır. */
 export const kacaklar = [], ETIKET = `'"><x-zz>`;
 
-/** depo dosyaları + bellekteki veri tabanı, tek portta. degistir: { 'dosya/sonu.js': [['eski', 'yeni']] } yalnız bellekte değiştirir */
-export async function sunucu({ kok = KOK, degistir = {}, kural = true } = {}) {
+/** depo dosyaları + bellekteki veri tabanı, tek portta. degistir: { 'dosya/sonu.js': [['eski', 'yeni']] } yalnız bellekte değiştirir; gecikme: { 'dosya/sonu.json': ms } */
+export async function sunucu({ kok = KOK, degistir = {}, gecikme = {}, kural = true } = {}) {
   let agac = {}; const uclar = new Set(), yazilar = [];
   const K = kural ? new RulesDB(compile(kuralDosyasi(join(kok, 'security/database.rules.json')))) : null;
   // kurallar izin veriyor mu? Vermiyorsa kaydeder
@@ -80,8 +80,9 @@ export async function sunucu({ kok = KOK, degistir = {}, kural = true } = {}) {
   const okuyabilir = (uid, yol) => izin('okuma', uid, yol, (auth) => K.read(auth, yol));
   const yay = (ps) => { for (const c of uclar) for (const yol of c.dinle) { const p = parca(yol); if (ps.some((q) => basi(q, p) || basi(p, q))) c.yolla({ t: 'value', path: yol, value: al(agac, p) }); } };
   const uygula = (yaz, kim) => { for (const [p, v] of yaz) { const q = parca(p); agac = koy(agac, q, sunucuDegeri(v, al(agac, q))) || {}; yazilar.push({ at: Date.now(), kim, p, v }); } yay(yaz.map(([p]) => parca(p))); };
-  const srv = http.createServer((q, s) => {
+  const srv = http.createServer(async (q, s) => {
     let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+    for (const [ad, ms] of Object.entries(gecikme)) if (p.endsWith(ad)) await bekle(ms);
     const f = join(kok, normalize(p));
     if (!f.startsWith(kok) || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end('yok'); return; }
     let b = readFileSync(f);
