@@ -146,9 +146,9 @@ for (const [f, r] of [...sayfada, ...diger]) for (const i of r.ice) {
 
 // ── ortak dosya her sayfada aynı sürüm etiketiyle çağrılır ──
 const etiket = new Map();
-for (const f of new Set([...dosyalar.filter((x) => x.endsWith('.html')), ...sayfada.keys()])) {
+for (const f of new Set([...dosyalar.filter((x) => x.endsWith('.html') || x.startsWith('side-games/parts/')), ...sayfada.keys()])) {
   if (!depoda.has(f) || /(^|\/)(inceleme|test)\.html$|\/engine\/live\//.test(f)) continue;   // geliştirici sayfaları
-  for (const m of oku(f).matchAll(/["'(`]((?:\.{1,2}\/)*[\w./-]+\.(?:js|mjs|css))\?v=([\w.-]+)["')`]/g)) { const h = hedef(f, m[1]); if (depoda.has(h)) { if (!etiket.has(h)) etiket.set(h, new Map()); etiket.get(h).set(m[2], f); } }
+  for (const m of oku(f).matchAll(/["'(`]((?:\.{1,2}\/)*[\w./-]+\.(?:js|mjs|css))\?v=([\w.-]+)["')`]/g)) { const h = hedef(f.startsWith('side-games/parts/') ? 'side-games/futbol-imposter.html' : f, m[1]); if (depoda.has(h)) { if (!etiket.has(h)) etiket.set(h, new Map()); etiket.get(h).set(m[2], f); } }
 }
 for (const [h, v] of etiket) if (v.size > 1) hata.push(`${h} iki ayrı sürüm etiketiyle çağrılıyor: ${[...v].map(([e, f]) => `?v=${e} (${f})`).join(', ')}`);
 
