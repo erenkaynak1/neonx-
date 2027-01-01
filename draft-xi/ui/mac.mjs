@@ -81,14 +81,19 @@ function bestXI(club) {
 // the match-up on the pre-match screen: both teams (player portraits), shape, plan, strength and the balance bar.
 // Strength includes chemistry (each player's suitability × his chemistry boost, as the engine applies it), and the
 // chemistry itself is shown with its boost: a team of 90 with chemistry 2 is weaker than 88 with chemistry 9.6.
+function showMatchup(d) {
+  $('izlemeVs').innerHTML = eslesme(d);
+  window.NEON_SOCIAL?.syncDraftFaces?.();
+}
 function eslesme(d) {
   const T = (sq) => Math.round(etkinGuc(sq));
   const plan = (t) => { const id = hangiPlan(t || {}); return (PLANLAR.find((x) => x[0] === id) || [null, 'Özel taktik'])[1]; };
   const ga = T(d.home), gb = T(d.away);
   const taraf = (sq, tac, g, cls) => {
     const k = takimKimya(sq.formation, sq.players);
+    const owner = sq.portraitOwner || '';
     const avatar = window.NEON_AVATARS.html(sq.avatar || (cls === 'a' ? 'a02' : 'a06'));
-    return `<div class="mo-taraf ${cls}"><div class="dx-face">${avatar}</div><b>${esc(sq.name)}</b>
+    return `<div class="mo-taraf ${cls}"><div class="dx-face" data-draft-owner="${esc(owner)}">${avatar}</div><b>${esc(sq.name)}</b>
       <small>${esc(sq.formation)} · ${esc(plan(tac))}</small><strong>${g}</strong>
       <span class="mo-kim" title="Klasik motor: ${esc(kimyaYuzde(k))}. Canlı test: saha koordinasyonu.">KİMYA <b>${k.toFixed(1).replace('.',',')}</b></span></div>`;
   };
@@ -100,8 +105,14 @@ function fromDraft() {
   try {
     const d = JSON.parse(sessionStorage.getItem('draftxi-mac') || 'null');
     if (!d) return null;
-    const sq = (t) => ({ name: t.name, avatar: t.avatar, formation: t.formation, players: Object.fromEntries(Object.entries(t.slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])) });
-    const home = sq(d.home), away = sq(d.away);
+    const owner = (t, side) => {
+      if (d.online) return side === d.online.me ? 'self' : d.online.opponent || t.portraitUid;
+      if (t.bot) return '';
+      if (d.turnuva?.oda) return side === d.turnuva.oda.ben ? 'self' : t.uid;
+      return d.turnuva || side === 0 ? 'self' : '';
+    };
+    const sq = (t, side) => ({ name: t.name, avatar: t.avatar, portraitOwner: owner(t, side), formation: t.formation, players: Object.fromEntries(Object.entries(t.slots).map(([s, id]) => [s, HAVUZ_BY_ID[id]])) });
+    const home = sq(d.home, 0), away = sq(d.away, 1);
     if (Object.values(home.players).some((p) => !p) || Object.values(away.players).some((p) => !p)) return null;
     return { home, away, tacA: d.home.tactic || planTaktik(d.home.plan), tacB: d.away.tactic || planTaktik(d.away.plan), online: d.online || null, turnuva: d.turnuva || null, seed: d.turnuva?.seed || undefined };
   } catch { return null; }
@@ -572,10 +583,10 @@ $('tekrarOyna').addEventListener('click', () => {
             if (!d.seed) d.seed = (Date.now() % 100000) + 1;
             d.tacB = other;
             room.send({ c: 'go', seed: d.seed, tacA: d.tacA, tacB: d.tacB, v: ENGINE_VERSION });
-            hazir = true; $('izlemeVs').innerHTML = eslesme(d); durum(''); basla();
+            hazir = true; showMatchup(d); durum(''); basla();
           } else if (me === 1 && m.c === 'go' && Number(m.seed) > 0 && !hazir) {
             d.seed = Number(m.seed); d.tacA = m.tacA; d.tacB = m.tacB;
-            hazir = true; $('izlemeVs').innerHTML = eslesme(d); durum(''); basla();
+            hazir = true; showMatchup(d); durum(''); basla();
           }
         },
         onLost(t) { bitir(`${t} Ana menüden yeniden deneyebilirsin.`); },
@@ -618,7 +629,7 @@ $('tekrarOyna').addEventListener('click', () => {
       $('kur').hidden = true; $('izleme').hidden = false;
       $('izlemeAlt').textContent = `${d.home.name} – ${d.away.name}`;
       $('izleBuyuk').innerHTML = modKartlari(izle);
-      $('izlemeVs').innerHTML = eslesme(d);
+      showMatchup(d);
       if (d.online || d.turnuva) $('izleme').querySelector('.dx-top a').hidden = true;
       if (d.turnuva) $('izlemeUst').textContent = d.turnuva.oda ? 'PARTİ TURNUVASI · MAÇ ÖNÜ' : 'TURNUVA · MAÇ ÖNÜ';
       else if (d.online) $('izlemeUst').textContent = 'ONLINE MAÇ · MAÇ ÖNÜ';

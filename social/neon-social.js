@@ -477,11 +477,38 @@ async function weeklyEntry(result,identity){
   const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
   return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
 }
-function clearUserBindings(){clearFriendNameBindings();state.boardsFor='';state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
+// The profile and the match card can become ready in either order.
+// Only a profile read may supply a personal portrait for the opponent.
+const draftPeers = new Map();
+function syncDraftFaces() {
+  const avatars = window.NEON_AVATARS, user = state.user;
+  if (!avatars || !user || !state.profileReady) return;
+  for (const face of document.querySelectorAll('[data-draft-owner]')) {
+    const owner = face.dataset.draftOwner;
+    const uid = owner === 'self' ? user.uid : owner;
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)) continue;
+    if (uid !== user.uid && !draftPeers.has(uid)) {
+      draftPeers.set(uid, null);
+      state.userOffs.push(onValue(ref(db, `social/profiles/${uid}/avatar`), snap => {
+        if (state.user !== user) return;
+        draftPeers.set(uid, snap.val() || '');
+        syncDraftFaces();
+      }, () => { /* Keep the public portrait sent by the other phone when offline. */ }));
+    }
+    const id = uid === user.uid ? state.profile?.avatar : draftPeers.get(uid);
+    if (uid !== user.uid && id == null) continue;
+    const resolved = avatars.resolve(id, uid);
+    if (face.dataset.draftPortrait !== resolved) {
+      face.innerHTML = avatars.html(resolved);
+      face.dataset.draftPortrait = resolved;
+    }
+  }
+}
+function clearUserBindings(){draftPeers.clear();clearFriendNameBindings();state.boardsFor='';state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
-  watch(`social/profiles/${user.uid}`,s=>{state.profile=s.val();state.profileReady=true;syncMyName();if(!state.profile){if(shade.classList.contains('open'))render('friends');message(user.isAnonymous?'Misafir moduna geçtin. Devam etmek için benzersiz oyuncu adını seç.':'Google hesabın bağlandı. Devam etmek için benzersiz oyuncu adını seç.')}else render()});
+  watch(`social/profiles/${user.uid}`,s=>{state.profile=s.val();state.profileReady=true;syncDraftFaces();syncMyName();if(!state.profile){if(shade.classList.contains('open'))render('friends');message(user.isAnonymous?'Misafir moduna geçtin. Devam etmek için benzersiz oyuncu adını seç.':'Google hesabın bağlandı. Devam etmek için benzersiz oyuncu adını seç.')}else render()});
   watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();bindFriendNames();render()});
   watch(`social/friendRequests/${user.uid}`,s=>{state.requests=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
@@ -599,7 +626,7 @@ function watchTutorial(game, notify) {
     });
   });
 }
-window.NEON_SOCIAL={watchTutorial,showPlayer,open,close,chooseMode,signIn:signInGoogle,continueAsGuest,signOut:signOutGoogle,renameUsername,recordResult,modes:MODES,get profile(){return state.profile},get party(){return state.party}};
+window.NEON_SOCIAL={syncDraftFaces,get profileUid(){return state.user?.uid},watchTutorial,showPlayer,open,close,chooseMode,signIn:signInGoogle,continueAsGuest,signOut:signOutGoogle,renameUsername,recordResult,modes:MODES,get profile(){return state.profile},get party(){return state.party}};
 document.addEventListener('neon-match-result',e=>recordResult(e.detail||{}).catch(error=>{console.error('Maç sonucu kaydedilemedi',error);message('Maç sonucu liderliğe kaydedilemedi.',true)}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-neon-social]');if(b){e.preventDefault();open(b.dataset.neonSocial||'play')}});
 window.addEventListener('beforeunload',()=>{if(state.presenceConnection&&state.user){set(ref(db,`social/presence/${state.user.uid}/lastSeen`),serverTimestamp()).catch(()=>{});remove(state.presenceConnection).catch(()=>{})}});   // lastSeen = the moment you left, so a page change is not read as a long absence

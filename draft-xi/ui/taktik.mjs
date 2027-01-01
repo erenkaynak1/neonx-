@@ -116,7 +116,11 @@ function render() {
   $('inceBtn').setAttribute('aria-expanded', String(fine));
   $('hazir').textContent = order.length > 1 && step === 0 ? 'HAZIR · SIRA OYUNCU 2' : 'DEVAM ET →';
   $('pBaslik').textContent = tm.name;
-  $('pAvatar').innerHTML = window.NEON_AVATARS.html(tm.avatar || (t ? 'a06' : 'a02'));
+  const face = $('pAvatar');
+  face.dataset.draftOwner = step === 0 ? 'self' : '';
+  delete face.dataset.draftPortrait;
+  face.innerHTML = window.NEON_AVATARS.html(tm.avatar || (t ? 'a06' : 'a02'));
+  window.NEON_SOCIAL?.syncDraftFaces?.();
   $('pAlt').textContent = tm.formation + (fine ? ' · ' + (PLANLAR.find(([id]) => id === plan)?.[1] || 'Özel plan') : '');
   if (!fine) { planRender(); return; }
   if (anim) cancelAnimationFrame(anim.raf);
@@ -392,6 +396,11 @@ $('hazir').addEventListener('click', () => {
   window.NXFX?.playSound('lock');
   if (step < order.length - 1) { step++; lastPos = {}; focus = 'direction'; $('ekran').hidden = true; $('devir').hidden = false; $('devirAd').textContent = TEAMS[order[step]].name; window.scrollTo(0, 0); return; }
   const out = { ...D, home: { ...D.home, tactic: tac[0], plan: hangiPlan(tac[0]) || 'ozel' }, away: { ...D.away, tactic: tac[1], plan: hangiPlan(tac[1]) || 'ozel' } };
+  // Carry the latest profile through navigation while the next page reconnects.
+  const social = window.NEON_SOCIAL;
+  if (social?.profileUid && social.profile) {
+    out[order[0] === 0 ? 'home' : 'away'].avatar = window.NEON_AVATARS.resolve(social.profile.avatar, social.profileUid);
+  }
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(out)); } catch { /* the match screen falls back to plan ids */ }
   location.href = macAdresi(D?.online);
 });
