@@ -50,6 +50,15 @@ Dünya Kupası sınırı (%0,2) son altı veri sürümünün beş geçişinde ö
 
 Aynı denetim, veriye dokunan her PR'da `oyuncu-verisi.yml` ile paysız çalışır.
 
+### Kaynaklar anlaşmazsa
+
+Doğum tarihi ve uyruk, kaydın doğru kişiye ait olduğunu gösteren alanlardır. Kaynaklar farklı yazdığında seçim sırası (`scripts/merge_wikidata_master.py`):
+
+- **Doğum tarihi:** Transfermarkt'ın tarihi kalır. Reep, Transfermarkt bağlarını Wikidata'dan aldığı için "Wikidata ve Reep aynı" iki kaynak sayılmaz. Bağımsız hakem olan Dünya Kupası kadroları, kariyer katmanındaki anlaşmazlıklarda 28 kez Transfermarkt'ı, 4 kez Wikidata'yı doğruluyor. Yalnız Wikidata'da bulunan oyuncunun iki tarihi varsa sıra: kariyer sayılarının bağlı olduğu tarih, kadro kaydının doğruladığı, yayımlanmış olan, en erken olan.
+- **Uyruk:** Transfermarkt'ta boşsa oynadığı Dünya Kupası kadrosunun ülkesi. İki ülkede oynamış oyuncuda yayımlanmış değer kalır. Wikidata'nın maç sayısı en son gelir: Izet Hajrović'te İsviçre için 1 maç yazıyor, Bosna için sayı yok.
+
+1 Ocak 2027'deki deneme koşusunu denetim bu yüzden durdurdu: 439 oyuncunun tarihi Wikidata'ya dönmüş, kariyer sayılarıyla bağı kopmuştu (Gvardiol 23 Ocak yerine 23 Haziran 2002). Hiçbir şey yayımlanmadı. Denetim artık kötüleşen kuralın altına oyuncuları adıyla yazar.
+
 ## 31 Aralık 2026 ilk denetimi
 
 | Sorun | Önce | Sonra | Neden |
