@@ -1,0 +1,24 @@
+{
+ "aciklama": "Ana oyuncu havuzunun sürüm günlüğü (en yeni üstte). Geri dönmek için: scripts/oyuncu_verisi/geri_al.py",
+ "kayitlar": [
+  {
+   "zaman": "2026-12-31T20:13:45+00:00",
+   "oyuncu": 75460,
+   "dusen": 0,
+   "gelen": 0,
+   "degisen": {
+    "name": 3,
+    "birth_date": 2,
+    "nationality": 154,
+    "international_goals": 60,
+    "world_cups": 696,
+    "national_team": 103,
+    "club_count": 1572,
+    "career_clubs": 1810,
+    "clubs": 8,
+    "xox_career_stints": 1059
+   },
+   "not": "İlk tam denetim: Dünya Kupası kadroları, uyruklar, yedek takımlar, bozulmuş adlar (docs/OYUNCU_VERISI_DOGRULAMA.md)"
+  }
+ ]
+}

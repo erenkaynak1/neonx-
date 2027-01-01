@@ -81,11 +81,14 @@ function xi(club) {
   }
   return { name: club, formation: '4-3-3', players };
 }
-let cg = 0, cn = 0;
-for (let i = 0; i < Math.min(N, 160); i++) {
+// 31 Aralık 2026'da yeni havuzla bu sınır 120 maçlık örnekte 1,66 ile kırıldı. 1.200 maçta yeni havuz 1,84, eskisi 1,86:
+// gol düzeyi düşmemişti, örnek küçüktü (120 maçta ±0,25). Sınırlar aynı; artık 400 maçın %95 güven aralığıyla karşılaştırılır
+let cg = 0, cn = 0, cg2 = 0;
+for (let i = 0; i < Math.max(400, N); i++) {
   const a = big[i % big.length], b = big[(i * 7 + 3) % big.length]; if (a === b) continue;
-  const r = simulateMatch({ home: xi(a), away: xi(b), seed: 700 + i, log: false }); cg += r.score[0] + r.score[1]; cn++;
+  const r = simulateMatch({ home: xi(a), away: xi(b), seed: 700 + i, log: false }), top = r.score[0] + r.score[1]; cg += top; cg2 += top * top; cn++;
 }
-assert.ok(cg / cn > 1.8 && cg / cn < 3.4, 'kulüp 11leri: maç başına gol gerçekçi aralıkta: ' + (cg / cn).toFixed(2));
-console.log(`Draft XI havuzu: ${HAVUZ.length} oyuncu, ${N} rastgele maç hatasız · gol/maç ${g.toFixed(2)} · şut/takım ${s.toFixed(1)} · kulüp 11leri gol/maç ${(cg / cn).toFixed(2)} · tutarlılık ✓`);
+const pay = 1.96 * Math.sqrt((cg2 / cn - (cg / cn) ** 2) / cn);
+assert.ok(cg / cn + pay > 1.8 && cg / cn - pay < 3.4, `kulüp 11leri: maç başına gol gerçekçi aralıkta: ${(cg / cn).toFixed(2)} ± ${pay.toFixed(2)}`);
+console.log(`Draft XI havuzu: ${HAVUZ.length} oyuncu, ${N} rastgele maç hatasız · gol/maç ${g.toFixed(2)} · şut/takım ${s.toFixed(1)} · kulüp 11leri gol/maç ${(cg / cn).toFixed(2)} ± ${pay.toFixed(2)} · tutarlılık ✓`);
 if (uyarilar.length) console.log(`Uyarı (${uyarilar.length}): ` + uyarilar.join(' · '));

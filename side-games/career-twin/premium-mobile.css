@@ -153,6 +153,7 @@ h1 span{color:var(--ct-lime);text-shadow:0 0 14px rgba(186,255,24,.50)}
 .resultValue{color:var(--ct-lime-bright);font-size:12px;font-weight:900;text-align:right}
 .resultDiff{grid-column:1/-1;color:#8f988e;font-size:9px;font-weight:700;text-align:right}
 
+a.btn{display:grid;place-items:center;text-decoration:none}
 .btn{
   width:100%;min-height:50px;margin:6px 0;padding:11px 13px;border:1px solid rgba(186,255,24,.38);border-radius:12px;
   background:rgba(186,255,24,.055);color:var(--ct-white);font-size:11px;font-weight:900;letter-spacing:.07em;

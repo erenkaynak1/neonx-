@@ -47,6 +47,7 @@ html.nx-xox body:not(.sg-skin) .app{width:min(100%,560px);margin:0 auto;padding:
 .error{margin-top:10px;color:#ff9aa7;font-size:13.5px;text-align:center}
 .spinner{width:30px;height:30px;margin:14px auto;border-radius:50%;border:3px solid rgba(186,255,24,.14);border-top-color:var(--a);animation:xSpin .8s linear infinite}
 @keyframes xSpin{to{transform:rotate(360deg)}}
+a.btn{display:grid!important;place-items:center;text-decoration:none}
 .btn{display:block;width:100%;min-height:50px;margin:8px 0;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);color:var(--fg);
   font:800 15px/1 var(--disp);letter-spacing:.14em;cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
 .btn:hover:not(:disabled){border-color:rgba(186,255,24,.55)}

@@ -101,3 +101,6 @@ h2::before{content:"";width:3px;height:1em;border-radius:2px;background:var(--tk
  #ince .pk b{font-size:15px}
  #inceBtn{font-size:clamp(14px,4.3vw,19px)}
 }
+
+/* neon-social.js is loaded only for the online mark; its floating button would lie on top of "DEVAM ET" */
+.nx-social-launch{display:none!important}

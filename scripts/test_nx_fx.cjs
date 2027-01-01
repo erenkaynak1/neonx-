@@ -76,8 +76,10 @@ assert(wd.indexOf('nx-fx-v1.js')>0&&wd.indexOf('nx-fx-v1.js')<wd.indexOf('player
 
 // Futbol Imposter: AI cover on the role card; the reveal bursts through a wrapper (the card and its secret untouched)
 const impJs=read('side-games/imposter-xox-family-v1.js'),impCss=read('side-games/imposter-xox-family-v1.css'),impHtml=read('side-games/futbol-imposter.html');
-assert(fs.existsSync(path.join(root,'side-games/assets/imposter/imp-kapak-v1.webp')),'Imposter cover art');
-assert(impCss.includes('imp-kapak-v1.webp'),'cover used on the role card');
+// the cover is redrawn from time to time (v1 → v2 in #328): the card must use a cover, and that very file must exist
+const impKapak=[...impCss.matchAll(/assets\/imposter\/(imp-kapak-v\d+\.webp)/g)].map(m=>m[1]);
+assert(impKapak.length>0,'cover used on the role card');
+for(const k of new Set(impKapak)){const b=fs.readFileSync(path.join(root,'side-games/assets/imposter',k));assert(b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP','Imposter cover art: '+k)}
 assert(impJs.includes('const corePeel=buildPeelCard;')&&impJs.includes("tone:'red'")&&impJs.includes('onChange.apply(this,arguments)'),'reveal effect wraps the card and keeps its callback');
 assert(impHtml.indexOf('nx-fx-v1.js')>0&&impHtml.indexOf('nx-fx-v1.js')<impHtml.indexOf('imposter-xox-family-v1.js'),'nx-fx loads before the Imposter layer');
 

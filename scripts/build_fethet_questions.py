@@ -28,6 +28,7 @@ MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 XOX = ROOT / "side-games" / "data" / "master" / "xox-players.json"
 XOX_SUPPLEMENT = ROOT / "side-games" / "data" / "master" / "xox-club-supplement.json"
 XOX_RULES = ROOT / "side-games" / "data" / "master" / "xox-rules.json"
+XOX_REJECTIONS = ROOT / "side-games" / "data" / "master" / "xox-club-rejections.json"
 OUT = ROOT / "side-games" / "fethet" / "data" / "questions.json"
 FACTS = ROOT / "side-games" / "fethet" / "data" / "facts-curated.json"
 WHOLE_CAREER = {"wikidata_league", "wikipedia_infobox"}
@@ -329,7 +330,8 @@ def club_questions(rnd: random.Random) -> list[dict]:
     cities_xx = sorted({v["city"] for n, v in hand.items() if v.get("city") and n not in TR_CLUBS})
     for n, v in hand.items():
         c = v.get("city")
-        if not c or c.lower().split()[0][:5] in n.lower():
+        # Also when only the spelling differs: Barcelona – Barselona, Marseille – Marsilya, Monaco – Monako.
+        if not c or c.lower().split()[0][:5] in n.lower() or any(w[:3] == c.lower()[:3] for w in n.lower().split()):
             continue
         pool = [x for x in (cities_tr if n in TR_CLUBS else cities_xx) if x != c]
         opts = four(c, rnd.sample(pool, min(len(pool), 6)), rnd)
@@ -423,14 +425,28 @@ def world_cup_questions(rnd: random.Random) -> list[dict]:
     return out
 
 
+XOX_TO_CLEAN = {"Tottenham Hotspur": "Tottenham", "AC Milan": "Milan", "Borussia Dortmund": "Dortmund", "Paris Saint-Germain": "PSG",
+                "Olympique Marseille": "Marseille", "Olympique Lyon": "Lyon", "Sporting CP": "Sporting",
+                "Bayer Leverkusen": "Bayer 04 Leverkusen", "Feyenoord": "Feyenoord Rotterdam", "PSV": "PSV Eindhoven"}
+
+
+def clubs_without_a_match() -> dict[str, set[str]]:
+    """player id → clubs he belonged to without a senior match (xox-club-rejections.json, checked against Wikipedia and Wikidata)."""
+    if not XOX_REJECTIONS.exists():
+        return {}
+    rows = json.loads(XOX_REJECTIONS.read_text(encoding="utf-8"))["players"]
+    return {pid: {XOX_TO_CLEAN.get(c, c) for c in r["clubs"]} for pid, r in rows.items()}
+
+
 def player_trivia(players: list[dict], rnd: random.Random) -> list[dict]:
     """Which club did he never play for? / Who has more caps? / Which national team?"""
     famous = known_clubs(players, 40)
-    career = {}
+    career, unused = {}, clubs_without_a_match()
+    xox_clubs = {p["id"]: {XOX_TO_CLEAN.get(c, c) for c in p.get("clubs") or []} for p in json.loads(XOX.read_text(encoding="utf-8"))}
     for p in players:
         if p.get("career_stats_source") not in WHOLE_CAREER:
             continue  # the "never played for" answer must come from a whole-career list
-        cs = {clean_club(c) for c in (p.get("career_clubs") or [])} | {clean_club(c) for c in (p.get("clubs") or [])}
+        cs = {clean_club(c) for c in (p.get("career_clubs") or [])} | {clean_club(c) for c in (p.get("clubs") or [])} | xox_clubs.get(p["id"], set())
         cs.discard("")
         if len(cs & famous) >= 3:
             career[p["id"]] = cs
@@ -445,7 +461,10 @@ def player_trivia(players: list[dict], rnd: random.Random) -> list[dict]:
         cs = career.get(p["id"])
         if not cs or float(p.get("recognition_score") or 0) < 250:
             continue
-        played = sorted(cs & famous, key=lambda c: rnd.random())[:3]
+        # He signed for some of these clubs without playing a match: "which club did he never play for?" would have two right answers.
+        played = sorted((cs & famous) - unused.get(str(p["id"]), set()), key=lambda c: rnd.random())[:3]
+        if len(played) < 3:
+            continue
         # A club that often shows up next to his clubs (so it looks right) but is not in his career.
         cand: dict[str, int] = defaultdict(int)
         for c in played:

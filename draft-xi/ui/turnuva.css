@@ -227,3 +227,6 @@ button.tv-mac{cursor:pointer;transition:border-color .15s ease,transform .15s ea
 .durum{font:700 11px/1 var(--disp);letter-spacing:.08em}
 .tv-cik{min-height:44px;font-size:13px;letter-spacing:.08em}
 .tv-logo{display:flex;align-items:center;min-height:44px}
+
+/* neon-social.js is loaded only for the online mark; its floating button would cover the bracket */
+.nx-social-launch{display:none!important}

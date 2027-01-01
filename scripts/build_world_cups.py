@@ -72,19 +72,33 @@ def fjelstul_squads() -> dict[str, set[int]]:
     return out
 
 
-def titles_to_qids(titles: list[str]) -> dict[str, str]:
+def parse_reply(body: str) -> dict | None:
+    """The API answers a rate limit or an overload with valid JSON ({"error": …}). It was read as "no such pages": in the December
+    2026 build about 145 of 170 batches vanished like that, and every player whose title fell in them lost his 2022 World Cup."""
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) and "error" not in data and isinstance(data.get("entities"), dict) else None
+
+
+def titles_to_qids(titles: list[str], fetch=None, wait: float = 5) -> dict[str, str]:
+    fetch = fetch or curl
     out: dict[str, str] = {}
     for i in range(0, len(titles), 50):
         part = titles[i:i + 50]
         params = {"action": "wbgetentities", "sites": "enwiki", "titles": "|".join(part), "props": "sitelinks",
                   "sitefilter": "enwiki", "redirects": "yes", "format": "json"}
-        body = curl(["-X", "POST", *sum((["--data-urlencode", f"{k}={v}"] for k, v in params.items()), []),
-                     "https://www.wikidata.org/w/api.php"])
-        try:
-            data = json.loads(body)
-        except json.JSONDecodeError:
-            print("skipping a batch, unexpected reply:", body[:160])
-            continue
+        for attempt in range(6):
+            body = fetch(["-X", "POST", *sum((["--data-urlencode", f"{k}={v}"] for k, v in params.items()), []),
+                          "https://www.wikidata.org/w/api.php"])
+            data = parse_reply(body)
+            if data is not None:
+                break
+            print(f"batch {i // 50}: no usable reply (attempt {attempt + 1}):", body[:160])
+            time.sleep(wait * 2 ** attempt)
+        else:
+            raise SystemExit(f"World Cup squads: batch {i // 50} failed six times; stopping instead of writing incomplete squads")
         for qid, ent in data.get("entities", {}).items():
             title = ent.get("sitelinks", {}).get("enwiki", {}).get("title")
             if qid.startswith("Q") and title:
@@ -108,6 +122,9 @@ def main() -> None:
         if q:
             years.setdefault(q, set()).update(ys)
             joined += 1
+    # Fjelstul links nearly every player since 1930 to a Wikipedia page: a low share means lost replies, not missing pages
+    if joined < 0.9 * len(fj):
+        raise SystemExit(f"World Cup squads: only {joined}/{len(fj)} players joined; not writing incomplete squads")
     per_edition = {}
     for ys in years.values():
         for y in ys:
