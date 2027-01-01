@@ -123,7 +123,7 @@ jobs:
         run: |
           set -o pipefail
           python scripts/oyuncu_verisi/karsilastir.py --eski-git HEAD ${{ inputs.degisimi_onayla && ' ' || '--engelle' }} --cikti artifacts/oyuncu-verisi/karsilastirma.md \
-            --gunluk side-games/data/master/veri-gunlugu.json --not "haftalık yenileme" | tee -a "$GITHUB_STEP_SUMMARY"
+            --gunluk side-games/data/master/veri-gunlugu.json --not "haftalık yenileme" ${{ inputs.deneme && '--ayrinti 400' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Veri kurallarını denetle
         run: |
           set -o pipefail
@@ -152,4 +152,10 @@ jobs:
           git add side-games/fethet/data/questions.json side-games/reverse-xi/data/names.json side-games/havuz-surum.json
           git diff --cached --quiet && exit 0
           git commit -m "Transfermarkt ve Wikidata oyuncu havuzlarını yenile"
-          git push
+          # İş 40 dakika sürer; o sırada main'e başka değişiklik girerse itme reddedilir (1 Ocak 2027: bütün denetimlerden geçen veri bu yüzden kaydedilmedi).
+          # Veri, yeni değişikliklerin üstüne taşınır. Aynı veri dosyasına dokunulmuşsa rebase çakışır ve iş durur.
+          for deneme in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          exit 1

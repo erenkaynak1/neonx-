@@ -5,6 +5,7 @@
   python scripts/oyuncu_verisi/karsilastir.py --eski a.json --yeni b.json
   … --engelle        sınırlardan biri aşılırsa 1 ile çıkar (haftalık iş akışı böyle çağırır)
   … --gunluk DOSYA   özet satırını veri günlüğüne ekler (en yeni 60 kayıt tutulur)
+  … --ayrinti N      tanınan oyuncularda her alan için N değişikliği de yazar (deneme koşusu: yayımlanmadan önce okunur)
 
 Sınırlar, kaynağın bozulduğu gerçek olaylardan seçildi: kaynak servisin hata cevabı boş veri sanılınca (2022 kadroları)
 ya da bir sütun kayınca çok sayıda kayıt aynı yönde değişir. Tek tek transferler ve maçlar bu sınırlara yaklaşmaz.
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from ortak import KOK, MASTER, oku, ulke
 
-SABIT = ("name", "birth_date", "nationality", "position", "height_cm", "foot")          # nadiren değişir
+SABIT = ("name", "birth_date", "nationality", "oyun_ulkesi", "position", "height_cm", "foot")   # nadiren değişir; oyun_ulkesi: soruların kullandığı ülke (ortak.ulke)
 ARTAN = ("career_goals", "career_appearances", "career_assists", "international_caps", "international_goals", "world_cups", "superlig_appearances")  # azalmaz
 DIGER = ("national_team", "current_club", "status", "club_count", "career_clubs", "clubs", "xox_career_stints", "current_market_value_eur", "career_stats_source")
 ILK = 5000  # tanınırlığa göre ilk 5.000: oyunlarda sorulan ve kullanıcının tanıdığı oyuncular
@@ -50,7 +51,7 @@ def karsilastir(eski: list[dict], yeni: list[dict]) -> dict:
     for i in E.keys() & Y.keys():
         a, b = E[i], Y[i]
         for f in (*SABIT, *ARTAN, *DIGER):
-            x, y = a.get(f), b.get(f)
+            x, y = (ulke(a), ulke(b)) if f == "oyun_ulkesi" else (a.get(f), b.get(f))
             if x == y:
                 continue
             t = i in tan; say[f, t] += 1
@@ -59,8 +60,8 @@ def karsilastir(eski: list[dict], yeni: list[dict]) -> dict:
             # kaynağı değişen toplam (lig ↔ 2012 sonrası) azalmış sayılmaz: iki farklı ölçüdür
             elif f in ARTAN and x is not None and y is not None and y < x and (not f.startswith("career_") or a.get("career_stats_source") == b.get("career_stats_source")):
                 azal[f, t] += 1
-            if t and len(ornek.setdefault(f, [])) < 400:
-                ornek[f].append((-(a.get("recognition_score") or 0), a["name"], x, y))
+            if t:
+                ornek.setdefault(f, []).append((-(a.get("recognition_score") or 0), a["name"], x, y))
     T = max(1, len(tan)); sabit = max((say[f, True] for f in SABIT), default=0)
     olcu = {"kayip": len(dus) / max(1, len(E)), "kayip_taninan": len(dus & tan) / T, "sabit": sabit / T,
             "bosalan": max((bos[f, True] for f in (*SABIT, *ARTAN, "club_count", "career_clubs")), default=0) / T, "azalan_dk": azal["world_cups", True] / T,
@@ -68,7 +69,16 @@ def karsilastir(eski: list[dict], yeni: list[dict]) -> dict:
     asan = [f"{SINIR[k][1]}: %{100 * v:.2f} (sınır %{100 * SINIR[k][0]:.1f})" for k, v in olcu.items() if v > SINIR[k][0]]
     alan = {f: {"hepsi": say[f, True] + say[f, False], "taninan": say[f, True], "bosalan": bos[f, True] + bos[f, False], "azalan": azal[f, True] + azal[f, False]} for f in (*SABIT, *ARTAN, *DIGER) if say[f, True] + say[f, False]}
     return {"eski": len(E), "yeni": len(Y), "dusen": len(dus), "gelen": len(gel), "dusen_ornek": sorted((E[i]["name"] for i in dus & tan))[:20], "alan": alan, "olcu": olcu, "asan": asan,
-            "ornek": {f: [(ad, x, y) for _, ad, x, y in sorted(v, key=lambda t: (t[0], t[1]))[:8]] for f, v in ornek.items()}}
+            "ornek": {f: [(ad, x, y) for _, ad, x, y in sorted(v, key=lambda t: (t[0], t[1]))] for f, v in ornek.items()}}
+
+
+def fark(x, y) -> str:
+    """Listelerde yalnız eksilen ve eklenen öğeler, öbür alanlarda eski → yeni"""
+    if not isinstance(x, list) and not isinstance(y, list):
+        return f"{x} → {y}"
+    ad = lambda o: f"{o.get('club')} ({o.get('apps')})" if isinstance(o, dict) else str(o)
+    a, b = Counter(map(ad, x or [])), Counter(map(ad, y or []))
+    return " ".join([*(f"−{k}" for k in (a - b).elements()), *(f"+{k}" for k in (b - a).elements())]) or "yalnız tarih ya da sıra"
 
 
 def rapor(r: dict) -> str:
@@ -86,8 +96,11 @@ def rapor(r: dict) -> str:
 def main() -> None:
     a = argparse.ArgumentParser(); a.add_argument("--eski", type=Path); a.add_argument("--eski-git"); a.add_argument("--yeni", type=Path, default=MASTER)
     a.add_argument("--engelle", action="store_true"); a.add_argument("--gunluk", type=Path); a.add_argument("--cikti", type=Path); a.add_argument("--not", dest="aciklama", default="")
+    a.add_argument("--ayrinti", type=int, default=0)
     arg = a.parse_args()
     r = karsilastir(git_oku(arg.eski_git) if arg.eski_git else oku(arg.eski), oku(arg.yeni)); m = rapor(r); print(m)
+    for f, v in r["ornek"].items() if arg.ayrinti else ():
+        print(f"\n[{f}] tanınan {len(v)} değişikliğin {min(len(v), arg.ayrinti)} tanesi", *(f"  {ad}: {fark(x, y)}" for ad, x, y in v[:arg.ayrinti]), sep="\n", file=sys.stderr)
     if arg.cikti:
         arg.cikti.parent.mkdir(parents=True, exist_ok=True); arg.cikti.write_text(m + "\n", encoding="utf-8")
     if arg.gunluk:

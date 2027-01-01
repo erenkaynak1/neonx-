@@ -119,23 +119,31 @@ def same_person(row: dict[str, Any], wd: dict[str, Any], wd_countries: set[str])
     return slip or (abs(int(y) - int(y2)) <= 1 and row.get("nationality") in wd_countries)
 
 
-def position_of(labels: list[str]) -> tuple[str, str | None]:
-    text = " ".join(labels).lower()
-    if "goalkeeper" in text:
+POSITIONS = (
+    ("Defender", ("centre-back", "center back", "full-back", "fullback", "left-back", "right-back", "wing-back", "sweeper", "libero", "defender")),
+    ("Midfield", ("midfielder", "playmaker", "regista", "mezzala")),
+    ("Attack", ("forward", "striker", "winger", "attacker", "centre-forward")),
+)
+
+
+def position_of(labels: list[str], old: dict[str, Any] | None = None) -> tuple[str, str | None]:
+    """Main position and its name. Wikidata gives several positions in no fixed order, so "the first one" changed from week to week: Andrei
+    Kanchelskis, a winger, would have become a defender. The published position stays while Wikidata still lists it; otherwise the group with
+    the most names wins, and on a tie midfield, then attack."""
+    if any("goalkeeper" in l.lower() for l in labels):
         return "Goalkeeper", "Goalkeeper"
-    order = [
-        ("Defender", ("centre-back", "center back", "full-back", "fullback", "left-back", "right-back", "wing-back", "sweeper", "libero", "defender")),
-        ("Midfield", ("midfielder", "playmaker", "regista", "mezzala")),
-        ("Attack", ("forward", "striker", "winger", "attacker", "centre-forward")),
-    ]
-    first = labels[0].lower() if labels else ""
-    for position, words in order:  # the first listed position wins, like Transfermarkt's main position
-        if any(w in first for w in words):
-            return position, labels[0].title()
-    for position, words in order:
-        if any(w in text for w in words):
-            return position, None
-    return "Missing", None
+    found: dict[str, list[str]] = {}
+    for label in sorted(set(labels)):
+        group = next((g for g, words in POSITIONS if any(w in label.lower() for w in words)), None)
+        if group:
+            found.setdefault(group, []).append(label.title())
+    if not found:
+        return "Missing", None
+    if old and old.get("position") in found:
+        names = found[old["position"]]
+        return old["position"], old["sub_position"] if old.get("sub_position") in names else names[0]
+    best = max(("Midfield", "Attack", "Defender"), key=lambda g: len(found.get(g, ())))
+    return best, found[best][0]
 
 
 # Reserve, youth and academy sides that Wikidata stores as separate clubs: they do not count as clubs.
@@ -368,16 +376,17 @@ def cross_check_infoboxes(master: list[dict[str, Any]], stats: dict[str, Any]) -
     stats["infobox"] = xs
 
 
-def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats: dict[str, Any]) -> None:
+def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats: dict[str, Any], career: dict[str, str] | None = None) -> None:
     """Birth date and height by majority of Transfermarkt, Wikidata, Wikipedia (height) and Reep.
 
     Height: Transfermarkt stays unless at least two other sources agree with each other and not with it; gaps are
     filled when one other source has a value (two must agree when they are available).
-    Birth date: Transfermarkt always stays. Reep takes its Transfermarkt links from Wikidata, so those two agreeing is one source, not
-    two, and where World Cup squads can judge (career layer, 33 players) they side with Transfermarkt 28 times, with Wikidata 4 times."""
+    Birth date: Transfermarkt stays. Reep takes its Transfermarkt links from Wikidata, so those two agreeing is one source, not
+    two, and where World Cup squads can judge (career layer, 33 players) they side with Transfermarkt 28 times, with Wikidata 4 times.
+    1 January often means "only the year is known": a full date in the same year completes it, unless his career numbers are filed under it."""
     reep = json.loads(REEP.read_text())["by_tm"] if REEP.exists() else {}
     boxes = json.loads(INFOBOX.read_text(encoding="utf-8")).get("players", {}) if INFOBOX.exists() else {}
-    xs = {"birth_confirmed": 0, "birth_kept": 0, "birth_filled": 0, "height_confirmed": 0, "height_fixed": 0, "height_filled": 0}
+    xs = {"birth_confirmed": 0, "birth_kept": 0, "birth_completed": 0, "birth_filled": 0, "height_confirmed": 0, "height_fixed": 0, "height_filled": 0}
     for row in master:
         q, r = row.get("wikidata_id"), reep.get(str(row.get("id")), {})
         wd = players.get(q, {}) if q else {}
@@ -386,7 +395,10 @@ def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats
         tm = row.get("birth_date")
         if others:
             if tm and len(tm) >= 10:
-                xs["birth_confirmed" if tm[:10] in (*others, *wd.get("birth_dates", [])) else "birth_kept"] += 1
+                if tm[5:10] == "01-01" and len(set(others)) == 1 and others[0][:4] == tm[:4] and (career or {}).get(str(row["id"])) != tm[:10]:
+                    row["birth_date"] = others[0]; xs["birth_completed"] += 1
+                else:
+                    xs["birth_confirmed" if tm[:10] in (*others, *wd.get("birth_dates", [])) else "birth_kept"] += 1
             elif len(set(others)) == 1:
                 row["birth_date"] = others[0]; xs["birth_filled"] += 1
         # height (cm)
@@ -481,7 +493,8 @@ def main() -> None:
             continue
         if womens_player(wd.get("stints", []), teams):
             continue  # the game covers men's football only
-        position, sub = position_of([labels.get(p, "") for p in wd.get("positions", [])])
+        pid = int(tm) if tm.isdigit() else LEGEND_ID_BASE + int(q[1:])
+        position, sub = position_of([labels.get(p, "") for p in wd.get("positions", [])], before.get(str(pid)))
         s = summarize(wd.get("stints", []), teams, labels, wd.get("birth_date"), position == "Goalkeeper")
         name = wd.get("label_en")
         if not name:
@@ -501,7 +514,6 @@ def main() -> None:
         apps = s["career_appearances"] or 0
         recognition = round((s["international_caps"] or 0) * 0.75 + math.sqrt(apps) * 2.5 + (s["club_count"] or 0) * 5
                             + (wd.get("sitelinks") or 0) * 2.2, 2)
-        pid = int(tm) if tm.isdigit() else LEGEND_ID_BASE + int(q[1:])
         chosen = pick_country(proof.get(str(pid)), before.get(str(pid)), nat)
         nat, nt = chosen, nt if chosen == nat else chosen
         added.append({
@@ -524,7 +536,7 @@ def main() -> None:
         stats["added"] += 1
     master.extend(added)
     cross_check_infoboxes(master, stats)
-    cross_check_bio(master, players, stats)
+    cross_check_bio(master, players, stats, career)
     # World Cup squads (1930-2026). The squad lists are complete, so a player with a Wikidata item and no
     # entry was in no World Cup squad (0); without a Wikidata item the count is unknown (null).
     wc_doc = json.loads(WORLD_CUPS.read_text()) if WORLD_CUPS.exists() else None
