@@ -1,6 +1,6 @@
 'use strict';
 (async()=>{
-  const res=await fetch('./game.js?v=career-total-20261231',{cache:'no-store'});
+  const res=await fetch('./game.js?v=20261231-online',{cache:'no-store'});
   if(!res.ok) throw new Error('Career Twin core could not load');
   let src=await res.text();
   if(!src.includes('configureMetrics')||!src.includes('data/players.json')){
@@ -20,7 +20,7 @@
     'room-create',
     "  async function createRoom(name,forcedCode=''){",
     "  function tryHost(attempt,forcedCode=''){",
-    `  async function createRoom(name,forcedCode=''){if(!name){S.error='Önce adını yaz.';render();return}cleanup();S.name=name;S.role='host';S.screen='lobby';S.error='';render();try{await loadPeer();await tryHost(0,forcedCode)}catch(e){console.error('Career Twin room create failed',e);const code=String(e?.code||'').toLowerCase(),detail=String(e?.message||'').trim(),low=detail.toLowerCase();if(code.includes('permission')||low.includes('permission'))S.error='Oda kurulamadı · Firebase erişimi reddetti.';else if(code.includes('network')||low.includes('network'))S.error='Oda kurulamadı · Ağ bağlantısı kurulamadı.';else if(low.includes('room-code-in-use'))S.error='Oda kodu kullanımda · Partiyi yeniden başlat.';else S.error='Oda kurulamadı · '+(detail||code||'Bilinmeyen bağlantı hatası.').slice(0,96);render()}}`
+    `  async function createRoom(name,forcedCode=''){if(!name){S.error='Önce adını yaz.';render();return}cleanup();S.name=name;S.role='host';S.screen='lobby';S.error='';render();try{await loadPeer();await tryHost(0,forcedCode);const mine=peer;setTimeout(()=>{if(peer===mine&&S.screen==='lobby'&&!hostGame&&!S.error){S.error='Rakibin maça bağlanamadı. Yeniden eşleşebilirsin.';render()}},60000)}catch(e){console.error('Career Twin room create failed',e);const code=String(e?.code||'').toLowerCase(),detail=String(e?.message||'').trim(),low=detail.toLowerCase();if(code.includes('permission')||low.includes('permission'))S.error='Oda kurulamadı · Firebase erişimi reddetti.';else if(code.includes('network')||low.includes('network'))S.error='Oda kurulamadı · Ağ bağlantısı kurulamadı.';else if(low.includes('room-code-in-use'))S.error='Oda kodu kullanımda · Partiyi yeniden başlat.';else S.error='Oda kurulamadı · '+(detail||code||'Bilinmeyen bağlantı hatası.').slice(0,96);render()}}`
   );
 
   replaceBlock(

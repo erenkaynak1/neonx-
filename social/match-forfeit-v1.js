@@ -8,14 +8,19 @@
      forfeit. Confirming marks {left:true}, records the loss and leaves; the opponent wins at once.
    * Connection lost: the opponent sees the mark disappear and gets a countdown. If the player is not back
      within GRACE_MS, the opponent wins by forfeit, the game is ended for them, and their mark gets
-     {wonByForfeit:true}. The player who dropped records the loss when they reconnect or open the site again.
-   * The guard stands down as soon as the game reports a normal result (neon-match-result).
+     {wonByForfeit:true}, which stays after they leave. The player who dropped sees a countdown too, and records
+     the loss when they reconnect or open the site again. Away for GRACE_MS or longer never ends in a win.
+   * The guard stands down as soon as the game reports a normal result (neon-match-result), or when the game itself
+     moves to its next page: NEON_FORFEIT.handover() (Draft XI: draft → tactics → match).
+   * A game's own exit button calls NEON_FORFEIT.leave(go), or the player who stays would be the one to lose.
 
    Stats are only ever written by each player for themselves (social/stats/{uid}), through NEON_SOCIAL's
    recordResult, with the match id `{nxMatch}:forfeit`. */
 import {onDisconnect,onValue,ref,remove,serverTimestamp,set,update} from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js';
 
 const GRACE_MS = 45000;
+const BACK_CHECK_MS = 10000; // after a long absence: time for the opponent's mark to arrive
+const within = (p, ms = 2500) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
 const STORE = 'nxActiveMatch';
 const FORFEIT_MODES = new Set(['draftxi', 'draft', 'xox', 'twin', 'en11', 'fethet', 'auction']);
 
@@ -46,8 +51,16 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
   });
   if (!live) return;
 
-  const S = { uid: '', armed: false, done: false, seen: false, oppGoneAt: 0, timer: 0, tick: 0, connected: true, offs: [] };
-  const finish = () => { S.done = true; S.armed = false; writeStore(S.uid, null); clearInterval(S.tick); clearTimeout(S.timer); hideBanner(); };
+  const S = { uid: '', armed: false, done: false, seen: false, oppHere: false, oppGoneAt: 0, timer: 0, tick: 0, own: 0, late: 0, connected: true, alive: Date.now(), gap: 0, offs: [] };
+  const finish = () => { S.done = true; S.armed = false; writeStore(S.uid, null); clearInterval(S.tick); clearInterval(S.own); clearInterval(clock); clearTimeout(S.timer); clearTimeout(S.late); hideBanner(); };
+  // When was this phone last in the match? The timers of a suspended app stop, so a jump of this clock counts as absence as well.
+  const clock = setInterval(() => {
+    if (!S.connected || S.gap) return;
+    if (Date.now() - S.alive > 8000) { S.gap = S.alive; setTimeout(() => { S.gap = 0; if (S.connected) S.alive = Date.now(); }, 20000); }
+    else S.alive = Date.now();
+  }, 1000);
+  // The forfeit also counts for a Rally in progress (social/party-rally-v1.js).
+  const announce = result => document.dispatchEvent(new CustomEvent('neon-forfeit-result', { detail: { matchId: `${match}:forfeit`, mode, result } }));
 
   // The game reported a normal result: no forfeit from here on.
   document.addEventListener('neon-match-result', e => {
@@ -62,7 +75,11 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
     const mine = ref(db, `social/presence/${user.uid}/match`);
     S.offs.push(onValue(ref(db, '.info/connected'), snap => {
       S.connected = snap.val() === true;
-      if (!S.connected) return;
+      if (S.done) return;
+      if (!S.connected) { if (S.armed) { clearInterval(S.own); showOwnBanner(); S.own = setInterval(showOwnBanner, 1000); } return; }
+      const away = Date.now() - (S.gap || S.alive);
+      S.gap = 0; S.alive = Date.now(); clearInterval(S.own); S.own = 0; if (!S.oppGoneAt) hideBanner();
+      if (S.armed && away >= GRACE_MS) { clearTimeout(S.late); S.late = setTimeout(() => { if (!S.done && S.connected && !S.oppHere) lostByForfeit(); }, BACK_CHECK_MS); }
       onDisconnect(mine).remove().then(() => set(mine, { id: match, mode, at: serverTimestamp() })).catch(() => {});
     }));
     S.offs.push(onValue(ref(db, `social/presence/${opponent}/match`), snap => onOpponent(snap.val()), () => {}));
@@ -81,6 +98,7 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
   function onOpponent(v) {
     if (S.done) return;
     const here = v && v.id === match;
+    S.oppHere = !!here;
     if (here && v.wonByForfeit) { lostByForfeit(); return; }
     if (here && v.left) { wonByForfeit('Rakibin oyundan ayrıldı.'); return; }
     if (here && v.finished) { finish(); return; }
@@ -88,8 +106,8 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
     if (!S.seen || S.oppGoneAt) return;
     // The opponent's mark disappeared: wait for them to come back.
     S.oppGoneAt = Date.now();
-    showBanner();
-    S.tick = setInterval(showBanner, 1000);
+    if (S.connected) showBanner();
+    S.tick = setInterval(() => { if (S.connected) showBanner(); }, 1000);
     S.timer = setTimeout(function check() {
       if (S.done || !S.oppGoneAt) return;
       if (!S.connected) { S.oppGoneAt = Date.now(); S.timer = setTimeout(check, GRACE_MS); return; } // it is us who is offline
@@ -100,7 +118,11 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
   async function wonByForfeit(reason) {
     if (S.done) return;
     finish();
-    update(ref(db, `social/presence/${S.uid}/match`), { wonByForfeit: true }).catch(() => {});
+    // The mark stays when this page closes: a player who comes back later must read the result, not wait for us and win as well.
+    const mine = ref(db, `social/presence/${S.uid}/match`);
+    onDisconnect(mine).cancel().catch(() => {});
+    set(mine, { id: match, mode, at: serverTimestamp(), wonByForfeit: true }).catch(() => {});
+    announce('wins');
     overlay('HÜKMEN GALİBİYET', `${esc(reason)} Maç bitti ve <b>hükmen galip</b> sayıldın.`, 'win');
     await report({ matchId: `${match}:forfeit`, opponentUid: opponent, mode, result: 'wins' });
   }
@@ -108,20 +130,33 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
   async function lostByForfeit() {
     if (S.done) return;
     finish();
+    announce('losses');
     overlay('HÜKMEN MAĞLUBİYET', 'Bağlantın uzun süre koptuğu için maç bitti ve <b>hükmen mağlup</b> sayıldın.', 'loss');
     await report({ matchId: `${match}:forfeit`, opponentUid: opponent, mode, result: 'losses' });
   }
 
   // Leaving on purpose.
+  const alone = () => !!S.oppGoneAt && S.connected; // the opponent dropped first and has not come back
   async function leave(go) {
+    const mine = ref(db, `social/presence/${S.uid}/match`), noResult = alone();
     finish();
-    try {
-      await update(ref(db, `social/presence/${S.uid}/match`), { left: true });
-      await onDisconnect(ref(db, `social/presence/${S.uid}/match`)).cancel();
-    } catch {}
-    await report({ matchId: `${match}:forfeit`, opponentUid: opponent, mode, result: 'losses' });
-    setTimeout(() => remove(ref(db, `social/presence/${S.uid}/match`)).catch(() => {}), 4000);
+    if (noResult) { // going before the countdown ends is no defeat: the match stays without a result
+      await within(update(mine, { finished: true }).then(() => onDisconnect(mine).cancel()).catch(() => {}));
+      go(); return;
+    }
+    announce('losses');
+    // Without a connection these answers never come: the player must be able to leave anyway.
+    await within(update(mine, { left: true }).then(() => onDisconnect(mine).cancel()).catch(() => {}));
+    if (!await within(report({ matchId: `${match}:forfeit`, opponentUid: opponent, mode, result: 'losses' })))
+      writeStore(S.uid, { uid: S.uid, match, opponent, mode, at: Date.now() }); // not saved: the next visit records it
+    setTimeout(() => remove(mine).catch(() => {}), 4000);
     go();
+  }
+  // The game goes on to its next page: no guard there, and nothing to record here.
+  function handover() {
+    if (S.done) return;
+    finish();
+    if (S.uid) update(ref(db, `social/presence/${S.uid}/match`), { finished: true }).catch(() => {});
   }
 
   document.addEventListener('click', e => {
@@ -140,21 +175,25 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
   // Left through the browser's own leave prompt (or the page was closed): tell the opponent right away.
   // The loss itself is recorded on the next visit from the stored active match.
   window.addEventListener('pagehide', () => {
-    if (S.armed && !S.done && S.uid) update(ref(db, `social/presence/${S.uid}/match`), { left: true }).catch(() => {});
+    if (!S.armed || S.done || !S.uid) return;
+    if (alone()) { finish(); return; }
+    update(ref(db, `social/presence/${S.uid}/match`), { left: true }).catch(() => {});
   });
   window.addEventListener('beforeunload', e => {
-    if (!S.armed || S.done) return;
+    if (!S.armed || S.done || alone()) return;
     e.preventDefault(); e.returnValue = 'Oyundan çıkarsan hükmen mağlup sayılırsın.';
   });
-  window.NEON_FORFEIT = Object.freeze({ get armed() { return S.armed; }, leave: go => S.armed && !S.done ? confirmLeave(() => leave(go || (() => history.back()))) : (go || (() => history.back()))() });
+  window.NEON_FORFEIT = Object.freeze({ get armed() { return S.armed; }, handover, leave: go => S.armed && !S.done ? confirmLeave(() => leave(go || (() => history.back()))) : (go || (() => history.back()))() });
 
   /* ---------- UI ---------- */
   function confirmLeave(ok) {
+    if (document.querySelector('.nxff-shade')) return; // already asked
     style();
     const el = document.createElement('div'); el.className = 'nxff-shade'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
     el.innerHTML = `<div class="nxff-box"><span class="nxff-icon">!</span><b class="nxff-title">OYUNDAN ÇIKILSIN MI?</b>
-      <p>Maç devam ediyor. Şimdi çıkarsan <b>hükmen mağlup</b> sayılırsın ve rakibin galibiyeti alır.</p>
-      <div class="nxff-btns"><button type="button" class="nxff-stay">OYUNA DÖN</button><button type="button" class="nxff-leave">ÇIK · HÜKMEN MAĞLUP</button></div></div>`;
+      <p>${alone() ? 'Rakibinin bağlantısı koptu. Beklersen <b>hükmen galip</b> sayılabilirsin; şimdi çıkarsan maç sonuçsuz kalır.'
+        : 'Maç devam ediyor. Şimdi çıkarsan <b>hükmen mağlup</b> sayılırsın ve rakibin galibiyeti alır.'}</p>
+      <div class="nxff-btns"><button type="button" class="nxff-stay">OYUNA DÖN</button><button type="button" class="nxff-leave">${alone() ? 'ÇIK' : 'ÇIK · HÜKMEN MAĞLUP'}</button></div></div>`;
     document.body.appendChild(el);
     const close = () => el.remove();
     el.querySelector('.nxff-stay').onclick = close;
@@ -162,13 +201,14 @@ export function initForfeit({ db, auth, mode, recordResult, getProfile, onAuth }
     el.addEventListener('click', e => { if (e.target === el) close(); });
     el.querySelector('.nxff-stay').focus();
   }
-  function showBanner() {
+  function banner(from, text) {
     style();
     let el = document.querySelector('.nxff-banner');
     if (!el) { el = document.createElement('div'); el.className = 'nxff-banner'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    const left = Math.max(0, Math.ceil((GRACE_MS - (Date.now() - S.oppGoneAt)) / 1000));
-    el.innerHTML = `<i></i><span>Rakibinin bağlantısı koptu. <b>${left} sn</b> içinde dönmezse hükmen galip sayılacaksın.</span>`;
+    el.innerHTML = `<i></i><span>${text(Math.max(0, Math.ceil((GRACE_MS - (Date.now() - from)) / 1000)))}</span>`;
   }
+  const showBanner = () => banner(S.oppGoneAt, left => `Rakibinin bağlantısı koptu. <b>${left} sn</b> içinde dönmezse hükmen galip sayılacaksın.`);
+  const showOwnBanner = () => banner(S.gap || S.alive, left => left ? `Bağlantın koptu. <b>${left} sn</b> içinde dönmezsen hükmen mağlup sayılırsın.` : 'Bağlantın koptu. İnternetini kontrol et.');
   function hideBanner() { document.querySelector('.nxff-banner')?.remove(); }
   function overlay(title, html, kind) {
     style();

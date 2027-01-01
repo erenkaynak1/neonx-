@@ -85,7 +85,7 @@ class SocialConsistencyTests(unittest.TestCase):
     def test_offline_cleanup_has_grace_period_and_leader_failover(self):
         self.assertIn('const DEFAULT_GRACE_MS=30000', CONSISTENCY)
         self.assertIn('social/presence/${uid}', CONSISTENCY)
-        self.assertIn('Date.now()-last<graceMs()', CONSISTENCY)
+        self.assertIn('serverNow()-last<graceMs()', CONSISTENCY)
         self.assertIn('if(next.leaderUid===uid||!members[next.leaderUid])next.leaderUid=remaining[0]', CONSISTENCY)
         self.assertIn('delete members[uid]', CONSISTENCY)
         self.assertIn('clearMemberWatchers()', CONSISTENCY)
