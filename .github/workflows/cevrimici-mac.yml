@@ -1,0 +1,50 @@
+name: Çevrimiçi maçlar
+
+# Oyunun gerçek sayfaları iki-dört "telefonda", bellekteki sahte Firebase ile (scripts/cevrimici/duzenek.mjs). Canlı veriye dokunmaz.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'social/**'
+      - 'side-games/**'
+      - '!side-games/**/data/**'
+      - 'draft-xi/ui/**'
+      - 'draft-xi/*.html'
+      - 'scripts/cevrimici/**'
+      - 'scripts/test_cevrimici_mac.mjs'
+      - '.github/workflows/cevrimici-mac.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'social/**'
+      - 'side-games/**'
+      - '!side-games/**/data/**'
+      - 'draft-xi/ui/**'
+      - 'draft-xi/*.html'
+      - 'scripts/cevrimici/**'
+      - 'scripts/test_cevrimici_mac.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cevrimici-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright (tarayıcı olarak koşucudaki Chrome kullanılır)
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.57.0
+      - name: Uçtan uca maçlar
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node scripts/test_cevrimici_mac.mjs

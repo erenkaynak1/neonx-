@@ -240,6 +240,7 @@ function bindUser(user){
 function boot(){
   addStyle();watchLobby();
   document.addEventListener('neon-match-result',onMatchResult);
+  document.addEventListener('neon-forfeit-result',onMatchResult); // a forfeit ends the game without a result of the game itself (match-forfeit-v1.js)
   const wait=setInterval(()=>{if(!getApps().length)return;clearInterval(wait);
     state.db=getDatabase(getApp());onAuthStateChanged(getAuth(getApp()),bindUser)},100);
 }

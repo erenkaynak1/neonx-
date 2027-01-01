@@ -1,10 +1,10 @@
 {
  "havuzlar": {
   "fethet": {
-   "v": 2026122813,
+   "v": 2026123120,
    "sema": 1,
    "yol": "fethet/data/questions.json",
-   "sha": "9c955fc13685cfe24fae739f96f6fb0e1476fcb107ecc4cac6238abf95916973"
+   "sha": "8d74d2233c41504395aa67596850e51db909505199f28395419a93da01b58fb3"
   },
   "auction": {
    "v": 2026122813,

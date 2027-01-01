@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-28T13:47:39.219Z",
+  "generated_at": "2026-12-31T20:10:43.234Z",
   "provider": "dcaribou/transfermarkt-datasets",
   "provider_revision": "e44f186d6f06dd8452aaf54c7921ba66c961f637",
   "source_snapshot_at": "2026-12-28T13:40:22.555843+00:00",
@@ -15,60 +15,60 @@
   },
   "metric_coverage": {
     "Goalkeeper": {
-      "internationalGoals": 3591,
+      "internationalGoals": 3588,
       "internationalCaps": 3787,
       "careerGoals": 1979,
       "careerAssists": 2259,
       "careerAppearances": 1979,
-      "clubCount": 6039,
+      "clubCount": 6029,
       "heightCm": 7001,
       "age": 8318,
       "yellowCards": 2259,
       "redCards": 2259,
       "superLigApps": 8163,
-      "worldCups": 6825
+      "worldCups": 6831
     },
     "Defender": {
-      "internationalGoals": 10630,
+      "internationalGoals": 10616,
       "internationalCaps": 11101,
       "careerGoals": 7201,
       "careerAssists": 9098,
       "careerAppearances": 7201,
-      "clubCount": 19656,
+      "clubCount": 19634,
       "heightCm": 20068,
       "age": 23580,
       "yellowCards": 9098,
       "redCards": 9098,
       "superLigApps": 23286,
-      "worldCups": 21104
+      "worldCups": 21115
     },
     "Midfield": {
-      "internationalGoals": 10036,
+      "internationalGoals": 10019,
       "internationalCaps": 10384,
       "careerGoals": 6769,
       "careerAssists": 8510,
       "careerAppearances": 6769,
-      "clubCount": 18892,
+      "clubCount": 18875,
       "heightCm": 18531,
-      "age": 22190,
+      "age": 22189,
       "yellowCards": 8510,
       "redCards": 8510,
       "superLigApps": 21941,
-      "worldCups": 20077
+      "worldCups": 20082
     },
     "Attack": {
-      "internationalGoals": 9950,
+      "internationalGoals": 9924,
       "internationalCaps": 10178,
       "careerGoals": 6537,
       "careerAssists": 8534,
       "careerAppearances": 6537,
-      "clubCount": 17956,
+      "clubCount": 17937,
       "heightCm": 17310,
-      "age": 20752,
+      "age": 20751,
       "yellowCards": 8534,
       "redCards": 8534,
       "superLigApps": 20536,
-      "worldCups": 18982
+      "worldCups": 18984
     }
   },
   "selection_policy": "Every source player with a supported on-field position and a name is included. Missing stats remain unavailable.",

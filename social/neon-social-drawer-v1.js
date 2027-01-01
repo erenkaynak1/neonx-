@@ -298,7 +298,14 @@ function openDrawer(tab='friends'){
 }
 function closeDrawer(){const l=layer();if(!l)return;l.classList.remove('open');document.documentElement.classList.remove('nx-social-drawer-open');state.menuUid='';deactivateDialog(l)}
 
-function bindPresence(){state.presenceOffs.splice(0).forEach(off=>{try{off()}catch{}});state.presence={};for(const uid of Object.keys(state.friends||{}))state.presenceOffs.push(onValue(ref(state.db,`social/presence/${uid}`),s=>{state.presence[uid]=s.val()||{};if(isOpen()&&(state.tab==='friends'||state.tab==='lobby'))render()}))}
+function bindPresence(){state.presenceOffs.splice(0).forEach(off=>{try{off()}catch{}});state.presence={};for(const uid of Object.keys(state.friends||{}))state.presenceOffs.push(onValue(ref(state.db,`social/presence/${uid}`),s=>{state.presence[uid]=s.val()||{};if(isOpen()&&(state.tab==='friends'||state.tab==='lobby')&&!patchPresence(uid))render()}))}
+// While a name is being typed the list is not drawn again (that emptied the search box); only the friend's own row changes.
+function patchPresence(uid){
+  const input=layer()?.querySelector('[data-nx-find]');if(!input||!(input.value||input===document.activeElement))return false;
+  const row=layer().querySelector(`[data-nx-friend-row="${CSS.escape(uid)}"] .nx-drawer-presence`),on=connections(state.presence[uid])>0;
+  if(row){row.classList.toggle('online',on);row.innerHTML=`<i class="nx-drawer-dot ${on?'online':''}"></i>${on?'Çevrimiçi':'Çevrimdışı'}`}
+  return true;
+}
 function clearBindings(){state.offs.splice(0).forEach(off=>{try{off()}catch{}});state.presenceOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;state.party=null;state.partyId=''}
 function bindUser(user){
   clearBindings();state.user=user;

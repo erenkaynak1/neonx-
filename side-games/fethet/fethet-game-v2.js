@@ -460,7 +460,7 @@
     size: Math.min(4, Math.max(2, Number(Q.get('nxPartySize')) || 2))
   } : null;
   const PREFIX = 'neonxi-fethet-', LOBBY_WAIT = 45000, PICK_MS = 30000;
-  const NET = { role: 'off', peer: null, conn: null, conns: [], lobby: [], pending: new Map(), queue: Promise.resolve(), backlog: 0, started: false, rid: 0 };
+  const NET = { role: 'off', peer: null, conn: null, conns: [], lobby: [], pending: new Map(), queue: Promise.resolve(), backlog: 0, started: false, rid: 0, missed: {} };
   const ABORT = new Error('fethet-aborted');
   const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || 'Oyuncu';
   const okColor = c => /^#[0-9a-f]{6}$/i.test(String(c)) ? c : '#baff18';
@@ -493,7 +493,7 @@
     if (S.aborted) throw ABORT;
     if (NET.role === 'host') {
       const w = wire(m);
-      NET.conns.forEach((c, pid) => { if (c && S.players[pid]?.kind === 'remote') { try { c.send(w); } catch (e) { console.warn(e); } } });
+      NET.conns.forEach((c, pid) => { if (c && (S.players[pid]?.kind === 'remote' || S.players[pid]?.idle)) { try { c.send(w); } catch (e) { console.warn(e); } } });
     }
     await exec(m);
     if (S.aborted) throw ABORT;
@@ -528,6 +528,7 @@
       case 'tower': if (S.byId[m.id]) await animTower(m.id); break;
       case 'empire': await animEmpire((m.ids || []).filter(id => S.byId[id]), okColor(m.color)); break;
       case 'cinema': await cinema(m); break;
+      case 'idle': askBack(); break;
       case 'note': toast(String(m.text || '').slice(0, 120)); break;
       case 'end': await end(Array.isArray(m.table) ? m.table : []); break;
     }
@@ -540,11 +541,33 @@
     return new Promise(res => {
       const key = `${rid}:${pid}`;
       const done = v => { if (!NET.pending.has(key)) return; NET.pending.delete(key); clearTimeout(t); res(v); };
-      const t = setTimeout(() => done(fallback(true)), ms);
+      const t = setTimeout(() => { missed(pid); done(fallback(true)); }, ms);
       NET.pending.set(key, { pid, done, fallback });
     });
   }
-  const resolveAnswer = (rid, pid, v) => NET.pending.get(`${rid}:${pid}`)?.done(v);
+  const resolveAnswer = (rid, pid, v) => { if (v != null) NET.missed[pid] = 0; NET.pending.get(`${rid}:${pid}`)?.done(v); };
+  // 3–4 players: someone who left two questions in a row without an answer (app closed, phone put down) must not make the
+  // others wait for the full time at every turn. A bot plays until they tap "OYUNA DÖN".
+  function missed(pid) {
+    const p = S.players[pid];
+    if (NET.role !== 'host' || p?.kind !== 'remote' || S.players.length < 3) return;
+    NET.missed[pid] = (NET.missed[pid] || 0) + 1;
+    if (NET.missed[pid] < 2) return;
+    p.kind = 'bot'; p.idle = true;
+    try { NET.conns[pid]?.send({ c: 'idle' }); } catch { /* gone: the note below is enough */ }
+    emit({ c: 'note', text: `${p.name} cevap vermiyor; dönene kadar yerine bot oynuyor.` }).catch(() => {});
+  }
+  function back(pid) {
+    const p = S.players[pid]; if (!p?.idle) return;
+    p.idle = false; p.kind = 'remote'; NET.missed[pid] = 0;
+    emit({ c: 'note', text: `${p.name} oyuna döndü.` }).catch(() => {});
+  }
+  function askBack() {
+    document.getElementById('fxIdle')?.remove();
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'fxIdle'; b.className = 'fx-play fx-idle'; b.textContent = 'OYUNA DÖN · yerine bot oynuyor';
+    b.onclick = () => { try { NET.conn?.send({ c: 'here' }); } catch { /* closed */ } b.remove(); };
+    document.body.appendChild(b);
+  }
   function dropPlayer(pid) { for (const p of [...NET.pending.values()]) if (p.pid === pid) p.done(p.fallback(false)); }
   function toast(text) {
     const el = document.createElement('div'); el.className = 'fx-toast'; el.textContent = text; document.body.appendChild(el);
@@ -940,7 +963,8 @@
     if (!online()) return;
     S.aborted = true;
     try { NET.conn?.close(); } catch {} try { NET.peer?.destroy(); } catch {}
-    NET.role = 'off'; NET.conn = null; NET.peer = null; NET.conns = []; NET.lobby = []; NET.started = false;
+    NET.role = 'off'; NET.conn = null; NET.peer = null; NET.conns = []; NET.lobby = []; NET.started = false; NET.missed = {};
+    document.getElementById('fxIdle')?.remove();
     NET.pending.forEach(p => p.done(null)); NET.pending.clear();
     S.me = 0;  // S.aborted stays set so a host loop still running stops at its next step; start() clears it
   }
@@ -982,6 +1006,7 @@
       const pid = NET.conns.indexOf(conn);
       if (pid > 0 && Number.isInteger(m.rid)) resolveAnswer(m.rid, pid, m.v);
     }
+    if (m.c === 'here' && NET.started) { const pid = NET.conns.indexOf(conn); if (pid > 0) back(pid); }
   }
   function onHostClose(conn) {
     if (!NET.started) {
@@ -990,8 +1015,8 @@
       return;
     }
     const pid = NET.conns.indexOf(conn);
-    if (pid <= 0 || S.over || S.players[pid]?.kind !== 'remote') return;
-    S.players[pid].kind = 'bot'; NET.conns[pid] = null;
+    if (pid <= 0 || S.over || (S.players[pid]?.kind !== 'remote' && !S.players[pid]?.idle)) return;
+    S.players[pid].kind = 'bot'; S.players[pid].idle = false; NET.conns[pid] = null;
     dropPlayer(pid);
     emit({ c: 'note', text: `${S.players[pid].name} oyundan ayrıldı; yerine bot oynuyor.` }).catch(() => {});
   }
@@ -1046,7 +1071,8 @@
     if (m.c === 'full') { renderLobby('Bu maç dolu ya da başladı.', true); return; }
     if (m.c === 'start') {
       NET.started = true; S.me = Number.isInteger(m.pid) ? m.pid : 1;
-      NET.queue = NET.queue.then(() => useMap(m.map));  // after the data has loaded NET.uids = Array.isArray(m.uids) ? m.uids.map(String) : [];
+      NET.queue = NET.queue.then(() => useMap(m.map));  // after the data has loaded
+      NET.uids = Array.isArray(m.uids) ? m.uids.map(String) : [];
       S.over = false; S.reported = false; S.lost = false; S.endTimer = 0; S.used = new Set();
       return;
     }
@@ -1060,8 +1086,8 @@
     if (document.querySelector('.nxff-end')) return;  // the forfeit screen already explains it
     setTimeout(() => {
       if (S.over || document.querySelector('.nxff-end')) return;
-      CUR?.el.remove(); CUR = null;
-      const el = document.createElement('div'); el.className = 'fx-q fx-end';
+      CUR?.el.remove(); CUR = null; document.getElementById('fxIdle')?.remove();
+      const el = document.createElement('div'); el.className = 'fx-q fx-lost';  // not "fx-end": that is a finished match (neon-android-ads.js shows an ad there)
       el.innerHTML = `<div class="fx-qbox"><small class="fx-qt">BAĞLANTI KOPTU</small><b class="fx-qq">Maçı kuran oyuncuyla bağlantı kesildi</b>
         <div class="fx-endbtns"><button type="button" class="fx-play" id="fxLobby">LOBİYE DÖN</button><button type="button" class="fx-ghost" id="fxMenu">MENÜ</button></div></div>`;
       document.body.appendChild(el);

@@ -398,7 +398,9 @@ function renderOnlineLobby(app){
   const ul = el('ul','player-list');
   O.players.forEach(p => {
     const li = el('li');
-    li.appendChild(el('span', null, p.name + (p.id===O.myId ? ' (sen)' : '')));
+    const name = el('span');
+    name.textContent = p.name + (p.id===O.myId ? ' (sen)' : ''); // a name comes from another player: never as HTML
+    li.appendChild(name);
     if(p.id === O.hostId) li.appendChild(el('span','host-badge','KURUCU'));
     ul.appendChild(li);
   });
