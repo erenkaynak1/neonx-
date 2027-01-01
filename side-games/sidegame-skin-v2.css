@@ -225,7 +225,4 @@ body.sg-reverse.rx-local #copy-link{display:none!important}
 body.sg-reverse #pass-panel{text-align:center}
 body.sg-reverse #pass-panel h3{font:800 22px/1.1 var(--sg-display)!important;letter-spacing:.04em;color:var(--sg-ink)}
 /* page to page fade: see neon-arcade-ui-v1.css */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
-}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

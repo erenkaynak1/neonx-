@@ -17,6 +17,9 @@ on:
       - 'scripts/test_yasam_dongusu.mjs'
       - 'index.html'
       - 'neon-shell.html'
+      - 'neon-android-ads.js'
+      - 'neon-consent-v1.js'
+      - 'scripts/test_android_ads_frame.cjs'
       - '.github/workflows/cevrimici-mac.yml'
   push:
     branches: [main]
@@ -32,6 +35,9 @@ on:
       - 'scripts/test_yasam_dongusu.mjs'
       - 'index.html'
       - 'neon-shell.html'
+      - 'neon-android-ads.js'
+      - 'neon-consent-v1.js'
+      - 'scripts/test_android_ads_frame.cjs'
 
 permissions:
   contents: read
@@ -78,3 +84,8 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: node scripts/test_ekran_olculeri.mjs
+      - name: Reklam köprüsü (izinden önce sessiz, izinden sonra uygulama çerçevesinin içinden çalışıyor)
+        if: ${{ !cancelled() }}
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node scripts/test_android_ads_frame.cjs

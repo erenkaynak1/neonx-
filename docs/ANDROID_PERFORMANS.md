@@ -32,7 +32,7 @@ Web'de oyun kartına dokunmaktan menünün görünmesine kadar geçen süre, her
 - **Menü veriyi beklemez.** Futbol XOX, Kariyer İkizi, Higher or Lower ve Saha Fethi'nin menüsü hemen açılır, veri arkadan gelir.
 - **Sosyal panel yalnız açılınca çizilir.** Kapalıyken de dört görünüm çiziliyor, dokuz bekleme sırası ve altı liderlik listesi okunuyordu. Bir oyun sayfası açılırken veri tabanına giden istek 33'ten 18'e indi. Sıralama artık LİDERLİK ilk açıldığında okunur.
 - **Arama.** EN 11 yazarken 120 ms bekleyip arar. Ad sadeleştirme yaklaşık 3 kat hızlı, sonuç aynı (62.244 ad).
-- **Sayfalar arası geçiş.** Destekleyen tarayıcı ve WebView'da (126 ve üstü) sayfalar 0,18 saniyelik solmayla değişir, ötekilerde eskisi gibi. Hareket azaltma açıksa solma yok.
+- **Sayfalar arası geçiş.** Destekleyen tarayıcı ve WebView'da (126 ve üstü) sayfalar 0,18 saniyelik solmayla değişir, ötekilerde eskisi gibi. Hareket azaltma açıksa solma yok. Kuralın her sayfanın `<head>` başında durması gerekir: bağlı bir CSS dosyasından gelince ilk çizime yetişmiyor, Chrome geçişi bırakıp konsola hata yazıyordu.
 - **Dokununca indirme (yalnız web).** Parmak karta değdiği anda oyunun stil ve kod dosyaları inmeye başlar. Veri tasarrufu açıksa kapalı.
 - **Uygulama paketi.** İçerik 89,3'ten 36,6 MB'a indi: hiçbir sayfanın açmadığı eski görseller, kaynak veriler ve ince karşılığı olan tam havuzlar pakete girmiyor (`android-app/paket-listesi.mjs`).
 
@@ -44,7 +44,9 @@ Web'de oyun kartına dokunmaktan menünün görünmesine kadar geçen süre, her
 - **Boşta.** Menülerde ana iş parçacığı %0–0,1 çalışıyor, sürekli dönen bir animasyon ya da zamanlayıcı yok.
 - **Maç ekranı.** 4 kat yavaş işlemcide, ekran kartı hızlandırması olmadan 55–58 kare/sn; 50 ms'yi aşan iş yok. Bu ekranda değişiklik yapılmadı.
 
-Java değişikliği (`MainActivity.java`) bu çalışmada derlenmedi, çünkü APK üretilmedi. Yeni uygulama sürümünden önce derlenip bir telefonda denenmeli: isim kutusuna "ğışöü" yaz, oyun içinde geri tuşuna bas, maç sırasında uygulamayı arkaya al.
+- **Reklam.** Reklam SDK'sı ancak oyuncu "Gizlilik tercihlerin" kartında izin verince başlar; ret sonrası hiçbir çağrı gitmez. Bunu denetleyen test, izin kartı geldiğinden (29 Aralık) beri kırıktı ve `main`'de **Android AAB** işini durduruyordu. Artık izin akışıyla birlikte ve her PR'da çalışıyor.
+
+Java kodunun derlendiğini `.github/workflows/android-derleme.yml` denetler; APK ya da AAB üretmez. Telefonda denenmedi. Yeni uygulama sürümünden önce bir telefonda şunlara bak: isim kutusuna "ğışöü" yaz, oyun içinde geri tuşuna bas, maç sırasında uygulamayı arkaya al.
 
 ## Testler
 
@@ -54,6 +56,7 @@ Java değişikliği (`MainActivity.java`) bu çalışmada derlenmedi, çünkü A
 | `node scripts/test_yasam_dongusu.mjs` | arka planda ses, kapalı sosyal panel, tekrar tekrar oynanınca bellek, düğüm ve dinleyici sayısı |
 | `node scripts/test_ekran_olculeri.mjs [--hepsi]` | 13 ekran, 6 ya da 18 ekran boyu: taşma, örtülen ve küçük düğmeler |
 | `node scripts/test_android_paket.mjs` | sayfaların açtığı her dosya pakette mi, paket boyu, kabuk ayarları |
+| `node scripts/test_android_ads_frame.cjs` | reklam köprüsü uygulama çerçevesinin içinden: izinden önce sessiz, izinden sonra yükleme, ödül ve banner |
 | `node scripts/olcum_acilis.mjs --json yeni.json` | bu belgedeki ilk tablo (test değil, ölçüm) |
 
 Bellek testi: Football Wordle'da 60 yeni oyun, Higher or Lower'da 10 seri, Draft XI'da 6 maç, uygulama kabuğunda 24 ekran geçişi. Bellek en çok 0,3 MB arttı, dinleyici sayısı 2.
