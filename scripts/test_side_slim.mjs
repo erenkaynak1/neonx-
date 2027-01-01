@@ -36,9 +36,10 @@ const tekSatir = (b) => Buffer.from(JSON.stringify(JSON.parse(b)));
 for (const [ad, cevap] of [['tek satır', (b) => akis(tekSatir(b), 9973)], ['tek satır ve satır sonu', (b) => akis(Buffer.concat([tekSatir(b), Buffer.from('\n')]), 9973)], ['akışsız', (b) => ({ ok: true, json: async () => JSON.parse(b) })], ['ufak parçalar', (b) => akis(b, 331)]])
   assert.deepEqual(await yukle(yol, cevap), dogru, ad);
 const bozuk = (d) => () => akis(Buffer.from(typeof d === 'string' ? d : JSON.stringify(d)), 50);
-for (const d of [{ keys: ['id', 'name'], rows: [] }, { keys: ['id', 'name'], rows: [[1]] }, { keys: ['name'], rows: [['a']] }, { keys: ['id', 'name', '__proto__'], rows: [[1, 'a', {}]] }, '{"keys":["id","name"],"rows":[\n[1,"a"],\n[2,"b"', 'yok'])
+for (const d of [{ keys: ['id', 'name'], rows: [] }, { keys: ['id', 'name'], rows: [[1]] }, { keys: ['name'], rows: [['a']] }, { keys: ['id', 'name', '__proto__'], rows: [[1, 'a', {}]] }, '{"keys":["id","name"],"rows":[\n[1,"a"],\n[2,"b"', '{"keys":["id","name"],"rows":[\n[1,"a"],\n', '{"keys":["id","name"],"rows":[\n[1,"a"]', 'yok'])
   await assert.rejects(yukle(yol, bozuk(d)), undefined, JSON.stringify(d).slice(0, 60));
 await assert.rejects(yukle(yol, () => new Response('', { status: 404 })));
+await assert.rejects(yukle(yol, (b) => akis(b.subarray(0, b.lastIndexOf(10, b.length / 2) + 1), 65537)), /eksik/, 'satır sonunda yarıda kesilen dosya tam sayılıyor');
 
 // EN 11 dört mevkiyi birer kez ve maçtan önce yükler
 const en = read('en11/index.html'), s = en.slice(en.indexOf('function loadRolePool'), en.indexOf('function metricReady'));

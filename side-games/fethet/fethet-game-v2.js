@@ -25,7 +25,8 @@
     'Adana Demirspor': ['#00a3e0', '#003b71'], Hatayspor: ['#7a1f2b', '#ffffff'], Ankaragücü: ['#003da5', '#ffd200'], Gençlerbirliği: ['#c8102e', '#111111'],
     Konyaspor: ['#007a3d', '#ffffff'], Kayserispor: ['#e30613', '#ffd200'], Sivasspor: ['#e30613', '#ffffff'], Samsunspor: ['#e30613', '#ffffff'],
     Rizespor: ['#007a3d', '#003da5'], Erzurumspor: ['#003da5', '#ffffff'], Malatyaspor: ['#ffd200', '#111111'], Gaziantep: ['#e30613', '#111111'],
-    Amedspor: ['#007a3d', '#e30613'], Vanspor: ['#003da5', '#e30613'], Balıkesirspor: ['#e30613', '#ffffff'], Denizlispor: ['#007a3d', '#111111']
+    Amedspor: ['#007a3d', '#e30613'], Vanspor: ['#003da5', '#e30613'], Balıkesirspor: ['#e30613', '#ffffff'], Denizlispor: ['#007a3d', '#111111'],
+    Bodrumspor: ['#007a3d', '#ffffff'], Şanlıurfaspor: ['#ffd200', '#007a3d']
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf0 = new Intl.NumberFormat('tr-TR');
@@ -218,8 +219,8 @@
     app.querySelector('#fxPlay')?.addEventListener('click', () => { keepName(); start(); });
   }
 
-  // Seats are dealt afresh every match. They were fixed, and on the four-player map two of the four bases almost never won
-  // (2 % and 2 % against 40 % and 49 % between equal bots); the human, and online the host, always had one of those.
+  // Dealt afresh every match: the human, and online the host, always had the same base. The bases themselves are chosen so that each
+  // wins about as often (STARTS in scripts/build_fethet_map.py); two of the four used to win 4 % and 1 % between equal bots.
   function startBases(n) {
     const b = S.map.starts[String(n)].slice();
     for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
@@ -246,10 +247,10 @@
   function renderBoard(highlight = [], onPick = null) {document.documentElement.dataset.nxMusic='game';
     document.body.classList.remove('fx-menu', 'sg-skin');
     const m = S.map;
-    const counts = S.players.map(p => regionsOf(p.id).length);
+    const counts = S.players.map(p => regionsOf(p.id).length), seen = app.querySelector('.fx-mapwrap')?.scrollLeft || 0;
     app.innerHTML = `<header class="fx-hud">${S.players.map((p, i) => `<div class="fx-pl${p.alive ? '' : ' out'}${S.turnIdx === i ? ' turn' : ''}${i === S.me ? ' me' : ''}" style="--c:${p.color}"><b>${esc(p.name)}${i === S.me && online() ? ' · sen' : ''}</b><span>${counts[i]} köy · <i class="fx-goals" aria-label="${p.towers} kale">${Array.from({ length: TOWERS }, (_, k) => goalIcon(k < p.towers)).join('')}</i></span></div>`).join('')}</header>
       <div class="fx-phase" id="fxPhase">${S.phase === 'grab' ? `YERLEŞME${S.grab ? ` · ${Math.min(S.grab, GRAB_ROUNDS)}/${GRAB_ROUNDS}` : ''}` : S.phase === 'battle' ? `SAVAŞ · TUR ${Math.min(S.round, roundsFor())}/${roundsFor()}` : 'MAÇ SONU'} · <span>${free().length} boş köy</span></div>
-      <div class="fx-mapwrap"><div class="fx-stage"><img class="fx-art" src="./assets/map-art${S.mapKey === 'S' ? '-2' : ''}.webp?v=20261116-art4" alt="" draggable="false">
+      <div class="fx-mapwrap"><div class="fx-stage"><img class="fx-art" width="3240" height="1527" src="./assets/map-art${S.mapKey === 'S' ? '-2' : ''}.webp?v=20261116-art4" alt="" draggable="false">
       <svg class="fx-map" viewBox="${S.artVB.join(' ')}" role="img" aria-label="Türkiye haritası">
         ${m.regions.map(r => {
           const o = S.owner[r.id], p = o == null ? null : S.players[o], hl = highlight.includes(r.id);
@@ -264,11 +265,13 @@
       </svg></div></div>
       <p class="fx-panhint">Haritayı kaydırmak için sağa-sola sürükle</p>
       <div class="fx-msg" id="fxMsg" role="status"></div>`;
-    // Keep the playable regions in view on phones (the map is wider than the screen there).
-    const wrap = app.querySelector('.fx-mapwrap'), first = app.querySelector('.fx-reg.hl');
-    if (wrap && first && wrap.scrollWidth > wrap.clientWidth) {
-      const r = first.getBBox(), k = wrap.scrollWidth / S.artVB[2];
-      wrap.scrollLeft = Math.max(0, (r.x - S.artVB[0] + r.width / 2) * k - wrap.clientWidth / 2);
+    // Keep the playable regions in view on phones (the map is wider than the screen there), otherwise the player's own base: dealt
+    // in the east, it lay off the screen, which always began at İstanbul. Who is knocked out stays where he was looking.
+    const wrap = app.querySelector('.fx-mapwrap'), mine = S.players[S.me];
+    const first = app.querySelector('.fx-reg.hl') || (mine?.alive ? [...app.querySelectorAll('.fx-reg')].find(e => e.dataset.id === mine.base) : null);
+    if (wrap && wrap.scrollWidth > wrap.clientWidth) {
+      const r = first?.getBBox(), k = wrap.scrollWidth / S.artVB[2];
+      wrap.scrollLeft = r ? Math.max(0, (r.x - S.artVB[0] + r.width / 2) * k - wrap.clientWidth / 2) : seen;
     }
     if (onPick) app.querySelectorAll('.fx-reg.hl').forEach(el => el.addEventListener('click', () => onPick(el.dataset.id)));
   }

@@ -14,7 +14,7 @@ lign:center; min-height:16px; }
 .progress-dots span.current{ background: var(--cyan); box-shadow:0 0 8px rgba(52,230,255,0.9); }
 
 .section-title{
-  font-family:'Orbitron',sans-serif; font-size:14px; letter-spacing:2px; text-transform:uppercase;
+  font-family:'Barlow Condensed',sans-serif; font-size:14px; letter-spacing:2px; text-transform:uppercase;
   color: var(--text-dim); margin-bottom:12px;
 }
 
@@ -100,7 +100,7 @@ lign:center; min-height:16px; }
 .bottom-paper .player-name{
   position:relative;
   z-index:1;
-  font-family:'Orbitron',sans-serif;
+  font-family:'Barlow Condensed',sans-serif;
   font-weight:900;
   font-size:26px;
   line-height:1.2;
@@ -162,7 +162,7 @@ lign:center; min-height:16px; }
   text-shadow:0 0 9px rgba(57,255,136,0.24);
 }
 .paper-top-title{
-  font-family:'Orbitron',sans-serif;
+  font-family:'Barlow Condensed',sans-serif;
   font-size:16px;
   font-weight:700;
   letter-spacing:2px;
@@ -268,7 +268,7 @@ lign:center; min-height:16px; }
   0%,100%{ transform: rotate(0deg); }
   50%{ transform: rotate(-90deg); }
 }
-.rotate-overlay .msg{ font-family:'Orbitron',sans-serif; font-size:15px; letter-spacing:1px; text-shadow:0 0 10px rgba(57,255,136,0.6); }
+.rotate-overlay .msg{ font-family:'Barlow Condensed',sans-serif; font-size:15px; letter-spacing:1px; text-shadow:0 0 10px rgba(57,255,136,0.6); }
 @media (orientation: landscape) and (max-height: 600px){
   .rotate-overlay{ display:flex; }
 }

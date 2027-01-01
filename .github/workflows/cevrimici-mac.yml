@@ -17,6 +17,7 @@ on:
       - 'scripts/test_cevrimici_mac.mjs'
       - 'scripts/test_ekran_olculeri.mjs'
       - 'scripts/test_yasam_dongusu.mjs'
+      - 'scripts/test_yan_ekranlar.mjs'
       - 'index.html'
       - 'neon-shell.html'
       - 'neon-android-ads.js'
@@ -37,6 +38,7 @@ on:
       - 'scripts/test_cevrimici_mac.mjs'
       - 'scripts/test_ekran_olculeri.mjs'
       - 'scripts/test_yasam_dongusu.mjs'
+      - 'scripts/test_yan_ekranlar.mjs'
       - 'index.html'
       - 'neon-shell.html'
       - 'neon-android-ads.js'
@@ -88,6 +90,11 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: node scripts/test_ekran_olculeri.mjs
+      - name: Yan oyun ekranları (alt çubuğun üstündeki düğmeler, geç gelen hakem kararı, veri inmeden dokunma)
+        if: ${{ !cancelled() }}
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node scripts/test_yan_ekranlar.mjs
       - name: Reklam köprüsü (izinden önce sessiz, izinden sonra uygulama çerçevesinin içinden çalışıyor)
         if: ${{ !cancelled() }}
         env:

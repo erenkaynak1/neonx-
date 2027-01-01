@@ -1,6 +1,7 @@
 name: Statik denetim
 
-# Oyunu çalıştırmadan görülen hatalar: tanımsız ad, olmayan dosyadan ya da dışa aktarılmayan adla import. Biçim ve üslup kuralı yoktur.
+# Oyunu çalıştırmadan görülen hatalar: tanımsız ad, olmayan dosyadan ya da dışa aktarılmayan adla import, içeriği değişip ?v= etiketi aynı kalan dosya.
+# Biçim ve üslup kuralı yoktur.
 on:
   workflow_dispatch:
   pull_request:
@@ -27,6 +28,16 @@ jobs:
         run: npm install --no-save --package-lock=false --ignore-scripts eslint@10.16.0
       - name: JavaScript
         run: node scripts/test_statik.mjs
+      - name: Sürüm etiketleri (düzeltmek için node scripts/surum_etiketi.mjs --yaz)
+        if: ${{ !cancelled() }}
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node scripts/test_surum_etiketi.mjs
+          if [ -n "$TABAN" ]; then
+            git fetch -q --depth=1 origin "$TABAN"
+            node scripts/surum_etiketi.mjs --taban "$TABAN"
+          fi
       - name: Python
         if: ${{ !cancelled() }}
         run: pipx run ruff==0.16.9 check --no-cache --select E9,F63,F7,F82 --exclude .claude .
