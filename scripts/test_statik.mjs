@@ -2,7 +2,8 @@
 //   1. Tanımsız ad: bir betiğin kullandığı, ama ne tarayıcıda ne kendisinde ne de aynı sayfadaki başka bir betikte olan ad.
 //      Futbol XOX'ta misafiri odaya sokmayan hata buydu: `rt` tanımlı değildi ve yalnız çevrimiçi maçta çalışan bir satırdaydı.
 //   2. Olmayan dosyadan ya da dışa aktarılmayan adla import.
-//   3. ESLint'in yalnız gerçek hataları bulan kuralları (yinelenen anahtar, ulaşılamayan kod, sabite atama, hep aynı sonucu veren karşılaştırma…).
+//   3. Aynı dosyayı iki farklı ?v= etiketiyle çağıran sayfalar: dosya iki kez iner, biri eski kalabilir.
+//   4. ESLint'in yalnız gerçek hataları bulan kuralları (yinelenen anahtar, ulaşılamayan kod, sabite atama, hep aynı sonucu veren karşılaştırma…).
 // Biçim ve üslup kuralı yoktur. Gereken tek araç eslint: npm install --no-save --package-lock=false --ignore-scripts eslint@10.16.0
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -143,7 +144,15 @@ for (const [f, r] of [...sayfada, ...diger]) for (const i of r.ice) {
   const d = disaAktarilan(h); if (d && /\.m?js$/.test(h)) for (const a of i.adlar) if (!d.has(a)) hata.push(`${f}:${i.satir} ${h} içinde böyle bir dışa aktarım yok: ${a}`);
 }
 
+// ── ortak dosya her sayfada aynı sürüm etiketiyle çağrılır ──
+const etiket = new Map();
+for (const f of new Set([...dosyalar.filter((x) => x.endsWith('.html')), ...sayfada.keys()])) {
+  if (!depoda.has(f) || /(^|\/)(inceleme|test)\.html$|\/engine\/live\//.test(f)) continue;   // geliştirici sayfaları
+  for (const m of oku(f).matchAll(/["'(`]((?:\.{1,2}\/)*[\w./-]+\.(?:js|mjs|css))\?v=([\w.-]+)["')`]/g)) { const h = hedef(f, m[1]); if (depoda.has(h)) { if (!etiket.has(h)) etiket.set(h, new Map()); etiket.get(h).set(m[2], f); } }
+}
+for (const [h, v] of etiket) if (v.size > 1) hata.push(`${h} iki ayrı sürüm etiketiyle çağrılıyor: ${[...v].map(([e, f]) => `?v=${e} (${f})`).join(', ')}`);
+
 if (!process.env.KAYNAK_KOK && (sayfalar.length < 25 || say.ad < 5000 || say.ice < 300)) hata.push(`denetim eksik çalıştı: ${sayfalar.length} sayfa, ${say.ad} dış ad, ${say.ice} import`);
 const tek = [...new Set(hata)];
 if (tek.length) { console.error(tek.join('\n')); console.error(`\nStatik denetim: ${tek.length} hata. Ad gerçekten tarayıcının bir özelliğiyse scripts/test_statik.mjs içindeki TARAYICI listesine ekleyin.`); process.exit(1); }
-console.log(`Statik denetim: ${sayfalar.length} sayfa, ${sayfada.size + diger.size} betik, ${say.ad} dış ad ve ${say.ice} import; tanımsız ad ya da kırık bağ yok`);
+console.log(`Statik denetim: ${sayfalar.length} sayfa, ${sayfada.size + diger.size} betik, ${say.ad} dış ad ve ${say.ice} import, ${etiket.size} etiketli dosya; tanımsız ad, kırık bağ ya da çift etiket yok`);

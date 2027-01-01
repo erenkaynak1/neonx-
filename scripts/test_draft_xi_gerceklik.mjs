@@ -44,7 +44,7 @@ sinir('6+ puan güçlü takım kazandı %', (100 * guclu.w) / guclu.n, 58, 80);
 
 // tek başına seçilince her rakibe karşı kazandıran (ya da kaybettiren) ayar olmamalı
 const ayar = Object.entries(G.ayar).flatMap(([k, o]) => Object.entries(o).map(([v, x]) => [`${AYAR_AD[k].ad}: ${AYAR_AD[k].o[v]}`, ort(x)])).sort((a, b) => b[1] - a[1]);
-sinir(`en güçlü tek ayar (${ayar[0][0]})`, ayar[0][1], 0, 0.3); sinir(`en zayıf tek ayar (${ayar.at(-1)[0]})`, ayar.at(-1)[1], -0.3, 0);
+sinir(`en güçlü tek ayar (${ayar[0][0]})`, ayar[0][1], 0, 0.22); sinir(`en zayıf tek ayar (${ayar.at(-1)[0]})`, ayar.at(-1)[1], -0.22, 0);   // 0.8.0'da "Kapatılan alan: Merkez" bu ölçümde +0,23 idi
 
 console.log(`Hazır planlar · ${P.mac} maç, kadrolar yer değiştirerek`);
 const pair = eslesme(P.matris, 'kontra', 'pres');

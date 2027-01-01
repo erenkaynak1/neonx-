@@ -124,7 +124,10 @@ const SENARYO = {
     const turlar = []; const oyna = setInterval(async () => { for (const p of kalan) await T(p, () => { const i = document.querySelector('#app input'), e = document.querySelector('.og-em'); if (e && !e.disabled) e.click(); else if (i && !i.disabled) { i.value = 'top'; [...document.querySelectorAll('#app button')].find((b) => /GÖNDER/.test(b.textContent))?.click(); } }).catch(() => {}); }, 250);
     assert.ok(await kadar(() => { const d = durum(); turlar.push(d.gamePhase + d.talkRound); return d.gamePhase === 'voting'; }, 40000), 'oylamaya geçilmedi: ' + durum().gamePhase); clearInterval(oyna);
     assert.deepEqual(durum().responses.map((r) => r.roundKey), ['round-1', 'round-1', 'round-1', 'round-2', 'round-2', 'round-2', 'emoji', 'emoji', 'emoji']);
-    for (const p of kalan) await T(p, () => document.querySelector('.og-vote').click()); assert.ok(await kadar(() => ['result', 'tiebreak'].includes(durum().gamePhase), 6000), 'oylama bitmedi: ' + durum().voteCount); await k.kapat();
+    for (const p of kalan) await T(p, () => document.querySelector('.og-vote').click()); assert.ok(await kadar(() => ['result', 'tiebreak'].includes(durum().gamePhase), 6000), 'oylama bitmedi: ' + durum().voteCount);
+    // ilk konuşan hep ev sahibiydi: yeni turda sıra rastgele bir oyuncudan başlar, çember bozulmaz
+    const ilk = await T(sayfalar[0], () => { const s = {}; for (let i = 0; i < 60; i++) { startOnlineRound(); const l = state.online.players.map((p) => p.id); s[l[0]] = [...l, ...l].join(' '); } return s; });
+    assert.equal(Object.keys(ilk).length, 3, 'konuşmaya hep aynı oyuncu başlıyor'); for (const [id, l] of Object.entries(ilk)) assert.ok(l.startsWith(id) && Object.values(ilk).every((x) => x.includes(l.split(' ').slice(0, 2).join(' '))), 'oyuncu sırası karıştı: ' + JSON.stringify(ilk)); await k.kapat();
   },
   // Lobi hazırken yükleme ekranı ev sahibinde 20 saniye açık kalıyor, oyun başlasa da rolünü göremiyordu.
   async 'imposter: yükleme ekranı lobi gelince kalkar'() {
