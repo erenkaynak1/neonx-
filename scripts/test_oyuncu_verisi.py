@@ -90,6 +90,23 @@ class Birlestirme(unittest.TestCase):
         for tohum in range(20):
             k = st[:]; random.Random(tohum).shuffle(k); self.assertEqual(M.summarize(k, takim, {}, "1980-01-05"), ilk, f"tohum {tohum}")
 
+    def test_eksik_rakamlar_hata_vermez(self):
+        """Wikidata'da maç ya da gol sayısı sık sık boştur; 0 maçlı, golü boş bir kadro haftalık işi durdurmuştu (1 Ocak 2027)."""
+        takim = {"Q1": {"label": "France men's national football team", "kind": "national"}, "Q2": {"label": "Serbia national football team", "kind": "national"},
+                 "Q3": {"label": "Yugoslavia national football team", "kind": "national"}, "Q4": {"label": "FC A", "kind": "club"}, "Q5": {"label": "FC B", "kind": "club"}, "Q6": {"label": None, "kind": "club"}}
+        bos = M.summarize([{"team": "Q1", "apps": 0, "goals": None, "start": "2019", "end": None}], takim, {}, "1995-03-01")
+        self.assertEqual((bos["international_caps"], bos["international_goals"]), (0, 0))
+        yari = M.summarize([{"team": "Q1", "apps": 12, "goals": 3}, {"team": "Q2", "apps": 0, "goals": None}], takim, {}, "1995-03-01")
+        self.assertEqual((yari["international_caps"], yari["international_goals"]), (12, 3))
+        self.assertIsNone(M.summarize([{"team": "Q1", "apps": 74, "goals": None}], takim, {}, "1965-07-27")["international_goals"])
+        z = random.Random(20270101); yil = [None, "1998", "2001-07-01", "2004", "2011-01-01"]
+        for _ in range(4000):
+            st = [{"team": z.choice([*takim, "Q99"]), "apps": z.choice([None, 0, 0, 1, 12, 74, 300]), "goals": z.choice([None, None, 0, 3, 40]), "start": z.choice(yil), "end": z.choice(yil)} for _ in range(z.randrange(7))]
+            st = [{k: v for k, v in s.items() if z.random() > .1 or k == "team"} for s in st]
+            s = M.summarize(st, takim, {}, z.choice([None, "1980-01-05", "bilinmiyor"]), z.random() < .2)
+            for k in ("club_count", "career_appearances", "career_goals", "international_caps", "international_goals"):
+                self.assertTrue(s[k] is None or (isinstance(s[k], int) and s[k] >= 0), (k, s[k], st))
+
     def test_dogum_farkli_ama_ayni_kisi(self):
         """Wikidata bağı: ad tutmalı, doğum farkı yazım hatasına benzemeli"""
         f = lambda ad, dogum, ulke, wad, wdogum, wulke: M.same_person({"name": ad, "birth_date": dogum, "nationality": ulke}, {"label_en": wad, "birth_date": wdogum}, wulke)

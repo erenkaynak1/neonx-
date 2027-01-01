@@ -232,7 +232,7 @@ def summarize(stints: list[dict[str, Any]], teams: dict[str, Any], labels: dict[
         "career_goals": sum(s.get("goals") or 0 for s in clubs) if goals_ok else None,
         "international_caps": sum(s["apps"] for s in caps) if caps else None,
         # A missing figure stays unknown: it used to be added up as 0 (Chilavert 74 caps "0 goals", Ove Kindvall 43 caps "0 goals").
-        "international_goals": sum(s["goals"] for s in caps) if caps and all(s.get("goals") is not None or not s["apps"] for s in caps) else None,
+        "international_goals": sum(s.get("goals") or 0 for s in caps) if caps and all(s.get("goals") is not None or not s["apps"] for s in caps) else None,
         "national_country": national_country(nats, teams),
         "career_clubs": path,
         "xox_career_stints": [

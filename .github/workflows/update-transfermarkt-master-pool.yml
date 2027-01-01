@@ -7,6 +7,10 @@ on:
         description: 'Karşılaştırma sınırı aşıldı ve değişim incelendi: yine de kaydet'
         type: boolean
         default: false
+      deneme:
+        description: 'Yalnız dene: bütün adımlar çalışır, havuzlar kaydedilmez (bir dalda değişikliği sınamak için)'
+        type: boolean
+        default: false
   schedule:
     - cron: '25 4 * * 1'
   push:
@@ -132,6 +136,7 @@ jobs:
           path: artifacts/oyuncu-verisi
           if-no-files-found: ignore
       - name: Commit generated player pools
+        if: ${{ !inputs.deneme }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
