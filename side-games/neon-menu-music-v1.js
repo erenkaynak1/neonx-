@@ -20,8 +20,13 @@
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
     effects ||= new Context();
-    if (effects.state === 'suspended') effects.resume().catch(() => {});
+    if (effects.state !== 'running') effects.resume().catch(() => {});   // iOS also says 'interrupted' (a phone call)
   }
+  // Nothing keeps the sound engine busy while the app is in the background
+  document.addEventListener('visibilitychange', () => {
+    if (!effects) return;
+    if (document.hidden) effects.suspend().catch(() => {}); else effects.resume().catch(() => {});
+  });
   window.nxEffectContext = () => effects;
   let playing = false, pending = false, fade = 0, observer;
   function level() {

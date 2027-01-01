@@ -31,9 +31,14 @@ export function unlockMatchSounds() {
   const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AudioContext || !master || !effects) return;
   context ||= new AudioContext();
-  if (context.state === 'suspended') context.resume().catch(() => {});
+  if (context.state !== 'running') context.resume().catch(() => {});
   loadCrowd();
 }
+// The match stands still in the background; so does its sound engine
+globalThis.document?.addEventListener?.('visibilitychange', () => {
+  if (!context) return;
+  if (document.hidden) context.suspend().catch(() => {}); else context.resume().catch(() => {});
+});
 
 function loadCrowd() {
   if (crowdLoading || !context) return crowdLoading;
