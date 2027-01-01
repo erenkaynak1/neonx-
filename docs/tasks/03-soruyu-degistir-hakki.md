@@ -6,19 +6,21 @@
 
 Oyuncu gelen soruyu sevmezse (ör. "Dünya Kupası'nda en iyi 11") şu an maçtan çıkıp lobiye dönmek zorunda kalıyor. Tek oyunculu modda da çok oyunculu modda da bunun yerine soruyu değiştirebilmeli.
 
-## Kodda görülenler (main, 9fc88e9)
+> **1 Ocak 2027 güncellemesi:** `main`'de hâlâ yapılmadı. EN 11'in maç ekranı 30 Aralık'ta (#330) yeni tasarıma geçti: soru artık `renderGame()` içindeki `section.gorev` ("Maç görevi") bloğunda, başlık `.gorevUst h2` ve hedef çipi `goalChip(g)`. Eski `paramBadge` yok; düğmeyi `.gorevUst` içine koy. Kariyer sayıları artık `side-games/shared-career-v1.js` ile yazılıyor; yeni soru seçilince bu değerlerin hazır olduğunu (`metricReady`) yeniden kontrol et.
+
+## Kodda görülenler (main, 9fc88e9; işlev adları e45fd9e'de de aynı)
 
 - Soru = EN 11'deki **metrik**. `side-games/en11/index.html`:
   - `METRICS` dizisi soruları tanımlıyor (ör. `worldCups` "Dünya Kupası kadrosu", `careerAssists`, `careerGoals`...).
   - `pickRandomMetric()` maç başında rastgele bir metrik seçiyor; %40 ihtimalle hedef maçı (`direction:'target'`, `S.target`).
   - `startLocal()` (TEK TELEFON) ve `startOnlineGame()` (yalnızca host çalıştırır, sonra `broadcastGame()`) `makeGame(...)` ile maçı kuruyor.
   - Online mesajlar: host `bindHost` içinde `join`, `pick`, `rematch` işliyor; misafir `bindGuest` içinde `reject`, `lobby`, `game` işliyor. Bağlantı `social/party-match-broker-v1.js` ve Firebase peer katmanı üzerinden (PeerJS uyumlu `S.conn.send`).
-  - Oyun ekranı `renderGame()`; üst kısımda `paramBadge` soruyu gösteriyor. Soruyu değiştirmenin tek yolu şu an menüye dönmek.
+  - Oyun ekranı `renderGame()`; soru `section.gorev` içinde (`.gorevUst h2`). Soruyu değiştirmenin tek yolu şu an menüye dönmek.
 
 ## Tasarım
 
 ### Ortak kurallar
-- Düğme: oyun ekranında `paramBadge` yanında **"SORUYU DEĞİŞTİR"** (kalan hak sayısıyla, ör. "SORUYU DEĞİŞTİR · 2").
+- Düğme: oyun ekranında `.gorevUst` içinde, başlığın yanında **"SORUYU DEĞİŞTİR"** (kalan hak sayısıyla, ör. "SORUYU DEĞİŞTİR · 2").
 - Yalnızca **ilk seçim yapılmadan önce** kullanılabilir (`g.turnIndex===0 && g.used.length===0`). İlk oyuncu seçildikten sonra düğme gizlenir. Böylece kimse kadrosunu görüp soruyu kendi lehine çeviremez.
 - Yeni soru, bu maçta daha önce gelmiş sorulardan (ve hedef maçında aynı metrik+hedef ikilisinden) farklı olmalı. `pickRandomMetric()`'e "hariç tutulacaklar" parametresi ekle; uygun soru kalmazsa düğmeyi pasif yap.
 - Değişince kısa bir geçiş efekti (`window.NXFX` mevcut) ve "Soru değişti: …" bildirimi. Sıra (kim önce seçer) aynı kalır.
