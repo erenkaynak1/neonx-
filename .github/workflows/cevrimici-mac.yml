@@ -1,6 +1,7 @@
 name: Çevrimiçi maçlar
 
 # Oyunun gerçek sayfaları iki-dört "telefonda", bellekteki sahte Firebase ile (scripts/cevrimici/duzenek.mjs). Canlı veriye dokunmaz.
+# İkinci iş aynı düzenekle ekran boylarını, arka plan davranışını ve bellek birikmesini denetler.
 on:
   workflow_dispatch:
   pull_request:
@@ -12,6 +13,10 @@ on:
       - 'draft-xi/*.html'
       - 'scripts/cevrimici/**'
       - 'scripts/test_cevrimici_mac.mjs'
+      - 'scripts/test_ekran_olculeri.mjs'
+      - 'scripts/test_yasam_dongusu.mjs'
+      - 'index.html'
+      - 'neon-shell.html'
       - '.github/workflows/cevrimici-mac.yml'
   push:
     branches: [main]
@@ -23,6 +28,10 @@ on:
       - 'draft-xi/*.html'
       - 'scripts/cevrimici/**'
       - 'scripts/test_cevrimici_mac.mjs'
+      - 'scripts/test_ekran_olculeri.mjs'
+      - 'scripts/test_yasam_dongusu.mjs'
+      - 'index.html'
+      - 'neon-shell.html'
 
 permissions:
   contents: read
@@ -48,3 +57,24 @@ jobs:
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
         run: node scripts/test_cevrimici_mac.mjs
+  ekran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playwright (tarayıcı olarak koşucudaki Chrome kullanılır)
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.57.0
+      - name: Arka plan, sosyal panel ve bellek
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node scripts/test_yasam_dongusu.mjs
+      - name: Ekran boyları
+        if: ${{ !cancelled() }}
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node scripts/test_ekran_olculeri.mjs

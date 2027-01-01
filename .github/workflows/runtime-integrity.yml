@@ -182,6 +182,7 @@ jobs:
           node scripts/test_side_slim.mjs
           node scripts/test_shared_career.mjs
           node scripts/test_party_proposal.cjs
+          node scripts/test_android_paket.mjs
       - name: Yan oyun soru, denge ve arama benzetimleri
         if: ${{ !cancelled() }}
         run: |

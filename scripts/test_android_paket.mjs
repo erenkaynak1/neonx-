@@ -25,6 +25,14 @@ for (const [ince, en] of [['side-games/career-twin/data/players.slim.json', 2000
 for (const f of ['index.html', 'neon-shell.html', 'draft-xi/mac.html', 'draft-xi/data/havuz-neon.mjs', 'side-games/en11/index.html', 'side-games/fethet/data/questions.json']) assert.ok(P.has(f), f + ' pakette yok');
 const mb = paket.reduce((t, f) => t + statSync(ROOT + f).size, 0) / 1048576; assert.ok(mb < 45, `paket büyüdü: ${mb.toFixed(1)} MB`);
 
+// modulepreload: önden indirilen her modül, sayfanın gerçekten yüklediği adresle (sürüm etiketi dahil) aynı olmalı; yoksa iki kez iner
+for (const f of paket.filter((x) => x.endsWith('.html'))) {
+  const html = oku(f), on = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]); if (!on.length) continue;
+  const coz = (kim, yol) => posix.normalize(posix.join(posix.dirname(kim), yol)), gorulen = new Set(), sira = [...html.matchAll(/<script type="module"[^>]* src="([^"]+)"/g)].map((m) => coz(f, m[1]));
+  while (sira.length) { const u = sira.pop(); if (gorulen.has(u)) continue; gorulen.add(u); const d = u.split('?')[0]; if (depo.has(d)) for (const m of oku(d).matchAll(/(?:^|[;\n])\s*(?:import|export)\b[^'"\n;]*?["'](\.{1,2}\/[^"']+)["']/g)) sira.push(coz(d, m[1])); }
+  for (const h of on) assert.ok(gorulen.has(coz(f, h)), `${f}: modulepreload ${h} sayfanın yüklediği bir modül değil (etiketi eski olabilir)`);
+}
+
 // Uygulama kabuğu: Türkçe harfler ve geri tuşu (Capacitor'ın captureInput ayarı ğ ı ö ş ü harflerini düşürüyor)
 assert.ok(!JSON.parse(oku('android-app/capacitor.config.json')).android.captureInput, 'captureInput açılmamalı');
 assert.match(oku('android-app/android/app/src/main/java/com/neonxi/app/MainActivity.java'), /handleOnBackPressed\(\)[\s\S]*canGoBack\(\)\) view\.goBack\(\);\s*else moveTaskToBack\(true\)/);
