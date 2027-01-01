@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Draft XI · Turnuva</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#071322">
+<meta name="theme-color" content="#050708">
 <link rel="stylesheet" href="../side-games/sidegame-skin-v2.css?v=20270101-tek">
-<link rel="stylesheet" href="./ui/turnuva.css?v=20261231-online">
+<link rel="stylesheet" href="./ui/hazirlik.css?v=20270101-587d">
+<link rel="stylesheet" href="./ui/turnuva.css?v=20270101-587d">
 <!-- The page's static markup is not its first screen (the script picks it: mode settings, match intro, plan cards…), so
      it stays hidden until the script marks <html class="dx-hazir">; a slow start shows the shared loading screen. -->
 <style>html:not(.dx-hazir) body>main{visibility:hidden}html.dx-hazir body>main{animation:dx-giris .16s ease-out}@keyframes dx-giris{from{opacity:0}}@media (prefers-reduced-motion:reduce){html.dx-hazir body>main{animation:none}}</style>
@@ -16,17 +17,17 @@
 <body>
 <script src="../side-games/sidegame-loader-v1.js?v=20261231-online" data-title="DRAFT XI" data-delay="700" data-ready="html.dx-hazir"></script>
 <main class="tv">
-  <header class="tv-ust">
-    <a class="tv-logo" href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
+  <header class="dx-top">
+    <a href="../index.html" aria-label="Ana menüye dön">‹</a><a href="../index.html" aria-label="NEON XI ana menüsüne dön"><img src="../assets/ui/logo-neon-xi.svg" alt="NEON XI"></a>
     <button type="button" class="tv-cik" id="cik" hidden>TURNUVADAN ÇIK</button>
   </header>
   <div class="tv-baslik">
     <p class="tv-ust-yazi" id="ustYazi">DRAFT XI</p>
-    <h1>TURNUVA <span id="boyYazi"></span></h1>
+    <h1 class="dx-step"><b id="boyYazi">TURNUVA</b> <small id="turNo"></small></h1>
   </div>
 
   <section id="yok" class="tv-yok" hidden>
-    <div class="tv-yok-kupa" aria-hidden="true"></div>
+    <img class="tv-kupa" src="./ui/kupa-v2.webp" width="840" height="970" alt="">
     <h2>DEVAM EDEN TURNUVA YOK</h2>
     <p>Sen ve botlar aynı havuzdan yılan sırasıyla draft yaparsınız, sonra eleme usulü turnuva başlar. Kendi maçlarını izlersin, diğerleri aynı motorla oynanır.</p>
     <a class="tv-btn" href="./draft.html?mod=turnuva">TURNUVA BAŞLAT</a>
@@ -37,17 +38,17 @@
     <section class="tv-hero" id="hero" aria-live="polite"></section>
     <section class="tv-son" id="son" hidden aria-live="polite"></section>
     <section class="tv-blok">
-      <h2 class="tv-h2">TURNUVA AĞACI</h2>
+      <h2 class="dx-label">TURNUVA AĞACI</h2>
       <p class="tv-ipucu">Oynanan bir maça dokun: golcüler, istatistik, penaltılar ve tekrar izleme.</p>
       <div class="tv-agac-kap"><div class="tv-agac" id="agac" role="list" aria-label="Turnuva ağacı"></div></div>
     </section>
     <div class="tv-iki">
       <section class="tv-blok" id="krallikBlok">
-        <h2 class="tv-h2">GOL KRALLIĞI</h2>
+        <h2 class="dx-label">GOL KRALLIĞI</h2>
         <ol class="tv-krallik" id="krallik"></ol>
       </section>
       <section class="tv-blok">
-        <h2 class="tv-h2">TAKIMLAR</h2>
+        <h2 class="dx-label">TAKIMLAR</h2>
         <ul class="tv-takimlar" id="takimlar"></ul>
       </section>
     </div>
@@ -68,7 +69,7 @@
     <div class="tv-onay-tus"><button type="button" class="tv-btn ikincil" id="onayHayir">VAZGEÇ</button><button type="button" class="tv-btn tehlike" id="onayEvet">ÇIK</button></div>
   </div>
 </dialog>
-<script type="module" src="./ui/turnuva.mjs?v=20270101-motor10"></script>
+<script type="module" src="./ui/turnuva.mjs?v=20270101-587d"></script>
 <!-- keeps the player "online" here: without it the party dropped them after 30 seconds on this page -->
 <script type="module" src="../social/neon-social.js?v=20270101-tek"></script>
 </body>
