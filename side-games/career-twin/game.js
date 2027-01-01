@@ -34,8 +34,8 @@
     panel.setAttribute('aria-label','Oyun modu seç');
     const modes=[
       ['TEK TELEFON','mobile','Aynı ekranda sırayla seçim yapın',startLocal],
-      ['ARKADAŞLARINLA OYNA','users','Arkadaşınla kariyer eşleştir',()=>window.NEON_ARCADE_UI?.choose('twin','friends')],
-      ['RAKİP ARA','gamepad','Çevrimiçi rakiple karşılaş',()=>window.NEON_ARCADE_UI?.choose('twin','match')]
+      ['ARKADAŞLARINLA OYNA','users','Arkadaşınla kariyer eşleştir',()=>{STARTING=false;window.NEON_ARCADE_UI?.choose('twin','friends')}],
+      ['RAKİP ARA','gamepad','Çevrimiçi rakiple karşılaş',()=>{STARTING=false;window.NEON_ARCADE_UI?.choose('twin','match')}]
     ];
     for(const [label,icon,description,action] of modes){
       const button=modeButton(label,icon,false,action),copy=button.querySelector('.menuModeCopy');
@@ -62,7 +62,7 @@ function renderLobby(){const auto=new URLSearchParams(location.search).get('nxAu
   const reportedResults=new Set();
   function startGame(guestName){const target=chooseTarget();if(!target)return;hostGame={players:{host:S.role==='local'?'Oyuncu 1':S.name,guest:guestName||'Oyuncu 2'},phase:'pick',round:0,targetId:target.id,matchRound:`${Date.now()}_${Math.random().toString(36).slice(2,7)}`,metricKeys:GAME_METRICS.map(m=>m.key),scores:{host:0,guest:0},picks:{host:null,guest:null},used:{host:[],guest:[]},roundResult:null,revision:1};localTurn='host';S.localPass=false;S.screen='game';S.search='';S.pending=false;chatLog=[];broadcast();render()}
   let LOADED=false,STARTING=false; // the menu is there at once, the pool loads behind it (init)
-  function startLocal(){if(!LOADED){STARTING=true;S.screen='boot';render();return}cleanup();S.role='local';startGame('Oyuncu 2')}
+  function startLocal(){if(!LOADED){STARTING=true;const s=app.querySelector('.menuMode .ctModeDescription');if(s)s.textContent='Oyuncular yükleniyor…';return}cleanup();S.role='local';startGame('Oyuncu 2')}
   function publicState(role){const g=hostGame,opp=role==='host'?'guest':'host',reveal=g.phase==='reveal'||g.phase==='final';return{type:'state',role,players:g.players,phase:g.phase,round:g.round,targetId:g.targetId,matchRound:g.matchRound,metricKeys:g.metricKeys,scores:g.scores,ownPick:g.picks[role],oppPicked:!!g.picks[opp],picks:reveal?g.picks:null,used:g.used[role],roundResult:reveal?g.roundResult:null,revision:g.revision}}
   function reportOnlineResult(v){const q=new URLSearchParams(location.search),baseMatch=q.get('nxMatch');if(S.role==='local'||v?.phase!=='final'||!baseMatch)return;const matchId=`${baseMatch}:${v.matchRound||'game1'}`;if(reportedResults.has(matchId))return;reportedResults.add(matchId);const hs=v.scores.host,gs=v.scores.guest,result=hs===gs?'draws':(S.role==='host'?(hs>gs?'wins':'losses'):(gs>hs?'wins':'losses'));document.dispatchEvent(new CustomEvent('neon-match-result',{detail:{matchId,opponentUid:q.get('nxOpponent')||'',mode:'twin',result}}))}
   function broadcast(){if(hostGame&&hostConn&&hostConn.open)hostConn.send(publicState('guest'))}

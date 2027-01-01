@@ -226,9 +226,9 @@
     return b;
   }
   function start(joker = false) {
-    if (!S.maps) {   // the menu opens before the map and the questions: who is quicker waits here
-      S.phase = 'loading'; app.innerHTML = '<div class="fx-error" role="status">Harita ve sorular yükleniyor…</div>';
-      loaded.then(() => { if (S.phase === 'loading') start(joker); }, () => {}); return;
+    if (!S.maps) {   // the menu opens before the map and the questions: who is quicker waits on the button
+      const b = document.getElementById('fxPlay'); if (b) { b.disabled = true; b.textContent = 'HARİTA YÜKLENİYOR…'; }
+      loaded.then(() => { if (S.phase === 'menu' && (joker === true || b?.isConnected)) start(joker); }, () => {}); return;   // a joker earned with an ad is never lost
     }
     S.adJoker = joker === true;
     S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null; S.endNow = false;
