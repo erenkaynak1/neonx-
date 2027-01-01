@@ -18,14 +18,16 @@ export const assertSucceeds = (p) => p;
 export async function assertFails(p) { try { await p; } catch (e) { if (e.code === 'PERMISSION_DENIED') return e; throw e; } throw new Error('Reddedilmesi gereken iş kabul edildi'); }
 
 let no = 0;
-export const ref = (d, yol = '') => ({ d, yol: parca(yol).join('/'), get key() { return parca(yol).at(-1) ?? null; } });
-export const child = (r, yol) => ref(r.d, r.yol + '/' + yol);
+export const ref = (d, yol) => { if (yol === '' || /[.#$[\]]/.test(yol ?? '')) throw new Error('geçersiz yol: "' + yol + '"'); return yer(d, yol); };   // gerçek SDK gibi
+const yer = (d, yol = '') => ({ d, yol: parca(yol).join('/'), get key() { return parca(yol).at(-1) ?? null; } });
+export const child = (r, yol) => yer(r.d, r.yol + '/' + yol);
 export async function update(r, degisen) {
   const { db, auth, yonetici } = r.d; db.now = Date.now();
   if (yonetici) { for (const [k, v] of Object.entries(degisen)) { const ps = [...parca(r.yol), ...parca(k)]; db.data = koy(db.data, ps, clean(v, db.now, al(db.data, ps))); } return; }
   if (!db.update(auth, r.yol, degisen).ok) throw ret(r.yol);
 }
-export const set = (r, v) => update(ref(r.d), { [r.yol]: v });
+export const set = (r, v) => (r.yol ? update(yer(r.d), { [r.yol]: v }) : kokeYaz(r, v));
+const kokeYaz = async (r, v) => { const { db, auth, yonetici } = r.d; db.now = Date.now(); if (yonetici) db.data = clean(v, db.now); else if (!db.update(auth, '', { '': v }).ok) throw ret(''); };
 export const remove = (r) => set(r, null);
 export async function get(r) {
   const { db, auth, yonetici } = r.d; db.now = Date.now(); const s = yonetici ? { ok: true, val: al(db.data, parca(r.yol)) } : db.read(auth, r.yol, r.sorgu || {});

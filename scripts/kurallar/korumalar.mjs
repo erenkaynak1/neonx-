@@ -5,7 +5,7 @@ const GUN = 86400000, uzun = (n) => 'x'.repeat(n);
 
 /** f: '@firebase/rules-unit-testing' ve 'firebase/database' işlevleri · rules: kural dosyasının metni (ya da derlenmişi) */
 export async function korumalar(f, rules, projectId = 'demo-neonxi-korumalar') {
-  const { ref, get, set, update } = f, an = f.serverTimestamp();
+  const { get, set, update } = f, an = f.serverTimestamp(), ref = (d, yol) => (yol ? f.ref(d, yol) : f.ref(d));   // gerçek SDK boş yolu kabul etmez
   const env = await f.initializeTestEnvironment({ projectId, database: { rules } });
   const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).database();
   let sayi = 0;
