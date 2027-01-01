@@ -324,5 +324,6 @@
     } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; return false; }
   }
   window.NEON_HL = { refreshBoard: () => { if (S.screen === 'menu') fillBoard(); }, questions: QUESTIONS };
-  renderMenu(); loaded = load();
+  function init() { renderMenu(); loaded = load(); }
+  init();
 })();
