@@ -135,3 +135,9 @@ Bu depolardan kod ya da veri dosyası alınmadı, yalnız ölçümler kullanıld
 Son aksiyonun sonucu hesaplandıktan sonra sayaç azalır. Top el değiştirirse yeni hücumun hakkı korunur. Duran toplarda önceki kontra sona erer. Çevrim içi sürüm kodu da 0.10.1 oldu.
 
 Yukarıdaki geniş örneklem 0.10.0'a aittir. 0.10.1 için `node scripts/test_draft_xi_gerceklik.mjs` (tohum 7) ile 1.500 genel maçta 3,58 gol/maç ölçüldü. 2.880 plan maçında iki yöndeki kontra ve yüksek pres eşleşmeleri birleştirildiğinde kontra 73 galibiyet, 37 beraberlik ve 50 yenilgi aldı. Maç başına averajı +0,62 oldu. Bu sonuç tek bir test grubuna aittir.
+
+## 0.10.2 — Baskı altında kısa pas
+
+Kendi yarı sahasında kontra dışında en yakın rakip saha oyuncusu 2,5 m veya daha yakındaysa, pasörün vizyonu kısa pas tercihini etkiler. İlerideki oyuncunun rakibinden uzaklığı ve pas yolunun açıklığı değerlendirilir. Etki 15 m ilerleme ve 6,5 m boşlukta üst sınırına ulaşır. Pas isabet formülü ve taktik katsayıları değişmedi.
+
+128 eşlenmiş maç senaryosunda (Dengeli ile yüksek pres veya tiki-taka, sekiz kadro profili, iki takımın pasları) bu koşullardaki kısa pasların 0.10.1'de 592/1427'si, 0.10.2'de 675/1481'i ileride ve en yakın rakip saha oyuncusundan en az 4 m uzaktaki hedefe yöneldi. Bunlar pas tercihleri, başarılı pas sayısı değil.

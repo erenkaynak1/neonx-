@@ -7,7 +7,7 @@ import { CONTEST_PIVOT, makeRng, prob, bForBase, combineTactics, weightedC as we
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs?v=3';
 import { resolveCrossDuel } from './cross-duel.mjs?v=5';
 
-export const ENGINE_VERSION = '0.10.1';   // plan, shape and counter-tactic balance; a block of real width; offsides, second yellows
+export const ENGINE_VERSION = '0.10.2';   // plan, shape and counter-tactic balance; a block of real width; offsides, second yellows
 // 0.9.0 was reverted (#320), its number is not used again. 0.8.0: carrier movement, recycling, set pieces and shot accounting
 // 0.7.1: xG of every shot, fewer clean 1v1s, box shots, offside trap, box fouls, set pieces from the flag, fewer header attempts. 0.7: ratings by difficulty, stoppage time, set-piece / discipline rates, own goals, attribute and plan balance, side symmetry, cross duel re-centred
 // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
@@ -869,6 +869,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   function passTargets(side, h, kind) {
     const T = tac(side); const hr = rel(side, h.cur);
     const dirSide = dirOf(T);
+    // Under pressure, look for a free receiver through a clear passing lane.
+    const pressed = kind === 'short' && !st.counter && hr.y < PITCH_L / 2 && nearest(opp(side), h.cur)[1] <= 25;
     const cre = T.creativity === 'high' ? 1 : T.creativity === 'low' ? -1 : 0;
     const out = [];
     for (const m of active(side)) {
@@ -898,6 +900,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (dirSide === 'centre' && Math.abs(mr.x - PITCH_W / 2) <= COL_W) w *= 2;  // centre: the middle corridor
       // vision: better passers favour open, forward options (4.2)
       w = Math.trunc((w * (50 + h.a.vis)) / 100) + (open > 40 ? Math.trunc(h.a.vis) : 0);
+      if (pressed) {
+        // Actual separation matters for the first touch, even for a well-positioned player.
+        const progress = clamp(mr.y - hr.y, 0, 150);
+        const space = Math.trunc(clamp(od - 30, 0, 35) * progress / 150);
+        const laneRisk = Math.max(0, 25 - lane);
+        const read = clamp(h.a.vis, 0, 100);
+        w = Math.trunc(w * (10000 + read * (space - laneRisk)) / 10000);
+      }
       // a plan that asks for a corridor still plays into it when the lane is tight (retain some preference while respecting blockers)
       const istenen = dirSide && dirSide !== 'centre' && onDirSide(dirSide, Math.sign(mr.x - PITCH_W / 2)) && Math.abs(mr.x - PITCH_W / 2) > COL_W / 2;
       // … and a wings plan commits fewer men centrally, so its central lanes are more crowded (lane counts twice)

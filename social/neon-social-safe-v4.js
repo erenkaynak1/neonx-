@@ -31,7 +31,7 @@ const state={
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Draft XI players meet only on the same match engine (see DRAFT_XI_ENGINE in neon-social.js; keep both equal)
-const DRAFT_XI_ENGINE='0.10.1';
+const DRAFT_XI_ENGINE='0.10.2';
 const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
 // … and on the same player pool (DRAFT_XI_POOL there)
 const DRAFT_XI_POOL='NeonXI-20261231';

@@ -27,7 +27,7 @@ const BAD_NAME_MSG='Bu oyuncu adı uygun değil. Başka bir ad dene.';
 // Draft XI online: both phones play the match from one seed, each with its own engine, so only players on the same engine
 // may meet. The store app carries its own copy of the game and can be older than the site: the engine version is part of
 // the queue name. Must equal ENGINE_VERSION in draft-xi/engine/match.mjs (scripts/test_draft_xi_online.cjs checks it).
-const DRAFT_XI_ENGINE='0.10.1';
+const DRAFT_XI_ENGINE='0.10.2';
 const queueName=mode=>mode==='draftxi'?`draftxi_${DRAFT_XI_ENGINE.replace(/\./g,'_')}`:mode;
 // The same holds for the player pool (POOL_VERSION in draft-xi/data/havuz-neon.mjs): with different pools the match was
 // refused only in the room, after both players had been paired.
