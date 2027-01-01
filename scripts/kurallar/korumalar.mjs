@@ -125,10 +125,16 @@ export async function korumalar(f, rules, projectId = 'demo-neonxi-korumalar') {
 
     // ── ortak alanlar: oturumsuz, askıdaki ve yeni ad seçmemiş oyuncu giremez; bakımda yalnız yönetici yazar ──
     const bakim = (acik) => env.withSecurityRulesDisabled((c) => set(ref(c.database(), 'gameControl/settings/maintenance'), acik));
-    for (const y of ['rooms/oda', 'reverseXI/rooms/oda', 'social/parties/p1', 'social/partyPending/p1', 'social/partyRoomLeases/xox/K1', 'social/matchQueues/xox', 'social/universalQueuesV2/en11']) {
+    for (const y of ['rooms/oda', 'reverseXI/rooms/oda', 'social/partyPending/p1', 'social/partyRoomLeases/xox/K1', 'social/matchQueues/xox', 'social/universalQueuesV2/en11']) {
       for (const u of ['ali', 'donmus', 'affedilen', 'uslu']) { await yazar(u, y, { deneme: u }); await okur(u, y); } for (const u of ['kacak', 'bekleyen', null]) { await yazamaz(u, y, { deneme: 1 }); await yazamaz(u, y, null); await okuyamaz(u, y); } await yazamaz('adli', y, { deneme: 1 });
       await bakim(true); await yazamaz('ali', y, { deneme: 1 }); await yazar('patron', y, { deneme: 1 });
     }
+    // ── parti: var olan partiyi yalnız lideri (veli) ya da üyesi (ali) değiştirir; yeni partiyi oturumu açık herkes kurar ──
+    for (const u of ['ali', 'veli']) { await yazar(u, 'social/parties/p1', { deneme: u }); await yazar(u, 'social/parties/p1', null); await okur(u, 'social/parties/p1'); }
+    for (const u of ['can', 'donmus', 'affedilen', 'uslu']) { await yazamaz(u, 'social/parties/p1', { deneme: u }); await yazamaz(u, 'social/parties/p1', null); await yazamaz(u, 'social/parties/p1/leaderUid', u); await okur(u, 'social/parties/p1'); await yazar(u, 'social/parties/p9', { leaderUid: u }); }
+    for (const u of ['kacak', 'bekleyen', null]) { await yazamaz(u, 'social/parties/p1', { deneme: 1 }); await yazamaz(u, 'social/parties/p1', null); await okuyamaz(u, 'social/parties/p1'); }
+    await yazamaz('adli', 'social/parties/p9', { leaderUid: 'adli' });
+    await bakim(true); await yazamaz('ali', 'social/parties/p1', { deneme: 1 }); await yazamaz('patron', 'social/parties/p1', { deneme: 1 }); await bakim(false);
     await yazamaz('adli', 'social/partyInvites/can/p9', { fromUid: 'adli' }); await yazar('uslu', 'social/partyInvites/can/p9', { fromUid: 'uslu' }); await bakim(true); await yazamaz('ali', 'social/partyInvites/can/p9', { fromUid: 'ali' }); await yazar('patron', 'social/partyInvites/can/p9', { fromUid: 'patron' });
 
     // ── şikâyet: kendi adına, bir kez; yazan bile geri okuyamaz ──
