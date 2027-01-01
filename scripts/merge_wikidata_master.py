@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +36,7 @@ MASTER = ROOT / "side-games" / "data" / "master" / "transfermarkt-players.json"
 META = ROOT / "side-games" / "data" / "master" / "transfermarkt-meta.json"
 SUPPLEMENT = ROOT / ".tmp-wikidata" / "wikidata-supplement.json"
 WORLD_CUPS = ROOT / ".tmp-wikidata" / "world-cups.json"  # from build_world_cups.py (optional)
+KANIT = ROOT / "scripts" / "oyuncu_verisi" / "kanit-milli.json"  # World Cup squads and international goals, from open data
 INFOBOX = ROOT / ".tmp-wikipedia" / "infobox.json"  # from build_wikipedia_infobox.py (optional)
 REEP = ROOT / ".tmp-reep" / "links.json"  # from build_reep_links.py (optional)
 
@@ -61,6 +63,42 @@ COUNTRY_FIX = {
     "Kingdom of Portugal": "Portugal", "Kingdom of Belgium": "Belgium", "Kingdom of Denmark": "Denmark",
     "Kingdom of Sweden": "Sweden", "Kingdom of Norway": "Norway", "Kingdom of Hungary": "Hungary",
 }
+
+
+def published() -> dict[str, dict[str, Any]]:
+    """The pool in the last commit, by player ID: what the games show now. Empty outside a git checkout."""
+    r = subprocess.run(["git", "show", f"HEAD:{MASTER.relative_to(ROOT).as_posix()}"], cwd=ROOT, capture_output=True)
+    return {str(p["id"]): p for p in json.loads(r.stdout)} if r.returncode == 0 else {}
+
+
+def career_layer() -> dict[str, str]:
+    """{player ID: birth date} of the shared career numbers. Three games find a player's numbers by ID and birth date together."""
+    return {str(r[0]): r[1] for f in sorted(MASTER.parent.glob("career-v1/part-*.json")) for r in json.loads(f.read_text(encoding="utf-8"))}
+
+
+def pick_birth(wd: dict[str, Any], proof: dict[str, Any] | None, old: dict[str, Any] | None, career: str | None = None) -> str | None:
+    """Wikidata can carry two birth dates for one player. The one his career numbers are filed under, else the one a World Cup squad
+    list confirms, else the one already published, else the earliest."""
+    options = [b[:10] for b in wd.get("birth_dates") or [wd.get("birth_date")] if b]
+    published_date = old.get("birth_date") if old else None
+    for b in (career, *((proof or {}).get("dk") or {}).get("dogum", {}).values(), published_date):
+        if b in options:
+            return b
+    return wd.get("birth_date")
+
+
+def pick_country(proof: dict[str, Any] | None, old: dict[str, Any] | None, wikidata: str | None) -> str | None:
+    """Country for a player Transfermarkt has none for. The World Cup squads he was in decide; a player of two countries (Altafini) keeps the
+    published one. Wikidata's figures come last: for Izet Hajrović it has one match for Switzerland and no number for Bosnia."""
+    from duzelt import tek_ulke  # here, not above: duzelt.py imports first_team from this file
+    from ortak import tm_ulkeleri, ulke_esit
+    dk = (proof or {}).get("dk")
+    if not dk or dk["eslesme"] == "ad+ülke, doğum farklı":
+        return wikidata
+    when = f"{dk['yil'][-1]}-07-01"; before = (old or {}).get("nationality")
+    if before and any(ulke_esit(before, c) for team in dk["takim"] for c in tm_ulkeleri(team, when)):
+        return before
+    return tek_ulke(dk["takim"], when) or wikidata
 
 
 def same_person(row: dict[str, Any], wd: dict[str, Any], wd_countries: set[str]) -> bool:
@@ -172,13 +210,20 @@ DISSOLVED = {"Soviet Union", "Yugoslavia", "Kingdom of Yugoslavia", "Socialist F
 
 
 def national_country(nats: list[dict[str, Any]], teams: dict[str, Any]) -> str | None:
-    """Country of the senior national team he played most for; None for a dissolved state or when nothing is known."""
+    """Country of the senior national team he played most for; None for a dissolved state or when nothing is known.
+
+    A few matches for one country say nothing while another country's spell has no number (Izet Hajrović: Switzerland 1, Bosnia blank)."""
     apps: dict[str, int] = {}
+    blank: set[str] = set()
     for s in nats:
         m = re.match(r"^(.+?) (men's )?national (association )?(football|soccer) team$", teams.get(s["team"], {}).get("label") or "", re.I)
         if m and (s.get("apps") is None or s["apps"] > 0):
             apps[m.group(1)] = apps.get(m.group(1), 0) + (s.get("apps") or 0)
+            if s.get("apps") is None:
+                blank.add(m.group(1))
     if not apps:
+        return None
+    if max(apps.values()) < 10 and any(apps[c] < max(apps.values()) for c in blank):
         return None
     # Successor teams often repeat one total (Yugoslavia 10, Serbia 10). A tie must not depend on the order of the query result.
     top = [c for c in apps if apps[c] == max(apps.values())]
@@ -326,11 +371,13 @@ def cross_check_infoboxes(master: list[dict[str, Any]], stats: dict[str, Any]) -
 def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats: dict[str, Any]) -> None:
     """Birth date and height by majority of Transfermarkt, Wikidata, Wikipedia (height) and Reep.
 
-    Transfermarkt stays unless at least two other sources agree with each other and not with it; gaps are
-    filled when one other source has a value (two must agree when they are available)."""
+    Height: Transfermarkt stays unless at least two other sources agree with each other and not with it; gaps are
+    filled when one other source has a value (two must agree when they are available).
+    Birth date: Transfermarkt always stays. Reep takes its Transfermarkt links from Wikidata, so those two agreeing is one source, not
+    two, and where World Cup squads can judge (career layer, 33 players) they side with Transfermarkt 28 times, with Wikidata 4 times."""
     reep = json.loads(REEP.read_text())["by_tm"] if REEP.exists() else {}
     boxes = json.loads(INFOBOX.read_text(encoding="utf-8")).get("players", {}) if INFOBOX.exists() else {}
-    xs = {"birth_confirmed": 0, "birth_fixed": 0, "birth_filled": 0, "height_confirmed": 0, "height_fixed": 0, "height_filled": 0}
+    xs = {"birth_confirmed": 0, "birth_kept": 0, "birth_filled": 0, "height_confirmed": 0, "height_fixed": 0, "height_filled": 0}
     for row in master:
         q, r = row.get("wikidata_id"), reep.get(str(row.get("id")), {})
         wd = players.get(q, {}) if q else {}
@@ -339,10 +386,7 @@ def cross_check_bio(master: list[dict[str, Any]], players: dict[str, Any], stats
         tm = row.get("birth_date")
         if others:
             if tm and len(tm) >= 10:
-                if tm[:10] in others:
-                    xs["birth_confirmed"] += 1
-                elif len(others) == 2 and others[0] == others[1]:
-                    row["birth_date"] = others[0]; xs["birth_fixed"] += 1
+                xs["birth_confirmed" if tm[:10] in (*others, *wd.get("birth_dates", [])) else "birth_kept"] += 1
             elif len(set(others)) == 1:
                 row["birth_date"] = others[0]; xs["birth_filled"] += 1
         # height (cm)
@@ -368,6 +412,8 @@ def main() -> None:
     known_countries = {r.get("nationality") for r in master if r.get("nationality")}
     country = lambda q: (lambda l: COUNTRY_FIX.get(l, l))(labels.get(q, "")) or None
 
+    proof = json.loads(KANIT.read_text(encoding="utf-8"))["oyuncular"] if KANIT.exists() else {}
+    before, career = published(), career_layer()
     stats = {"matched": 0, "club_count": 0, "career_stats": 0, "filled": 0, "added": 0}
     master_ids = set()
     known_qids = {r.get("wikidata_id") for r in master if r.get("wikidata_id")}  # makes re-runs idempotent
@@ -413,12 +459,14 @@ def main() -> None:
         nt = s["national_country"] if s["national_country"] in known_countries else None
         if not row.get("nationality"):
             nat = nt or next((country(c) for c in [*wd.get("nationality", []), *wd.get("citizenship", [])] if country(c) in known_countries), None)
+            nat = pick_country(proof.get(str(row["id"])), before.get(str(row["id"])), nat)
             if nat:
                 row["nationality"] = nat; stats["nationality_filled"] = stats.get("nationality_filled", 0) + 1
-        elif nt and not row.get("national_team") and nt != row["nationality"]:
+        elif nt and not row.get("national_team") and (nt := pick_country(proof.get(str(row["id"])), row, nt)) != row["nationality"]:
             row["national_team"] = nt; stats["national_team_filled"] = stats.get("national_team_filled", 0) + 1
         for field, value in (("international_caps", s["international_caps"]), ("international_goals", s["international_goals"]),
-                             ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None), ("birth_date", wd.get("birth_date"))):
+                             ("height_cm", wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None),
+                             ("birth_date", pick_birth(wd, proof.get(str(row["id"])), before.get(str(row["id"])), career.get(str(row["id"]))))):
             if row.get(field) in (None, 0) and value:
                 if field == "international_goals" and value > (row.get("international_caps") or 0):
                     continue  # goals can't outnumber the caps they were scored in
@@ -454,12 +502,14 @@ def main() -> None:
         recognition = round((s["international_caps"] or 0) * 0.75 + math.sqrt(apps) * 2.5 + (s["club_count"] or 0) * 5
                             + (wd.get("sitelinks") or 0) * 2.2, 2)
         pid = int(tm) if tm.isdigit() else LEGEND_ID_BASE + int(q[1:])
+        chosen = pick_country(proof.get(str(pid)), before.get(str(pid)), nat)
+        nat, nt = chosen, nt if chosen == nat else chosen
         added.append({
             "id": pid, "name": name, "slug": None,
             "status": "unknown" if s["open_spell"] and s["last_year"] >= datetime.now().year - 1 else "legend",
             "recognition_score": recognition, "nationality": nat, "national_team": nt,
             "current_club": None, "current_league": None, "position": position, "sub_position": sub, "foot": None,
-            "birth_date": wd.get("birth_date"), "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None, "weight_kg": None,
+            "birth_date": pick_birth(wd, proof.get(str(pid)), before.get(str(pid)), career.get(str(pid))), "height_cm": wd.get("height_cm") if 140 <= (wd.get("height_cm") or 0) <= 220 else None, "weight_kg": None,
             "club_ids": [], "clubs": s["career_clubs"], "leagues": [], "club_count": s["club_count"], "trophies": None,
             "career_goals": s["career_goals"], "career_assists": None, "career_appearances": s["career_appearances"],
             "career_yellow_cards": None, "career_red_cards": None,

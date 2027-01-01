@@ -117,6 +117,40 @@ class Birlestirme(unittest.TestCase):
         self.assertFalse(f("Luís Esteves", "1998-04-09", "Portugal", "Luís Esteves", "2002-01-01", {"Portugal"}), "aynı adlı başka biri olabilir")
         self.assertFalse(f("Nikita Lobov", "2005-07-21", "Russia", "Masato Otomo", "2005-07-22", {"Russia"}), "bambaşka ad")
 
+    def test_wikidata_iki_dogum_tarihi(self):
+        # Rummenigge: Wikidata'da 25 Eylül ve 25 Kasım. Kadro kaydı varsa o, yoksa yayımlanmış olan, o da yoksa en erken tarih
+        wd = {"birth_dates": ["1955-09-25", "1955-11-25"], "birth_date": "1955-09-25"}; eski = {"birth_date": "1955-11-25"}
+        self.assertEqual(M.pick_birth(wd, {"dk": {"dogum": {"fjelstul": "1955-09-25"}}}, eski), "1955-09-25")
+        self.assertEqual(M.pick_birth(wd, {"dk": {"dogum": {"fjelstul": "1955-10-01"}}}, eski), "1955-11-25")
+        self.assertEqual(M.pick_birth(wd, None, eski), "1955-11-25")
+        self.assertEqual(M.pick_birth(wd, None, {"birth_date": "1950-01-02"}), "1955-09-25")   # eski tarih Wikidata'dan kalkmış
+        self.assertEqual(M.pick_birth(wd, {"dk": {"dogum": {"fjelstul": "1955-09-25"}}}, eski, "1955-11-25"), "1955-11-25")   # kariyer sayıları bu tarihe bağlı
+        self.assertEqual(M.pick_birth({"birth_date": None}, None, eski), None)
+
+    def test_transfermarkt_dogum_tarihi_kalir(self):
+        # Gvardiol 23 Ocak 2002 doğumlu. Wikidata ve ondan türeyen Reep 23 Haziran diyor: iki ses değil, tek ses
+        import tempfile
+        oyuncu = {"id": 475959, "name": "Josko Gvardiol", "birth_date": "2002-01-23", "height_cm": 185, "wikidata_id": "Q1"}; eski, kutu = M.REEP, M.INFOBOX
+        with tempfile.TemporaryDirectory() as y:
+            M.REEP, M.INFOBOX = Path(y) / "links.json", Path(y) / "yok.json"
+            M.REEP.write_text(json.dumps({"by_tm": {"475959": {"dob": "2002-06-23"}}}), encoding="utf-8")
+            try:
+                st = {}; M.cross_check_bio([oyuncu], {"Q1": {"birth_date": "2002-06-23", "birth_dates": ["2002-06-23"]}}, st)
+            finally:
+                M.REEP, M.INFOBOX = eski, kutu
+        self.assertEqual(oyuncu["birth_date"], "2002-01-23"); self.assertEqual((st["bio"]["birth_kept"], st["bio"]["birth_confirmed"]), (1, 0))
+
+    def test_iki_ulkede_oynayan(self):
+        K = oku(KANIT)["oyuncular"]
+        self.assertEqual(M.pick_country(K["74996"], None, "Switzerland"), "Bosnia-Herzegovina")         # Hajrović: 2014 kadrosu Bosna
+        self.assertEqual(M.pick_country(K["31571"], {"nationality": "Italy"}, "Brazil"), "Italy")       # Altafini: 1958 Brezilya, 1962 İtalya; yayımlanan kalır
+        self.assertEqual(M.pick_country(K["50816"], {"nationality": "Italy"}, "Argentina"), "Italy")    # Sívori: 1962 İtalya kadrosu
+        self.assertEqual(M.pick_country(None, {"nationality": "Italy"}, "Argentina"), "Argentina")      # kadro kaydı yoksa karışmaz
+        T = {"1": {"label": "Switzerland men's national football team"}, "2": {"label": "Bosnia and Herzegovina men's national football team"}}
+        self.assertIsNone(M.national_country([{"team": "1", "apps": 1}, {"team": "2", "apps": None}], T))
+        self.assertEqual(M.national_country([{"team": "1", "apps": 80}, {"team": "2", "apps": None}], T), "Switzerland")
+        self.assertEqual(M.national_country([{"team": "1", "apps": None}], T), "Switzerland")
+
     def test_bolge_takimi_milli_mac_sayilmaz(self):
         for ad in ("Catalonia", "Basque Country", "Galicia", "Brittany", "League of Ireland XI"):
             self.assertTrue(M.REGIONAL_TEAM.search(ad), ad)

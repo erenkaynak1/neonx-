@@ -331,7 +331,9 @@ def main() -> None:
         # Haftalık yenileme yeni oyuncular getirir: P1'de küçük bir pay bırakılır, P0'da bırakılmaz. PR'larda pay yoktur.
         pay = (lambda n, az: max(az, int(n * 0.05))) if arg.haftalik and sv == "P1" else (lambda n, az: 0)
         if t and sv in ("P0", "P1") and (say[k]["hepsi"] > t["hepsi"] + pay(t["hepsi"], 10) or say[k]["taninan"] > t["taninan"] + pay(t["taninan"], 3)):
-            kotu.append(f"{k} {ac}: {t['hepsi']} → {say[k]['hepsi']} (tanınan {t['taninan']} → {say[k]['taninan']})")
+            ornek = sorted(d.bulgu[k], key=lambda x: (x[0] not in tan, -(dizin.get(x[0], {}).get("recognition_score") or 0)))[:12]   # tanınanlar önce
+            kotu.append(f"{k} {ac}: {t['hepsi']} → {say[k]['hepsi']} (tanınan {t['taninan']} → {say[k]['taninan']})"
+                        + "".join(f"\n    · {i} {dizin.get(i, {}).get('name') or ''}: {x}" for i, x in ornek))
     ihlal = defaultdict(set)
     for k, l in d.bulgu.items():
         for i, _ in l:
