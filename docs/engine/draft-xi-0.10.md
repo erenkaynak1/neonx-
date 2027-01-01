@@ -17,8 +17,9 @@ Maç süresi, maç öncesi ekranlar, izleme tasarımı, oyuncu puanları ve ayar
 | Presin "geri pas" tetiği, top el değiştirince rakibin eski pasörüne bakıyordu. Tetiklerin %41–44'ü bu yüzden yanlıştı | Yalnız takım arkadaşının geri pası tetikler |
 | Kırmızı kartların üçte ikisi, sarılı oyuncunun pres faulünden geliyordu | Sarılı oyuncu preste de kendini tutar |
 | Seçilen hücum yönünün bedeli yoktu | Rakip bunu bekler, o koridora pas biraz zorlaşır |
+| Dar blok ceza sahasını kalabalıklaştırınca ortaların yalnız %16'sı bir takım arkadaşını buluyordu | Hava topu eşiği yeni kalabalığa göre ayarlandı, kafa vuruşu biraz zorlaştı |
 
-Dar blokta pozisyon azaldığı için şut isteği ve vuruş çıtaları yeniden ayarlandı. Ayar ekranındaki açıklamalar yeni sayılarla güncellendi.
+Dar blokta pozisyon azaldığı için şut isteği, vuruş çıtaları ve korner payı yeniden ayarlandı. Ayar ekranındaki açıklamalar yeni sayılarla güncellendi.
 
 ## Ölçümler
 
@@ -28,18 +29,20 @@ Hepsi bilgisayarda oynatılan maçlardır, gerçek oyuncuların maçları değil
 
 | Ölçü | 0.8.0 (12.000 maç) | 0.10.0 (50.000 maç) | Gerçek |
 |---|---:|---:|---:|
-| Gol / maç | 3,42 | 3,34 | 2,79 |
-| Beraberlik | %20,0 | %20,9 | %25,0 |
-| Farkı 4 ve üstü | %13,0 | %11,5 | %6,3 |
-| Şut / takım | 12,1 | 12,2 | 12,3 |
-| İsabetli şut / takım | 4,9 | 4,6 | 4,4 |
-| Ofsayt / takım | 3,50 | 2,24 | 1,55 |
+| Gol / maç | 3,42 | 3,36 | 2,79 |
+| Beraberlik | %20,0 | %20,4 | %25,0 |
+| Farkı 4 ve üstü | %13,0 | %11,4 | %6,3 |
+| Şut / takım | 12,1 | 12,4 | 12,3 |
+| İsabetli şut / takım | 4,9 | 4,8 | 4,4 |
+| Ofsayt / takım | 3,50 | 2,23 | 1,55 |
 | Kırmızı kart / maç | 0,56 | 0,41 | 0,20 |
 | Korner / takım | 3,9 | 4,65 | 4,9 |
 | Orta / takım | 7,5 | 9,4 | 17,7 |
+| Orta isabeti | %19,2 | %22,1 | %24 |
+| Golde kafa vuruşunun payı | %15,7 | %18,3 | — |
 | Pas isabeti | %76,0 | %75,7 | %83,7 |
 
-İki takım da "Dengeli" planla oynayınca gol 3,05'ten 2,81'e iner.
+İki takım da "Dengeli" planla oynayınca gol 3,05'ten 2,58'e iner (320 maç, hata payı ±0,17).
 
 ### Hazır planlar (11.520 maç, kadrolar yer değiştirerek)
 
@@ -47,12 +50,12 @@ Satırdaki planın sütundakine karşı averajı. Her hücrede hata payı yakla�
 
 | 0.10.0 | dengeli | tikitaka | kontra | kanat | pres | otobüs | Ortalama puan (0.8.0) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| dengeli | — | −0,80 | +0,06 | −0,07 | −0,68 | −0,18 | 1,19 (1,16) |
-| tikitaka | +0,74 | — | +0,04 | +0,51 | −0,36 | −0,58 | 1,44 (1,37) |
-| kontra | −0,03 | −0,14 | — | −0,37 | +0,11 | +0,01 | 1,32 (1,40) |
-| kanat | 0,00 | −0,53 | +0,39 | — | −0,35 | +0,21 | 1,32 (1,25) |
-| pres | +0,69 | +0,25 | −0,33 | +0,42 | — | −0,47 | 1,47 (1,47) |
-| otobüs | +0,10 | +0,32 | −0,03 | −0,33 | +0,49 | — | 1,40 (1,68) |
+| dengeli | — | −0,71 | +0,18 | −0,15 | −0,54 | −0,03 | 1,24 (1,16) |
+| tikitaka | +0,84 | — | −0,02 | +0,47 | −0,60 | −0,61 | 1,39 (1,37) |
+| kontra | −0,15 | −0,16 | — | −0,47 | +0,31 | −0,08 | 1,30 (1,40) |
+| kanat | +0,06 | −0,30 | +0,19 | — | −0,48 | +0,55 | 1,39 (1,25) |
+| pres | +0,88 | +0,26 | −0,28 | +0,48 | — | −0,38 | 1,48 (1,47) |
+| otobüs | +0,13 | +0,41 | +0,03 | −0,36 | +0,63 | — | 1,45 (1,68) |
 
 Artık her planı yenen en az bir plan var. Planlar bilerek eşitlenmedi: "Dengeli" hâlâ en zayıfı, çünkü hiçbir üstünlük seçmez.
 
@@ -62,35 +65,35 @@ Artık her planı yenen en az bir plan var. Planlar bilerek eşitlenmedi: "Denge
 
 | Seçim | Rakip | Ek averaj |
 |---|---|---:|
-| Kanatları kapat | Kanatlardan hücum | +0,36 |
-| Merkezden hücum | Kanatları kapatan takım | +0,34 |
-| Kanatlardan hücum | Merkezi kapatan takım | +0,32 |
-| Merkezi kapat | Merkezden hücum | +0,28 |
-| Kontra | Yüksek hat | +0,19 |
-| Alçak hat | Kontra | +0,14 |
+| Kanatları kapat | Kanatlardan hücum | +0,35 |
+| Merkezden hücum | Kanatları kapatan takım | +0,35 |
+| Kanatlardan hücum | Merkezi kapatan takım | +0,31 |
+| Merkezi kapat | Merkezden hücum | +0,31 |
+| Kontra | Yüksek hat | +0,20 |
+| Alçak hat | Kontra | +0,15 |
 
-Tek ayarların en güçlüsü artık +0,11 ("Kontra"), en zayıfı −0,13 ("Hücum yönü: Dengeli"). 0.8.0'da uçlar +0,31 ve −0,19'du.
+Tek ayarların en güçlüsü artık +0,12 ("Kontra"), en zayıfı −0,14 ("Hücum yönü: Dengeli"). 0.8.0'da uçlar +0,31 ve −0,19'du.
 
 ### Dizilişler
 
-17 dizilişin averaj dağılımı (standart sapma) 0,46'dan 0,26'ya indi. En iyiler 3-5-2 (+0,47) ve 4-1-2-1-2 (+0,46), en zayıf 4-5-1 (−0,42, önce −0,88).
+17 dizilişin averaj dağılımı (standart sapma) 0,46'dan 0,25'e indi. En iyiler 3-5-2 ve 4-1-2-1-2 (+0,44), en zayıf 4-5-1 (−0,36, önce −0,88).
 
 ### Kırmızı kart (5.000 senaryo; aynı maç bir kez on bir kişi, bir kez eksik oynanır)
 
 | Kim atıldı | Eksik takımın golü | Rakibin golü | Kazanma oranı |
 |---|---:|---:|---:|
-| Hepsi | ×0,67 | ×1,27 | %38,9 → %28,2 |
-| Stoper | ×0,66 | ×1,30 | %39,6 → %26,2 |
-| Orta saha | ×0,72 | ×1,05 | %37,9 → %30,5 |
-| Forvet, kanat | ×0,71 | ×1,05 | %37,0 → %31,0 |
-| Kaleci | ×0,62 | ×2,36 | %39,2 → %18,4 |
-| İki oyuncu | ×0,50 | ×1,65 | %42,4 → %26,4 |
+| Hepsi | ×0,69 | ×1,32 | %38,3 → %28,5 |
+| Stoper | ×0,70 | ×1,29 | %38,5 → %28,0 |
+| Orta saha | ×0,70 | ×1,16 | %38,5 → %30,0 |
+| Forvet, kanat | ×0,76 | ×0,96 | %35,5 → %31,7 |
+| Kaleci | ×0,62 | ×2,43 | %38,4 → %19,6 |
+| İki oyuncu | ×0,50 | ×1,55 | %41,2 → %24,4 |
 
 ### Güç farkı (6.000 maç; bütün özelliklere puan eklenir)
 
 | Ek puan | +0 | +2 | +4 | +6 | +8 | +10 |
 |---|---:|---:|---:|---:|---:|---:|
-| Kazanma | %36,4 | %46,3 | %59,0 | %65,8 | %77,0 | %83,4 |
+| Kazanma | %37,3 | %45,7 | %57,0 | %71,4 | %74,7 | %84,6 |
 
 İyi kadro belirgin biçimde daha çok kazanır, zayıf kadronun da şansı kalır.
 
@@ -123,6 +126,6 @@ node scripts/test_draft_xi_motor_altin.mjs                        # sürüm artm
 
 - [datasets/football-datasets](https://github.com/datasets/football-datasets) (16e062d, lig verisi PDDL): beş büyük lig, 2016-17 ile 2025-26 arası, 17.937 maç. Gol, şut, kart, korner, beraberlik, fark.
 - [SkillCorner/opendata](https://github.com/SkillCorner/opendata) (4340d27, MIT): Avustralya ligi, 20 maç. Ofsayt, pas isabeti, blok genişliği.
-- [ZOXEXIVO/open-football](https://github.com/ZOXEXIVO/open-football) (553796f, Apache-2.0) `calibration.md`: orta sayısı (1.140 Premier Lig maçı; dosya FotMob'u kaynak gösteriyor, ayrıca doğrulanmadı).
+- [ZOXEXIVO/open-football](https://github.com/ZOXEXIVO/open-football) (553796f, Apache-2.0) `calibration.md`: orta sayısı ve isabeti (1.140 Premier Lig maçı; dosya FotMob'u kaynak gösteriyor, ayrıca doğrulanmadı).
 
 Bu depolardan kod ya da veri dosyası alınmadı, yalnız ölçümler kullanıldı.

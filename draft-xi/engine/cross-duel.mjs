@@ -40,7 +40,7 @@ export const CROSS_BALANCE = Object.freeze({
   claimB: 100,          // keeper claim difficulty (0.7: 1700 → 100, see above)
   comeSix: 6000,        // he comes for a six-yard-box ball he expects to take this often (/10 000)…
   comeOut: 8000,        // …and further out only when he is clearly the master of it
-  aerialB: 1450,        // attacker header vs his marker (0.7: 2050 → 1450, see above)
+  aerialB: 700,         // attacker header vs his marker (0.7: 2050 → 1450, see above; 0.10: → 700, the 40 m block puts more men around the landing point and a team-mate met only 15 % of crosses)
   freeB: 500,           // a free header (nobody got to him): he still has to meet it cleanly
   qHeader: 30,          // % of (q − 500) added to the attacker in the duel
 });
@@ -272,7 +272,7 @@ function clearance(c, plan, clearer, at, clean) {
   const dist = clamp(120 + Math.trunc((power * 25) / 100) + (clean ? 60 : -80), 90, 420);
   const lat = at.x < GOAL_X ? -1 : 1;
   const [dx, dy] = clean ? DIR16[[3, 2][rng.int(2)]] : DIR16[[5, 4, 3][rng.int(3)]];   // up-field, wide (clean) or central
-  const cornerP = at.y > 985 ? (clean ? 4500 : 6500) : at.y > 940 ? (clean ? 3000 : 5000) : 1800;
+  const cornerP = at.y > 985 ? (clean ? 5200 : 7000) : at.y > 940 ? (clean ? 3700 : 5700) : 2200;   // 0.10: 4500/6500, 3000/5000, 1800 (fewer duels end in a clearance now; corners stay at 4.6 a team)
   const corner = rng.roll() < cornerP;
   return {
     corner, clean, dist,

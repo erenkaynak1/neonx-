@@ -5,7 +5,7 @@
 // fouls/cards, set pieces, second balls, deterministic seeded RNG and an event log as the only output.
 import { CONTEST_PIVOT, makeRng, prob, bForBase, combineTactics, weightedC as weighted, hash, pickWeighted } from './core.mjs?v=2';
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs?v=3';
-import { resolveCrossDuel } from './cross-duel.mjs?v=4';
+import { resolveCrossDuel } from './cross-duel.mjs?v=5';
 
 export const ENGINE_VERSION = '0.10.0';   // plan, shape and counter-tactic balance; a block of real width; offsides, second yellows
 // 0.9.0 was reverted (#320), its number is not used again. 0.8.0: carrier movement, recycling, set pieces and shot accounting
@@ -35,7 +35,7 @@ const REF = {
   // 0.5: ×1.1 with the flatter finishing slope (K.shot 72)
   // 0.7: in the box 2880 → 3400 (10 % of such shots scored, real ~14 %), one on one 3450 → 5000 (14 %, real ~35 %), long
   // shots 2500 → 2300 with their accuracy 3000 → 3900 (21 % on target, real ~30 %); direct free kicks 1760 → 1500
-  goalB: bForBase(3800) - 20, goalHeadB: bForBase(2110) - 20, goalOneB: bForBase(5000) - 20, goalOutB: bForBase(2550) - 20,   // 0.10: in the box 3400 → 3800, from outside 2300 → 2550 (the narrower block gives fewer chances)
+  goalB: bForBase(3800) - 20, goalHeadB: bForBase(1800) - 20, goalOneB: bForBase(5000) - 20, goalOutB: bForBase(2550) - 20,   // 0.10: in the box 3400 → 3800, from outside 2300 → 2550 (the narrower block gives fewer chances); headers 2110 → 1800 (there are more of them, cross-duel.mjs aerialB)
   penB: bForBase(7600), interceptB: bForBase(3800), blockB: bForBase(2000), crossBlockB: bForBase(2500),
   fkWallB: bForBase(2200), fkOnB: bForBase(3000), fkGoalB: bForBase(1500),
 };
@@ -784,10 +784,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (z.row <= 3) opts = [['short', 70], ['long', 14], ['carry', 13], ['dribble', 3]];   // 0.5: more passing, fewer take-ons (passes ~330 → real ~450 a team)
     else if (z.row === 4) opts = [['short', 68], ['long', 5], ['through', 3], ['carry', 15], ['dribble', 4], ['shotOut', 4]];
     // 0.5: through on goal around the penalty spot (a run stops there now): he shoots rather than walking it in
-    else if (box) opts = dist(h.cur, goalPt(side)) < 130 ? [['shotIn', 40], ['short', 75], ['dribble', 12]] : [['shotIn', 28], ['short', 79], ['dribble', 12]];   // 0.10: all shot weights ×1.33 (a team shot 8.9 times against the narrower block, real 12.3). 0.7.1: 17/12 → 30/21 (shots from inside the box were 35 % of all, real ~50 %; a team shot 10.5 times, real 12–14)   // 0.5: shot weights ×0.75 (shots were ~14.5 a team, real ~12.5)
-    else if (wing) opts = [['short', 52], ['dribble', 9], ['cross', 32], [z.row === 6 ? 'shotIn' : 'shotOut', z.row === 6 ? 20 : 13], ['carry', 10]];   // 0.5: wide men cut in and shoot; fewer automatic crosses. 0.7: or carry it inside (a carry heads for goal)
+    else if (box) opts = dist(h.cur, goalPt(side)) < 130 ? [['shotIn', 36], ['short', 75], ['dribble', 12]] : [['shotIn', 25], ['short', 79], ['dribble', 12]];   // 0.10: all shot weights ×1.2 (a team shot 8.9 times against the narrower block, real 12.3). 0.7.1: 17/12 → 30/21 (shots from inside the box were 35 % of all, real ~50 %; a team shot 10.5 times, real 12–14)   // 0.5: shot weights ×0.75 (shots were ~14.5 a team, real ~12.5)
+    else if (wing) opts = [['short', 52], ['dribble', 9], ['cross', 32], [z.row === 6 ? 'shotIn' : 'shotOut', z.row === 6 ? 18 : 12], ['carry', 10]];   // 0.5: wide men cut in and shoot; fewer automatic crosses. 0.7: or carry it inside (a carry heads for goal)
     // 0.5: the edge of the box: shots from distance are a real share of football (~35 % of shots), through balls rarer
-    else opts = [['short', 60], ['dribble', 9], ['shotOut', 31], ['through', 6], ['carry', 12]];   // 0.7.1: shotOut 19 → 23   // 0.7: shots 40 → 19 (with the ability and distance terms below; in the box 10/7 → 17/12), or drive at the box (long shots were 45 % of all, real ~33 %)
+    else opts = [['short', 60], ['dribble', 9], ['shotOut', 28], ['through', 6], ['carry', 12]];   // 0.7.1: shotOut 19 → 23   // 0.7: shots 40 → 19 (with the ability and distance terms below; in the box 10/7 → 17/12), or drive at the box (long shots were 45 % of all, real ~33 %)
     // 0.7: the space behind a defence: from his own half or midfield a man looks for the ball over the top (a forward runs in
     // behind) when the back line (its second-deepest outfield man) stands more than 33 m off its goal line, on a break from
     // his own half from 21 m and four times as often. With the attack connected to the ball (LEAD) nothing stretched a high

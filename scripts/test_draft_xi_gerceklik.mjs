@@ -37,6 +37,8 @@ sinir('faul / takım', takim('fouls'), 9.5, 14, '12,3');
 sinir('sarı kart / takım', takim('yellows'), 1.6, 2.6, '2,0');
 sinir('kırmızı kart / maç', S.reds / n, 0.08, 0.55, '0,20');
 sinir('korner / takım', takim('corners'), 3.8, 6, '4,9');
+sinir('orta isabeti %', (100 * S.crossesOk) / S.crosses, 17, 28, '24');
+sinir('kafa golünün payı %', (100 * S.headerGoals) / S.goals, 11, 21);
 const guclu = Object.entries(G.guc).filter(([f]) => +f >= 6).reduce((t, [, x]) => ({ n: t.n + x.n, w: t.w + x.w, gd: t.gd + x.gd }), { n: 0, w: 0, gd: 0 });
 sinir('6+ puan güçlü takım kazandı %', (100 * guclu.w) / guclu.n, 58, 80);
 
