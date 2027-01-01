@@ -34,14 +34,14 @@ function renderLocalDone(app){
   show.onclick = () => {
     card.textContent = '';
     card.appendChild(el('div','tag','İMPOSTER'));
-    const who = el('div','player-name'); who.textContent = state.local.order[state.local.imposterIdx];
+    const who = el('div','player-name'); who.textContent = state.local.order[state.local.imposterIdx]; who.style.cssText = 'font-size:32px;line-height:1.1;margin:10px 0 6px';
     const what = el('div','info-text'); what.textContent = 'Futbolcu: ' + state.local.footballer;
     card.append(who, what);
-    show.remove();
+    show.remove(); again.className = 'btn solid';
   };
   app.appendChild(show);
 
-  const again = el('button','btn solid','AYNI OYUNCULARLA YENİ TUR');
+  const again = el('button','btn ghost','AYNI OYUNCULARLA YENİ TUR');
   again.dataset.imposterEnd = '1';
   again.onclick = () => startLocalGame();
   app.appendChild(again);
