@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import java.util.regex.Pattern;
 
@@ -20,6 +21,16 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NeonAdsPlugin.class); // before super: the bridge is built there
         super.onCreate(savedInstanceState);
+        // Back goes to the previous screen of the game, as in the browser (an online match asks first, match-forfeit-v1.js);
+        // on the first screen the app goes to the background. Capacitor alone left the app from every screen.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView view = bridge == null ? null : bridge.getWebView();
+                if (view != null && view.canGoBack()) view.goBack();
+                else moveTaskToBack(true);
+            }
+        });
     }
 
     // Capacitor calls this once at start-up (with the launch intent) and again when a link is opened while the app runs.

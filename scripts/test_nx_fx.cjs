@@ -57,7 +57,7 @@ assert(/async function tokmak\(/.test(aa)&&/await tokmak\(/.test(aa)&&aaCss.incl
 assert(aa.includes("html: true, format: (n) => np(Math.round(n))"),'money counts with its icon');
 assert(js.includes('html = false')&&js.includes('el.innerHTML = format(v)'),'NXFX.count html option');
 assert(aa.includes("window.NXFX?.once('aa-sonuc|'"),'winner effect plays once per result');
-assert(aaHtml.indexOf('nx-fx-v1.js')>0&&aaHtml.indexOf('nx-fx-v1.js')<aaHtml.indexOf('aa-ui.mjs'),'nx-fx loads before the auction');
+assert(aaHtml.indexOf('nx-fx-v1.js')>0&&aaHtml.indexOf('nx-fx-v1.js')<aaHtml.indexOf('src="./aa-ui.mjs'),'nx-fx loads before the auction');   // the head only preloads the module
 
 // EN 11: AI pitch beats the skin's !important stripes; the roll lands with a burst; final effect once
 const en=read('side-games/en11/index.html'),enCss=read('side-games/en11/en11-sahne-v1.css');

@@ -1,7 +1,6 @@
 /* NEON XI · Futbol Imposter | XOX / Kariyer Ikizi family visual skin.
    Its sibling JS handles the menu and swipe hint. Preserve
    the peel overlay, input hit zone, multiplayer state or private role contents. */
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600;700&family=Rajdhani:wght@500;600;700;800&display=swap');
 :root{
   --bg:#020806;--panel:#06150e;--panel2:#02100c;
   --green:#baff18;--green-dim:#679d1e;--cyan:#00eaff;--magenta:#db76ff;
@@ -34,13 +33,13 @@ body::after{
   background:linear-gradient(135deg,#052112,#010d09 60%,#031912);
   box-shadow:inset 0 0 24px #62ff2611
 }
-.screen .crest{color:var(--imp-hot);font:800 clamp(10px,1.8cqw,13px)/1 Rajdhani,Arial,sans-serif;letter-spacing:.3em;text-shadow:0 0 9px #31ff7675}
+.screen .crest{color:var(--imp-hot);font:800 clamp(10px,1.8cqw,13px)/1 Barlow,Arial,sans-serif;letter-spacing:.3em;text-shadow:0 0 9px #31ff7675}
 .screen .title{
   color:#f8fbf5;font:italic 900 clamp(29px,7.3cqw,48px)/.95 'Barlow Condensed',Impact,sans-serif;
   letter-spacing:-.025em;text-shadow:0 3px 8px #000;overflow-wrap:anywhere
 }
 .screen .title span{color:var(--imp-lime);text-shadow:0 0 10px #baff1866}
-.screen .subtitle{font:600 clamp(12px,2.5cqw,16px)/1.3 Rajdhani,Arial,sans-serif;letter-spacing:.025em;color:#bfd4c8}
+.screen .subtitle{font:600 clamp(12px,2.5cqw,16px)/1.3 Barlow,Arial,sans-serif;letter-spacing:.025em;color:#bfd4c8}
 .screen .card,.screen .reveal-card{
   margin:13px 0 16px;padding:19px 16px;border:1px solid #8bff295e;border-radius:0;
   clip-path:polygon(2.5% 0,97.5% 0,100% 6%,100% 94%,97.5% 100%,2.5% 100%,0 94%,0 6%);
@@ -79,7 +78,7 @@ body::after{
 }
 .screen .player-list li .host-badge{color:#baff18;border-color:#baff18}
 .screen .code-display{color:#baff18;text-shadow:0 0 17px #baff185a;font-size:clamp(29px,7vw,44px)}
-.screen .back-btn{color:#c7ff8b;font:800 14px Rajdhani,Arial,sans-serif;min-height:42px}
+.screen .back-btn{color:#c7ff8b;font:800 14px Barlow,Arial,sans-serif;min-height:42px}
 .screen .back-btn:hover{color:#f1ffcd}
 .screen .topbar{margin-bottom:9px}
 .screen .tag{color:#baff18;border-color:#baff1878}
@@ -106,7 +105,7 @@ body::after{
 .screen .og-turn,.screen .og-result{font-family:'Barlow Condensed',Impact,sans-serif}
 .screen .og-turn b{color:#baff18}
 .screen .og-feed{gap:8px}
-.screen .og-r{color:#baff18;font:800 12px Rajdhani,Arial,sans-serif}
+.screen .og-r{color:#baff18;font:800 12px Barlow,Arial,sans-serif}
 .screen .og-name{color:#dfffca}
 .screen .og-grid{gap:7px}
 .screen .og-em,.screen .og-vote{

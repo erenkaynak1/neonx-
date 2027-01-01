@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>
 <script src="../../neon-android-ads.js?v=1"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050708">
@@ -20,7 +20,7 @@
   <div id="overlayRoot"></div>
   <script src="./corrections-runtime.js"></script>
   <script src="../player-search-v1.js?v=1"></script>
-  <script src="../shared-career-v1.js?v=20261231-1"></script>
+  <script src="../player-pool-v1.js?v=2"></script>
   <script src="../career-twin/firebase-peer-shim-v1.js?v=20261231-online" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
 <script>
   (function(){
@@ -81,11 +81,9 @@
       if(S.poolByRole[role])return Promise.resolve(S.poolByRole[role]);
       if(S.poolLoads[role])return S.poolLoads[role];
       const slug=ROLE_POOL_FILE[role];if(!slug)return Promise.reject(new Error('position'));
-      S.poolLoads[role]=fetch('./data/players-'+slug+'.json?v='+encodeURIComponent(S.poolMeta&&S.poolMeta.generated_at||''),{cache:'force-cache'}).then(function(r){if(!r.ok)throw new Error('pool');return r.json()}).then(function(data){
-        const rows=Array.isArray(data)?data.filter(function(p){return p&&p.id&&p.name&&p.position===role}).map(function(p){p._searchName=norm(p.name);return p}):[];
-        if(!rows.length)throw new Error('empty pool');
-        return window.NX_EN11.applyCorrections(rows).then(async function(){
-          await window.NXCareer.enrich(rows,'en11');
+      // The slim file holds the field names once and already carries the shared full-career numbers (scripts/build_side_slim.py)
+      S.poolLoads[role]=window.loadPlayerRows('./data/players-'+slug+'.slim.json',{each:function(p){p.position=role;p._searchName=norm(p.name)}}).then(function(rows){
+        return window.NX_EN11.applyCorrections(rows).then(function(){
           if(S.poolMeta){
             const coverage=S.poolMeta.metric_coverage[role];
             for(const key of ['careerGoals','careerAppearances','careerAssists','yellowCards','redCards','heightCm'])
@@ -312,7 +310,7 @@
       document.getElementById('view0').onclick=function(){S.viewTeam=0;render()};
       document.getElementById('view1').onclick=function(){S.viewTeam=1;render()};
       app.querySelectorAll('.slotTap').forEach(function(slot){slot.onclick=function(){const teamIndex=Number(slot.dataset.teamIndex);S.viewTeam=teamIndex;render();const turn=currentPick();if(turn&&turn.team===teamIndex&&turn.role===slot.dataset.role&&canPick()){const input=document.getElementById('playerSearch');if(input)input.focus({preventScroll:true})}}});
-      const input=document.getElementById('playerSearch');if(input){input.oninput=function(){fillCandidates(input.value)};input.onkeydown=function(e){if(e.key==='Enter'){const first=document.querySelector('#results .result');if(first){e.preventDefault();first.click()}}};fillCandidates('')}
+      const input=document.getElementById('playerSearch');if(input){let wait=0;const search=function(){clearTimeout(wait);wait=0;fillCandidates(input.value)};input.oninput=function(){clearTimeout(wait);wait=setTimeout(search,120)};input.onkeydown=function(e){if(e.key!=='Enter')return;e.preventDefault();if(wait)search();/* the list on screen must belong to what is typed */Promise.resolve().then(function(){const first=document.querySelector('#results .result');if(first)first.click()})};fillCandidates('')}
     }
     // Turkish display names: countries from side-games/data/master/country-tr.json, positions below.
     const POSITION_TR={'Goalkeeper':'Kaleci','Centre-Back':'Stoper','Left-Back':'Sol bek','Right-Back':'Sağ bek','Full-Back':'Bek','Defender':'Defans','Sweeper':'Libero','Libero':'Libero',

@@ -7,8 +7,13 @@
 (function (kok) {
   'use strict';
   const HARF = { 'ı': 'i', 'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ə': 'e' };
-  const norm = (s) => String(s == null ? '' : s).toLocaleLowerCase('tr-TR').replace(/[ıøłđðþæœßə]/g, (h) => HARF[h])
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`´ʼ.]/g, '').replace(/[\s\-\u2010-\u2015_/(),]+/g, ' ').trim();
+  const norm = (s) => {
+    const ad = String(s == null ? '' : s);
+    // adların çoğu düz harflidir ve açılışta on binlercesi sadeleştirilir: aynı sonuç, daha kısa yoldan
+    if (/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(ad)) return ad.toLowerCase();
+    return ad.toLocaleLowerCase('tr-TR').replace(/[ıøłđðþæœßə]/g, (h) => HARF[h])
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`´ʼ.]/g, '').replace(/[\s\-\u2010-\u2015_/(),]+/g, ' ').trim();
+  };
   function rank(ad, sorgu) {
     if (!sorgu || !ad) return 0;
     if (ad === sorgu) return 3;

@@ -110,6 +110,24 @@ function openPlaySheet(mode){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog?.classList.contains('open')){e.preventDefault();closeChoice()}});
 async function settingsDeepLink(){if(!atRoot||new URLSearchParams(location.search).get('nxOpenSettings')!=='1')return;for(let i=0;i<100;i++){const b=document.querySelector('#bootHome.nx-approved-home-v1 [data-action="settings"]');if(b){history.replaceState(null,'',paths.home);b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return}await new Promise(r=>setTimeout(r,100))}flash('Ayarlar yüklenemedi.')}
+/* Web: when a finger goes down on a game card its style and code files start to download; the page opens 100-250 ms later.
+   In the store app the files are on the phone already, and with data saver on nothing is fetched early. */
+function warmUp(){
+  if(navigator.connection?.saveData||location.protocol==='capacitor:'||(location.hostname==='localhost'&&!location.port))return;
+  const done=new Set(),early=document.createElement('link').relList?.supports?.('prefetch');
+  document.addEventListener('pointerdown',async e=>{
+    const card=e.target.closest?.('a.nxh-tile[href],a.game[href]');if(!card)return;
+    const page=new URL(card.href);if(page.origin!==location.origin||done.has(page.pathname))return;done.add(page.pathname);
+    try{
+      const html=await(await fetch(page.href)).text();
+      for(const n of new DOMParser().parseFromString(html,'text/html').querySelectorAll('link[rel="stylesheet"][href],script[src]')){
+        const u=new URL(n.getAttribute(n.localName==='link'?'href':'src'),page);if(u.origin!==location.origin||done.has(u.href))continue;done.add(u.href);
+        if(early){const l=document.createElement('link');l.rel='prefetch';l.href=u.href;document.head.append(l)}else fetch(u.href).catch(()=>{});
+      }
+    }catch{/* offline: opening the page says so */}
+  },{passive:true});
+}
+warmUp();
 window.NEON_ARCADE_UI={openChoice,choose,openSettings,flash,icons,svg,navItems:NAV_ITEMS,navMarkup,setNavBadge,bindNavFeedback,watchSocialCount};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addFooter();settingsDeepLink()},{once:true});else{addFooter();settingsDeepLink()}
 })();

@@ -75,8 +75,11 @@ class RuntimeHygieneTest(unittest.TestCase):
         self.assertIn("./game-v2.js", xox_index)
         self.assertIn("./xox-v5.css", xox_index)
         self.assertIn("../sidegame-skin-v2.css", xox_index)
-        for retired in ("./unified-menu.css", "./unified-game.css", "./xox-neon-grid-v4.css", "./xox-dark-arena.css", "<style>"):
+        for retired in ("./unified-menu.css", "./unified-game.css", "./xox-neon-grid-v4.css", "./xox-dark-arena.css"):
             self.assertNotIn(retired, xox_index)
+        # no styles inside the page; the page-to-page fade is the one line that must stand in the <head> itself
+        fade = '<style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>'
+        self.assertNotIn("<style", xox_index.replace(fade, "", 1))
         self.assertNotIn("./game.js", xox_index)
         self.assertNotIn("approved-reference", career_index)
 

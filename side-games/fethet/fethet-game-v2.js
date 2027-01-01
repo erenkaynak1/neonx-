@@ -62,12 +62,17 @@
   // Quarantine conflicting prompts across regular play and tie-breakers without changing IDs.
   function consistentQuestions(rows) {
     const answers = new Map(), conflicts = new Set();
-    // A career path or a comparison set is part of the question.
-    const key = q => JSON.stringify([
-      q.q.trim().toLocaleLowerCase('tr').replace(/\s+/g, ' '),
-      q.path || (['older', 'caps', 'colors', 'symbol', 'notplayed', 'titles'].includes(q.type)
-        ? [...q.options].sort() : null)
-    ]);
+    // A career path or a comparison set is part of the question. Each of the 17,000 texts is read once (it was up to three times).
+    const SETS = new Set(['older', 'caps', 'colors', 'symbol', 'notplayed', 'titles']), keys = new Map();
+    const key = q => {
+      let k = keys.get(q);
+      if (k === undefined) {
+        const t = q.q.trim(), extra = q.path || (SETS.has(q.type) ? [...q.options].sort() : null);
+        k = (/[Iİ]/.test(t) ? t.toLocaleLowerCase('tr') : t.toLowerCase()).replace(/\s+/g, ' ') + (extra ? '\n' + JSON.stringify(extra) : '');
+        keys.set(q, k);
+      }
+      return k;
+    };
     for (const row of rows) for (const q of [row, row.followUp]) {
       if (!q) continue;
       const k = key(q), a = String(q.answer).trim();
@@ -221,6 +226,10 @@
     return b;
   }
   function start(joker = false) {
+    if (!S.maps) {   // the menu opens before the map and the questions: who is quicker waits on the button
+      const b = document.getElementById('fxPlay'); if (b) { b.disabled = true; b.textContent = 'HARİTA YÜKLENİYOR…'; }
+      loaded.then(() => { if (S.phase === 'menu' && (joker === true || b?.isConnected)) start(joker); }, () => {}); return;   // a joker earned with an ad is never lost
+    }
     S.adJoker = joker === true;
     S.owner = {}; S.used = new Set(); S.log = []; S.me = 0; S.over = false; S.aborted = false; S.round = 0; S.grab = 0; S.turnIdx = null; S.endNow = false;
     useMap(mapFor(S.count));
@@ -1105,8 +1114,8 @@
   const loaded = load();
   NET.queue = loaded;
   if (AUTO) { if (AUTO.role === 'host') hostOnline(); else guestOnline(); }
-  loaded.then(() => { if (!AUTO) renderMenu(); })
-    .catch(() => { app.innerHTML = '<div class="fx-error">Oyun verisi yüklenemedi. Sayfayı yenile.</div>'; });
+  if (!AUTO) renderMenu();
+  loaded.catch(() => { app.innerHTML = '<div class="fx-error">Oyun verisi yüklenemedi. Sayfayı yenile.</div>'; });
   window.addEventListener('beforeunload', () => { try { NET.conn?.close(); } catch {} try { NET.peer?.destroy(); } catch {} });
   window.NEON_FETHET = { get state() { return S; }, get net() { return NET; }, crest, fx: { animCapture, animTower, animEmpire, banner, renderBoard } };
 })();

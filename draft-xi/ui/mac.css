@@ -405,3 +405,5 @@ body{font-family:var(--body)}
   #sonIst .bar{animation:son-bar .38s ease-out}
   @keyframes son-bar{from{transform:scaleX(0)}}
 }
+/* page to page fade: see neon-arcade-ui-v1.css */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

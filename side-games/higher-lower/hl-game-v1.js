@@ -164,7 +164,12 @@
       LB.paint(el, uid => api.avatar(uid));
     });
   }
-  function start() {
+  let loaded = null;   // the menu opens before the players are there: who is quicker waits on the button
+  async function start() {
+    if (!S.meta) {
+      const play = document.getElementById('hlPlay'); if (play) { play.disabled = true; play.textContent = 'OYUNCULAR YÜKLENİYOR…'; }
+      if (!(await loaded) || !play?.isConnected) return;
+    }
     S.boardOff?.(); S.boardOff = null;
     S.continued = false;
     S.q = chooseQuestion(); S.pool = poolFor(S.q).sort((a, b) => b.r - a.r); S.streak = 0; S.stayRuns = 0; S.used = new Set(); S.busy = false;
@@ -306,20 +311,19 @@
     el.querySelector('#hlMenu').onclick = () => { el.remove(); renderMenu(); };
   }
 
-  async function init() {
-    app.innerHTML = '<div class="hl-loading">Oyuncular yükleniyor…</div>';
+  async function load() {
     try {
       const meta = await (await fetch('./data/meta.json', { cache: 'no-cache' })).json();
-      const rows = await (await fetch('./data/players.json?v=' + encodeURIComponent(meta.generated_at || ''), { cache: 'force-cache' })).json();
-      await window.NXCareer.enrich(rows,'higher');
+      const rows = await window.loadPlayerRows('./data/players.slim.json');   // with the shared full-career numbers (scripts/build_side_slim.py)
       for(const key of ['g','ap','a','yc','rc','h']){
         meta.coverage[key]=rows.filter(p=>typeof p[key]==='number').length;
         meta.active_metrics=meta.active_metrics.filter(k=>k!==key);
         if(meta.coverage[key]>=150)meta.active_metrics.push(key);
       }
-      S.meta = meta; S.players = rows; renderMenu();
-    } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; }
+      S.players = rows; S.meta = meta; return true;
+    } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; return false; }
   }
   window.NEON_HL = { refreshBoard: () => { if (S.screen === 'menu') fillBoard(); }, questions: QUESTIONS };
+  function init() { renderMenu(); loaded = load(); }
   init();
 })();

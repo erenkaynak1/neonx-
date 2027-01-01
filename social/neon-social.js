@@ -127,7 +127,11 @@ async function runAuthAction(action){
 
 function render(tab=state.tab){
   state.tab=tab;shade.classList.toggle('nx-auth-mode',!state.user);shade.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));shade.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===tab));
+  // A closed sheet has nothing to draw. Every account listener calls render() on every page: four hidden views and nine
+  // queue reads each time. open() draws it. Only the automatic guest name does not wait for the sheet.
+  if(!shade.classList.contains('open')){if(state.user?.isAnonymous)claimGuestName();return}
   if(!state.user){shade.querySelectorAll('[data-view]').forEach(v=>{v.innerHTML=signedOutMarkup();v.querySelector('[data-act="google-login"]').onclick=()=>runAuthAction(signInGoogle);v.querySelector('[data-act="guest-login"]').onclick=()=>runAuthAction(continueAsGuest)});return}
+  if(tab==='leaderboard')bindBoards();
   renderPlay();renderFriends();renderParty();renderLeaderboard();
 }
 // OYNA: a shelf of the games with their own pictures. Tap a game, then RAKİP ARA (a random opponent in that game),
@@ -473,7 +477,7 @@ async function weeklyEntry(result,identity){
   const path=`social/weeklyStats/${weekKey()}/${state.user.uid}`,tx=await incrementStats(path,result),stats=tx.snapshot.val()||emptyStats();
   return {...identity,wins:statValue(stats,'wins'),losses:statValue(stats,'losses'),draws:statValue(stats,'draws'),games:statValue(stats,'games'),winRate:winRate(stats)};
 }
-function clearUserBindings(){clearFriendNameBindings();state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
+function clearUserBindings(){clearFriendNameBindings();state.boardsFor='';state.lbReady={};state.userOffs.splice(0).forEach(off=>{try{off()}catch{}});state.friendOffs.splice(0).forEach(off=>{try{off()}catch{}});state.partyOff?.();state.partyOff=null;Object.assign(state,{profile:null,friends:{},requests:{},invites:{},party:null,partyId:'',friendPresence:{},headToHead:{},weekly:{},allTime:{},hlAll:{},hlBoard:{},lbMine:{}})}
 function bindUser(user){
   clearUserBindings();state.user=user;state.profile=null;state.profileReady=false;button.textContent='SOSYAL';startPresence(user);
   const watch=(path,fn)=>state.userOffs.push(onValue(ref(db,path),fn,e=>message(`Sosyal bağlantı hatası: ${e.message}`,true)));
@@ -481,15 +485,19 @@ function bindUser(user){
   watch(`social/friends/${user.uid}`,s=>{state.friends=s.val()||{};bindFriendDetails();syncMyName();bindFriendNames();render()});
   watch(`social/friendRequests/${user.uid}`,s=>{state.requests=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
   watch(`social/partyInvites/${user.uid}`,s=>{state.invites=s.val()||{};button.dataset.count=String(Object.keys(state.requests).length+Object.keys(state.invites).length);render()});
-  // Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the
-  // "your rank" row, so the traffic stays the same however many players there are.
+  watch(`social/userParty/${user.uid}`,s=>{state.partyId=s.val()||'';state.partyOff?.();state.party=null;if(!state.partyId){render();return}state.partyOff=onValue(ref(db,`social/parties/${state.partyId}`),p=>{state.party=p.val();const l=state.party?.launch;if(l?.mode&&l?.nonce)navigateParty(l);render()})});
+}
+// Boards download only the top LB_TOP places (indexed queries), plus the player's own entry for the
+// "your rank" row, so the traffic stays the same however many players there are. They are read when LİDERLİK is opened
+// for the first time; before, every page of every signed-in player listened to all of them (about 200 rows).
+function bindBoards(){
+  const user=state.user;if(!user||state.boardsFor===user.uid)return;state.boardsFor=user.uid;
   const top=(path,child,key)=>state.userOffs.push(onValue(query(ref(db,path),orderByChild(child),limitToLast(LB_TOP)),s=>{state[key]=s.val()||{};state.lbReady[key]=true;if(state.tab==='leaderboard')renderLeaderboard()},()=>{state[key]={};state.lbReady[key]=true;if(state.tab==='leaderboard')renderLeaderboard()}));
   const own=(path,key)=>state.userOffs.push(onValue(ref(db,path),s=>{state.lbMine[key]=s.val();if(state.tab==='leaderboard')renderLeaderboard()},()=>{}));
   top(`social/leaderboards/weekly/${weekKey()}`,'wins','weekly');own(`social/leaderboards/weekly/${weekKey()}/${user.uid}`,'weekly');
   top('social/leaderboards/allTime','wins','allTime');own(`social/leaderboards/allTime/${user.uid}`,'allTime');
   // Higher or Lower records; this path may be closed by the rules (then the boards' hlBest is used), so stay quiet on errors.
   top('social/higherLower/allTime','best','hlAll');top('social/leaderboards/allTime','hlBest','hlBoard');own(`social/higherLower/allTime/${user.uid}`,'hl');
-  watch(`social/userParty/${user.uid}`,s=>{state.partyId=s.val()||'';state.partyOff?.();state.party=null;if(!state.partyId){render();return}state.partyOff=onValue(ref(db,`social/parties/${state.partyId}`),p=>{state.party=p.val();const l=state.party?.launch;if(l?.mode&&l?.nonce)navigateParty(l);render()})});
 }
 function bind(){onAuthStateChanged(auth,user=>{
   // The music frame changes on navigation. The top page owns the active consent.
