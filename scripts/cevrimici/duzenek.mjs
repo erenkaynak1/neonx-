@@ -67,6 +67,8 @@ function wsBaglan(istek, soket) {
 
 /** kuralların reddettiği her okuma ve yazma, bütün düzeneklerden */
 export const redler = [];
+/** Her oyuncunun adı bu etiketle biter (ETIKET). Bir ekran adı metin yerine HTML olarak basarsa öğe oluşur; yeri buraya yazılır. */
+export const kacaklar = [], ETIKET = `'"><x-zz>`;
 
 /** depo dosyaları + bellekteki veri tabanı, tek portta. degistir: { 'dosya/sonu.js': [['eski', 'yeni']] } yalnız bellekte değiştirir */
 export async function sunucu({ kok = KOK, degistir = {}, kural = true } = {}) {
@@ -118,23 +120,25 @@ export async function kur(secenek = {}) {
   const baglamlar = [];
   /** bir telefon: kendi depolaması ve oturumu olan tarayıcı bağlamı. ls/ss: localStorage/sessionStorage, init: her sayfada önce çalışan kod */
   const oyuncu = async (uid, ad, { anon = true, ls = {}, ss = {}, ekran = { width: 390, height: 844 }, init = '' } = {}) => {
-    const cx = await tarayici.newContext({ viewport: ekran, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' }); baglamlar.push(cx);
+    const gorunen = ad + ETIKET, cx = await tarayici.newContext({ viewport: ekran, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' }); baglamlar.push(cx);
     await cx.route('**/*', (r) => {
       const u = new URL(r.request().url()); if (u.hostname === '127.0.0.1') return r.continue();
       const m = u.href.match(/^https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-(app|auth|database)\.js/);
       return m ? r.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(SAHTE + m[1] + '.js', 'utf8') }) : r.abort();
     });
-    await cx.addInitScript(({ uid, ad, anon, ls, ss }) => {
+    await cx.addInitScript(({ uid, gorunen, anon, ls, ss }) => {
       try {
-        if (!localStorage.getItem('__hazir')) { localStorage.setItem('__hazir', '1'); localStorage.setItem('__fakeAuth', JSON.stringify({ uid, isAnonymous: anon, displayName: ad, email: null })); for (const k in ls) localStorage.setItem(k, ls[k]); }
+        if (!localStorage.getItem('__hazir')) { localStorage.setItem('__hazir', '1'); localStorage.setItem('__fakeAuth', JSON.stringify({ uid, isAnonymous: anon, displayName: gorunen, email: null })); for (const k in ls) localStorage.setItem(k, ls[k]); }
         if (!sessionStorage.getItem('__hazir')) { sessionStorage.setItem('__hazir', '1'); for (const k in ss) sessionStorage.setItem(k, ss[k]); }
       } catch { /* about:blank */ }
-    }, { uid, ad, anon, ls, ss });
+    }, { uid, gorunen, anon, ls, ss });
+    await cx.addInitScript(() => { try { customElements.define('x-zz', class extends HTMLElement { connectedCallback() { let y = [], e = this.parentElement; while (e && y.length < 4) { y.unshift(e.tagName.toLowerCase() + (e.id ? '#' + e.id : typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '')); e = e.parentElement; } console.error('HTML-KACAK ' + location.pathname + ' ' + y.join(' > ')); } }); } catch { /* about:blank */ } });
     if (init) await cx.addInitScript(init);
-    s.set(`social/users/${uid}`, { uid, username: ad }); s.set(`social/profiles/${uid}`, { uid, username: ad, displayName: ad, key: ad.toLowerCase(), accountType: 'guest', createdAt: 1 }); s.set(`social/usernames/${ad.toLowerCase()}`, uid);
+    s.set(`social/users/${uid}`, { uid, username: gorunen }); s.set(`social/profiles/${uid}`, { uid, username: gorunen, displayName: gorunen, key: ad.toLowerCase(), accountType: 'guest', createdAt: 1 }); s.set(`social/usernames/${ad.toLowerCase()}`, uid);
     const olaylar = [];
     return { uid, ad, olaylar, sayfa: async (yol) => {
       const p = await cx.newPage();
+      p.on('console', (m) => { const x = m.text(); if (x.startsWith('HTML-KACAK ')) kacaklar.push(x.slice(11)); });
       p.on('pageerror', (e) => olaylar.push('hata: ' + e.message)); p.on('dialog', (d) => { olaylar.push('iletişim kutusu: ' + d.type()); d.accept().catch(() => {}); });
       await p.goto(s.url + yol, { waitUntil: 'domcontentloaded' }); return p;
     } };
@@ -149,4 +153,4 @@ export const metin = async (p, secici = 'body') => (await ic(p).evaluate((q) => 
 export const kop = (p, ms) => ic(p).evaluate((t) => globalThis.__fbRTDB.drop(t), ms);
 export const oldur = async (p) => { await kop(p, -1); await p.close(); };
 /** eşleştirmenin açtığı oyun adresi */
-export const macAdresi = (sayfa, rol, ben, rakip, ad, ek = {}) => `${sayfa}?${new URLSearchParams({ nxAuto: '1', nxRole: rol, nxCode: '4321', nxPartySize: '2', nxName: ad, nxUid: ben, nxOpponent: rakip, nxMatch: 'mac_1', ...ek })}`;
+export const macAdresi = (sayfa, rol, ben, rakip, ad, ek = {}) => `${sayfa}?${new URLSearchParams({ nxAuto: '1', nxRole: rol, nxCode: '4321', nxPartySize: '2', nxName: ad + ETIKET, nxUid: ben, nxOpponent: rakip, nxMatch: 'mac_1', ...ek })}`;
