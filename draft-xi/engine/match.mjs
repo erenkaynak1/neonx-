@@ -88,17 +88,23 @@ const BLOCK_OUT = 4200, BLOCK_IN = 2700;
 // … and the shots that get through are the cleaner ones: accuracy eased so the goal level stays where 0.5 tuned it
 const BLOCK_COMP = 550;
 
-function isqrt(n) { if (n <= 0) return 0; let x = n, y = (x + 1) >> 1; while (y < x) { x = y; y = (x + Math.trunc(n / x)) >> 1; } return x; }
-const dist = (a, b) => isqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+// floor(√n). Math.sqrt may differ in the last bit between browsers, so the result is corrected to the exact integer floor:
+// the same number as the old Newton loop on every phone, without its ~12 divisions (it was a third of a match's time)
+function isqrt(n) { if (n <= 0) return 0; let x = Math.floor(Math.sqrt(n)); while (x * x > n) x--; while ((x + 1) * (x + 1) <= n) x++; return x; }
+/** squared distance: `dist(a, b) < r` is exactly `dist2(a, b) < r * r` */
+const dist2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
+const dist = (a, b) => isqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-/** distance from point p to segment a→b (decimetres) */
-function segDist(p, a, b) {
+/** distance from point p to segment a→b (decimetres), and its square */
+function segDist2(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y; const L2 = dx * dx + dy * dy;
-  if (!L2) return dist(p, a);
+  if (!L2) return dist2(p, a);
   let t = Math.trunc((((p.x - a.x) * dx + (p.y - a.y) * dy) * 1000) / L2); t = clamp(t, 0, 1000);
-  return dist(p, { x: a.x + Math.trunc((dx * t) / 1000), y: a.y + Math.trunc((dy * t) / 1000) });
+  const ex = p.x - (a.x + Math.trunc((dx * t) / 1000)), ey = p.y - (a.y + Math.trunc((dy * t) / 1000));
+  return ex * ex + ey * ey;
 }
+const segDist = (p, a, b) => isqrt(segDist2(p, a, b));
 
 /** Chemistry (design doc 7): nearest 4 by template position, best 3 links, cap 10. */
 function chemistry(team) {
@@ -183,18 +189,22 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     events.push({ ...details, ...(probability == null ? {} : { probability }), t, type, team, p: pl ? pl.player.id : null });
     if (wantFrames) frames.push({ t, b: [st.ball.x, st.ball.y], p: teams.map(tm => tm.players.map(q => (q.off || !q.cur ? null : [q.cur.x, q.cur.y]))) });
   };
-  const active = side => teams[side].players.filter(p => !p.off);
+  // the men on the pitch, rebuilt only after a red card (it was filtered anew for every question asked). Never changed by callers
+  const onPitch = teams.map((tm) => tm.players.slice());
+  const active = side => onPitch[side];
   const tac = side => teams[side].tactic;
   const opp = side => 1 - side;
   const rel = (side, abs) => toRel(side, abs);
 
   // candidate offsets (dm, team-relative) an attacker checks when looking for space
   const BOSLUK_ADIM = [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -40], [45, 45], [-45, 45], [40, -30], [-40, -30]];
+  for (const a of BOSLUK_ADIM) a.push(a[1] * 0.35, Math.hypot(a[0], a[1]) * 0.25);   // [dm across, dm forward, reward for going forward, cost of the walk]
   // ---------- positioning (4.5, 15.2, 16.5) ----------
   // 0.6: the ball is wide in the last third, a cross is on: the box fills as the 2D screen draws it (taktik.mjs fillBox) —
   // near post, far post, penalty spot, cut-back and edge of the box, each by the man whose job it is, held level with the
   // offside line until the ball is struck. The engine left its strikers on their shape points (the nearest attacker was a
   // median 21 m from where the cross dropped) while the screen ran them into the box: the duel and the picture disagreed
+  const UP_WITH_BALL = new Set(['CM', 'DM', 'AM', 'LB', 'RB', 'LWB', 'RWB']), DIR_RUNNERS = new Set(['LB', 'RB', 'LWB', 'RWB', 'CM', 'LM', 'RM']), MID_BLOCK = new Set(['DM', 'CM', 'LM', 'RM']);
   const BOX_DEF = new Set(['CB', 'LB', 'RB', 'LWB', 'RWB']), BOX_WIDE = new Set(['LM', 'RM', 'LW', 'RW']);
   const LEAD = { ST: [240, 525], LW: [220, 480], RW: [220, 480], LM: [190, 440], RM: [190, 440], AM: [160, 440] };   // dm ahead of the ball, floor
   function boxRuns(team, ballRel) {
@@ -234,6 +244,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     }
     return out;
   }
+  const defX = new Array(11).fill(0), defY = new Array(11).fill(0);
   function layout() {
     // 0.7: the side without the ball moves first, so the side with it looks for space against where the defenders are now.
     // Side 0 always moved first: attacking, it found space against the defence's last positions, which then closed it
@@ -244,22 +255,25 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const wingBall = ballRel.x < COL_W || ballRel.x > PITCH_W - COL_W;
       const dirSide = dirOf(T);
       const boxRun = has ? boxRuns(team, ballRel) : null;
+      // where the defenders stand (they have already moved): read once, not for every spot of every attacker
+      let nDef = 0;
+      if (has) for (const o of active(opp(s))) if (o.mevki !== 'GK' && o.cur) { defX[nDef] = o.cur.x; defY[nDef++] = o.cur.y; }
       for (const p of team.players) {
         if (p.off) continue;
         // In the attacking half only an action moves the carrier. Off-ball
         // formation targets must not pull him away from his last touch.
         if (has && p === st.holder && p.cur && rel(s, p.cur).y > PITCH_L / 2) continue;
-        const base = { ...(has ? p.homePoss : p.homeDef) };
+        const home = has ? p.homePoss : p.homeDef, base = { x: home.x, y: home.y };
         if (p.mevki !== 'GK') {
           if (has) {
             if (ballRel.y < PITCH_L / 2) base.y -= ROW_L;
-            else if (ballRel.y > 4 * ROW_L && ['CM', 'DM', 'AM', 'LB', 'RB', 'LWB', 'RWB'].includes(p.mevki)) base.y += ROW_L >> 1;
+            else if (ballRel.y > 4 * ROW_L && UP_WITH_BALL.has(p.mevki)) base.y += ROW_L >> 1;
             // 0.7: the attack stays connected to the ball: a forward at most ~24 m ahead of it (never deeper than the halfway
             // line), a wide man ~22 m, the attacking midfielder ~16 m. The striker used to wait in the box 35–50 m from a ball
             // in midfield: forwards received ~7 passes a match each (real ~30) and the ball reached them only loose
             const lead = LEAD[p.mevki];
             if (lead) base.y = Math.min(base.y, Math.max(ballRel.y + lead[0], lead[1]));
-            if (dirSide && onDirSide(dirSide, Math.sign(base.x - PITCH_W / 2)) && ['LB', 'RB', 'LWB', 'RWB', 'CM', 'LM', 'RM'].includes(p.mevki)) base.y += ROW_L >> 1;
+            if (dirSide && onDirSide(dirSide, Math.sign(base.x - PITCH_W / 2)) && DIR_RUNNERS.has(p.mevki)) base.y += ROW_L >> 1;
             if (dirSide === 'centre' && ['CM', 'AM'].includes(p.mevki)) base.y += ROW_L >> 1;  // centre: midfielders step up into the middle
             if (T.tempo === 'fast' && ['ST', 'LW', 'RW'].includes(p.mevki)) base.y = Math.max(base.y, 5 * ROW_L + 40);
           } else {
@@ -285,8 +299,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
             if (ballRel.y < 2 * ROW_L) {
               const wideDeep = Math.abs(ballRel.x - PITCH_W / 2) > COL_W + (COL_W >> 2);
               const lineCap = wideDeep ? 60 + Math.trunc((ballRel.y * 3) / 10) : 30 + Math.trunc((ballRel.y * 55) / 100);
-              if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(p.mevki)) base.y = Math.min(base.y, Math.max(45, lineCap));
-              else if (['DM', 'CM', 'LM', 'RM'].includes(p.mevki)) base.y = Math.min(base.y, Math.max(110, lineCap + 70));
+              if (BOX_DEF.has(p.mevki)) base.y = Math.min(base.y, Math.max(45, lineCap));
+              else if (MID_BLOCK.has(p.mevki)) base.y = Math.min(base.y, Math.max(110, lineCap + 70));
             }
           }
         } else if (!has && T.line === 'high') base.y += 50;
@@ -298,15 +312,16 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
         // Patch 3 — finding space: in the opponent's half an attacker without the ball does not stand on his shape point,
         // he takes the nearby spot (≤ 6 m) furthest from defenders, leaning forward (a run into space / off the shoulder)
         if (has && p !== st.holder && p.mevki !== 'GK' && ballRel.y > PITCH_L / 2 - 100) {
-          const defs = active(opp(s)).filter((o) => o.mevki !== 'GK' && o.cur);
-          let best = null, bestV = -1e9;
-          for (const [dx, dy] of BOSLUK_ADIM) {
-            const c = { x: clamp(base.x + dx, 10, PITCH_W - 10), y: clamp(base.y + dy, 10, PITCH_L - 15) }, ca = toAbs(s, c);
-            let free = 160; for (const o of defs) free = Math.min(free, dist(o.cur, ca));
-            const v = free + dy * 0.35 - Math.hypot(dx, dy) * 0.25;
-            if (v > bestV) { bestV = v; best = c; }
+          let bx = 0, by = 0, bestV = -1e9;
+          for (const [dx, dy, ileri, yol] of BOSLUK_ADIM) {
+            const cx = clamp(base.x + dx, 10, PITCH_W - 10), cy = clamp(base.y + dy, 10, PITCH_L - 15);
+            const ax = s === 0 ? cx : PITCH_W - cx, ay = s === 0 ? cy : PITCH_L - cy;
+            let d2 = 25600;   // 16 m is as free as he gets
+            for (let i = 0; i < nDef; i++) { const ex = defX[i] - ax, ey = defY[i] - ay, e2 = ex * ex + ey * ey; if (e2 < d2) d2 = e2; }
+            const v = isqrt(d2) + ileri - yol;
+            if (v > bestV) { bestV = v; bx = cx; by = cy; }
           }
-          base.x = best.x; base.y = best.y;
+          base.x = bx; base.y = by;
         }
         const run = boxRun?.get(p);
         if (run) { base.x = run.x; base.y = run.y; }
@@ -327,24 +342,28 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const ds = opp(st.poss);
     for (const d of active(ds)) {
       if (d.mevki === 'GK' || d === st.beaten) continue;
-      const cands = active(st.poss).filter(a => a !== st.holder && dist(a.cur, d.cur) < 120).map(a => {
-        const ar = rel(st.poss, a.cur); const goalProx = ar.y > 5 * ROW_L ? 100 : ar.y > PITCH_L / 2 ? 60 : 30;
-        const marked = active(ds).some(o => o !== d && dist(o.cur, a.cur) < 25);
-        return { a, threat: goalProx * (marked ? 50 : 100) };
-      }).sort((x, y) => y.threat - x.threat);
-      if (!cands.length) continue;
+      // the two most threatening men within 12 m of him (equal threat: slot order)
+      let a1 = null, t1 = -1, a2 = null, t2 = -1;
+      for (const a of active(st.poss)) {
+        if (a === st.holder || dist2(a.cur, d.cur) >= 14400) continue;
+        const ay = st.poss === 0 ? a.cur.y : PITCH_L - a.cur.y; const goalProx = ay > 5 * ROW_L ? 100 : ay > PITCH_L / 2 ? 60 : 30;
+        let marked = false; for (const o of active(ds)) if (o !== d && dist2(o.cur, a.cur) < 625) { marked = true; break; }
+        const threat = goalProx * (marked ? 50 : 100);
+        if (threat > t1) { a2 = a1; t2 = t1; a1 = a; t1 = threat; } else if (threat > t2) { a2 = a; t2 = threat; }
+      }
+      if (!a1) continue;
       const read = weighted(d.a, W.reading); // 50 → 70 %, 90 → 95 %
       const pCorrect = clamp(7000 + Math.trunc(((read - 500) * 2500) / 400), 3000, 9800);
-      const pick = cands.length > 1 && rng.roll() >= pCorrect ? cands[1] : cands[0];
-      const goal = toAbs(ds, { x: PITCH_W >> 1, y: 0 });
-      const gx = pick.a.cur.x + Math.trunc((goal.x - pick.a.cur.x) * 15 / Math.max(1, dist(pick.a.cur, goal)));
-      const gy = pick.a.cur.y + Math.trunc((goal.y - pick.a.cur.y) * 15 / Math.max(1, dist(pick.a.cur, goal)));
+      const pick = a2 && rng.roll() >= pCorrect ? a2 : a1;
+      const goal = toAbs(ds, { x: PITCH_W >> 1, y: 0 }), dg = Math.max(1, dist(pick.cur, goal));
+      const gx = pick.cur.x + Math.trunc((goal.x - pick.cur.x) * 15 / dg);
+      const gy = pick.cur.y + Math.trunc((goal.y - pick.cur.y) * 15 / dg);
       d.cur = { x: Math.trunc((d.cur.x + gx) / 2), y: Math.trunc((d.cur.y + gy) / 2) };
     }
   }
 
   // ---------- helpers ----------
-  const nearest = (side, pt, exclude) => { let best = null, bd = 1e9; for (const p of active(side)) { if (p === exclude || p.mevki === 'GK') continue; const d = dist(p.cur, pt); if (d < bd) { bd = d; best = p; } } return [best, bd]; };
+  const nearest = (side, pt, exclude) => { let best = null, bd = 1e9; for (const p of active(side)) { if (p === exclude || p.mevki === 'GK') continue; const d2 = dist2(p.cur, pt); if (d2 < bd * bd) { bd = isqrt(d2); best = p; } } return [best, bd]; };
   const keeper = side => active(side).find(p => p.mevki === 'GK') || active(side)[0];
   const zoneOf = (side, pt) => { const r = rel(side, pt); return { col: clamp(Math.trunc(r.x / COL_W), 0, 4), row: clamp(Math.trunc(r.y / ROW_L) + 1, 1, 6), r }; };
   const goalPt = side => toAbs(side, { x: PITCH_W >> 1, y: PITCH_L }); // goal side attacks
@@ -422,7 +441,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     }
     rate(def, -15);
     if (card === 'yellow') { def.yellow = 1; stats[ds].yellows++; rate(def, -100); }
-    if (card === 'red') { def.off = true; stats[ds].reds++; rate(def, -1500); reorganize(ds, def); }
+    if (card === 'red') { def.off = true; onPitch[ds] = teams[ds].players.filter(p => !p.off); stats[ds].reds++; rate(def, -1500); reorganize(ds, def); }
     log('foul', ds, def, { on: atk.player.id, card, kind, row: z.row });
     // restart
     const inBox = z.row === 6 && z.col >= 1 && z.col <= 3;
@@ -838,7 +857,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (kind === 'long' && (d < 250 || d > 550)) continue;
       // Patch 1 — passing lane: an opponent standing on the line of the pass makes that option much less attractive
       // (the choice ignored lanes before; only the outcome did — so blocked passes were chosen and cut out)
-      let lane = 1e9; for (const o of active(opp(side))) if (o.mevki !== 'GK') lane = Math.min(lane, segDist(o.cur, h.cur, m.cur));
+      let lane = 1e18; for (const o of active(opp(side))) if (o.mevki !== 'GK') lane = Math.min(lane, segDist2(o.cur, h.cur, m.cur));
+      lane = isqrt(lane);
       const laneF = lane < 15 ? 0.4 : lane < 30 ? 0.7 : lane < 50 ? 0.9 : 1;
       if (m.mevki === 'GK' && hr.y > PITCH_L / 2) continue;
       const [, od] = nearest(opp(side), m.cur);
