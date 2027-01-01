@@ -67,6 +67,32 @@ def download_database(path: Path) -> None:
     temporary.replace(path)
 
 
+# The source sometimes writes a player's match on the opponent's side: Mason Greenwood "played" for Arsenal and Paris Saint-Germain
+# (matches against them), Ryan Gravenberch for PSV. Football XOX then accepted those as right answers. A player–club link is dropped when
+# the player has at most three matches for the club, every one of them against a club he goes on playing for afterwards.
+# {days} is the day difference between b.date and s.date (DuckDB here, SQLite in the local test).
+WRONG_SIDE_SQL = """
+CREATE TEMP TABLE wrong_side AS
+WITH sides AS (
+    SELECT a.player_id, a.game_id, a.date, a.player_club_id AS club_id,
+           CASE WHEN g.home_club_id = a.player_club_id THEN g.away_club_id ELSE g.home_club_id END AS other_id
+    FROM appearances a INNER JOIN games g ON g.game_id = a.game_id
+), backed AS (
+    SELECT DISTINCT s.player_id, s.game_id
+    FROM sides s INNER JOIN appearances b
+      ON b.player_id = s.player_id AND b.player_club_id = s.other_id AND b.date > s.date AND {days} <= 200
+)
+SELECT s.player_id, s.club_id
+FROM sides s LEFT JOIN backed k ON k.player_id = s.player_id AND k.game_id = s.game_id
+GROUP BY s.player_id, s.club_id
+HAVING count(*) <= 3 AND count(*) = count(k.game_id)
+"""
+
+
+def has_table(connection: duckdb.DuckDBPyConnection, name: str) -> bool:
+    return bool(connection.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = ?", [name]).fetchone()[0])
+
+
 def query_dicts(connection: duckdb.DuckDBPyConnection, sql: str) -> list[dict[str, Any]]:
     cursor = connection.execute(sql)
     columns = [column[0] for column in cursor.description]
@@ -191,6 +217,10 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
             WHERE p.player_id IS NOT NULL AND p.name IS NOT NULL
             """,
         )
+        connection.execute(WRONG_SIDE_SQL.format(days="date_diff('day', s.date, b.date)") if has_table(connection, "games") else
+                           "CREATE TEMP TABLE wrong_side (player_id BIGINT, club_id BIGINT)")
+        wrong = connection.execute("SELECT count(*) FROM wrong_side").fetchone()[0]
+        print(f"appearances written to the opponent's side: {wrong} player–club links dropped")
         histories = query_dicts(
             connection,
             """
@@ -209,8 +239,10 @@ def build(args: argparse.Namespace) -> dict[str, Any]:
                 max(a.date) AS last_appearance,
                 bool_or(a.player_club_id IN (36, 141, 114)) AS turkish_familiar
             FROM appearances a
+            LEFT JOIN wrong_side w ON w.player_id = a.player_id AND w.club_id = a.player_club_id
             INNER JOIN clubs c ON a.player_club_id = c.club_id
             LEFT JOIN competitions comp ON a.competition_id = comp.competition_id
+            WHERE w.player_id IS NULL
             GROUP BY a.player_id
             """,
         )

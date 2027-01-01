@@ -9,7 +9,7 @@ import {
   yol, golKralligi, turnuvaYildizi, izleVerisi, gecerliMi, dizilisDegis, uygunDizilisler,
 } from './turnuva-ortak.mjs?v=20261231-neon27';
 import { esc, planTaktik, kisaAd, kisaAdlar } from './ortak.mjs?v=7';
-import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=20261231-neon27';
+import { odaBilgi, odaAc, odaUnut, turnuvaGorevi } from './oda.mjs?v=20261231-online';
 import { turnuvaDurumu, sirala, yerel, draftBitti } from './oda-ortak.mjs?v=20261231-neon27';
 
 const $ = (id) => document.getElementById(id);

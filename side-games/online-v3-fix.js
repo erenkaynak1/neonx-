@@ -36,14 +36,8 @@
   }
 
   function goVoting(){
-    const o = state.online;
-    Object.assign(o,{gamePhase:'voting',votes:{},voteCount:0,turnDeadline:0,myVoteSubmitted:false});
-    o.voteRound = (+o.voteRound || 0) + 1;
-    o.phaseRevision = (+o.phaseRevision || 0) + 1;
     clearPending();
-    broadcastLobbyState();
-    state.screen = 'online-voting';
-    render();
+    window.NX_IMPOSTER_BEGIN_VOTE(); // online-v2.js: one place starts the vote and its clock
   }
 
   function hostEmojiSubmit(playerId,value){
