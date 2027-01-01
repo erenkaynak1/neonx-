@@ -1,7 +1,7 @@
 /* Draft XI — tournament page. Same language as the tactics and pre-match screens: the night stadium, near-black
    surfaces, lime for you and for what matters now, the rival in his own colour. The header (.dx-top, .dx-step), the
    section titles (.dx-label) and the stadium behind the page come from hazirlik.css, loaded just before this file. */
-:root{--bg:#050708;--s1:#10151a;--s2:#171d23;--s3:#212931;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--kenar:#39434c;--fg:#f3f6f8;--mut:#b4bfc9;
+:root{--bg:#050708;--s1:#10151a;--s2:#171d23;--s3:#212931;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--kenar:#39434c;--fg:#f3f6f8;--mut:#aab6c0;--sol:#8f9aa5;
   --a:#baff18;--b:#00eaff;--ice:#92e8ff;--red:#ff6b7d;--tk:var(--a);
   --card:linear-gradient(160deg,#182026,#090d10);--disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,sans-serif;
   --gap:26px}
@@ -14,7 +14,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 
 .tv{max-width:1080px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 16px 56px}
 .tv:has(#hero .tv-tuslar){padding-bottom:calc(108px + env(safe-area-inset-bottom))}
-.tv-cik{margin-left:auto;min-height:44px;padding:0 2px 0 12px;border:0;background:none;color:#c6ced6;font:700 14px/1 var(--disp);letter-spacing:.1em;white-space:nowrap;cursor:pointer}
+.tv .dx-top{height:44px}.tv .dx-top a{min-height:44px}.tv .dx-top a:first-child{min-width:44px;justify-content:center;margin:0 -8px 0 -10px}
+.tv-cik{margin-left:auto;min-height:44px;padding:0 2px 0 12px;border:0;background:none;color:var(--mut);font:700 14px/1 var(--disp);letter-spacing:.1em;white-space:nowrap;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.tv-cik:hover{color:var(--red)}}
 .tv-baslik{margin:14px 0 16px}
 .tv-ust-yazi{margin:0;color:var(--a);font:700 15px/1 var(--disp);letter-spacing:.1em}
@@ -41,7 +42,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 
 /* stages: one bar per round, lit as far as the tournament has come (the draft's progress bar) */
 .tv-adim{list-style:none;margin:0 0 22px;padding:0;display:flex;gap:6px}
-.tv-adim li{flex:1;display:grid;gap:8px;color:#8f9aa5;font:700 14px/1 var(--disp);letter-spacing:.06em}
+.tv-adim li{flex:1;display:grid;gap:8px;color:var(--sol);font:700 14px/1 var(--disp);letter-spacing:.06em}
 .tv-adim li::before{content:"";height:4px;border-radius:2px;background:rgba(255,255,255,.16)}
 .tv-adim li.bitti{color:var(--fg)}.tv-adim li.bitti::before{background:var(--a)}
 .tv-adim li.simdi{color:var(--a)}.tv-adim li.simdi::before{background:linear-gradient(90deg,var(--a) 50%,rgba(255,255,255,.16) 50%)}
@@ -58,16 +59,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 .tv-taraf{display:grid;justify-items:center;text-align:center;min-width:0;--tk:var(--a)}
 .tv-taraf.b{--tk:var(--rk,var(--ice))}
 .tv-taraf b{margin:10px 0 3px;font:700 clamp(22px,6.2vw,30px)/1.05 var(--disp);text-transform:uppercase;max-width:100%;overflow-wrap:anywhere}
-.tv-taraf small{color:#c4cdd6;font:600 clamp(14px,3.7vw,17px)/1.25 var(--body)}
+.tv-taraf small{color:var(--mut);font:600 clamp(14px,3.7vw,17px)/1.25 var(--body)}
 .tv-taraf strong{margin-top:12px;font:800 50px/1 var(--disp);font-variant-numeric:tabular-nums;color:var(--tk)}
 .vs{font:800 42px/110px var(--disp)}
 .arma{display:block;width:22px;height:25px;flex:none}
 .arma.buyuk{width:92px;height:106px;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--tk,var(--a)) 45%,transparent))}
 .arma.kucuk{width:20px;height:23px}
 .tv-gucbar{position:relative;max-width:640px;height:8px;margin:8px auto 12px;border-radius:8px;background:var(--rk,var(--ice))}
-.tv-gucbar::before{content:attr(data-yazi);position:absolute;left:50%;bottom:22px;transform:translateX(-50%);color:#c0cad3;font:700 16px/1 var(--disp)}
+.tv-gucbar::before{content:attr(data-yazi);position:absolute;left:50%;bottom:22px;transform:translateX(-50%);color:var(--mut);font:700 16px/1 var(--disp)}
 .tv-gucbar i{display:block;height:100%;border-radius:8px 0 0 8px;background:var(--a);border-right:2px solid var(--bg)}
-.tv-tahmin{margin:0;text-align:center;color:#d6dde3;font-size:15px}
+.tv-tahmin{margin:0;text-align:center;color:var(--mut);font-size:15px}
 .tv-scout{margin-top:28px}
 .tv-scout ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tv-scout li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;padding:10px 11px;border:1px solid var(--kenar);border-radius:10px;background:var(--card)}
@@ -90,8 +91,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 .tv-sahne{position:relative;display:grid;justify-items:center;width:calc(100% + 32px);margin:-16px -16px 4px}
 .tv-sahne::before{content:"";position:absolute;inset:-4% 0 4%;pointer-events:none;background:radial-gradient(closest-side at 29% 40%,rgba(186,255,24,.24),transparent),radial-gradient(closest-side at 71% 40%,rgba(0,234,255,.2),transparent)}
 .tv-kupa{position:relative;z-index:1;display:block;width:min(70vw,300px);height:auto}
-.tv-sahne .tv-kupa{animation:kupa 3.6s ease-in-out infinite}
-@keyframes kupa{0%,100%{filter:brightness(1)}50%{filter:brightness(1.09)}}   /* the cup stands on the floor in the picture: only its light breathes */
+.tv-sahne .tv-kupa{animation:kupa .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kupa{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}   /* once, when the cup is won */
 .tv-sampiyon .tv-hero-baslik{color:var(--rk,var(--fg))}
 .tv-sampiyon.sen .tv-hero-baslik{color:var(--a)}
 .tv-sampiyon .tv-kicker{color:var(--fg)}
@@ -117,7 +118,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:2
 .tv-pen .dz i{font-style:normal;margin-right:5px;font-size:16px}.tv-pen .gol{color:var(--a)}.tv-pen .kacti{color:var(--red)}
 .tv-diger{list-style:none;max-width:640px;margin:14px auto 0;padding:0;display:grid;gap:6px}
 .tv-diger li{opacity:0;animation:gir .4s ease forwards;animation-delay:calc(.35s + var(--n) * .35s)}
-.tv-diger button{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(16,21,26,.72);cursor:pointer;font:600 17px/1.15 var(--disp);color:#98a3ad}
+.tv-diger button{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(16,21,26,.72);cursor:pointer;font:600 17px/1.15 var(--disp);color:var(--sol)}
 .tv-diger button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tv-diger button span:first-child{text-align:right}
 .tv-diger button span.kaz{color:var(--fg);font-weight:700}
 .tv-diger b{display:grid;justify-items:center;color:var(--fg);font:800 23px/1 var(--disp);font-variant-numeric:tabular-nums}.tv-diger small{color:var(--ice);font:600 12px/1.2 var(--body)}
@@ -181,7 +182,7 @@ button.tv-mac{cursor:pointer;transition:border-color .15s ease}
 .tv-takimlar .arma{width:28px;height:32px}
 .tv-takimlar .guc{font:800 26px/1 var(--disp);font-variant-numeric:tabular-nums}
 .durum{font:700 15px/1 var(--disp);font-style:normal;text-align:right;color:var(--mut)}
-.durum.devam{color:var(--a)}.durum.el{color:#8f9aa5}.durum.altin{justify-self:end;padding:6px 8px;border-radius:5px;color:#0a0f02;background:var(--a)}
+.durum.devam{color:var(--a)}.durum.el{color:var(--sol)}.durum.altin{justify-self:end;padding:6px 8px;border-radius:5px;color:#0a0f02;background:var(--a)}
 
 /* match sheet */
 .tv-sheet{width:min(560px,100%);max-width:none;max-height:min(88vh,760px);margin:auto auto 0;padding:0;border:1px solid var(--kenar);border-radius:16px 16px 0 0;background:#0b1014;color:var(--fg);box-shadow:0 -12px 40px rgba(0,0,0,.6)}
@@ -190,7 +191,7 @@ button.tv-mac{cursor:pointer;transition:border-color .15s ease}
 .tv-sheet-ic{position:relative;padding:22px 16px max(20px,env(safe-area-inset-bottom))}
 .tv-kapat{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:17px}
 .tv-sheet-skor{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:32px 0 6px;font:700 19px/1.1 var(--disp)}
-.tv-sheet-skor span{overflow-wrap:anywhere;text-align:center;color:#98a3ad}.tv-sheet-skor span.kaz{color:var(--fg)}
+.tv-sheet-skor span{overflow-wrap:anywhere;text-align:center;color:var(--sol)}.tv-sheet-skor span.kaz{color:var(--fg)}
 .tv-sheet-skor b{font:800 42px/1 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tv-sheet-skor .arma.buyuk{width:42px;height:48px;filter:none}
 .tv-ist{display:grid;gap:11px;margin-top:18px}
