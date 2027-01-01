@@ -11,8 +11,8 @@
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
 import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
-import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=16';
-import { applyChanges } from './durum.mjs?v=7';
+import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=17';
+import { applyChanges } from './durum.mjs?v=8';
 
 // m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
 // 30 m one at ~22 m/s; it used to leave at ~21 m/s whatever the distance); a through ball is played firmer into space.

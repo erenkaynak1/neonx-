@@ -21,7 +21,7 @@
 // whole team reacts together and nobody's target jumps about. Nothing here is random: the "dice" for a run are a hash
 // of the player and the moment, so the same match always looks the same.
 // Player roles are not used: behaviour follows the position the player plays (the user's decision).
-import { FORMATIONS, zonePoint } from '../../engine/formations.mjs?v=2';
+import { FORMATIONS, zonePoint } from '../../engine/formations.mjs?v=3';
 import { MX, MY, clamp, lerp, toRel, fromRel, onPitch, metres, GOAL_HALF, BOX } from './saha.mjs?v=2';
 
 const DEF = new Set(['CB', 'LB', 'RB', 'LWB', 'RWB']), FULL = new Set(['LB', 'RB', 'LWB', 'RWB']);

@@ -3,11 +3,11 @@
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
 import { HAVUZ, HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
 import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=20261231-online';
-import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
-import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=7';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=20261231-neon27';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20261231-online';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=20261231-neon27';
+import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=3';
+import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=9';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=20270101-motor10';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20270101-motor10';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=20270101-motor10';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan

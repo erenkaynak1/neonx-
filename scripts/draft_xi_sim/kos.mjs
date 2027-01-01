@@ -67,7 +67,7 @@ const MODLAR = {
     for (const [ta, tb, ters] of [[a, b, 0], [b, a, 1]]) {
       const m = oyna(k1, k2, tohum, planTaktik(ta), planTaktik(tb)); for (const h of denetle(m)) (T.sorun ||= []).push(`plan #${i}: ${h}`);
       const [gf, ga] = ters ? [m.score[1], m.score[0]] : m.score, [xf, xa] = ters ? [m.stats[1].xg, m.stats[0].xg] : [m.stats[0].xg, m.stats[1].xg];
-      sonuc(T.matris ||= {}, a + '|' + b, gf, ga); ekle(T.xg ||= {}, a + '|' + b, (xf - xa) / 10000); sonuc((T.profilMatris ||= {})[pr] ||= {}, a + '|' + b, gf, ga); ekle(T, 'mac');
+      sonuc(T.matris ||= {}, a + '|' + b, gf, ga); ekle(T.ofsayt ||= {}, a + '|' + b, m.stats[ters].offsides); ekle(T.xg ||= {}, a + '|' + b, (xf - xa) / 10000); sonuc((T.profilMatris ||= {})[pr] ||= {}, a + '|' + b, gf, ga); ekle(T, 'mac');
     }
   },
   kirmizi(i, T, C) {

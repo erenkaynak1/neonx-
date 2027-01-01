@@ -1,6 +1,6 @@
 // Draft XI — shared helpers for the screens: position fit (design doc 2.4), suitability per position (bot +
 // display only; the engine never uses it, doc 16.13), chemistry preview (same rule as the engine, doc 7).
-import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
+import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=3';
 
 export const MEVKI_AD = { GK: 'Kaleci', CB: 'Stoper', LB: 'Sol bek', RB: 'Sağ bek', LWB: 'Sol kanat bek', RWB: 'Sağ kanat bek', DM: 'Ön libero',
   CM: 'Merkez orta saha', AM: '10 numara', LM: 'Sol orta saha', RM: 'Sağ orta saha', LW: 'Sol kanat', RW: 'Sağ kanat', ST: 'Forvet' };

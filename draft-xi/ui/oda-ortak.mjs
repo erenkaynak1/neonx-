@@ -11,10 +11,10 @@
 // Every phone shows the tournament from its own side: its own team is index 0 there (yerel). The room keeps the
 // room numbering; `G` (local → room) and `L` (room → local) translate.
 import { HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
-import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { uygun } from './ortak.mjs?v=7';
-import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=20261231-neon27';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
+import { FORMATIONS } from '../engine/formations.mjs?v=3';
+import { uygun } from './ortak.mjs?v=9';
+import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=20270101-motor10';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=22';
 
 export const PICK_SURE = 45;            // seconds a human has for a pick before the duty phone picks for him
 export const TAKTIK_SURE = 150;         // seconds for a round's tactics before the duty phone uses the default plan
