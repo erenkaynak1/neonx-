@@ -1,0 +1,32 @@
+name: Draft XI motoru
+on:
+  pull_request:
+    paths: ['draft-xi/engine/**', 'draft-xi/data/havuz-neon.mjs', 'draft-xi/ui/ortak.mjs', 'scripts/draft_xi_sim/**', 'scripts/test_draft_xi_motor_altin.mjs', 'scripts/draft-xi-motor-altin.json', '.github/workflows/draft-xi-motor.yml']
+  workflow_dispatch:
+    inputs:
+      mod: { description: 'genel | plan | kirmizi | guc', default: genel }
+      mac: { description: 'Maç sayısı (plan: hücre başına)', default: '5000' }
+      tohum: { description: 'Tohum', default: '1' }
+permissions:
+  contents: read
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Altın sonuçlar (sürüm artmadan sonuç değişemez)
+        run: node scripts/test_draft_xi_motor_altin.mjs
+      - name: Simülasyon
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          MOD: ${{ inputs.mod || 'genel' }}
+          MAC: ${{ inputs.mac || '600' }}
+          TOHUM: ${{ inputs.tohum || '1' }}
+        run: node scripts/draft_xi_sim/kos.mjs "$MOD" --mac "$MAC" --tohum "$TOHUM" --json simulasyon.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+        with: { name: simulasyon, path: simulasyon.json }
