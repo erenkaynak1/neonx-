@@ -8,8 +8,7 @@ vm.runInNewContext(fs.readFileSync('side-games/shared-career-v1.js','utf8'),{win
 const api=window.NXCareer,{records,manifest}=await api.load();
 assert.equal(records.size,manifest.count);
 assert.ok(records.size>40000);
-const {keys,rows}=read('career-twin/data/players.slim.json');
-const twin=rows.map(r=>Object.fromEntries(keys.map((k,i)=>[k,r[i]])));
+const twin=read('career-twin/data/players.json');   // the slim files already carry the merged numbers
 const higher=read('higher-lower/data/players.json');
 const en=[];
 for(const role of ['goalkeeper','defender','midfield','attack'])

@@ -12,7 +12,7 @@ window.loadPlayerRows = async function loadPlayerRows(url, options) {
   let bas = performance.now(), keys = null;
   const players = [];
   const baslik = k => {
-    if (!Array.isArray(k) || !k.includes('id') || !k.includes('name') || !k.every(a => /^[a-z][a-zA-Z_]*$/.test(a))) throw new Error('Oyuncu havuzu biçimi');
+    if (!Array.isArray(k) || !k.includes('id') || !(k.includes('name') || k.includes('n')) || !k.every(a => /^[a-z][a-zA-Z_]*$/.test(a))) throw new Error('Oyuncu havuzu biçimi');
     keys = k;
   };
   const ekle = async rows => {

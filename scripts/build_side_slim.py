@@ -1,9 +1,10 @@
-"""Run after building the full XOX, Career Twin and EN 11 pools. No network access.
+"""Run after building the full XOX, Career Twin, EN 11 and Higher or Lower pools. No network access.
 
 Slim files hold {"keys": [...], "rows": [[...], ...]}: field names once, and a few hundred players per text line, so
 side-games/player-pool-v1.js can read them line by line while they download (it is still one valid JSON document).
-EN 11 rows already carry the shared full-career numbers (career-v1), by the same rules as side-games/shared-career-v1.js;
-scripts/test_side_slim.mjs compares them with the game's own code for every player.
+Career Twin, EN 11 and Higher or Lower rows already carry the shared full-career numbers (career-v1), by the same rules as
+side-games/shared-career-v1.js, so a game no longer downloads 2.2 MB in 15 requests to merge them on the phone.
+scripts/test_side_slim.mjs compares every player with that runtime code.
 """
 import argparse
 import json
@@ -13,13 +14,21 @@ ROOT = Path(__file__).resolve().parents[1] / 'side-games'
 XOX = ROOT / 'data/master'
 CAREER = ROOT / 'career-twin/data'
 EN11 = ROOT / 'en11/data'
+HIGHER = ROOT / 'higher-lower/data'
 EN11_FILES = ('players-goalkeeper.json', 'players-defender.json', 'players-midfield.json', 'players-attack.json')
 XOX_FIELDS = ('id','name','nationality','currentClub','clubs','leagues','recognitionScore')
 CAREER_FIELDS = ('id','name','recognition_score','status','height_cm','weight_kg','birth_date',
                  'club_count','trophies','career_goals','career_assists','career_appearances')
-EN11_COUNTS = ('careerAppearances','careerGoals','careerAssists','yellowCards','redCards')   # career-v1 columns 2-6
 EN11_FIELDS = ('id','name','nation','subPosition','birthDate','recognition','heightCm','clubCount','internationalCaps',
-               'internationalGoals','superLigApps','worldCups',*EN11_COUNTS,'sourceSlug')
+               'internationalGoals','superLigApps','worldCups','careerAppearances','careerGoals','careerAssists',
+               'yellowCards','redCards','sourceSlug')
+HIGHER_FIELDS = ('id','n','nat','pos','club','st','b','r','caps','ig','yc','rc','g','a','ap','h','cl','sl','wc')
+# shared-career-v1.js `mappings`: birth date field, then the fields for career-v1 columns 2-8
+MAPPINGS = {
+    'twin': ('birth_date', ('career_appearances','career_goals','career_assists',None,None,'height_cm','weight_kg')),
+    'en11': ('birthDate', ('careerAppearances','careerGoals','careerAssists','yellowCards','redCards','heightCm',None)),
+    'higher': ('b', ('ap','g','a','yc','rc','h',None)),
+}
 LINE = 400   # players per text line
 
 
@@ -44,26 +53,31 @@ def pack(source, fields, check, players=None):
     assert dest.stat().st_size < source.stat().st_size
 
 
-def full_career(players):
-    """shared-career-v1.js apply(rows, 'en11'): the old counts cover fewer matches, so they are always replaced; a full
-    total below the old one is incomplete and is left out."""
+def career_records():
     records = {}
     for part in json.loads((XOX / 'career-v1/manifest.json').read_bytes())['parts']:
         records.update((r[0], r) for r in json.loads((XOX / 'career-v1' / part).read_bytes()))
+    return records
+
+
+def full_career(players, game, records):
+    """shared-career-v1.js apply(): the old five counts cover fewer matches, so they are always replaced; a full total
+    below the old one is incomplete and is left out (with matches missing, all five are)."""
+    birth, fields = MAPPINGS[game]
     number = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
     out = []
     for p in players:
         q, row = dict(p), records.get(p['id'])
-        old = [number(p.get(k)) for k in EN11_COUNTS]
-        for k in EN11_COUNTS:
-            q.pop(k, None)
-        if row and p.get('birthDate') == row[1]:
-            partial = row[2] is not None and old[0] > row[2]
-            for i, k in enumerate(EN11_COUNTS):
-                if row[i + 2] is not None and not partial and old[i] <= row[i + 2]:
-                    q[k] = row[i + 2]
-            if row[7] is not None:
-                q['heightCm'] = row[7]
+        same = row is not None and p.get(birth) == row[1]
+        partial = same and row[2] is not None and number(p.get(fields[0])) > row[2]
+        for i, k in enumerate(fields):
+            if not k:
+                continue
+            low = i < 5 and (partial or (same and row[i + 2] is not None and number(p.get(k)) > row[i + 2]))
+            if i < 5:
+                q.pop(k, None)
+            if same and row[i + 2] is not None and not low:
+                q[k] = row[i + 2]
         out.append(q)
     return out
 
@@ -73,6 +87,7 @@ if __name__ == '__main__':
     parser.add_argument('--check', action='store_true')
     check = parser.parse_args().check
     pack(XOX / 'xox-players.json', XOX_FIELDS, check)
-    pack(CAREER / 'players.json', CAREER_FIELDS, check)
-    for name in EN11_FILES:
-        pack(EN11 / name, EN11_FIELDS, check, full_career(json.loads((EN11 / name).read_bytes())))
+    records = career_records()
+    for game, source, fields in [('twin', CAREER / 'players.json', CAREER_FIELDS), ('higher', HIGHER / 'players.json', HIGHER_FIELDS),
+                                 *(('en11', EN11 / name, EN11_FIELDS) for name in EN11_FILES)]:
+        pack(source, fields, check, full_career(json.loads(source.read_bytes()), game, records))

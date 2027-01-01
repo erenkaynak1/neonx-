@@ -22,7 +22,7 @@ const SAYFA = {
   'Yan oyunlar': ['side-games/index.html', 'a[href*="football-xox"], [data-game]'],
   'Futbol XOX': ['side-games/football-xox/index.html', MENU, ['TEK TELEFON', 'OYUNU BAŞLAT'], "document.querySelectorAll('[data-cell],.cell').length>=9"],
   'EN 11': ['side-games/en11/index.html', MENU, ['TEK TELEFON', 'OYUNU BAŞLAT'], "!!document.getElementById('playerSearch')||!!document.querySelector('.gorev')"],
-  'Kariyer İkizi': ['side-games/career-twin/index.html', MENU, ['TEK TELEFON', 'OYUNU BAŞLAT'], "!!document.querySelector('input[type=search],input[type=text],.target,.hedef')&&/SIRA|HEDEF/.test(document.body.innerText)"],
+  'Kariyer İkizi': ['side-games/career-twin/index.html', MENU + ', #app .mode, #app button', ['TEK TELEFON'], "/HEDEF FUTBOLCU/.test(document.body.innerText)"],
   'Higher or Lower': ['side-games/higher-lower/index.html', MENU, ['TEK TELEFON', 'OYUNU BAŞLAT'], "/Hangisi|HANGİSİ/.test(document.body.innerText)"],
   'Saha Fethi': ['side-games/fethet/index.html', MENU, ['BOTLARA', 'BAŞLA'], "/YERLEŞME/.test(document.body.innerText)"],
   'RE:VERSE': ['side-games/reverse-xi/index.html', MENU],

@@ -18,11 +18,12 @@ for (const f of paket) {
 assert.equal(eksik.size, 0, 'pakette olmayan dosyayı açan sayfalar: ' + [...eksik].map(([y, f]) => `${f} → ${y}`).slice(0, 10).join('; '));
 
 // Yedekleri pakette olmadığı için ince havuzlar eksiksiz olmalı
-for (const [ince, en] of [['side-games/career-twin/data/players.slim.json', 20000], ['side-games/data/master/xox-players.slim.json', 20000]]) {
+for (const [ince, en] of [['side-games/career-twin/data/players.slim.json', 20000], ['side-games/data/master/xox-players.slim.json', 20000], ['side-games/higher-lower/data/players.slim.json', 2500],
+  ...['goalkeeper', 'defender', 'midfield', 'attack'].map((r) => [`side-games/en11/data/players-${r}.slim.json`, 6000])]) {
   assert.ok(P.has(ince), ince + ' pakette yok'); const d = JSON.parse(oku(ince)); assert.ok(Array.isArray(d.keys) && d.keys.includes('id') && d.rows.length > en && d.rows.every((r) => r.length === d.keys.length), ince + ' bozuk');
 }
 for (const f of ['index.html', 'neon-shell.html', 'draft-xi/mac.html', 'draft-xi/data/havuz-neon.mjs', 'side-games/en11/index.html', 'side-games/fethet/data/questions.json']) assert.ok(P.has(f), f + ' pakette yok');
-const mb = paket.reduce((t, f) => t + statSync(ROOT + f).size, 0) / 1048576; assert.ok(mb < 75, `paket büyüdü: ${mb.toFixed(1)} MB`);
+const mb = paket.reduce((t, f) => t + statSync(ROOT + f).size, 0) / 1048576; assert.ok(mb < 45, `paket büyüdü: ${mb.toFixed(1)} MB`);
 
 // Uygulama kabuğu: Türkçe harfler ve geri tuşu (Capacitor'ın captureInput ayarı ğ ı ö ş ü harflerini düşürüyor)
 assert.ok(!JSON.parse(oku('android-app/capacitor.config.json')).android.captureInput, 'captureInput açılmamalı');

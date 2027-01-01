@@ -116,3 +116,9 @@ body .sgm-logo,body .xoxMenuLogo,body .ctMenuLogo,body .nx-imp-logo{display:bloc
 body .sgm-logo span,body .xoxMenuLogo span,body .ctMenuLogo span,body .nx-imp-logo span{display:block;font-size:12px!important;line-height:1!important;font-weight:700!important;letter-spacing:.14em!important;color:var(--nxu-text)!important;white-space:nowrap}
 body .sgm-logo span::before,body .xoxMenuLogo span::before,body .ctMenuLogo span::before,body .nx-imp-logo span::before{content:"‹";margin-right:.45em;font-size:1.35em;letter-spacing:0;vertical-align:-.08em;color:var(--nxu-action)}
 body .sgm-logo:focus-visible,body .xoxMenuLogo:focus-visible,body .ctMenuLogo:focus-visible,body .nx-imp-logo:focus-visible{outline:2px solid var(--nxu-action);outline-offset:4px;border-radius:6px}
+/* Going from page to page fades instead of cutting, where the browser can (Chrome and WebView 126+, Safari 18.2+; others cut
+   as before). Both pages must carry this in a file linked from their <head>: neon-arcade-ui-v1.css, sidegame-skin-v2.css, mac.css. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+}
