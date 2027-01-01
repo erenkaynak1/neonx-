@@ -47,6 +47,8 @@ const ayar = Object.entries(G.ayar).flatMap(([k, o]) => Object.entries(o).map(([
 sinir(`en güçlü tek ayar (${ayar[0][0]})`, ayar[0][1], 0, 0.3); sinir(`en zayıf tek ayar (${ayar.at(-1)[0]})`, ayar.at(-1)[1], -0.3, 0);
 
 console.log(`Hazır planlar · ${P.mac} maç, kadrolar yer değiştirerek`);
+const pair = [P.matris["kontra|pres"], P.matris["pres|kontra"]];
+console.log("Kontra ve yüksek pres", pair, "kontra averajı", (pair[0].gd - pair[1].gd) / (pair[0].n + pair[1].n));
 for (const a of PLAN_ID) {
   const h = PLAN_ID.filter((b) => b !== a).map((b) => [b, P.matris[a + '|' + b]]), t = h.reduce((t, [, x]) => ({ n: t.n + x.n, w: t.w + x.w, d: t.d + x.d }), { n: 0, w: 0, d: 0 });
   sinir(`${a}: ortalama puan`, puan(t), 1.05, 1.62);

@@ -129,3 +129,9 @@ node scripts/test_draft_xi_motor_altin.mjs                        # sürüm artm
 - [ZOXEXIVO/open-football](https://github.com/ZOXEXIVO/open-football) (553796f, Apache-2.0) `calibration.md`: orta sayısı ve isabeti (1.140 Premier Lig maçı; dosya FotMob'u kaynak gösteriyor, ayrıca doğrulanmadı).
 
 Bu depolardan kod ya da veri dosyası alınmadı, yalnız ölçümler kullanıldı.
+
+## 0.10.1 — Kontranın son aksiyonu
+
+Son aksiyonun sonucu hesaplandıktan sonra sayaç azalır. Top el değiştirirse yeni hücumun hakkı korunur. Duran toplarda önceki kontra sona erer. Çevrim içi sürüm kodu da 0.10.1 oldu.
+
+Yukarıdaki geniş örneklem 0.10.0'a aittir. 0.10.1 için `node scripts/test_draft_xi_gerceklik.mjs` (tohum 7) ile 1.500 genel maçta 3,58 gol/maç ölçüldü. 2.880 plan maçında iki yöndeki kontra ve yüksek pres eşleşmeleri birleştirildiğinde kontra 73 galibiyet, 37 beraberlik ve 50 yenilgi aldı. Maç başına averajı +0,62 oldu. Bu sonuç tek bir test grubuna aittir.

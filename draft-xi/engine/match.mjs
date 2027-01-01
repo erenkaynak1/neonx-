@@ -7,7 +7,7 @@ import { CONTEST_PIVOT, makeRng, prob, bForBase, combineTactics, weightedC as we
 import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs?v=3';
 import { resolveCrossDuel } from './cross-duel.mjs?v=5';
 
-export const ENGINE_VERSION = '0.10.0';   // plan, shape and counter-tactic balance; a block of real width; offsides, second yellows
+export const ENGINE_VERSION = '0.10.1';   // plan, shape and counter-tactic balance; a block of real width; offsides, second yellows
 // 0.9.0 was reverted (#320), its number is not used again. 0.8.0: carrier movement, recycling, set pieces and shot accounting
 // 0.7.1: xG of every shot, fewer clean 1v1s, box shots, offside trap, box fouls, set pieces from the flag, fewer header attempts. 0.7: ratings by difficulty, stoppage time, set-piece / discipline rates, own goals, attribute and plan balance, side symmetry, cross duel re-centred
 // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
@@ -395,6 +395,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       // won high is already near goal (giving the high press the same runs made it win 46 % against a balanced side)
       st.deep = rel(side, pt).y < PITCH_L / 2;
     }
+    // A restart gives both teams time to reset, even if possession stays with the same side.
+    if (RESTART.has(how) || how === 'kickoff' || how === 'goalkick_long') st.counter = 0;
     st.poss = side; st.holder = holder; if (pt) st.ball = { ...pt }; st.beaten = null;
     // 0.7: a dead ball is played from where it is: the taker of a throw-in, free kick or short corner does not run with it
     // first (he walked up to 40 m with the ball before his throw, from the touchline into the box, and shot) and is not pressed
@@ -566,6 +568,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
 
   function penalty(side) {
+    st.counter = 0;
     stats[side].penalties++;
     const taker = active(side).filter(p => p.mevki !== 'GK').sort((a, b) => b.a.fin - a.a.fin)[0];
     const gk = keeper(opp(side));
@@ -586,6 +589,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
 
   function freeKick(side, pt) {
+    st.counter = 0;
     advance(300);
     const r = rel(side, pt); const d = dist(pt, goalPt(side)) ; const central = r.x > COL_W && r.x < PITCH_W - COL_W;
     const outfield = active(side).filter(p => p.mevki !== 'GK');
@@ -620,6 +624,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
 
   function corner(side) {
+    st.counter = 0;
     const taker = active(side).filter(p => p.mevki !== 'GK').sort((a, b) => b.a.cro - a.a.cro)[0];
     const cornerPt = toAbs(side, { x: rng.int(2) ? 10 : PITCH_W - 10, y: PITCH_L - 10 });
     // 0.7: once the shown stoppage time has run out one corner is still taken; the referee does not wait for a corner won
@@ -726,6 +731,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
   function gkBall(side) { const gk = keeper(side); advance(80); setPoss(side, gk, gk.cur || toAbs(side, { x: 340, y: 80 }), 'keeper'); }
   function goalKick(side) {
+    st.counter = 0; // also before a long kick contested for the second ball
     advance(250);
     const gk = keeper(side); st.ball = toAbs(side, { x: 340, y: 55 });
     const T = tac(side), oT = tac(opp(side));
@@ -1219,7 +1225,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const action = outlets ? 'short' : choice;
     st.restart = null;
     st.lastAction = action;
-    if (st.counter > 0) st.counter--;
+    const attack = stats[side].attacks;
     st.chain++;
     switch (action) {
       case 'short': case 'long': pass(side, h, action, outlets ?? undefined); break;
@@ -1234,6 +1240,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       }
       case 'shotOut': advance(durOf(20, 40, 50, side)); shoot(side, h, 'out', h.cur); break;
     }
+    // Resolve the entire action on the break. A turnover (even with an immediate
+    // recovery) starts a fresh attack with its own counter budget.
+    if (st.poss === side && stats[side].attacks === attack && st.counter > 0) st.counter--;
   }
   log('full_time', null, null);
   // 0.7: the result and a clean sheet (the man of the match comes from the winners far more often than not)
