@@ -36,6 +36,9 @@ for (const f of paket.filter((x) => x.endsWith('.html'))) {
 // Sayfadan sayfaya solma: kural her sayfanın <head> başında. Bağlı CSS'ten geç gelir; Chrome o zaman geçişi bırakıp hata yazar
 for (const f of paket.filter((x) => x.endsWith('.html') && !/(inceleme|lab)\.html$/.test(x))) assert.match(oku(f).slice(0, 700), /<style media="\(prefers-reduced-motion:no-preference\)">@view-transition\{navigation:auto\}<\/style>/, f + ': sayfa geçişi kuralı <head> başında yok');
 
+// Yazı tipleri depoda (docs/DESIGN_SYSTEM.md). Dışarıdan istenen bir yazı tipi ilk çizimi bekletir, internet yokken başka bir tipe düşer
+for (const f of paket) if (/\.(html|css|js|mjs)$/.test(f)) assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(oku(f)), f + ': Google Fonts isteği');
+
 // Uygulama kabuğu: Türkçe harfler ve geri tuşu (Capacitor'ın captureInput ayarı ğ ı ö ş ü harflerini düşürüyor)
 assert.ok(!JSON.parse(oku('android-app/capacitor.config.json')).android.captureInput, 'captureInput açılmamalı');
 assert.match(oku('android-app/android/app/src/main/java/com/neonxi/app/MainActivity.java'), /handleOnBackPressed\(\)[\s\S]*canGoBack\(\)\) view\.goBack\(\);\s*else moveTaskToBack\(true\)/);
