@@ -13,7 +13,8 @@ function element(tag, cls, html) {
     get childElementCount() { return this.children.length; }};
 }
 const players = JSON.parse(fs.readFileSync('side-games/data/master/xox-players.json'));
-const context = vm.createContext({PLAYERS: players, E: element, B: (text, primary, onclick) => Object.assign(element('button'), {textContent:text, onclick}), esc: value => value});
+// `window` without NXAds: on the web the answers open without a rewarded ad
+const context = vm.createContext({window: {}, PLAYERS: players, E: element, B: (text, primary, onclick) => Object.assign(element('button'), {textContent:text, onclick}), esc: value => value});
 vm.runInContext(source.slice(source.indexOf('  function matches('), source.indexOf('  function conditionKey(')) + source.slice(source.indexOf('  let revealedAnswerRound'), source.indexOf('  function renderGame(')), context);
 // Any real nationality + club pair from the current pool (the pool refreshes weekly, so no hard-coded player).
 const sample = players.find(p => p.nationality && p.clubs && p.clubs.length && p.status === 'active');
