@@ -25,7 +25,19 @@ function roomWrite(patch){
 }
 const normalize=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/ß/g,'ss').replace(/ø/g,'o').replace(/ł/g,'l').replace(/đ/g,'d').replace(/þ/g,'th').replace(/ð/g,'d').replace(/[^a-z0-9]/g,'');
 function distance(a,b){const row=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old}}return row[b.length]}
-function answerMatches(guess,answer){const g=normalize(guess),a=normalize(answer);if(!g||!a)return false;if(g===a)return true;if(g.length>=4&&a.includes(g))return true;const aliases=(answer+'|'+answer.replace(/khvicha/i,'khvicha')+'|'+answer.replace(/kvaratskhelia/i,'kvaratskhelia')).split('|').map(normalize);if(aliases.includes(g))return true;if(Math.min(g.length,a.length)>=5&&Math.abs(g.length-a.length)<=Math.max(2,Math.floor(a.length*.2))&&distance(g,a)<=Math.max(2,Math.floor(a.length*.2)))return true;return false}
+// Is the guess the hidden footballer? Whole words, in any order: the surname is enough ("Ronaldo" for Cristiano Ronaldo) and so
+// is the full name when the answer is one word ("Lionel Messi" for Messi). Then small spelling slips, except when the guess
+// is itself another known footballer: "Rivaldo" is not a misspelt Ronaldo, nor "Pedri" Rodri.
+const wordsOf=s=>String(s||'').split(/[\s\-]+/).map(normalize).filter(Boolean);
+function answerMatches(guess,answer,isPlayer=window.NX_NAME_MATCH?.isPlayer){
+ const g=normalize(guess),a=normalize(answer);if(!g||!a)return false;if(g===a)return true;
+ const gw=wordsOf(guess),aw=wordsOf(answer),inside=(x,y)=>x.some(k=>k.length>=4)&&x.every(k=>y.includes(k));
+ if(inside(gw,aw))return true;
+ if(inside(aw,gw)&&!isPlayer?.(answer,true))return true; // the answer is a bare surname; "Ronaldo" is a player of his own
+ if(isPlayer?.(guess))return false;
+ if(g.length>=5&&aw.some(k=>k.startsWith(g)))return true; // "kvara", "lewan"
+ return [a,aw[aw.length-1]].some(x=>x.length>=5&&g.length>=5&&distance(g,x)<=(Math.min(x.length,g.length)<7?1:Math.max(2,Math.floor(x.length*.2))));
+}
 async function ensureAuth(){if(auth.currentUser){state.uid=auth.currentUser.uid;return}await new Promise((resolve,reject)=>{const off=onAuthStateChanged(auth,async user=>{off();try{if(user){state.uid=user.uid;resolve()}else{const result=await signInAnonymously(auth);state.uid=result.user.uid;resolve()}}catch(e){reject(e)}} ,reject)})}
 function makeCode(){return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
 // Result moment, in the Saha Fethi style: a slammed neon word ("DOĞRU!" lime, "YANLIŞ!" red with a

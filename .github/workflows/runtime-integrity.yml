@@ -182,6 +182,18 @@ jobs:
           node scripts/test_side_slim.mjs
           node scripts/test_shared_career.mjs
           node scripts/test_party_proposal.cjs
+      - name: Yan oyun soru, denge ve arama benzetimleri
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/test_oyuncu_arama.mjs
+          node scripts/test_xox_tahta.cjs
+          node scripts/test_hl_soru.cjs
+          node scripts/test_fethet_denge.cjs
+          node scripts/test_reverse_tahmin.cjs
+          node scripts/test_wordle_havuz.cjs
+          node scripts/test_acik_artirma_benzetim.mjs
+          node scripts/test_imposter_roller.cjs
+
       - name: Validate committed player pools
         if: ${{ !cancelled() }}
         run: python scripts/validate_side_game_pools.py

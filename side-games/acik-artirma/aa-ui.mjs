@@ -701,6 +701,7 @@ function beklemeSatirlari() {
 }
 
 async function hakemeSor() {
+  const oyun = S;   // the verdict can take over a minute; a new game may have been started meanwhile
   const taraflar = S.oyuncular.map((p) => ({ maddeler: p.secimler.map((m) => ({ ad: m.ad, kunye: m.kunye, fiyat: m.fiyat })) }));
   const govde = { konu: S.konu.id, hakem: S.hakem.id, taraflar: S.oyuncular.map((p) => p.secimler.map((m) => ({ id: m.id, fiyat: m.fiyat }))) };
   hakemHatasi = '';
@@ -713,6 +714,7 @@ async function hakemeSor() {
       const r = await fetch(HAKEM_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(govde), signal: ctl.signal }).finally(() => clearTimeout(zaman));
       if (r.ok) {
         const cevap = await r.json();
+        if (S !== oyun) return;
         const k = Array.isArray(cevap?.sira) && hakemCevabi(cevap.karar, { sira: cevap.sira }, taraflar);
         if (k) { if (online()) { send({ c: 'karar', k }); rapor(k.kazanan); } sonuc({ ...k, hakem: true }); konfeti(k.kazanan); return; }
         hakemHatasi = 'cevap biçimi bozuk';
@@ -727,6 +729,7 @@ async function hakemeSor() {
       if (e?.name === 'AbortError') break;  // a second full wait would only double the delay
     }
   }
+  if (S !== oyun) return;
   // No verdict after two tries: never a silent random result — the players decide (online: both vote).
   oylama = true;
   if (online()) send({ c: 'oylama' });
