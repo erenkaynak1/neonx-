@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const HOME_CLASS="nx-approved-home-v1"; // compatibility contract for the boot guard and social modules
-  const VERSION="20261228-surum-1";
+  const VERSION="20261228-plan-2";
   const ASSETS="./assets/ui/";
   const UI=window.NEON_ARCADE_UI;
   const icon=name=>UI?.svg?UI.svg(name):"";
@@ -143,7 +143,7 @@
     const scroller=stage.querySelector(".nxh-scroll"),nav=stage.querySelector(".nx-nav");
 
     const actions={
-      single:()=>{location.href=DRAFT+"?mod=bot"},
+      single:()=>{location.href=DRAFT},
       bot:()=>{location.href=DRAFT+"?mod=bot"},
       local:()=>{location.href=DRAFT+"?mod=iki"},
       online:()=>{if(UI?.openChoice)UI.openChoice("draftxi");else clickTarget(online,status,"Online")}, // the new Draft XI online (friends / random)

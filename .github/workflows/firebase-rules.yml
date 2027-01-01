@@ -38,7 +38,7 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
       - name: Save the live rules
         run: |
-          npm i --no-save --silent google-auth-library@9
+          npm i --no-save --silent google-auth-library@9.15.1   # tam sürüm: bu iş servis hesabının anahtarıyla çalışır
           node scripts/firebase_rules_live.cjs live-rules-before.json
       - uses: actions/upload-artifact@v4
         with:
@@ -54,4 +54,4 @@ jobs:
         run: node scripts/firebase_rules_sync_indexes.cjs --apply
       - name: Deploy
         if: ${{ inputs.action == 'deploy' }}
-        run: npx -y firebase-tools@13 deploy --only database --project neonxi --non-interactive
+        run: npx -y firebase-tools@13.35.1 deploy --only database --project neonxi --non-interactive

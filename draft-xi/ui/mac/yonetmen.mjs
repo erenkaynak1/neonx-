@@ -11,8 +11,8 @@
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
 import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
-import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=16';
-import { applyChanges } from './durum.mjs?v=7';
+import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=17';
+import { applyChanges } from './durum.mjs?v=8';
 
 // m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
 // 30 m one at ~22 m/s; it used to leave at ~21 m/s whatever the distance); a through ball is played firmer into space.
@@ -450,15 +450,6 @@ export function createDirector(S, W, hooks) {
           break;
         }
         dur = ctl.inAir ? headerWhenThere() : touchLoose(actor, () => header());
-        break;
-      }
-      case 'aerial_unused': {
-        dur = touchLoose(actor, () => {
-          [actor, loser].forEach((x) => setState(body(x), 'jump', 0.55));
-          if (land && actor) { const hd = clamp(metres(W.ball, land) / 12, 0.4, 1.4); kick(W.ball, land, hd, 'air', 1.4); return hd + 0.1; }
-          if (actor) giveBall(W.ball, actor);
-          return 0.45;
-        });
         break;
       }
       case 'clear': {

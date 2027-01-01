@@ -3,7 +3,7 @@
 // holds the ball after every event, possession chains, live team and player statistics (counted only from engine
 // events, so the screen can never show something that did not happen) and the highlight reel the director plays.
 import { fromEngine } from './saha.mjs?v=2';
-import { FORMATIONS } from '../../engine/formations.mjs?v=2';
+import { FORMATIONS } from '../../engine/formations.mjs?v=3';
 
 // who has the ball once the event is over (null: the ball is in flight or dead)
 const HOLDER_AFTER = { possession: 'p', pass: 'to', through: 'to', carry: 'p', dribble: 'p', tackle: 'p', intercept: 'p', press_win: 'p',

@@ -11,6 +11,9 @@
   const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
   const today = new Date();
   const ageOf = b => { if (!b) return null; const d = new Date(b + 'T00:00:00Z'); let a = today.getUTCFullYear() - d.getUTCFullYear(); if (today.getUTCMonth() < d.getUTCMonth() || (today.getUTCMonth() === d.getUTCMonth() && today.getUTCDate() < d.getUTCDate())) a--; return a; };
+  // The whole birth date: late questions are about players born months apart, and both cards read '28 yaş · 1998'.
+  // An age only for players still active (the pool has no dates of death)
+  const born = p => (p.st === 'active' ? ageOf(p.b) + ' yaş · ' : '') + p.b.split('-').reverse().join('.');
   const days = b => b ? Date.parse(b + 'T00:00:00Z') / 864e5 : null;
   const POS = { Goalkeeper: 'Kaleci', Defender: 'Defans', Midfield: 'Orta saha', Attack: 'Forvet' };
 
@@ -18,19 +21,20 @@
   const QUESTIONS = [
     { id: 'caps', q: 'Hangisi daha çok millî maça çıktı?', key: 'caps', fmt: v => nf.format(v) + ' millî maç' },
     { id: 'ig', q: 'Hangisi millî takımda daha çok gol attı?', key: 'ig', fmt: v => nf.format(v) + ' millî gol' },
-    { id: 'yc', q: 'Hangisi daha çok sarı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'yc', fmt: v => nf.format(v) + ' sarı kart' },
-    { id: 'rc', q: 'Hangisi daha çok kırmızı kart gördü?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'rc', fmt: v => nf.format(v) + ' kırmızı kart' },
-    { id: 'old', q: 'Hangisi daha yaşlı?', key: 'b', value: p => p.b ? -days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
-    { id: 'young', q: 'Hangisi daha genç?', key: 'b', value: p => p.b ? days(p.b) : null, fmt: (v, p) => ageOf(p.b) + ' yaş · ' + p.b.slice(0, 4) },
-    { id: 'g', q: 'Hangisi kariyerinde daha çok lig golü attı?', sub: 'Kulüp kariyeri boyunca lig golleri', key: 'g', fmt: v => nf.format(v) + ' gol' },
-    { id: 'a', q: 'Hangisi daha çok asist yaptı?', sub: '2012/13 sezonundan bu yana resmî kulüp maçlarında', key: 'a', fmt: v => nf.format(v) + ' asist' },
-    { id: 'ap', q: 'Hangisi daha çok lig maçına çıktı?', sub: 'Kulüp kariyeri boyunca lig maçları', key: 'ap', fmt: v => nf.format(v) + ' maç' },
+    { id: 'yc', q: 'Hangisi daha çok sarı kart gördü?', sub: 'Kariyer boyunca tüm resmî kulüp turnuvalarında', key: 'yc', fmt: v => nf.format(v) + ' sarı kart' },
+    { id: 'rc', q: 'Hangisi daha çok kırmızı kart gördü?', sub: 'Kariyer boyunca tüm resmî kulüp turnuvalarında', key: 'rc', fmt: v => nf.format(v) + ' kırmızı kart' },
+    { id: 'old', q: 'Hangisi daha yaşlı?', key: 'b', value: p => p.b ? -days(p.b) : null, fmt: (v, p) => born(p) },
+    { id: 'young', q: 'Hangisi daha genç?', key: 'b', value: p => p.b ? days(p.b) : null, fmt: (v, p) => born(p) },
+    { id: 'g', q: 'Hangisi kariyerinde daha çok gol attı?', sub: 'Tüm resmî kulüp turnuvaları · millî takım hariç', key: 'g', fmt: v => nf.format(v) + ' gol' },
+    { id: 'a', q: 'Hangisi daha çok asist yaptı?', sub: 'Kariyer boyunca tüm resmî kulüp turnuvalarında', key: 'a', fmt: v => nf.format(v) + ' asist' },
+    { id: 'ap', q: 'Hangisi kariyerinde daha çok maça çıktı?', sub: 'Tüm resmî kulüp turnuvaları · millî takım hariç', key: 'ap', fmt: v => nf.format(v) + ' maç' },
     { id: 'h', q: 'Hangisi daha uzun?', key: 'h', fmt: v => nf.format(v) + ' cm' },
     { id: 'short', q: 'Hangisi daha kısa?', key: 'h', value: p => p.h != null ? -p.h : null, fmt: (v, p) => nf.format(p.h) + ' cm' },
     { id: 'cl', q: 'Hangisi daha çok kulüpte forma giydi?', sub: 'A takım kulüpleri (altyapı ve B takımları hariç)', key: 'cl', fmt: v => nf.format(v) + ' kulüp' },
     { id: 'sl', q: "Hangisi Süper Lig'de daha çok maça çıktı?", sub: 'Tüm zamanlar · eski oyuncular dahil', key: 'sl', positive: true, fmt: v => nf.format(v) + ' Süper Lig maçı' },
     { id: 'wc', q: "Hangisi daha çok Dünya Kupası kadrosunda yer aldı?", sub: '1930-2026 · erkekler Dünya Kupası', key: 'wc', positive: true, fmt: v => v + ' Dünya Kupası' }
   ];
+  const COUNTS = new Set(['rc', 'cl', 'wc']);
   const valueOf = (q, p) => q.value ? q.value(p) : (typeof p[q.key] === 'number' ? p[q.key] : null);
   const shown = (q, p) => q.fmt(p[q.key], p);
 
@@ -63,13 +67,16 @@
     // A minimum gap that shrinks as the streak grows: ~35% apart (or 4 cm, 3 years) on the first answers,
     // half of that at streak 7-8, and never below a quarter of it, so long streaks stay fair.
     const minGap = (q.key === 'b' ? 3 : q.key === 'h' ? 0.7 : 0.30) * Math.max(0.25, 1 - S.streak / 15);
+    // Red cards, clubs and World Cups are small whole numbers: 1 against 2 is a coin toss nobody can know. Two apart until
+    // the streak is long
+    const apart = COUNTS.has(q.key) && S.streak < 10 ? 2 : 0;
     const onSide = p => { const v = valueOf(q, p); return dir === 'up' ? v > sv : v < sv; };
     const free = p => p.id !== stay.id && p.n.trim().toLowerCase() !== stay.n.trim().toLowerCase() && !S.used.has(p.id);
     let list = pool.slice(0, depth).filter(p => free(p) && onSide(p));
     if (!list.length) list = pool.filter(p => free(p) && onSide(p));
     if (!list.length) return null; // nobody on that side (e.g. the stayer is the top value): caller draws a new pair
     list.sort((x, y) => gap(q, valueOf(q, x), sv) - gap(q, valueOf(q, y), sv));
-    const wide = list.filter(p => gap(q, valueOf(q, p), sv) >= minGap);
+    const wide = list.filter(p => gap(q, valueOf(q, p), sv) >= minGap && Math.abs(valueOf(q, p) - sv) >= apart);
     if (wide.length) list = wide;
     return list[Math.floor(Math.random() * Math.min(list.length, nearest))];
   }
@@ -157,7 +164,12 @@
       LB.paint(el, uid => api.avatar(uid));
     });
   }
-  function start() {
+  let loaded = null;   // the menu opens before the players are there: who is quicker waits on the button
+  async function start() {
+    if (!S.meta) {
+      const play = document.getElementById('hlPlay'); if (play) { play.disabled = true; play.textContent = 'OYUNCULAR YÜKLENİYOR…'; }
+      if (!(await loaded) || !play?.isConnected) return;
+    }
     S.boardOff?.(); S.boardOff = null;
     S.continued = false;
     S.q = chooseQuestion(); S.pool = poolFor(S.q).sort((a, b) => b.r - a.r); S.streak = 0; S.stayRuns = 0; S.used = new Set(); S.busy = false;
@@ -178,7 +190,7 @@
       <section class="hl-question"><b>${esc(S.q.q)}</b>${S.q.sub ? `<small>${esc(S.q.sub)}</small>` : ''}</section>
       <section class="hl-duel">${card(S.stay, 'stay' + (both ? ' enter' : ''), S.revealStay)}<div class="hl-vs" aria-label="veya">OR</div>${card(S.chal, 'chal' + (enter ? ' enter' : ''), false)}</section>
       <p class="hl-tip">Doğru olduğunu düşündüğün futbolcuya dokun.</p>`;
-    document.getElementById('hlQuit').onclick = () => { if (!S.busy) renderMenu(); };
+    document.getElementById('hlQuit').onclick = () => { if (S.busy) return; if (S.streak > 0) saveRun(); renderMenu(); };
     app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(Number(b.dataset.pick)));
   }
   function countUp(el, q, p, ms) {
@@ -239,7 +251,7 @@
     if (chal) {
       S.stay = winner; S.chal = chal; S.used.add(chal.id); S.revealStay = true; S.busy = false;
       if (out) out.classList.add('leave');
-      setTimeout(() => renderGame(true), 200);
+      setTimeout(() => { if (S.screen === 'game') renderGame(true); }, 200);   // not over the menu, if he left meanwhile
       return;
     }
     // The stayer has had its run (or nobody can beat it, like Messi on market value): both cards change.
@@ -249,15 +261,21 @@
     app.querySelectorAll('.hl-card').forEach(c => c.classList.add('leave'));
     const tag = document.createElement('div'); tag.className = 'hl-swap'; tag.textContent = 'YENİ İKİLİ';
     document.body.appendChild(tag); setTimeout(() => tag.remove(), 1100);
-    setTimeout(() => renderGame(true, true), 220);
+    setTimeout(() => { if (S.screen === 'game') renderGame(true, true); }, 220);
+  }
+  // One record for the whole game, whatever the question was. Every answer of a streak was right, so it also counts when
+  // he leaves with ‹ (the record was lost before). A run continued after an ad is outside the table.
+  function saveRun() {
+    const prev = store.get('best', 0), record = !S.continued && S.streak > prev;
+    if (S.continued) return { prev, record };
+    if (record) store.set('best', S.streak);
+    store.set('games', store.get('games', 0) + 1);
+    window.NEON_HL_RECORDS?.submit({ streak: S.streak, question: S.q.id, questionLabel: S.q.q }).catch(() => {});
+    return { prev, record };
   }
   function gameOver(cleared) {
     S.screen = 'over'; S.busy = false;
-    // One record for the whole game, whatever the question was.
-    const prev = store.get('best', 0), record = !S.continued && S.streak > prev;
-    if (record) store.set('best', S.streak);
-    if (!S.continued) store.set('games', store.get('games', 0) + 1);
-    if (!S.continued) window.NEON_HL_RECORDS?.submit({ streak: S.streak, question: S.q.id, questionLabel: S.q.q }).catch(() => {});
+    const { prev, record } = saveRun();
     const el = document.createElement('div'); el.className = 'hl-over' + (record ? ' record' : '');
     el.innerHTML = `<div class="hl-over-box">
       <small>${S.continued ? 'İKİNCİ ŞANS · SIRALAMA DIŞI' : cleared ? 'HAVUZ TÜKENDİ!' : 'SERİ BİTTİ'}</small>
@@ -293,14 +311,19 @@
     el.querySelector('#hlMenu').onclick = () => { el.remove(); renderMenu(); };
   }
 
-  async function init() {
-    app.innerHTML = '<div class="hl-loading">Oyuncular yükleniyor…</div>';
+  async function load() {
     try {
       const meta = await (await fetch('./data/meta.json', { cache: 'no-cache' })).json();
-      const rows = await (await fetch('./data/players.json?v=' + encodeURIComponent(meta.generated_at || ''), { cache: 'force-cache' })).json();
-      S.meta = meta; S.players = rows; renderMenu();
-    } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; }
+      const rows = await window.loadPlayerRows('./data/players.slim.json');   // with the shared full-career numbers (scripts/build_side_slim.py)
+      for(const key of ['g','ap','a','yc','rc','h']){
+        meta.coverage[key]=rows.filter(p=>typeof p[key]==='number').length;
+        meta.active_metrics=meta.active_metrics.filter(k=>k!==key);
+        if(meta.coverage[key]>=150)meta.active_metrics.push(key);
+      }
+      S.players = rows; S.meta = meta; return true;
+    } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; return false; }
   }
   window.NEON_HL = { refreshBoard: () => { if (S.screen === 'menu') fillBoard(); }, questions: QUESTIONS };
+  function init() { renderMenu(); loaded = load(); }
   init();
 })();

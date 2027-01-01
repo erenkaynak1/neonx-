@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>
 <script src="../../neon-android-ads.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#010503">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>NEON XI — Kariyer İkizi</title>
-<meta name="description" content="Kariyer İkizi: her tur farklı kariyer verisinde hedef futbolcuya en yakın futbolcuyu seç. 9 turluk 1v1 futbol bilgi oyunu.">
+<meta name="description" content="Kariyer İkizi: her tur farklı kariyer verisinde hedef futbolcuya en yakın futbolcuyu seç. 6 turluk 1v1 futbol bilgi oyunu.">
 <link rel="canonical" href="https://neonfootball.com/side-games/career-twin/index.html">
 <style>
 :root{--green:#baff18;--cyan:#baff18;--text:#f7fff9;--muted:#9ca89c;--gold:#ffd75a;--line:rgba(186,255,24,.28)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;background:#010503;color:var(--text);font-family:Arial,Helvetica,sans-serif}.app{width:min(100%,430px);margin:0 auto}.center{text-align:center}.spinner{width:30px;height:30px;border:3px solid rgba(186,255,24,.15);border-top-color:#baff18;border-radius:50%;animation:spin .8s linear infinite;margin:14px auto}@keyframes spin{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="./premium-mobile.css?v=20260928-menu-css-restored-v7">
+<link rel="stylesheet" href="./premium-mobile.css?v=20261231-online">
 <link rel="stylesheet" href="./xox-family-ui-v1.css?v=20261222-dokunma">
 <link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261222-dokunma">
 <link rel="stylesheet" href="../sidegame-menu-v2.css?v=20261112-menu-v2">
@@ -25,23 +25,26 @@
 <link rel="prefetch" href="./assets/ct-ray-v1.webp"><link rel="prefetch" href="./assets/ct-kure-lime-v1.webp"><link rel="prefetch" href="./assets/ct-kure-cyan-v1.webp"><link rel="prefetch" href="./assets/ct-hedef-isin-v1.webp">
 </head>
 <body>
-<script src="../sidegame-loader-v1.js?v=20261222-gecikme" data-title="KARİYER İKİZİ"></script>
+<script src="../sidegame-loader-v1.js?v=20261231-online" data-title="KARİYER İKİZİ"></script>
 <main id="app" class="app">
   <div class="topbar"><a class="back" href="../index.html">YAN OYUNLAR</a></div>
   <div class="brand"><div class="eyebrow">NEON XI · YAN OYUN</div><h1>KARİYER <span>İKİZİ</span></h1><div class="subtitle">Oyun yükleniyor…</div></div>
   <div class="card center"><div class="spinner"></div><div class="hint">Oyuncu verileri hazırlanıyor.</div></div>
 </main>
-<script src="./firebase-peer-shim-v1.js?v=20261128-json"></script>
+<script src="./firebase-peer-shim-v1.js?v=20261231-online"></script>
 <script src="../nx-fx-v1.js?v=5" data-sounds="turn winner" defer></script>
-<script src="../player-pool-v1.js?v=1"></script>
-<script src="./game-loader-v2.js?v=20261228-kariyer-1" defer></script>
+<script src="../player-pool-v1.js?v=2"></script>
+<script src="../player-search-v1.js?v=1"></script>
+<script src="../shared-career-v1.js?v=20261231-1"></script>
+<script src="./game-loader-v2.js?v=20261231-online" defer></script>
 <script type="module" src="../../social/party-match-broker-v1.js?v=20261215-parti"></script>
-<script type="module" src="../../social/party-rally-v1.js?v=20261114-no-room-codes"></script>
-<script type="module" src="../../social/neon-social.js?v=20261228-surum"></script>
+<script type="module" src="../../social/party-rally-v1.js?v=20261231-online"></script>
+<script type="module" src="../../social/neon-social.js?v=20261231-online"></script>
 <script type="module" src="../../social/neon-safety-v1.js?v=20261224-kvkk"></script>
 <script type="module" src="../../social/party-ready-notify-v1.js?v=20261116-fx-online"></script>
 <script src="../neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 <script src="../sidegame-play-fx-v1.js?v=20261201-nxfx" defer></script>
-<script type="module" src="../../social/neon-social-consistency-v1.js?v=20261128-presence"></script>
+<script type="module" src="../../social/neon-social-consistency-v1.js?v=20261231-online"></script>
+<script defer src="../neon-tutorial-v1.js?v=2" data-lesson="twin"></script>
 </body>
 </html>

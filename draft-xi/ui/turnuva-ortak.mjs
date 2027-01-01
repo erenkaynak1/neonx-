@@ -3,10 +3,10 @@
 // deterministic engine. A draw goes to penalties, decided by the takers' finishing and composure against the keeper.
 // Every played match keeps a short summary (scorers, a few numbers, the man of the match) for the match sheet, the top
 // scorers and the champion's story; a played match can be watched again on the match screen (same seed, same tactics).
-import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { simulateMatch, resolvePenalty } from '../engine/match.mjs?v=21';
-import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=7';
+import { HAVUZ_BY_ID, canonicalPlayerId } from '../data/havuz-neon.mjs?v=20261231-neon27';
+import { simulateMatch, resolvePenalty } from '../engine/match.mjs?v=22';
+import { FORMATIONS } from '../engine/formations.mjs?v=3';
+import { planTaktik, guc, uygun, PLANLAR, yerlesim } from './ortak.mjs?v=9';
 
 export const TUR_ADI = { 8: 'ÇEYREK FİNAL', 4: 'YARI FİNAL', 2: 'FİNAL' };
 export const TUR_KISA = { 8: 'ÇEYREK', 4: 'YARI', 2: 'FİNAL' };
@@ -162,7 +162,7 @@ export function golKralligi(st) {
   st.turlar.forEach((tur) => tur.forEach((m) => {
     if (!m.ozet) return;
     // an own goal is not the scorer's
-    m.ozet.goller.forEach((x) => { if (x.tip === 'own') return; const takim = x.s === 0 ? m.a : m.b; const k = g[x.id] || (g[x.id] = { id: x.id, takim, gol: 0 }); k.gol++; });
+    m.ozet.goller.forEach((x) => { if (x.tip === 'own') return; const takim = x.s === 0 ? m.a : m.b; const id=canonicalPlayerId(x.id)||x.id; const k = g[id] || (g[id] = { id, takim, gol: 0 }); k.gol++; });
   }));
   return Object.values(g).sort((x, y) => y.gol - x.gol || String(x.id).localeCompare(String(y.id)));
 }
@@ -172,7 +172,7 @@ export function turnuvaYildizi(st) {
   const p = {};
   st.turlar.forEach((tur) => tur.forEach((m) => {
     if (!m.ozet?.puan) return;
-    for (const [id, r] of Object.entries(m.ozet.puan)) { const k = p[id] || (p[id] = { id, n: 0, top: 0, takim: st.teams[m.a].slots && Object.values(st.teams[m.a].slots).includes(id) ? m.a : m.b }); k.n++; k.top += r; }
+    for (const [key, r] of Object.entries(m.ozet.puan)) { const id=canonicalPlayerId(key)||key; const k = p[id] || (p[id] = { id, n: 0, top: 0, takim: st.teams[m.a].slots && Object.values(st.teams[m.a].slots).some(x=>(canonicalPlayerId(x)||x)===id) ? m.a : m.b }); k.n++; k.top += r; }
   }));
   const list = Object.values(p).map((x) => ({ ...x, ort: x.top / x.n }));
   const enAz = list.some((x) => x.n >= 2) ? 2 : 1;

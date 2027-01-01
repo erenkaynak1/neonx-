@@ -1,13 +1,13 @@
 // Draft XI — draft screen (design doc 16.12): snake order, 11 rounds, whole pool visible with position filter and
 // search, every pick must fit an empty position (2.4), formation changeable during the draft, auto pick, bot
 // opponent (16.13: easy / medium / hard) or two players on one phone. Ends on the tactics screen.
-import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=1';
-import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
-import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=7';
-import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=14';
-import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=10';
-import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=9';
+import { HAVUZ, HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
+import { autoFromUrl, connectRoom, clearOnline } from './online.mjs?v=20261231-online';
+import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=3';
+import { uygun, guc, kimya, MEVKI_GRUP, esc, ATTR_AD, ATTR_KISA, ANA_OZELLIK, kisaAd, kimyaYuzde, yerlesim } from './ortak.mjs?v=9';
+import { BOT_ADLARI, kuraCek, secimSirasi, renk, gecerliMi, elendi } from './turnuva-ortak.mjs?v=20270101-motor10';
+import { odaBilgiUrl, odaAc, gorevliMi } from './oda.mjs?v=20270101-motor10';
+import { metaKur, logDizi, sirala, PICK_SURE as ODA_SURE } from './oda-ortak.mjs?v=20270101-motor10';
 
 const $ = (id) => document.getElementById(id);
 const STYLE = { // medium/hard bot: a playing style chosen at the start (16.13) → attributes it values and its plan
@@ -142,6 +142,7 @@ function bestSlot(t, p) {
 }
 
 function place(t, id, slot) {
+  id=canonicalPlayerId(id); if(!id)return false;
   const p = HAVUZ_BY_ID[id];
   const target = slot ? emptySlots(t).find((x) => x.slot === slot && uygun(p, x.mevki)) : bestSlot(t, p);
   if (!target || S.taken.has(id)) return false;
@@ -266,7 +267,7 @@ function teamPanel(t) {
   const slots = lines.slice().reverse().map((ln) => `<div class="hat">${ln.map(card).join('')}</div>`).join('');
   return `<div class="${cls}" style="display:contents">
     <div class="th ${cls}"><b>${esc(tm.name)}</b>${pickOf}${canEdit ? `<select data-dizilis="${t}" aria-label="Diziliş">${FORMS.map((f) => `<option${f === tm.formation ? ' selected' : ''}>${f}</option>`).join('')}</select>` : `<span class="tur-no">${tm.formation}</span>`}</div>
-    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya" title="Yakın mevkideki oyuncuların ülke, kulüp, lig ve eski takım bağları. Kimya arttıkça bütün özellikler yükselir (10 kimya: ${kimyaYuzde(10)})">Kimya <b>${avgChem}</b><em>${kimyaYuzde(avgChemN)}</em><i class="oz-bar" style="--p:${Math.round(avgChemN * 10)}%"></i></span></div>
+    <div class="ozet"><span class="oz-kadro">Kadro <b>${count}/11</b><i class="oz-bar" style="--p:${Math.round(count / 11 * 100)}%"></i></span><span class="oz-kimya" title="Yakın mevkideki oyuncuların ülke, kulüp, lig ve eski takım bağları. Klasik motor özellik bonusu (10 kimya: ${kimyaYuzde(10)}). Canlı test motorunda kimya pas ve koşu koordinasyonunu etkiler.">Kimya <b>${avgChem}</b><em>${kimyaYuzde(avgChemN)}</em><i class="oz-bar" style="--p:${Math.round(avgChemN * 10)}%"></i></span></div>
     <div class="saha ${cls}" data-takim="${t}">${SAHA_SVG}${slots}</div></div>`;
 }
 
@@ -554,18 +555,31 @@ $('otomatik').addEventListener('click', () => { const t = cur(); if (!mine(t)) r
 function siradaki() { for (let k = 1; k <= 2 * NT(); k++) { if (teamAt(S.pick + k) === 0) return k === 1 ? 'hemen sonra' : `${k} seçim sonra`; } return '—'; }
 
 // ── end: the tactics screen (bot keeps the plan of its draft style), then the match ──
+// Only public portrait keys can arrive from another client.
+const publicAvatar = id => /^a(0[1-9]|1[0-6])$/.test(String(id)) ? String(id) : '';
+function myAvatar() {
+  const social = window.NEON_SOCIAL, id = social?.profile?.avatar;
+  return social?.profileUid ? window.NEON_AVATARS.resolve(id, social.profileUid) : publicAvatar(id);
+}
 function finish() {
   if (OT.on) { OT.bitti = true; clearTimeout(OT.gorevH); clearInterval(NET.saatI); render(); setTimeout(() => { OT.api?.kapat(); location.href = './turnuva.html?oda=1'; }, 1200); return; }
   if (S.mod === 'turnuva') {   // the bracket page takes over: every team with its bot plan, the player's team first
-    const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
+    const turnuva = { zor: S.zor, teams: S.teams.map((tm, i) => ({ ...tm, avatar: i ? '' : myAvatar(), bot: i !== 0, plan: i ? STYLE[S.styles[i]].plan : undefined })) };
     try { sessionStorage.setItem('draftxi-turnuva-yeni', JSON.stringify(turnuva)); } catch { /* the bracket page shows a link back */ }
     location.href = './turnuva.html?yeni=1'; return;
   }
   const data = { mod: S.mod, home: { ...S.teams[0], bot: false }, away: { ...S.teams[1], bot: isBot(1), plan: STYLE[S.style].plan },
     online: NET.on ? { ...NET.info, me: NET.me } : null };
+  const sides = [data.home, data.away];
+  sides[NET.on ? NET.me : 0].avatar = myAvatar();
+  if (NET.on) {
+    sides[1-NET.me].avatar = NET.peerAvatar;
+    sides[1-NET.me].portraitUid = NET.info.opponent || NET.peerUid;
+  }
   try { sessionStorage.setItem('draftxi-mac', JSON.stringify(data)); } catch { /* the tactics screen shows a link back */ }
   if (!NET.on) { location.href = './taktik.html'; return; }
   NET.bitti = true; clearTimeout(NET.saatH);
+  window.NEON_FORFEIT?.handover?.();   // the match goes on in taktik.html and mac.html: leaving this page is not leaving the match
   render();
   setTimeout(() => { NET.room?.close(); location.href = './taktik.html'; }, 900);   // let the last pick reach the other phone
 }
@@ -602,12 +616,14 @@ function koptu(text) {
 $('odaGeri').addEventListener('click', () => { NET.room?.close(); clearOnline(); location.href = '../index.html'; });
 function hostData(m) {
   if (m.c === 'hello') {
-    if (NET.started) { NET.send({ c: 'start', names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
+    if(m.pool!==POOL_VERSION){NET.send({c:'reject',reason:'Aynı NeonXI oyuncu verisi sürümü gerekli.'});koptu('Rakibin uygulamasını güncellemesi gerekiyor.');return;}
+    NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
+    if (NET.started) { NET.send({ c: 'start', pool: POOL_VERSION, uid: NET.info.uid, avatar: publicAvatar(myAvatar()), names: S.teams.map((x) => x.name), state: durum() }); return; }   // repeat (lost reply / reconnect)
     NET.started = true;
     const names = [NET.info.name, String(m.name || 'Rakip').replace(/[\u0000-\u001f<>]/g, '').slice(0, 16) || 'Rakip'];
     NET.info.opponent = NET.info.opponent || String(m.uid || '').slice(0, 64);
     start({ names });
-    NET.send({ c: 'start', names, state: durum() });
+    NET.send({ c: 'start', pool: POOL_VERSION, uid: NET.info.uid, avatar: publicAvatar(myAvatar()), names, state: durum() });
     return;
   }
   if (!NET.started || !S) return;
@@ -621,21 +637,25 @@ function hostData(m) {
 const durum = () => ({ pick: S.pick, forms: S.teams.map((x) => x.formation), slots: S.teams.map((x) => x.slots) });
 function uygulaDurum(st) {
   if (!st || !S) return;
-  S.pick = st.pick; S.teams.forEach((x, i) => { x.formation = st.forms[i]; x.slots = { ...st.slots[i] }; });
+  S.pick = st.pick; S.teams.forEach((x, i) => { x.formation = st.forms[i]; x.slots = Object.fromEntries(Object.entries(st.slots[i]).map(([slot,id])=>[slot,canonicalPlayerId(id)||id])); });
   S.taken = new Set(S.teams.flatMap((x) => Object.values(x.slots)));
   S.bekliyor = false;
   if (done()) { finish(); return; }
   render(); saat();
 }
 function guestData(m) {
+  if(m.c==='reject'){koptu(m.reason||'Oyuncu havuzu sürümleri farklı.');return;}
   if (m.c === 'start') {
+    if(m.pool!==POOL_VERSION){koptu('Aynı NeonXI oyuncu verisi sürümü gerekli.');return;}
+    NET.peerAvatar = publicAvatar(m.avatar) || NET.peerAvatar;
+    NET.peerUid = String(m.uid || '').slice(0, 64);
     if (!NET.started) { NET.started = true; start({ names: m.names }); }
     uygulaDurum(m.state); return;
   }
   if (!NET.started || !S) return;
   if (m.c === 'pick') {
     if (m.n === S.pick && HAVUZ_BY_ID[m.id]) { S.bekliyor = false; place(cur(), m.id, m.slot); }
-    else if (m.n > S.pick) NET.send({ c: 'hello', name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
+    else if (m.n > S.pick) NET.send({ c: 'hello', pool: POOL_VERSION, avatar: publicAvatar(myAvatar()), name: NET.info.name, uid: NET.info.uid });   // missed one: ask for the state
     return;
   }
   if (m.c === 'nope') { uygulaDurum(m.state); return; }
@@ -706,6 +726,7 @@ const insanlar = (room) => Object.entries(room.players || {}).map(([uid, p]) => 
 function odaKur(zaman) {
   const room = OT.oda; if (!room || room.meta || !OT.info.host) return;
   const h = insanlar(room);
+  if(Object.values(room.players||{}).some(p=>p?.on&&p.pool!==POOL_VERSION)){odaHata('Partide eski oyuncu havuzu sürümü var. Herkes uygulamasını güncellemeli.');return;}
   if (h.length < OT.info.size && !zaman) return;
   clearTimeout(OT.lobiH);
   OT.api.kur(metaKur(h.slice(0, 8), (Date.now() % 1000003) + 1, OT.api.uid)).catch((e) => odaHata(e?.message || 'Turnuva kurulamadı.'));
@@ -722,6 +743,7 @@ function odaGuncel(room) {
     $('odaBaslik').textContent = 'PARTİ TURNUVASI';
     odaKur(false); return;
   }
+  if(room.meta.poolVersion!==POOL_VERSION){odaHata('Turnuvanın oyuncu havuzu sürümü farklı. Yeni turnuva açın.');return;}
   if (!S) {
     OT.map = sirala(room.meta, OT.api.uid);
     if (!OT.map) { odaHata('Turnuva sen gelmeden başladı. Partinle bir sonraki turnuvaya katılabilirsin.'); return; }
@@ -753,13 +775,14 @@ async function odaGiris(info) {
     NET.room = connectRoom(info, {
       onOpen() {
         if (NET.host) return;
-        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
+        const hello = () => { if (NET.started || NET.bitti) return; NET.send({ c: 'hello', pool: POOL_VERSION, avatar: publicAvatar(myAvatar()), name: info.name, uid: info.uid }); setTimeout(hello, 3000); };
         hello();
       },
       onData: (m) => (NET.host ? hostData(m) : guestData(m)),
       onLost: koptu,
     }, 60000);
     NET.send = (m) => NET.room.send(m);
+    if (NET.host) setTimeout(() => { if (!NET.started) { NET.room.close(); koptu('Rakibin maça bağlanamadı. Yeniden eşleşebilirsin.'); } }, 75000);   // the guest gives up after 60 s
   }
 }
 

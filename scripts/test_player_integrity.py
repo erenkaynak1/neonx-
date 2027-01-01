@@ -13,6 +13,8 @@ for pid in (796930,796934,796932,796906):
     assert not str(by_id[pid]['birth_date']).startswith('http')
 roles = {}
 for path in (MASTER.parents[2] / 'en11/data').glob('players-*.json'):
+    if path.name.endswith('.slim.json'):   # the same players, packed for the game (scripts/build_side_slim.py)
+        continue
     for p in json.loads(path.read_bytes()):
         assert p['id'] not in roles
         roles[p['id']] = p

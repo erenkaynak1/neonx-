@@ -34,6 +34,7 @@ MANUAL = {
     "England": "İngiltere", "Scotland": "İskoçya", "Wales": "Galler", "Northern Ireland": "Kuzey İrlanda", "United Kingdom": "Birleşik Krallık",
     "Palestine": "Filistin", "Kosovo": "Kosova", "North Macedonia": "Kuzey Makedonya", "Ireland": "İrlanda", "Russia": "Rusya",
     "Iran": "İran", "Syria": "Suriye", "Laos": "Laos", "Vietnam": "Vietnam", "Moldova": "Moldova", "Faroe Islands": "Faroe Adaları",
+    "Solomon Islands": "Solomon Adaları", "Nepal": "Nepal", "Lesotho": "Lesotho", "Bahamas": "Bahamalar",
     "China": "Çin", "Kingdom of Yugoslavia": "Yugoslavya Krallığı", "Yugoslavia": "Yugoslavya", "Guadeloupe": "Guadeloupe", "Martinique": "Martinik", "French Guiana": "Fransız Guyanası", "Réunion": "Réunion",
 }
 

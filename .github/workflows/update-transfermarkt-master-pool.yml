@@ -2,6 +2,15 @@ name: Update Transfermarkt Master Player Pool
 
 on:
   workflow_dispatch:
+    inputs:
+      degisimi_onayla:
+        description: 'Karşılaştırma sınırı aşıldı ve değişim incelendi: yine de kaydet'
+        type: boolean
+        default: false
+      deneme:
+        description: 'Yalnız dene: bütün adımlar çalışır, havuzlar kaydedilmez (bir dalda değişikliği sınamak için)'
+        type: boolean
+        default: false
   schedule:
     - cron: '25 4 * * 1'
   push:
@@ -12,9 +21,14 @@ on:
       - 'scripts/merge_wikidata_master.py'
       - 'scripts/build_en11_pool.mjs'
       - 'scripts/build_higher_lower_pool.py'
+      - 'scripts/build_fethet_questions.py'
+      - 'scripts/build_reverse_names.py'
       - 'scripts/build_superlig_apps.py'
       - 'scripts/apply_current_club_updates.py'
       - 'scripts/verified_players.py'
+      - 'scripts/build_world_cups.py'
+      - 'scripts/oyuncu_verisi/**'
+      - 'side-games/data/master/veri-duzeltmeleri.json'
       - 'side-games/data/master/verified-players.json'
       - 'side-games/data/master/current-club-updates.json'
       - 'scripts/build_xox_master_pool.py'
@@ -72,6 +86,12 @@ jobs:
         run: python scripts/apply_current_club_updates.py
       - name: Resmî kadroları ve A millî istatistikleri karşılaştır
         run: python scripts/verified_players.py
+      # Açık kaynaklardaki Dünya Kupası kadroları ve millî goller; indirilemezse depodaki son kanıt dosyası kullanılır.
+      - name: Çapraz kanıtı yenile
+        continue-on-error: true
+        run: python scripts/oyuncu_verisi/kanit_topla.py
+      - name: Kanıtlı düzeltmeleri uygula
+        run: python scripts/oyuncu_verisi/duzelt.py --yaz --gunluk artifacts/oyuncu-verisi/duzeltmeler.csv
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -85,6 +105,12 @@ jobs:
         run: python scripts/build_higher_lower_pool.py
       - name: Turkish country names
         run: python scripts/build_country_names_tr.py
+      # Bu iki dosya havuzdan üretilir; yenilenmedikleri için Saha Fethi'nin 1.045 cevabı ve RE:VERSE'teki bazı adlar eski kalmıştı.
+      - name: Saha Fethi soruları ve RE:VERSE adları
+        run: |
+          python scripts/build_fethet_questions.py
+          python scripts/build_reverse_names.py
+          node scripts/build_havuz_surum.mjs
       - name: İnce oyuncu dosyalarını üret ve doğrula
         run: |
           python scripts/build_side_slim.py
@@ -92,7 +118,25 @@ jobs:
           node scripts/test_side_slim.mjs
       - name: Validate master and derived pools
         run: python scripts/validate_side_game_pools.py
+      # Kaynak bozulduğunda yanlış veri yayımlanmasın: önceki sürümle karşılaştırma ve kural denetimi geçmeden kayıt yapılmaz.
+      - name: Önceki sürümle karşılaştır, olağan dışı değişimi durdur
+        run: |
+          set -o pipefail
+          python scripts/oyuncu_verisi/karsilastir.py --eski-git HEAD ${{ inputs.degisimi_onayla && ' ' || '--engelle' }} --cikti artifacts/oyuncu-verisi/karsilastirma.md \
+            --gunluk side-games/data/master/veri-gunlugu.json --not "haftalık yenileme" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Veri kurallarını denetle
+        run: |
+          set -o pipefail
+          python scripts/oyuncu_verisi/denetim.py --denetle --haftalik --cikti artifacts/oyuncu-verisi | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Veri raporunu sakla
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: oyuncu-verisi-raporu
+          path: artifacts/oyuncu-verisi
+          if-no-files-found: ignore
       - name: Commit generated player pools
+        if: ${{ !inputs.deneme }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -100,10 +144,12 @@ jobs:
           git add side-games/data/master/transfermarkt-meta.json
           git add side-games/data/master/xox-players.json side-games/data/master/xox-players.slim.json
           git add side-games/data/master/xox-meta.json
+          git add side-games/data/master/veri-gunlugu.json scripts/oyuncu_verisi/kanit-milli.json
           git add side-games/data/master/country-tr.json
           git add side-games/career-twin/data
           git add side-games/en11/data
           git add side-games/higher-lower/data
+          git add side-games/fethet/data/questions.json side-games/reverse-xi/data/names.json side-games/havuz-surum.json
           git diff --cached --quiet && exit 0
           git commit -m "Transfermarkt ve Wikidata oyuncu havuzlarını yenile"
           git push

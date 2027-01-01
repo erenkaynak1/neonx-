@@ -276,6 +276,8 @@ function oyunEkrani() {document.documentElement.dataset.nxMusic='game';
     </div>
   </div>`;
   document.getElementById('aaQuit').addEventListener('click', () => {
+    // Leaving a match in progress is a forfeit: it has to be written, or the player who stays is the one who loses later.
+    if (online() && !S.bitti && window.NEON_FORFEIT?.armed) { window.NEON_FORFEIT.leave(() => { leaveOnline(); menu(); }); return; }
     if (S.bitti || confirm(online() ? 'Maçtan çıkılsın mı? Rakibin maçı kazanır.' : 'Oyundan çıkılsın mı? Bu açık artırma kaybolur.')) { leaveOnline(); menu(); }
   });
   app.querySelectorAll('.aa-btn').forEach((b) => b.addEventListener('click', () => oyna(b.dataset.h)));
@@ -394,6 +396,15 @@ function sirayiBaslat() {
   const remaining = document.getElementById('aaRemaining');
   const still = reduced() || window.NXFX?.still?.();
   const bid = document.getElementById('aaBid');
+  // The clock runs on a timer, the ring on frames: no frames are drawn while the app is in the background, and the
+  // host's clock used to stop there for both players.
+  const doldu = () => {
+    stopTimer();
+    if (NET.role === 'guest') return;  // the host decides timeouts online
+    const sec = secenekler(S);
+    oyna(sec && !sec.pas ? String(sec.artirimlar[0]) : 'pas', true);
+  };
+  timer.out = setTimeout(doldu, SURE * 1000);
   const tick = () => {
     const left = Math.max(0, timer.end - performance.now());
     ring.setAttribute('stroke-dashoffset', String(100 * (1 - left / (SURE * 1000))));
@@ -402,18 +413,11 @@ function sirayiBaslat() {
     if (time.textContent !== clock) time.textContent = clock;
     remaining.style.transform = `scaleX(${(still ? seconds : left / 1000) / SURE})`;
     bid.classList.toggle('hurry', left < 3000);
-    if (left <= 0) {
-      stopTimer();
-      if (NET.role === 'guest') return;  // the host decides timeouts online
-      const sec = secenekler(S);
-      oyna(sec && !sec.pas ? String(sec.artirimlar[0]) : 'pas', true);
-      return;
-    }
-    timer.id = requestAnimationFrame(tick);
+    if (left > 0) timer.id = requestAnimationFrame(tick);
   };
   timer.id = requestAnimationFrame(tick);
 }
-function stopTimer() { cancelAnimationFrame(timer.id); timer.id = 0; }
+function stopTimer() { clearTimeout(timer.out); cancelAnimationFrame(timer.id); timer.id = 0; }
 
 const gecerli = (sec, h) => !!sec && (h === 'pas' ? sec.pas : sec.artirimlar.includes(Number(h)));
 
@@ -663,10 +667,8 @@ async function kimlikJetonu() {
   ]);
   const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FB_CONFIG);
   const auth = authMod.getAuth(app);
-  let user = auth.currentUser || await new Promise((res) => {
-    const off = authMod.onAuthStateChanged(auth, (u) => { off(); res(u); });
-    setTimeout(() => res(auth.currentUser), 1500);
-  });
+  await auth.authStateReady();   // the stored session first: a time limit here opened a new guest account on slow phones
+  let user = auth.currentUser;
   if (!user) user = (await authMod.signInAnonymously(auth)).user;
   return user.getIdToken();
 }
@@ -699,6 +701,7 @@ function beklemeSatirlari() {
 }
 
 async function hakemeSor() {
+  const oyun = S;   // the verdict can take over a minute; a new game may have been started meanwhile
   const taraflar = S.oyuncular.map((p) => ({ maddeler: p.secimler.map((m) => ({ ad: m.ad, kunye: m.kunye, fiyat: m.fiyat })) }));
   const govde = { konu: S.konu.id, hakem: S.hakem.id, taraflar: S.oyuncular.map((p) => p.secimler.map((m) => ({ id: m.id, fiyat: m.fiyat }))) };
   hakemHatasi = '';
@@ -711,6 +714,7 @@ async function hakemeSor() {
       const r = await fetch(HAKEM_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(govde), signal: ctl.signal }).finally(() => clearTimeout(zaman));
       if (r.ok) {
         const cevap = await r.json();
+        if (S !== oyun) return;
         const k = Array.isArray(cevap?.sira) && hakemCevabi(cevap.karar, { sira: cevap.sira }, taraflar);
         if (k) { if (online()) { send({ c: 'karar', k }); rapor(k.kazanan); } sonuc({ ...k, hakem: true }); konfeti(k.kazanan); return; }
         hakemHatasi = 'cevap biçimi bozuk';
@@ -725,6 +729,7 @@ async function hakemeSor() {
       if (e?.name === 'AbortError') break;  // a second full wait would only double the delay
     }
   }
+  if (S !== oyun) return;
   // No verdict after two tries: never a silent random result — the players decide (online: both vote).
   oylama = true;
   if (online()) send({ c: 'oylama' });
@@ -881,7 +886,8 @@ function rapor(kazanan) {
 }
 
 function baglantiKoptu(baslik) {
-  if (!S || NET.final !== undefined || document.querySelector('.nxff-end')) return;
+  // A decided match keeps its result on screen; one drop can be reported by the connection and by the room.
+  if (!S || NET.final !== undefined || NET.reported || document.querySelector('.nxff-end') || document.getElementById('aaLost')) return;
   stopTimer(); busy = true;
   const el = document.createElement('div');
   el.className = 'aa-intro';

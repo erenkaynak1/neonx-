@@ -121,7 +121,7 @@ function accountCard() {
   return `<span class="nx-safe-label">HESAP VE GİZLİLİK</span>
     <a class="nx-safe-link" href="${new URL('gizlilik.html', webBase).href}" target="_blank" rel="noopener">Gizlilik politikası</a>
     <a class="nx-safe-link" href="${new URL('kvkk.html', webBase).href}" target="_blank" rel="noopener">KVKK aydınlatma metni</a>
-    ${consentApi()?.inApp ? '' : '<a class="nx-safe-link" href="#" data-safe-consent>Çerez tercihleri</a>'}
+    ${consentApi()?.supported === false ? '' : '<a class="nx-safe-link" href="#" data-safe-consent>Gizlilik tercihleri</a>'}
     <details class="nx-safe-details"><summary>Engellenen oyuncular (${n})</summary><div class="nx-safe-blocked">${blockedList()}</div></details>
     <button type="button" class="nx-safe-delete" data-safe-delete>HESABIMI SİL</button>`;
 }
@@ -138,10 +138,9 @@ async function onClick(e) {
   if(adm){e.preventDefault();e.stopPropagation();if(S.admin&&S.user)openAdminTools(S.db,S.user.uid,adm.dataset.safeAdmin,adm.dataset.safeName);return;}
   const consent = e.target.closest?.('[data-safe-consent]');
   if (consent) {
-    // the consent box lives in the top page (neon-consent-v1.js); from a game page without it, the next home visit asks again
     e.preventDefault(); e.stopPropagation();
     const c = consentApi();
-    if (c) c.reset(); else { try { localStorage.removeItem('neon-consent-v1'); } catch (_) {} }
+    c?.open();
     return;
   }
   const rep = e.target.closest?.('[data-safe-report]'), blk = e.target.closest?.('[data-safe-block]'), del = e.target.closest?.('[data-safe-delete]');

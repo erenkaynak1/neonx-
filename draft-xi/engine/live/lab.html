@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NEON XI • Pozisyon karşılaştırması</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #080e14;
+      color: white;
+      font: 600 16px system-ui;
+    }
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 14px;
+    }
+    header,
+    section,
+    footer,
+    article div {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    b {
+      color: #baff18;
+    }
+    small {
+      color: #9fb0bf;
+    }
+    article {
+      width: 50%;
+      background: #101a25;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    article div {
+      padding: 8px 14px;
+      justify-content: space-between;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: min(66vh, 62vw);
+    }
+    button,
+    select {
+      border: 1px solid #375064;
+      border-radius: 7px;
+      padding: 7px;
+      background: #162631;
+      color: white;
+      font: inherit;
+    }
+    output {
+      color: #baff18;
+      font-variant-numeric: tabular-nums;
+    }
+    footer {
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    p {
+      margin: 0;
+      padding: 12px;
+      height: 3.6em;
+      font-size: 15px;
+    }
+    @media (max-width: 680px) {
+      body,
+      p {
+        font-size: 12px;
+      }
+      main {
+        padding: 5px;
+      }
+      section {
+        gap: 4px;
+      }
+      article div {
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 6px;
+      }
+      select {
+        max-width: 100%;
+      }
+      p {
+        height: 6em;
+      }
+      header {
+        flex-wrap: wrap;
+      }
+    }
+    @media (max-width: 560px) and (orientation: portrait) {
+      section { flex-direction: column; }
+      article { width: 100%; }
+      canvas { height: max(240px, 31dvh); }
+      p { height: auto; padding: 5px 12px; }
+      article div { padding: 3px 10px; }
+      footer { margin-top: 6px; gap: 6px; }
+    }
+  </style>
+  <main>
+    <header>
+      <strong><b>NEON XI</b>　 /　 Pozisyon karşılaştırması</strong
+      ><small>Aynı kadrolar · Aynı başlangıç · Mavi rakip dengeli</small>
+    </header>
+    <section>
+      <article>
+        <div>
+          <select aria-label="Sol plan"></select
+          ><output></output>
+        </div>
+        <canvas></canvas>
+        <p></p>
+      </article>
+      <article>
+        <div>
+          <select aria-label="Sağ plan"></select
+          ><output></output>
+        </div>
+        <canvas></canvas>
+        <p></p>
+      </article>
+    </section>
+    <footer>
+      <button id="pause">Duraklat</button><button id="again">Tekrar izle</button
+      ><button id="next">Yeni deneme</button><small id="seed"></small>
+    </footer>
+  </main>
+  <script type="module" src="./lab.mjs"></script>
+</html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -23,9 +23,8 @@
 <link rel="icon" type="image/png" href="./assets/app/favicon-48.png">
 <link rel="apple-touch-icon" href="./assets/app/apple-touch-icon.png">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<!-- Çerez onayı (KVKK): gtag.js yalnızca analitik izni verilince yüklenir, izin yoksa kişiselleştirilmemiş reklam istenir.
-     Bu satır gtag ve AdSense satırlarından önce kalmalı. -->
-<script src="./neon-consent-v1.js?v=20261224-kvkk"></script>
+<!-- Optional scripts wait for the signed-in account's choice. -->
+<script src="./neon-consent-v1.js?v=20261229-account"></script>
 <!-- Google tag (gtag.js): neon-consent-v1.js yükler -->
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -46,10 +45,7 @@
 (function(){
   var app=/; wv\)/.test(navigator.userAgent)||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||location.protocol==='capacitor:'||(location.hostname==='localhost'&&!location.port);
   window.NEON_IN_APP=app;
-  if(app)return;
-  var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';
-  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9122955016876770';
-  document.head.appendChild(s);
+
 })();
 </script>
 <style>
@@ -92,9 +88,9 @@ html{overscroll-behavior-y:contain}html,body{margin:0;min-height:100%;background
   // the same loading screen as every game (logo, title, ball across the pitch), in the document the app runs in
   // (the top page only holds the music player's frame); shown again inside the menu document below
   const loader=document.createElement('script');
-  loader.src='./side-games/sidegame-loader-v1.js?v=20261222-gecikme';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
+  loader.src='./side-games/sidegame-loader-v1.js?v=20261231-online';loader.dataset.title='FUTBOL YÖNETİMİ';loader.dataset.instant='1';loader.dataset.ready=READY_HOME;
   document.body.append(loader);
-  const VERSION='20261228-surum-1';
+  const VERSION='20261229-account';
   // the classic Draft and its core document are retired: its room links (nxAuto / nxCode / nxMatch) and saved session
   // open the current Draft XI instead
   try{localStorage.removeItem('neon-xi-session-v1')}catch(_){}

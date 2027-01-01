@@ -45,7 +45,7 @@
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     winnerAudio ||= sharedContext() || new AudioContext();
-    if (winnerAudio.state === 'suspended') winnerAudio.resume().catch(() => {});
+    if (winnerAudio.state !== 'running') winnerAudio.resume().catch(() => {});
     for (const name of (script?.dataset?.sounds || '').split(' ')) loadSound(name);
   }
 
@@ -55,6 +55,10 @@
   if (sharedContext()) unlockSounds();
   document.addEventListener('pointerdown', unlockSounds, { passive: true });
   document.addEventListener('keydown', unlockSounds);
+  document.addEventListener('visibilitychange', () => {
+    if (!winnerAudio) return;
+    if (document.hidden) winnerAudio.suspend().catch(() => {}); else winnerAudio.resume().catch(() => {});
+  });
 
   function loadSound(name) {
     if (name === 'gavel' && winnerAudio) {

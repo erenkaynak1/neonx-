@@ -15,6 +15,7 @@ h1{font:800 26px/1.1 system-ui;margin:4px 0 6px;letter-spacing:.02em}h1 span{col
 .takim b{font:800 12px/1 system-ui;letter-spacing:.16em}
 .takim.a b{color:var(--a)}.takim.b b{color:var(--b)}
 select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--s2);padding:0 10px}
+a.go{display:grid;place-items:center;text-decoration:none}
 .go{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:12px;background:var(--a);color:#0a0f02;font:800 18px system-ui;letter-spacing:.12em;cursor:pointer}
 @media (max-width:520px){.kur-grid{grid-template-columns:1fr}}
 
@@ -100,14 +101,9 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 @media (max-width:899px) and (max-height:720px){.saha-panel,.ist-panel{max-height:52dvh}}
 
 /* full time */
-.son-skor{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:16px;border-radius:14px;background:var(--s1);border:1px solid var(--line);margin-bottom:12px}
-.son-skor .a{color:var(--a);font-weight:800}.son-skor .b{color:var(--b);font-weight:800;text-align:right}
-.son-skor strong{font:900 36px/1 system-ui;font-variant-numeric:tabular-nums}
-.son-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.son-grid>div{padding:12px;border-radius:14px;background:var(--s1);border:1px solid var(--line)}
 .puan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}
 .puan b{font-variant-numeric:tabular-nums}.puan.motm{color:var(--yel)}
-@media (max-width:640px){.son-grid{grid-template-columns:1fr}}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-property:opacity,color,background-color,border-color,box-shadow!important}}
 
 /* viewing modes */
@@ -241,9 +237,10 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line
 .pt b{min-width:34px;padding:3px 0;border-radius:6px;text-align:center;font:800 12.5px/1 system-ui;font-variant-numeric:tabular-nums;color:#0a0f0a}
 .pt b.p1{background:var(--a)}.pt b.p2{background:#7fdc6a}.pt b.p3{background:#c9d2cc}.pt b.p4{background:#ffb0a0}
 .pt details small{display:block;padding:4px 6px 6px 36px;color:var(--mut);font-size:11.5px;line-height:1.35}
-.son-grid{grid-template-columns:1fr}   /* players get the full width: names are not cut */
+
 /* the social button sat on top of SONUCA ATLA: the match itself is full screen, social stays on the pre-match and full-time screens */
-body:has(#mac:not([hidden])) .nx-social-launch{display:none}
+/* the floating "SOSYAL" button lay on top of "MAÇA ÇIK" */
+body:has(:is(#mac,#izleme):not([hidden])) .nx-social-launch{display:none!important}
 /* result: rematch / change tactics / new draft (bot and same-phone drafts) */
 .son-tuslar{display:grid;gap:10px;margin-top:14px}
 .son-tuslar .go{margin-top:0}
@@ -333,3 +330,80 @@ body{font-family:var(--body)}
   .paneller .saha-panel{width:100%;aspect-ratio:auto;box-sizing:content-box;padding-block:7px;margin-block:-7px}
   #saha{position:absolute;inset:0}
 }
+
+@media (max-width:899px) and (orientation:landscape) {
+  .canli-test .paneller{grid-template-columns:minmax(0,1.7fr) minmax(195px,1fr);grid-template-rows:minmax(0,1fr)}
+  .canli-test .paneller .saha-panel{height:100%;padding:0;margin:0}
+  .canli-test .ist-panel,.canli-test .spiker-panel{grid-column:2;grid-row:1;min-height:0;overflow-y:auto}
+  .canli-test .tabela{padding-block:max(2px,env(safe-area-inset-top)) 5px}
+  .canli-test .kontrol{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+  .canli-test .kontrol button{min-height:40px;padding-block:4px}
+}
+/* Full-time report */
+.son{
+  max-width:1080px;overflow-wrap:anywhere;
+  padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(80px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))
+}
+.son-hero{
+  border:1px solid var(--line);border-radius:18px;text-align:center;padding:18px 10px 26px;
+  background:
+    radial-gradient(circle at 50% 65%,transparent 54px,#ffffff0b 55px 56px,transparent 57px),
+    linear-gradient(90deg,transparent calc(50% - 1px),#ffffff0a 50%,transparent calc(50% + 1px)),
+    linear-gradient(105deg,#baff1826,transparent 35% 65%,#2fe0ff24),
+    repeating-linear-gradient(115deg,#ffffff02 0 26px,transparent 26px 52px),#0d1316
+}
+.son #sonBaslik{font-size:13px;letter-spacing:.2em;color:#c1cecc;margin-bottom:8px}
+.son-skor{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(6px,3vw,36px)}
+.son-skor span{font:700 clamp(17px,3vw,30px)/1.1 var(--disp)}
+.son-skor .a,.son-legend .a{color:var(--a);text-align:right}
+.son-skor .b,.son-legend .b{color:var(--b);text-align:left}
+.son-skor strong{font:800 clamp(36px,7vw,68px)/1 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.son-skor i{font-style:normal;color:#95a39e;font-size:.65em;vertical-align:12%}
+.son-tuslar{margin:12px 0 16px;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.son-tuslar .go{min-height:46px;font-size:clamp(14px,2vw,17px);letter-spacing:.04em;padding:6px;border-radius:10px}
+.son-tuslar .ikincil{color:var(--fg);background:var(--s2);box-shadow:inset 0 0 0 1px var(--line)}
+.son-tuslar button:hover{filter:brightness(1.15)}
+.son-sec{display:none}
+.son-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.son-grid> *{margin:0;min-width:0;border:1px solid var(--line);border-radius:16px;padding:20px;background:linear-gradient(150deg,#141a1e,#0c1013)}
+.son-grid h2,.son-analiz h3{font:700 16px/1.2 var(--disp);letter-spacing:.09em;color:var(--fg);margin:0 0 16px}
+.son-analiz h3::before{display:none}
+.an-baslik{font-size:16px;line-height:1.45;text-wrap:pretty}
+.an-grid{grid-template-columns:1fr;gap:16px}
+.an-taraf{border-top:1px solid var(--line);padding-top:16px}
+.an-taraf > b{margin-bottom:12px;line-height:1.15}
+.an-taraf li{font-size:14px;line-height:1.5}
+.son-legend{display:flex;justify-content:space-between;gap:16px;font:700 15px/1.2 var(--disp);margin-bottom:12px}
+.son-legend .a{text-align:left}.son-legend .b{text-align:right}
+#sonIst .st{grid-template-columns:5ch minmax(0,1fr) 5ch;margin-bottom:9px;font-weight:700;line-height:1.4}
+#sonIst .st:last-child{margin:0}
+#sonIst .st span:nth-of-type(2){text-align:right}
+#sonIst em{color:#bcc8c7;font-weight:500}
+#sonIst .bar{height:4px;background:#263035}
+#sonIst .bar i{box-shadow:inset -1px 0 var(--s1)}
+#sonIst .bar u{box-shadow:inset 1px 0 var(--s1)}
+#sonPuan{grid-column:1/-1}
+#sonPuan .pt details summary{min-height:40px;font-size:14px}
+#sonPuan .pt .ad,#sonPuan .pt h3{white-space:normal}
+#sonPuan .pt h3{font-size:16px}
+@media(max-width:759px){
+  .son-hero{padding:14px 8px 20px}
+  .son-grid{grid-template-columns:minmax(0,1fr)}
+  .son-grid>*{padding:15px}
+  .son-grid>:not(.secili){display:none}
+  .son-sec{display:flex;border-bottom:1px solid var(--line);margin:0 0 12px}
+  .son-sec button{flex:1;min-height:44px;background:none;color:#a3b1b5;border:0;border-bottom:3px solid transparent;font-weight:700;font-size:14px;cursor:pointer}
+  .son-sec [aria-pressed=true]{border-color:var(--a);color:var(--a)}
+  .son-tuslar{margin-bottom:4px}
+  .an-baslik{font-size:15px}
+}
+@media(max-width:540px){
+  .puan-iki{grid-template-columns:minmax(0,1fr);gap:18px}
+  .son-tuslar .go{letter-spacing:0;padding:6px 3px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #sonIst .bar{animation:son-bar .38s ease-out}
+  @keyframes son-bar{from{transform:scaleX(0)}}
+}
+/* page to page fade: see neon-arcade-ui-v1.css */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }

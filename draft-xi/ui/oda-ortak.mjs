@@ -10,11 +10,11 @@
 //
 // Every phone shows the tournament from its own side: its own team is index 0 there (yerel). The room keeps the
 // room numbering; `G` (local → room) and `L` (room → local) translate.
-import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=1';
-import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { uygun } from './ortak.mjs?v=7';
-import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=14';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
+import { HAVUZ_BY_ID, canonicalPlayerId, POOL_VERSION } from '../data/havuz-neon.mjs?v=20261231-neon27';
+import { FORMATIONS } from '../engine/formations.mjs?v=3';
+import { uygun } from './ortak.mjs?v=9';
+import { kur, sonucYaz, ilerle, secimSirasi, kuraCek, BOT_ADLARI, kadro, taktik, macOzeti } from './turnuva-ortak.mjs?v=20270101-motor10';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=22';
 
 export const PICK_SURE = 45;            // seconds a human has for a pick before the duty phone picks for him
 export const TAKTIK_SURE = 150;         // seconds for a round's tactics before the duty phone uses the default plan
@@ -33,7 +33,7 @@ export function metaKur(humans, seed, hostUid) {
     if (i < humans.length) teams.push({ name: String(humans[i].name || `Oyuncu ${i + 1}`).slice(0, 16), uid: humans[i].uid, bot: false, formation: '4-3-3', style, plan: 'dengeli' });
     else teams.push({ name: botAd[i - humans.length], bot: true, formation: FORMS[Math.floor(r() * 6)], style, plan: STILLER[style] });
   }
-  return { v: 1, size, seed, hostUid, order: kuraCek(size, seed), teams };
+  return { v: 1, poolVersion: POOL_VERSION, size, seed, hostUid, order: kuraCek(size, seed), teams };
 }
 
 /** the draft log as a plain array (the database may hand back an object for sparse arrays) */
@@ -58,7 +58,7 @@ export function takimlar(meta, log) {
   const teams = meta.teams.map((t) => ({ ...t, slots: {} }));
   for (const e of logDizi(log)) {
     const tm = teams[e.t]; if (!tm) continue;
-    if (e.k === 'p') tm.slots[e.slot] = e.id;
+    if (e.k === 'p') tm.slots[e.slot] = canonicalPlayerId(e.id) || e.id;
     else if (e.k === 'f') { const s = dizilisUygula(tm, e.f); if (s) { tm.formation = e.f; tm.slots = s; } }
   }
   return teams;
@@ -66,10 +66,10 @@ export function takimlar(meta, log) {
 
 /** may this pick go into the log? (pick number, team on the clock, player free, slot free and fitting) */
 export function secimGecerli(meta, log, ev) {
-  if (!ev || ev.k !== 'p' || !HAVUZ_BY_ID[ev.id]) return false;
+  if (!ev || ev.k !== 'p' || !HAVUZ_BY_ID[ev.id] || (meta.poolVersion===POOL_VERSION && ev.id!==canonicalPlayerId(ev.id))) return false;
   const list = logDizi(log), n = list.filter((e) => e.k === 'p').length;
   if (ev.n !== n || n >= 11 * meta.size || sirada(meta, n) !== ev.t) return false;
-  if (list.some((e) => e.k === 'p' && e.id === ev.id)) return false;
+  if (list.some((e) => e.k === 'p' && canonicalPlayerId(e.id) === canonicalPlayerId(ev.id))) return false;
   const tm = takimlar(meta, list)[ev.t], yer = FORMATIONS[tm.formation].find(([s]) => s === ev.slot);
   return !!yer && !tm.slots[ev.slot] && uygun(HAVUZ_BY_ID[ev.id], yer[2]);
 }

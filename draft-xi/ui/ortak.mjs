@@ -1,6 +1,6 @@
 // Draft XI — shared helpers for the screens: position fit (design doc 2.4), suitability per position (bot +
 // display only; the engine never uses it, doc 16.13), chemistry preview (same rule as the engine, doc 7).
-import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=2';
+import { FORMATIONS, zonePoint } from '../engine/formations.mjs?v=3';
 
 export const MEVKI_AD = { GK: 'Kaleci', CB: 'Stoper', LB: 'Sol bek', RB: 'Sağ bek', LWB: 'Sol kanat bek', RWB: 'Sağ kanat bek', DM: 'Ön libero',
   CM: 'Merkez orta saha', AM: '10 numara', LM: 'Sol orta saha', RM: 'Sağ orta saha', LW: 'Sol kanat', RW: 'Sağ kanat', ST: 'Forvet' };
@@ -144,17 +144,17 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 export const TAKTIK = [
   { grup: 'TOPLA', k: 'direction', ad: 'Hücum yönü', o: [
     ['balanced', 'Dengeli', 'Pasların yönü oyunun akışına bırakılır.'],
-    ['left', 'Sol', 'Sol koridora pas ağırlığı ×3, çizgi kenarına ×5,5; koridor kapalıyken de pas oraya aranır.'], ['centre', 'Merkez', 'Merkez koridora pas ağırlığı ×2; orta sahalar öne çıkar.'],
-    ['right', 'Sağ', 'Sağ koridora pas ağırlığı ×3, çizgi kenarına ×5,5; koridor kapalıyken de pas oraya aranır.'], ['wings', 'Kanatlar', 'İki kanada da pas ağırlığı ×3, çizgi kenarına ×5,5; merkezde daha az adam olduğu için içerideki paslar daha zor açılır.']] },
+    ['left', 'Sol', 'Sol koridora pas ağırlığı ×3, çizgi kenarına ×5,5; koridor kapalıyken de pas oraya aranır. Rakip bunu bekler, oraya paslar biraz zorlaşır.'], ['centre', 'Merkez', 'Merkez koridora pas ağırlığı ×2; orta sahalar öne çıkar. Rakip bunu bekler, oraya paslar biraz zorlaşır.'],
+    ['right', 'Sağ', 'Sağ koridora pas ağırlığı ×3, çizgi kenarına ×5,5; koridor kapalıyken de pas oraya aranır. Rakip bunu bekler, oraya paslar biraz zorlaşır.'], ['wings', 'Kanatlar', 'İki kanada da pas ağırlığı ×3, çizgi kenarına ×5,5; merkezde daha az adam olduğu için içerideki paslar daha zor açılır. Rakip bunu bekler, kanada paslar biraz zorlaşır.']] },
   { grup: 'TOPLA', k: 'passing', ad: 'Pas tarzı', o: [
-    ['mixed', 'Karışık', 'Kısa ve uzun pas eşit ağırlıkta.'], ['short', 'Kısa', 'Kısa pas ağırlığı ×2 (son üçte birde ×1,2); kısa paslar daha isabetli.'],
-    ['long', 'Uzun', 'Uzun pas ağırlığı ×2; top çoğu zaman havadan forvete gider, uzun pasın isabeti kısa pastan düşük.']] },
+    ['mixed', 'Karışık', 'Pas tercihi bölgeye ve oyuncuya göre değişir.'], ['short', 'Kısa', 'Kısa pas ağırlığı ×2 (son üçte birde ×1,2); kısa paslar daha isabetli.'],
+    ['long', 'Uzun', 'Uzun pas tercih katsayısı ×1,5. Mesafe arttıkça isabet düşer.']] },
   { grup: 'TOPLA', k: 'tempo', ad: 'Tempo', o: [
     ['balanced', 'Dengeli', 'Aksiyon süreleri normal.'],
     ['patient', 'Sabırlı', 'Aksiyonlar %15 yavaş; ileri pas eğilimi ×0,75; paslar daha isabetli.'],
     ['fast', 'Hızlı', 'Aksiyonlar %20 hızlı; ileri pas eğilimi ×2; ara pası ve top sürme ×2 (başka bir artışla birlikteyse ikincisi yarım sayılır, en fazla ×3); forvetler önde bekler; aceleyle atılan paslar daha az isabetli.']] },
   { grup: 'TOPLA', k: 'finishing', ad: 'Bitiriş', o: [
-    ['mixed', 'Karışık', 'Bitiriş türleri eşit ağırlıkta.'], ['cross', 'Orta', 'Kanattan orta ağırlığı ×2.'],
+    ['mixed', 'Karışık', 'Bitiriş tercihi pozisyona göre değişir.'], ['cross', 'Orta', 'Kanattan orta ağırlığı ×2.'],
     ['through', 'Ara pası', 'Ara pası ağırlığı ×2.'], ['long', 'Uzaktan', 'Ceza sahası dışından şut ağırlığı ×2.'],
     ['dribble', 'Çalım', 'Çalım ağırlığı ×2.']] },
   { grup: 'TOPLA', k: 'creativity', ad: 'Yaratıcılık', o: [
@@ -162,20 +162,20 @@ export const TAKTIK = [
     ['low', 'Disiplinli', 'Ara pası ve çalım ×0,6, uzaktan şut ×0,7, kısa pas ×1,25; daha güvenli pas açısı; top kaybında şekil korunur.'],
     ['high', 'Serbest', 'Ara pası ve çalım ×1,6, uzaktan şut ×1,4, kısa pas ×0,85; daha dar pas açıları; top kaybında takım açık yakalanır.']] },
   { grup: 'GEÇİŞ', k: 'onWin', ad: 'Top kazanınca', o: [
-    ['settled', 'Yerleşik', 'Top kazanılınca takım yerleşip oyunu kurar.'],
-    ['counter', 'Kontra', 'Top kazanılınca ilk 2 aksiyon (rakip hattı yüksekse 3) kontra: ara pası, uzun pas ve top sürme ×1,5.']] },
+    ['settled', 'Yerleşik', 'Top kazanılınca takım yerleşip oyunu kurar; ilk 4 aksiyonda paslar daha güvenli.'],
+    ['counter', 'Kontra', 'Top kazanılınca ilk 2 aksiyon (rakip hattı yüksekse 3) kontra: ara pası, uzun pas ve top sürme ×1,5. Kontrada kaybedilen top rakibe de boş alan bırakır.']] },
   { grup: 'TOPSUZ', k: 'line', ad: 'Hat yüksekliği', o: [
     ['mid', 'Orta', 'Savunma hattı normal yükseklikte.'],
-    ['low', 'Alçak', 'Savunma 10 m geride; ofsayt ve arkaya koşu mücadelesinde −15. Rakip yarı sahada destek az: paslar zorlaşır; ceza sahası önü boş kalır: rakibin uzaktan şutları kolaylaşır.'],
-    ['high', 'Yüksek', 'Takım 17,5 m ileride; ofsayt ve arkaya koşu mücadelesinde +15; ofsayt tuzağı dener. Rakip yarı sahada takım derli toplu: paslar kolaylaşır.']] },
+    ['low', 'Alçak', 'Savunma 10 metre geriye çekilir. Ceza sahası daha sıkı kapanır, uzaktan şut için alan kalabilir.'],
+    ['high', 'Yüksek', 'Savunma 12 metre öne çıkar. Ofsayt tuzağı denenir, arkaya atılan paslarda rakibe koşu alanı açılır.']] },
   { grup: 'TOPSUZ', k: 'press', ad: 'Pres', o: [
     ['mid', 'Orta', 'Pres tetiklenince %40 basar; pres mücadelesi normal.'],
-    ['low', 'Az', 'Pres tetiklenince %15 basar; pres mücadelesinde −15; blok bozulmaz: kendi yarı sahasındaki top kapma mücadelelerinde +10.'],
-    ['high', 'Yoğun', 'Pres tetiklenince %75 basar, ikinci presçi gelir, kaleciye de basılır; pres mücadelesinde +15.']] },
+    ['low', 'Az', 'Tetiklendiğinde pres ihtimali %15, pres mücadelesi −15. Hat alçak değilse kendi yarı alanında top kapmaya +5.'],
+    ['high', 'Yoğun', 'Tetiklendiğinde pres ihtimali %55, pres mücadelesi +5. Kaleciye baskı yapılabilir. 75. dakikadan sonra pres sıklığı düşer.']] },
   { grup: 'TOPSUZ', k: 'closed', ad: 'Kapatılan alan', o: [
     ['balanced', 'Dengeli', 'Kanat ve merkez eşit korunur.'],
-    ['wings', 'Kanatlar', 'Kanattaki mücadelelerde +20, merkezdekilerde −10; takım topun olduğu kanada daha çok kayar, kanada pas zorlaşır, merkeze pas kolaylaşır.'],
-    ['centre', 'Merkez', 'Merkezdeki mücadelelerde +10, kanattakilerde −20; kanat oyuncuları içeri daralır, merkeze pas zorlaşır, kanada pas kolaylaşır.']] },
+    ['wings', 'Kanatlar', 'Kanattaki mücadelelerde +20, merkezdekilerde −5; takım topun olduğu kanada daha çok kayar, kanada pas zorlaşır, merkeze pas kolaylaşır.'],
+    ['centre', 'Merkez', 'Merkezdeki mücadelelerde +5, kanattakilerde −20; kanat oyuncuları içeri daralır, merkeze pas zorlaşır, kanada pas kolaylaşır.']] },
   { grup: 'TOPSUZ', k: 'tackling', ad: 'Müdahale', o: [
     ['normal', 'Normal', 'Müdahale ve faul oranı normal.'],
     ['careful', 'Temkinli', 'Top kapma mücadelesinde −10; faul oranı ×0,55.'],
