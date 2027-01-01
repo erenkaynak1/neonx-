@@ -4,10 +4,11 @@
 // contest maths from the contest table (14.6), tactic point/frequency effects (16.2), offside geometry,
 // fouls/cards, set pieces, second balls, deterministic seeded RNG and an event log as the only output.
 import { CONTEST_PIVOT, makeRng, prob, bForBase, combineTactics, weightedC as weighted, hash, pickWeighted } from './core.mjs?v=2';
-import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs';
-import { resolveCrossDuel } from './cross-duel.mjs?v=4';
+import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W, ROW_L } from './formations.mjs?v=3';
+import { resolveCrossDuel } from './cross-duel.mjs?v=5';
 
-export const ENGINE_VERSION = '0.8.0';   // carrier movement, recycling, set pieces and shot accounting
+export const ENGINE_VERSION = '0.10.2';   // plan, shape and counter-tactic balance; a block of real width; offsides, second yellows
+// 0.9.0 was reverted (#320), its number is not used again. 0.8.0: carrier movement, recycling, set pieces and shot accounting
 // 0.7.1: xG of every shot, fewer clean 1v1s, box shots, offside trap, box fouls, set pieces from the flag, fewer header attempts. 0.7: ratings by difficulty, stoppage time, set-piece / discipline rates, own goals, attribute and plan balance, side symmetry, cross duel re-centred
 // 0.6: crosses are one opposed contest (cross-duel.mjs); clearances go where the clearer sends them
 /** every attribute × (1000 + chemistry × CHEM_BOOST) / 1000 (draft-xi/ui/ortak.mjs KIMYA_BINDE shows the same number) */
@@ -34,7 +35,7 @@ const REF = {
   // 0.5: ×1.1 with the flatter finishing slope (K.shot 72)
   // 0.7: in the box 2880 → 3400 (10 % of such shots scored, real ~14 %), one on one 3450 → 5000 (14 %, real ~35 %), long
   // shots 2500 → 2300 with their accuracy 3000 → 3900 (21 % on target, real ~30 %); direct free kicks 1760 → 1500
-  goalB: bForBase(3400) - 20, goalHeadB: bForBase(2110) - 20, goalOneB: bForBase(5000) - 20, goalOutB: bForBase(2300) - 20,
+  goalB: bForBase(3800) - 20, goalHeadB: bForBase(1800) - 20, goalOneB: bForBase(5000) - 20, goalOutB: bForBase(2550) - 20,   // 0.10: in the box 3400 → 3800, from outside 2300 → 2550 (the narrower block gives fewer chances); headers 2110 → 1800 (there are more of them, cross-duel.mjs aerialB)
   penB: bForBase(7600), interceptB: bForBase(3800), blockB: bForBase(2000), crossBlockB: bForBase(2500),
   fkWallB: bForBase(2200), fkOnB: bForBase(3000), fkGoalB: bForBase(1500),
 };
@@ -55,7 +56,7 @@ const DEFAULT_TACTIC = { direction: 'balanced', passing: 'mixed', finishing: 'mi
 
 // Attack direction: left (-1) / right (+1) / both wings ('wings') / balanced or centre (0). `onDirSide(T, xFromCentre)`
 // tells whether a lateral position lies in the chosen corridor(s).
-const CRE_PASS_B = 380, CRE_SAFE_B = 250, CRE_SHAPE_B = 350; // 0.5: free play's passes 250 → 380 (riskier) // creativity: pass difficulty / defensive shape (milli-logit)
+const CRE_PASS_B = 380, CRE_SAFE_B = 250, CRE_SHAPE_B = 180; // 0.10: shape 350 → 180 (it carried the park-the-bus plan). 0.5: free play's passes 250 → 380 (riskier) // creativity: pass difficulty / defensive shape (milli-logit)
 const dirOf = (T) => (T.direction === 'left' ? -1 : T.direction === 'right' ? 1 : T.direction === 'wings' ? 'wings' : T.direction === 'centre' ? 'centre' : 0);
 const onDirSide = (dir, dx) => (dir === 'wings' ? dx !== 0 : dir === 'centre' ? false : !!dir && Math.sign(dx) === dir);
 
@@ -280,6 +281,11 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
             // 0.4: a low block drops 10 m (was 17.5 m: it defended for free), a high line steps up 12 m (0.7: was 17.5 m; with
             // the attack connected to the ball it squeezed the pitch so far that high-line plans won 55–68 % against a balanced side)
             if (T.line === 'low') base.y -= 100; else if (T.line === 'high') base.y += 120;
+            // 0.10: the block is about 40 m wide, as real ones are (36 m in the middle third, SkillCorner open data). It stood
+            // 54 m wide: two of a midfield four guarded the touchlines and left the middle to the other two, so every shape
+            // with wide midfielders conceded half a goal more than one without
+            const wideMan = base.x <= COL_W || base.x >= PITCH_W - COL_W;
+            base.x = (PITCH_W >> 1) + Math.trunc(((base.x - PITCH_W / 2) * (T.closed === 'wings' ? 86 : 72)) / 100);
             // lateral shift towards the ball (4.5.2)
             const dx = ballRel.x - PITCH_W / 2; const dirB = Math.sign(dx);
             let f = 50; // percent of a column
@@ -289,7 +295,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
               // little less. Before, wide men shifted *away* from the ball (f = -50): the far one ran to his touchline
               // and the near one left the flank, so closing the centre opened both wings (+62 % wing attacks against)
               const w = Math.sign(base.x - PITCH_W / 2);
-              if (base.x <= COL_W || base.x >= PITCH_W - COL_W) base.x -= Math.trunc((w * COL_W) / 2);
+              if (wideMan) base.x -= Math.trunc((w * COL_W) / 4);
               f = 35;
             }
             if (Math.abs(dx) > COL_W / 2) base.x += Math.trunc((dirB * COL_W * f) / 100);
@@ -375,6 +381,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   const RESTART = new Set(['throw', 'freekick', 'corner', 'goalkick_short']);
   function setPoss(side, holder, pt, how) {
     if (side !== st.poss) {
+      const broke = st.counter > 0;   // 0.10: lost on the break, the men who ran forward are out of position: the other side breaks too
       st.counter = tac(side).onWin === 'counter' ? (tac(opp(side)).line === 'high' ? 3 : 2) : 0; // 0.4: two counter actions (was three); 0.5: three against a high line (space behind)
       // creativity cost / benefit on the turnover: a free-playing team is caught out of shape more often (a counter even
       // for a settled opponent, 1 in 3); a disciplined team is already back in shape (opponent's counter is shorter)
@@ -382,11 +389,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       // 0.7: 1 in 3 → 1 in 5 (with balls in behind and longer runs a counter is worth more: tiki-taka lost 56 % to a balanced side)
       if (loser === 'high' && st.counter === 0 && rng.int(5) === 0) st.counter = 3;
       if (loser === 'low' && st.counter > 0) st.counter = 1;
+      if (broke) st.counter = Math.max(st.counter, 1);
       st.chain = 0; stats[side].attacks++;
       // 0.7: won in his own half: a break from there has the pitch in front of it (long runs, balls in behind, below); a ball
       // won high is already near goal (giving the high press the same runs made it win 46 % against a balanced side)
       st.deep = rel(side, pt).y < PITCH_L / 2;
     }
+    // A restart gives both teams time to reset, even if possession stays with the same side.
+    if (RESTART.has(how) || how === 'kickoff' || how === 'goalkick_long') st.counter = 0;
     st.poss = side; st.holder = holder; if (pt) st.ball = { ...pt }; st.beaten = null;
     // 0.7: a dead ball is played from where it is: the taker of a throw-in, free kick or short corner does not run with it
     // first (he walked up to 40 m with the ball before his throw, from the touchline into the box, and shot) and is not pressed
@@ -402,7 +412,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const T = tac(ds); const z = zoneOf(opp(ds), pt); const wing = z.col === 0 || z.col === 4; const list = [];
     // closed area (0.4): wing columns are 2 of 5 and see about a third of the contests, so ±15 / ±15 made closing the
     // centre a free win; wings +20 / −10 and centre +10 / −20 are even on average and still beat the matching attack
-    if (T.closed === 'wings') list.push(wing ? 20 : -10); else if (T.closed === 'centre') list.push(wing ? -20 : 10);
+    // 0.10: … they were not: three of four contests are central, so closing the centre was worth +0.31 goals a match against
+    // any opponent and closing the wings −0.18 (12,000 matches). The central figure is ±5 now; both are within ±0.1
+    if (T.closed === 'wings') list.push(wing ? 20 : -5); else if (T.closed === 'centre') list.push(wing ? -20 : 5);
     // 0.5.4: hard +15 → +10 (it was worth +0.40 goals a match for a few extra yellows)
     if (kind === 'tackle' || kind === 'press') { if (T.tackling === 'hard') list.push(10); else if (T.tackling === 'careful') list.push(-10); }
     if (kind === 'press') { if (T.press === 'high') list.push(5); else if (T.press === 'low') list.push(-15); }   // 0.7: high +20 → +5 (it won 71 % of its presses, a balanced side 36 %)
@@ -468,7 +480,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const central = Math.abs(r.x - PITCH_W / 2) <= COL_W;
     // 0.5.4: closing the wings was the strongest single setting (+0.70 goals a match, crosses against −52 %): the
     // flanks shut at 240 (was 320) and the middle they leave open is clearly easier (−220, was −120)
-    return c === 'centre' ? (central ? 320 : -120) : (central ? -220 : 240);
+    // 0.10: centre 320 / −120 → 230 / −230, wings −220 / 240 → −130 / 280
+    return c === 'centre' ? (central ? 230 : -230) : (central ? -130 : 280);
   };
   // defensive quality of a side: its back line and holding midfielders (tackling, marking, pace), ×10
   const defQ = (side) => {
@@ -555,6 +568,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
 
   function penalty(side) {
+    st.counter = 0;
     stats[side].penalties++;
     const taker = active(side).filter(p => p.mevki !== 'GK').sort((a, b) => b.a.fin - a.a.fin)[0];
     const gk = keeper(opp(side));
@@ -575,6 +589,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
 
   function freeKick(side, pt) {
+    st.counter = 0;
     advance(300);
     const r = rel(side, pt); const d = dist(pt, goalPt(side)) ; const central = r.x > COL_W && r.x < PITCH_W - COL_W;
     const outfield = active(side).filter(p => p.mevki !== 'GK');
@@ -609,6 +624,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
 
   function corner(side) {
+    st.counter = 0;
     const taker = active(side).filter(p => p.mevki !== 'GK').sort((a, b) => b.a.cro - a.a.cro)[0];
     const cornerPt = toAbs(side, { x: rng.int(2) ? 10 : PITCH_W - 10, y: PITCH_L - 10 });
     // 0.7: once the shown stoppage time has run out one corner is still taken; the referee does not wait for a corner won
@@ -715,6 +731,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   }
   function gkBall(side) { const gk = keeper(side); advance(80); setPoss(side, gk, gk.cur || toAbs(side, { x: 340, y: 80 }), 'keeper'); }
   function goalKick(side) {
+    st.counter = 0; // also before a long kick contested for the second ball
     advance(250);
     const gk = keeper(side); st.ball = toAbs(side, { x: 340, y: 55 });
     const T = tac(side), oT = tac(opp(side));
@@ -773,21 +790,24 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     if (z.row <= 3) opts = [['short', 70], ['long', 14], ['carry', 13], ['dribble', 3]];   // 0.5: more passing, fewer take-ons (passes ~330 → real ~450 a team)
     else if (z.row === 4) opts = [['short', 68], ['long', 5], ['through', 3], ['carry', 15], ['dribble', 4], ['shotOut', 4]];
     // 0.5: through on goal around the penalty spot (a run stops there now): he shoots rather than walking it in
-    else if (box) opts = dist(h.cur, goalPt(side)) < 130 ? [['shotIn', 30], ['short', 75], ['dribble', 12]] : [['shotIn', 21], ['short', 79], ['dribble', 12]];   // 0.7.1: 17/12 → 30/21 (shots from inside the box were 35 % of all, real ~50 %; a team shot 10.5 times, real 12–14)   // 0.5: shot weights ×0.75 (shots were ~14.5 a team, real ~12.5)
-    else if (wing) opts = [['short', 52], ['dribble', 9], ['cross', 32], [z.row === 6 ? 'shotIn' : 'shotOut', z.row === 6 ? 15 : 10], ['carry', 10]];   // 0.5: wide men cut in and shoot; fewer automatic crosses. 0.7: or carry it inside (a carry heads for goal)
+    else if (box) opts = dist(h.cur, goalPt(side)) < 130 ? [['shotIn', 36], ['short', 75], ['dribble', 12]] : [['shotIn', 25], ['short', 79], ['dribble', 12]];   // 0.10: all shot weights ×1.2 (a team shot 8.9 times against the narrower block, real 12.3). 0.7.1: 17/12 → 30/21 (shots from inside the box were 35 % of all, real ~50 %; a team shot 10.5 times, real 12–14)   // 0.5: shot weights ×0.75 (shots were ~14.5 a team, real ~12.5)
+    else if (wing) opts = [['short', 52], ['dribble', 9], ['cross', 32], [z.row === 6 ? 'shotIn' : 'shotOut', z.row === 6 ? 18 : 12], ['carry', 10]];   // 0.5: wide men cut in and shoot; fewer automatic crosses. 0.7: or carry it inside (a carry heads for goal)
     // 0.5: the edge of the box: shots from distance are a real share of football (~35 % of shots), through balls rarer
-    else opts = [['short', 60], ['dribble', 9], ['shotOut', 23], ['through', 6], ['carry', 12]];   // 0.7.1: shotOut 19 → 23   // 0.7: shots 40 → 19 (with the ability and distance terms below; in the box 10/7 → 17/12), or drive at the box (long shots were 45 % of all, real ~33 %)
+    else opts = [['short', 60], ['dribble', 9], ['shotOut', 28], ['through', 6], ['carry', 12]];   // 0.7.1: shotOut 19 → 23   // 0.7: shots 40 → 19 (with the ability and distance terms below; in the box 10/7 → 17/12), or drive at the box (long shots were 45 % of all, real ~33 %)
     // 0.7: the space behind a defence: from his own half or midfield a man looks for the ball over the top (a forward runs in
     // behind) when the back line (its second-deepest outfield man) stands more than 33 m off its goal line, on a break from
     // his own half from 21 m and four times as often. With the attack connected to the ball (LEAD) nothing stretched a high
     // line any more and it won 55–68 % of its matches against a balanced side (real: a high line is a risk you take)
+    // 0.10: that weight is added after the plan's own multipliers and has a ceiling (it was multiplied with them, up to ×3:
+    // up to 17 offsides a side between two high lines); caught offside again and again, they look for it less
+    let behindW = 0;
     if (z.row >= 2 && z.row <= 4) {
       const brk = st.counter > 0 && st.deep;
       const dl = active(opp(side)).filter((o) => o.mevki !== 'GK').map((o) => rel(side, o.cur).y).sort((a, b) => b - a);
       const behind = PITCH_L - (dl[1] ?? PITCH_L), thr = brk ? 210 : 330;
       if (behind > thr) {
-        const extra = Math.trunc(((brk ? 8 : 2) * (behind - thr)) / 100);
-        opts = opts.some(([n]) => n === 'through') ? opts.map(([n, w]) => [n, n === 'through' ? w + extra : w]) : opts.concat([['through', extra]]);
+        behindW = Math.trunc((Math.min(Math.trunc(((brk ? 12 : 2) * (behind - thr)) / 100), brk ? 30 : 14) * Math.max(30, 100 - 14 * stats[side].offsides)) / 100);
+        if (!opts.some(([n]) => n === 'through')) opts = opts.concat([['through', 0]]);
       }
     }
     if (h.mevki === 'GK') opts = [['short', 70], ['long', 30]];
@@ -824,6 +844,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
         v = Math.trunc((w * Math.round(100 * mult[n]) * abil[n] * abil[n]) / 4900);
         if (gd > 220) v = Math.trunc((v * Math.max(25, 100 - Math.trunc(((gd - 220) * 75) / 80))) / 100);
       } else v = Math.trunc((w * Math.round(100 * mult[n]) * 70) / 100) + Math.trunc((w * abil[n] * 100 * 30) / (70 * 100));
+      if (n === 'through' && behindW) v += behindW * 70 + Math.trunc((behindW * h.a.vis * 30) / 70);
       if (wing && inverted && (n === 'shotOut' || n === 'shotIn' || n === 'through')) v = Math.trunc(v * 13 / 10);
       if (wing && inverted && n === 'cross') v = Math.trunc(v * 8 / 10);
       if (wing && n === 'carry') v = Math.trunc((v * (inverted ? 24 : 8) * (50 + h.a.dri)) / 1000 / 1.2);   // 0.7: the inverted winger cuts inside
@@ -848,6 +869,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
   function passTargets(side, h, kind) {
     const T = tac(side); const hr = rel(side, h.cur);
     const dirSide = dirOf(T);
+    // Under pressure, look for a free receiver through a clear passing lane.
+    const pressed = kind === 'short' && !st.counter && hr.y < PITCH_L / 2 && nearest(opp(side), h.cur)[1] <= 25;
     const cre = T.creativity === 'high' ? 1 : T.creativity === 'low' ? -1 : 0;
     const out = [];
     for (const m of active(side)) {
@@ -877,6 +900,14 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       if (dirSide === 'centre' && Math.abs(mr.x - PITCH_W / 2) <= COL_W) w *= 2;  // centre: the middle corridor
       // vision: better passers favour open, forward options (4.2)
       w = Math.trunc((w * (50 + h.a.vis)) / 100) + (open > 40 ? Math.trunc(h.a.vis) : 0);
+      if (pressed) {
+        // Actual separation matters for the first touch, even for a well-positioned player.
+        const progress = clamp(mr.y - hr.y, 0, 150);
+        const space = Math.trunc(clamp(od - 30, 0, 35) * progress / 150);
+        const laneRisk = Math.max(0, 25 - lane);
+        const read = clamp(h.a.vis, 0, 100);
+        w = Math.trunc(w * (10000 + read * (space - laneRisk)) / 10000);
+      }
       // a plan that asks for a corridor still plays into it when the lane is tight (retain some preference while respecting blockers)
       const istenen = dirSide && dirSide !== 'centre' && onDirSide(dirSide, Math.sign(mr.x - PITCH_W / 2)) && Math.abs(mr.x - PITCH_W / 2) > COL_W / 2;
       // … and a wings plan commits fewer men centrally, so its central lanes are more crowded (lane counts twice)
@@ -944,13 +975,18 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const B = (kind === 'long' ? REF.longB + Math.max(0, d - 300) * 2 : REF.shortB + Math.max(0, d - 100) * 3) + crowd * 260
       // 0.5: in the opponent's half a pass is played against their defence's quality, not a fixed bar
       + (rel(side, m.cur).y > PITCH_L / 2 ? Math.trunc((defQ(opp(side)) - 850) * (kind === 'long' ? 4 : 6) / 10 * (kind === 'long' ? K.long : K.short) / 10) : 0)
-      + closedB(side, m.cur) - (st.counter > 0 ? 250 : 0)   // 0.5: a counter runs into a defence out of shape
+      // 0.10: a side that settles after winning the ball keeps it more safely for four actions; a counter is no longer also the
+      // safer way to pass (0.5: −250). 'Counter' was worth 0.38 goals a match more than 'settled' and cost nothing
+      + closedB(side, m.cur) - (st.counter > 0 ? 120 : st.chain < 5 && tac(side).onWin !== 'counter' ? 300 : 0)
       + (rel(side, m.cur).y >= 5 * ROW_L ? 200 : 0);   // 0.5: the last 30 m are the most crowded part of the pitch
     // creativity: free play forces the ball into tighter windows (harder passes); disciplined play picks the safe one
     // short passing (0.4): combination play is more accurate (it had a frequency effect and no benefit at all)
     const creB = (tac(side).creativity === 'high' ? CRE_PASS_B : tac(side).creativity === 'low' ? -CRE_SAFE_B : 0) - (kind !== 'long' && tac(side).passing === 'short' ? 120 : 0)   // 0.5: 250 → 120 (base short passing got more accurate)
       + (tac(side).tempo === 'fast' ? 150 : tac(side).tempo === 'patient' ? -150 : 0);   // 0.5.4: a rushed pass misses more, a patient one less
-    const pOk = prob(S, kind === 'long' ? REF.longFixed : REF.shortFixed, kind === 'long' ? K.long : K.short, B + creB);
+    // 0.10: a corridor chosen before the match is expected: passes into it are read (every direction beat 'balanced')
+    const dir = dirOf(tac(side)), mx = rel(side, m.cur).x - PITCH_W / 2;
+    const expected = dir && (dir === 'centre' ? Math.abs(mx) <= COL_W : onDirSide(dir, Math.sign(mx)) && Math.abs(mx) > COL_W / 2) ? 220 : 0;
+    const pOk = prob(S, kind === 'long' ? REF.longFixed : REF.shortFixed, kind === 'long' ? K.long : K.short, B + creB + expected);
     stats[side].passes++; if (kind === 'long') stats[side].longPasses++;
     advance(kind === 'long' ? durOf(30, 50, Math.trunc((d - 250) / 3), side) : durOf(20, 40, Math.trunc((d - 40) / 2.4), side));
     const from = { ...h.cur };
@@ -1044,7 +1080,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     setPoss(ds, d, h.cur, 'tackle');
   }
 
-  const CLEAN_THROUGH = 50;   // % of the won races that leave the runner clean through (0.7.1)
+  const CLEAN_THROUGH = 40;   // % of the won races that leave the runner clean through (0.7.1; 0.10: 50 → 40, 1v1s were 26 % of goals, real ~15 %)
   function throughBall(side, h) {
     const ds = opp(side); stats[side].throughs++;
     const hr = rel(side, h.cur);
@@ -1065,7 +1101,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       const mag = clamp(15 - Math.trunc((timing * 135) / 9900), 1, 15); // 99 → 1.5 dm … 1 → 15 dm
       const e = rng.int(4 * mag + 1) - 2 * mag; // early (+) or late (−)
       // 0.5: the trap: a high line catches runners who are only a little early, a deep line hardly ever plays offside
-      const late = tac(ds).line === 'high' ? 0 : tac(ds).line === 'low' ? 6 : 4;   // 0.7: 6 / 3 → 4 / 2 (offsides 1.2 a team, real ~2); 0.7.1: → 6 / 4 (with twice the balls in behind they were 3.0)
+      const late = st.counter > 0 && st.deep ? 8 : tac(ds).line === 'high' ? 2 : tac(ds).line === 'low' ? 6 : 4;   // 0.10: on a break the line is not set, 8; high 0 → 2 (every early run was caught). 0.7: 6 / 3 → 4 / 2 (offsides 1.2 a team, real ~2); 0.7.1: → 6 / 4 (with twice the balls in behind they were 3.0)
       if (e > late) { stats[side].offsides++; log('offside', side, run, { by: e }); st.ball = toAbs(side, { x: runRel.x, y: lineY }); return freeKickRestart(ds); }
     }
     const S = weighted(h.a, { vis: 50, ...(dist(run.cur, h.cur) > 250 ? { lp: 50 } : { sp: 50 }) });
@@ -1126,7 +1162,10 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const ds = opp(side); const T = tac(ds); const [d, dd] = nearest(ds, h.cur);
     if (!d || dd > 80 || h.mevki === 'GK' && T.press !== 'high') return false;
     const hr = rel(side, h.cur);
-    const trigger = hr.x < 60 || hr.x > PITCH_W - 60 || st.lastAction === 'lost_touch' || (st.lastPasser && st.lastPasser.cur && rel(side, st.lastPasser.cur).y > hr.y + 50);
+    // 0.10: a ball played back is a cue only when his own team-mate played it. The last passer could still be an opponent from
+    // before the turnover, so every side, a low block too, counter-pressed unasked (41–44 % of all cues)
+    const back = st.lastPasser?.cur && teams[side].players.includes(st.lastPasser) && rel(side, st.lastPasser.cur).y > hr.y + 50;
+    const trigger = hr.x < 60 || hr.x > PITCH_W - 60 || back;
     // 0.7: high 7500 / 3000 → 5500 / 2000 (a high press went in 97 times a match, a balanced side 49)
     let p = trigger ? (T.press === 'high' ? 5500 : T.press === 'low' ? 1500 : 4000) : (T.press === 'high' ? 2000 : T.press === 'low' ? 0 : 1000);
     // 0.5: a team that goes long early gives the press less to press (it bypasses it)
@@ -1153,7 +1192,8 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     duel(d, h, 10000 - pC);
     // pressing carries a foul risk even when the presser gets the ball: he arrives at speed (user decision 2026-11-20)
     const sertP = T.tackling === 'hard' ? 200 : T.tackling === 'careful' ? 55 : 100;
-    const rush = Math.trunc(((T.press === 'high' ? 1100 : T.press === 'low' ? 300 : 600) * sertP) / 100);
+    // 0.10: a booked man holds back here too, as in foulCheck: two thirds of all red cards were second yellows from this line
+    const rush = Math.trunc(((T.press === 'high' ? 1100 : T.press === 'low' ? 300 : 600) * sertP * (d.yellow ? 25 : 100)) / 10000);
     if (rng.roll() < rush) return foulCheck(d, h, h.cur, 'press', true);
     stats[ds].pressWins++;
     log('press_win', ds, d, { on: h.player.id, p: pC });
@@ -1195,7 +1235,7 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
     const action = outlets ? 'short' : choice;
     st.restart = null;
     st.lastAction = action;
-    if (st.counter > 0) st.counter--;
+    const attack = stats[side].attacks;
     st.chain++;
     switch (action) {
       case 'short': case 'long': pass(side, h, action, outlets ?? undefined); break;
@@ -1210,6 +1250,9 @@ export function simulateMatch({ home, away, seed = 1, tacticHome, tacticAway, lo
       }
       case 'shotOut': advance(durOf(20, 40, 50, side)); shoot(side, h, 'out', h.cur); break;
     }
+    // Resolve the entire action on the break. A turnover (even with an immediate
+    // recovery) starts a fresh attack with its own counter budget.
+    if (st.poss === side && stats[side].attacks === attack && st.counter > 0) st.counter--;
   }
   log('full_time', null, null);
   // 0.7: the result and a clean sheet (the man of the match comes from the winners far more often than not)

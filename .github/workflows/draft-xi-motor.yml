@@ -1,7 +1,7 @@
 name: Draft XI motoru
 on:
   pull_request:
-    paths: ['draft-xi/engine/**', 'draft-xi/data/havuz-neon.mjs', 'draft-xi/ui/ortak.mjs', 'scripts/draft_xi_sim/**', 'scripts/test_draft_xi_motor_altin.mjs', 'scripts/draft-xi-motor-altin.json', '.github/workflows/draft-xi-motor.yml']
+    paths: ['draft-xi/engine/**', 'draft-xi/data/havuz-neon.mjs', 'draft-xi/ui/ortak.mjs', 'scripts/draft_xi_sim/**', 'scripts/test_draft_xi_motor_altin.mjs', 'scripts/draft-xi-motor-altin.json', 'scripts/test_draft_xi_gerceklik.mjs', '.github/workflows/draft-xi-motor.yml']
   workflow_dispatch:
     inputs:
       mod: { description: 'genel | plan | kirmizi | guc', default: genel }
@@ -19,6 +19,10 @@ jobs:
         with: { node-version: 22 }
       - name: Altın sonuçlar (sürüm artmadan sonuç değişemez)
         run: node scripts/test_draft_xi_motor_altin.mjs
+      - name: Futbola benzerlik, plan ve ayar dengesi sınırları
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: node scripts/test_draft_xi_gerceklik.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Simülasyon
         if: ${{ !cancelled() }}
         shell: bash

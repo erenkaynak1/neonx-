@@ -2,8 +2,8 @@
 // no advice). One-tap plans fill every setting; each setting is fine-tuned with chips. The selected option shows the
 // relevant attributes of our and the opponent's players in the match-up it sets up; the pitch draws what the focused setting changes. Bots keep the plan of their draft style.
 import { HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=20261231-neon27';
-import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W } from '../engine/formations.mjs?v=2';
-import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD, kisaAd } from './ortak.mjs?v=8';
+import { FORMATIONS, zonePoint, PITCH_W, PITCH_L, COL_W } from '../engine/formations.mjs?v=3';
+import { TAKTIK, PLANLAR, planTaktik, hangiPlan, esc, ATTR_AD, kisaAd } from './ortak.mjs?v=9';
 import { macAdresi } from './online.mjs?v=20261231-online';
 
 const $ = (id) => document.getElementById(id);

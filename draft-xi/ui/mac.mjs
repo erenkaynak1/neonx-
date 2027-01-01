@@ -3,21 +3,21 @@ import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unloc
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
 import { HAVUZ, HAVUZ_BY_ID } from '../data/havuz-neon.mjs?v=20261231-neon27';
-import { FORMATIONS } from '../engine/formations.mjs?v=2';
-import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=21';
+import { FORMATIONS } from '../engine/formations.mjs?v=3';
+import { simulateMatch, ENGINE_VERSION } from '../engine/match.mjs?v=22';
 import { createSpiker, dakika as dakikaT, devreAni, saat } from './spiker.mjs?v=6';
-import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=7';
+import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya, kimyaYuzde } from './ortak.mjs?v=9';
 import { connectRoom, reportResult } from './online.mjs?v=20261231-online';
-import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20261231-online';
-import { maçAnalizi } from './analiz.mjs?v=4';
-import { buildState, createStats, highlights } from './mac/durum.mjs?v=7';
+import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20270101-motor10';
+import { maçAnalizi } from './analiz.mjs?v=5';
+import { buildState, createStats, highlights } from './mac/durum.mjs?v=8';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
-import { basePositions } from './mac/taktik.mjs?v=16';
+import { basePositions } from './mac/taktik.mjs?v=17';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=21';
+import { createDirector } from './mac/yonetmen.mjs?v=22';
 import { createRenderer } from './mac/cizim.mjs?v=14';
 import { liveMatch } from './mac/canli.mjs?v=2';
-import { macOzeti } from "./turnuva-ortak.mjs?v=20261231-neon27";
+import { macOzeti } from "./turnuva-ortak.mjs?v=20270101-motor10";
 
 const $ = (id) => document.getElementById(id);
 // inside the store app a reload brings the same files back: only an update from the store changes the engine

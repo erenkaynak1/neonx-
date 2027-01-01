@@ -11,6 +11,16 @@ export const ort = (x) => x.gd / x.n;
 /** ortalama averajın %95 güven aralığının yarısı */
 export const pay = (x) => 1.96 * Math.sqrt(Math.max(0, x.gd2 / x.n - (x.gd / x.n) ** 2) / x.n);
 export const puan = (x) => (3 * x.w + x.d) / x.n;
+// kos.mjs iki sıralama için farklı kadrolar ve tohumlar kullanır.
+// İkinci grubu ilk planın gözünden say. Aynı planı iki kez sayma.
+export function eslesme(matris, a, b) {
+  const x = matris[a + '|' + b], y = matris[b + '|' + a];
+  if (a === b) return x;
+  return {
+    n: x.n + y.n, w: x.w + (y.n - y.w - y.d), d: x.d + y.d,
+    gd: x.gd - y.gd, gd2: x.gd2 + y.gd2, gf: x.gf + (y.gf - y.gd),
+  };
+}
 const tablo = (bas, sat) => `| ${bas.join(' | ')} |\n|${bas.map((_, i) => (i ? '---:' : '---')).join('|')}|\n` + sat.map((r) => `| ${r.join(' | ')} |`).join('\n');
 
 export function rapor(J) {
@@ -39,8 +49,16 @@ export function rapor(J) {
     o.push('### Dizilişler\n' + tablo(['Diziliş', 'Maç', 'Averaj', '±', 'Puan'], Object.entries(J.dizilis).sort((a, b) => ort(b[1]) - ort(a[1])).map(([k, x]) => [k, x.n, isaret(ort(x)), s(pay(x)), s(puan(x))])));
   }
   if (J.mod === 'plan') {
-    const M = J.matris; o.push('### Plan matrisi: satırdaki planın sütundakine karşı averajı (± %95)\n' + tablo(['', ...PLAN_ID, 'Ortalama puan'], PLAN_ID.map((a) => { const h = PLAN_ID.filter((b) => b !== a).map((b) => M[a + '|' + b]); return [a, ...PLAN_ID.map((b) => { const x = M[a + '|' + b]; return a === b ? '—' : `${isaret(ort(x))} ± ${s(pay(x))}`; }), s(h.reduce((t, x) => t + puan(x), 0) / h.length)]; })));
-    o.push('### Kadro profiline göre planın ortalama averajı (diğer beş plana karşı)\n' + tablo(['Plan', ...J.profiller.map((p) => PROFILLER[p].ad)], PLAN_ID.map((a) => [a, ...J.profiller.map((p) => { const h = PLAN_ID.filter((b) => b !== a).map((b) => J.profilMatris[p][a + '|' + b]); return isaret(h.reduce((t, x) => t + ort(x), 0) / h.length); })])));
+    const M = J.matris; o.push('### Plan matrisi (iki sıralama birlikte): satırdaki planın sütundakine karşı averajı (± %95)\n' + tablo(['', ...PLAN_ID, 'Ortalama puan'], PLAN_ID.map((a) => { const h = PLAN_ID.filter((b) => b !== a).map((b) => eslesme(M, a, b)); return [a, ...PLAN_ID.map((b) => { const x = eslesme(M, a, b); return a === b ? '—' : `${isaret(ort(x))} ± ${s(pay(x))}`; }), s(h.reduce((t, x) => t + puan(x), 0) / h.length)]; })));
+    if (J.xg) {
+      o.push('### Maç başına beklenen gol farkı (xG, iki sıralama birlikte)\n' +
+        tablo(['Plan', ...PLAN_ID], PLAN_ID.map(a => [a, ...PLAN_ID.map(b => {
+          if (a === b) return '—';
+          const fark = J.xg[a + '|' + b] - J.xg[b + '|' + a];
+          return isaret(fark / eslesme(M, a, b).n);
+        })])));
+    }
+    o.push('### Kadro profiline göre planın ortalama averajı (diğer beş plana karşı)\n' + tablo(['Plan', ...J.profiller.map((p) => PROFILLER[p].ad)], PLAN_ID.map((a) => [a, ...J.profiller.map((p) => { const h = PLAN_ID.filter((b) => b !== a).map((b) => eslesme(J.profilMatris[p], a, b)); return isaret(h.reduce((t, x) => t + ort(x), 0) / h.length); })])));
   }
   if (J.mod === 'kirmizi') o.push('### Kırmızı kart: karttan sonraki sürede gol hızı (aynı maçın 11 kişilik hali = 1,00)\n' + tablo(['Grup', 'Senaryo', 'Eksik takımın golü', 'Rakibin golü', 'Kazanma: 11 kişi → eksik', 'Beraberlik'], Object.entries(J.kirmizi).map(([k, { tam: a, eksik: b }]) => { const h = (x, f) => x[f] / x.sure; return [k, b.n, `×${s(h(b, 'gol') / h(a, 'gol'))}`, `×${s(h(b, 'yenen') / h(a, 'yenen'))}`, `${y(a.w / a.n)} → ${y(b.w / b.n)}`, `${y(a.d / a.n)} → ${y(b.d / b.n)}`]; })));
   if (J.mod === 'guc') o.push('### Güç merdiveni: bütün özelliklere eklenen puan → sonuç\n' + tablo(['Ek puan', 'Maç', 'Kazandı', 'Berabere', 'Kaybetti', 'Averaj'], Object.entries(J.merdiven).map(([k, x]) => ['+' + k, x.n, y(x.w / x.n), y(x.d / x.n), y(1 - (x.w + x.d) / x.n), isaret(ort(x))])));

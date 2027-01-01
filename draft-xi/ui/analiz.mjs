@@ -1,7 +1,7 @@
 // Draft XI — post-match analysis. Reads the engine's own result (stats, event log, both tactics, chemistry) and turns
 // the mechanisms the engine really uses into cause → effect sentences: what each side's plan ran into, what worked
 // and why. Every sentence is backed by numbers from this match; nothing is invented.
-import { KIMYA_BINDE } from './ortak.mjs?v=7';
+import { KIMYA_BINDE } from './ortak.mjs?v=9';
 const yuzde = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 const ondalik = (x) => x.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ort = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
