@@ -11,6 +11,8 @@ on:
       - 'draft-xi/ui/**'
       - 'draft-xi/*.html'
       - 'scripts/cevrimici/**'
+      - 'scripts/kurallar/**'
+      - 'security/database.rules.json'
       - 'scripts/test_cevrimici_mac.mjs'
       - '.github/workflows/cevrimici-mac.yml'
   push:
@@ -22,6 +24,8 @@ on:
       - 'draft-xi/ui/**'
       - 'draft-xi/*.html'
       - 'scripts/cevrimici/**'
+      - 'scripts/kurallar/**'
+      - 'security/database.rules.json'
       - 'scripts/test_cevrimici_mac.mjs'
 
 permissions:
