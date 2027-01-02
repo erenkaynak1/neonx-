@@ -2,7 +2,7 @@
 // plays a goal back from them in slow motion: the pass or cross, the finish, the net. Nothing is simulated again, so the
 // replay shows exactly what was seen and the match behind it stands still. No canvas and no DOM: the tests run it headless.
 import { clamp, lerp } from './saha.mjs?v=2';
-import { DT } from './fizik.mjs?v=11';
+import { DT } from './fizik.mjs?v=20270102-06da';
 
 const N = 640;                                     // 12.8 match seconds at 50 steps a second
 const B = 9;                                       // numbers kept per player: x y vx vy face stride stateT aim state
@@ -23,7 +23,7 @@ export function createRecorder() {
         on[f * 22 + j] = b ? 1 : 0;
         if (!b) continue;
         men[k] = b.x; men[k + 1] = b.y; men[k + 2] = b.vx; men[k + 3] = b.vy; men[k + 4] = b.face; men[k + 5] = b.stride; men[k + 6] = b.stateT;
-        men[k + 7] = b.aim && b.aim.until > W.time ? 1 : 0; men[k + 8] = Math.max(0, STATES.indexOf(b.state || ''));
+        men[k + 7] = b.aim && b.aim.until > W.time ? b.aim.until - W.time : 0; men[k + 8] = Math.max(0, STATES.indexOf(b.state || ''));
       }
       const q = W.ball, e = extra[f];
       if (Math.abs(q.x - bx) > 4 || Math.abs(q.y - by) > 3) from = n;   // a new ball was put down somewhere else
@@ -71,7 +71,7 @@ export function createRecorder() {
           b.x = b.px = lerp(men[p], men[q], t); b.y = b.py = lerp(men[p + 1], men[q + 1], t);
           b.vx = lerp(men[p + 2], men[q + 2], t); b.vy = lerp(men[p + 3], men[q + 3], t);
           b.face = turn(men[p + 4], men[q + 4], t); b.stride = lerp(men[p + 5], men[q + 5], t);
-          b.state = STATES[men[p + 8]]; b.stateT = Math.max(0, men[p + 6] - t * DT); b.aim = men[p + 7] ? { until: Infinity } : null;
+          b.state = STATES[men[p + 8]]; b.stateT = Math.max(0, men[p + 6] - t * DT); b.aim = men[p + 7] > 0 ? { until: V.time + Math.max(0, men[p + 7] - t * DT) } : null;
         }
         const e = extra[f0], g = extra[f1], L = V.ball;
         L.x = L.px = lerp(ball[f0 * 4], ball[f1 * 4], t); L.y = L.py = lerp(ball[f0 * 4 + 1], ball[f1 * 4 + 1], t); L.z = L.pz = lerp(ball[f0 * 4 + 2], ball[f1 * 4 + 2], t);

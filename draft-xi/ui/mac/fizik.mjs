@@ -42,6 +42,14 @@ export function runDistance(b, T, v0 = 0, react = 0.2, mode = 'sprint') {
   return dist;
 }
 
+/** The seconds he needs for d metres, moving at v0 towards it now (the same legs as runDistance). */
+export function runTime(b, d, v0 = 0, react = 0.1) {
+  const top = b.top * 0.97, h = 0.05;
+  let v = clamp(v0, -4, top), dist = 0, t = 0;
+  for (; t < 6 && dist < d; t += h) { if (v < 0) v += BRAKE * h; else if (t >= react) v = Math.min(top, v + pushAt(b, v) * h); dist += v * h; }
+  return t;
+}
+
 /** One step for a body. minute: match minute (fatigue); boost: short burst allowed (e.g. reaching a pass). */
 export function stepBody(b, dt, minute) {
   b.px = b.x; b.py = b.y;
@@ -73,7 +81,7 @@ export function stepBody(b, dt, minute) {
   // the speed ceiling follows the chosen pace smoothly: a change of pace is a few strides, not a jump
   const capT = (b.mode === 'sprint' ? b.top : Math.min(b.top, MODE_SPEED[b.mode] || 4)) * tired;
   if (b.capS == null) b.capS = capT;
-  b.capS += clamp(capT - b.capS, -3.0 * dt, 2.5 * dt);
+  b.capS += clamp(capT - b.capS, -3.0 * dt, ((b.burst || 0) > b.clock ? 9 : 2.5) * dt);   // (b.burst: the ball is on its way to him)
   const cap = b.capS;
   // arrive: the speed he can still brake from over the distance left (v² = 2·a·d, a gentle 3.5 m/s²), so he slows
   // down in good time and stops on the spot instead of overshooting it
@@ -150,20 +158,51 @@ export const speedOf = (b) => Math.hypot(b.vx * MX, b.vy * MY);
 export const setState = (b, state, t) => { if (b) { b.state = state; b.stateT = t; } };
 
 // ── ball ──
+// What slows a ball down. On the ground the grass takes GRASS m/s off it every second and the air, with the skid of a
+// ball just struck, AIR · v²: it leaves the foot fast, loses its pace early and rolls up to the man it is for. In the
+// air there is only the drag of a football, DRAG · v² (½ρ·Cd·A/m with Cd 0.25, as in Spearman et al. 2017).
+// (2026: a pass lost a third of its pace in a straight line, then dropped from 9 to 4 m/s in one frame where it ended,
+// and died there at e^(−1.6 t) while the receiver was still on his way.)
+export const GRASS = 1.7, AIR = 0.02, DRAG = 0.0138;
+const VK = Math.sqrt(GRASS / AIR), K = Math.sqrt(GRASS * AIR);
+/** The speed a ball on the ground must leave with to cover d metres and arrive at ve m/s. */
+export const leaveSpeed = (d, ve) => Math.sqrt(((GRASS + AIR * ve * ve) * Math.exp(2 * AIR * d) - GRASS) / AIR);
+/** The seconds it takes to slow down from v0 to ve. */
+export const rollTime = (v0, ve = 0) => (Math.atan(v0 / VK) - Math.atan(ve / VK)) / K;
+/** How far it rolls from v until it stops (q: how much heavier than short grass the ground is for it). */
+export const rollOut = (v, q = 1) => Math.log(1 + (AIR * v * v) / GRASS) / (2 * AIR * q);
+/** The speed left after d more metres (0: it stops before that). */
+const speedAfter = (v, d, q = 1) => Math.sqrt(Math.max(0, ((GRASS + AIR * v * v) * Math.exp(-2 * AIR * q * d) - GRASS) / AIR));
+// the weight of a ball that has to cover L metres in T seconds: the speed it leaves with, and the friction (1, or less
+// for a ball so soft or so long that the grass would stop it on the way)
+function weigh(L, T) {
+  const avg = L / T, q = Math.min(1, (1.35 * avg) / T / (GRASS + AIR * avg * avg));
+  return { q, w: VK * ((Math.exp(AIR * q * L) - Math.cos(K * q * T)) / Math.sin(K * q * T)) };
+}
+
 export function makeBall() {
-  return { x: 50, y: 50, z: 0, px: 50, py: 50, pz: 0, vx: 0, vy: 0, owner: null, flight: null, state: 'dead', trail: [] };
+  return { x: 50, y: 50, z: 0, px: 50, py: 50, pz: 0, vx: 0, vy: 0, vz: 0, owner: null, flight: null, state: 'dead', trail: [] };
 }
 /**
  * Start a flight from the ball's position to `to` lasting `dur` match seconds.
- * kind: 'ground' (passes along the floor, slowing down), 'air' (lofted: long ball, cross, clearance), 'shot', 'drive'.
+ * kind: 'ground' (passes along the floor, slowing down), 'air' (lofted: long ball, cross, clearance), 'shot'.
  */
 // z1: height the ball is at when the flight ends (a cross met by a head); the flight starts at the ball's own height
 /** `bend` (metres, signed): the delivery's own swing (the engine's spin) — the lateral offset at the middle of the flight,
  *  back to zero where it lands, so the ball still arrives exactly where the engine put it. Left out: the automatic bend. */
 export function kick(ball, to, dur, kind = 'ground', h = 0, onEnd = null, z1 = 0, bend = null) {
   globalThis.__kickLog?.push({ x: ball.x, y: ball.y, z: ball.z, kind, state: ball.state }); // test aid (touch audit)
-  ball.flight = { fx: ball.x, fy: ball.y, fz: ball.z || 0, z1, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.15, dur), kind, h, onEnd, bend };
-  ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.hop = null; ball.dv = null; ball.pin = false;
+  const f = (ball.flight = { fx: ball.x, fy: ball.y, fz: ball.z || 0, z1, tx: to.x, ty: to.y, t: 0, dur: Math.max(0.15, dur), kind, h, onEnd, bend });
+  f.L = Math.hypot((f.tx - f.fx) * MX, (f.ty - f.fy) * MY);
+  if (kind === 'ground' && f.L > 0.05) Object.assign(f, weigh(f.L, f.dur), { s: 0 });
+  ball.owner = null; ball.state = 'flight'; ball.trail = []; ball.dv = null; ball.pin = false; ball.vz = 0; ball.q = 1; ball.net = null; ball.fell = false;
+}
+// the flight is over: the ball goes on from there with the pace it has left
+function land(ball, f, v, q = 1) {
+  const k = f.L > 0.05 ? v / f.L : 0;
+  ball.flight = null; ball.state = 'roll'; ball.q = q;
+  ball.vx = (f.tx - f.fx) * k; ball.vy = (f.ty - f.fy) * k;
+  f.onEnd?.();
 }
 export function stepBall(ball, dt, bodies) {
   if (ball.fresh > 0) ball.fresh = Math.max(0, ball.fresh - dt);
@@ -174,85 +213,136 @@ export function stepBall(ball, dt, bodies) {
   } else if (ball.state === 'flight' && ball.flight) {
     const f = ball.flight;
     f.t += dt;
+    if (f.s != null) { rolling(ball, f, dt, bodies); return; }
     const u = Math.min(1, f.t / f.dur);
-    // ground: a rolling ball slows gently (off the foot at 1.3× its average speed, arriving at 0.7×; it used to
-    // leave at 1.55× and arrive at 0.45×, so every pass looked whipped); air / shot: straight with height
-    const s = f.kind === 'ground' ? u + 0.3 * u * (1 - u) : f.kind === 'drive' ? u + 0.25 * u * (1 - u) : u;
+    // in the air it loses pace to the drag only: a 40 m ball leaves at 1.3× its average speed and comes down at 0.8×
+    const g = Math.exp(DRAG * f.L) - 1, s = g > 0.01 ? Math.log(1 + g * u) / (DRAG * f.L) : u;
     ball.x = f.fx + (f.tx - f.fx) * s; ball.y = f.fy + (f.ty - f.fy) * s;
     const base = f.fz + (f.z1 - f.fz) * u;   // from the height it was struck at to the height it is met at
     // Lateral spin peaks halfway and always converges on the simulated contact point.
-    if (f.kind === 'air' && (f.h > 0 || f.bend)) {
+    if (f.kind === 'air' && (f.h > 0 || f.bend) && f.L > 1) {
       const dx = (f.tx - f.fx) * MX, dy = (f.ty - f.fy) * MY;
-      const length = Math.hypot(dx, dy);
-      if (length > 1) {
-        const bend = (f.bend != null ? f.bend : Math.sign(dx) * Math.min(length * 0.05, f.h * 0.32)) * 4 * u * (1 - u);
-        ball.x -= dy / length * bend / MX;
-        ball.y += dx / length * bend / MY;
-      }
+      const bend = (f.bend != null ? f.bend : Math.sign(dx) * Math.min(f.L * 0.05, f.h * 0.32)) * 4 * u * (1 - u);
+      ball.x -= dy / f.L * bend / MX;
+      ball.y += dx / f.L * bend / MY;
     }
-    ball.z = f.kind === 'air' ? base + 4 * f.h * u * (1 - u) : f.kind === 'shot' ? base + f.h * Math.sin(Math.PI * u) : f.fz * (1 - u) * (1 - u);
-    if (ball.trail.length > 14) ball.trail.shift();
-    ball.trail.push([ball.x, ball.y, ball.z]);
+    ball.z = f.kind === 'air' ? base + 4 * f.h * u * (1 - u) : base + f.h * Math.sin(Math.PI * u);
+    trace(ball);
     if (u >= 1) {
-      const vx = (f.tx - f.fx) / f.dur, vy = (f.ty - f.fy) / f.dur;
-      // hand over to the roll at the speed the flight ended with (ground 45 %, drive 75 %); a lofted ball bounces
-      const keep = f.z1 > 0.2 ? 0.1 : f.kind === 'ground' ? 0.45 : f.kind === 'drive' ? 0.75 : 0.35;   // met in the air: it drops where it is
-      ball.flight = null; ball.state = 'roll'; ball.vx = vx * keep; ball.vy = vy * keep; ball.z = f.z1;
-      // a ball still in the air drops to the grass; a lofted ball that lands bounces once
-      ball.hop = f.z1 > 0.2 ? { t: 0, dur: 0.3 + 0.15 * f.z1, h: 0.15, z0: f.z1 }
-        : f.kind === 'air' && f.h > 2 ? { t: 0, dur: 0.18 + Math.min(f.h, 12) * 0.03, h: Math.min(f.h, 12) * 0.1, z0: 0 } : null;
-      f.onEnd?.();
+      const v = g / (DRAG * f.dur * (1 + g));
+      ball.z = f.z1;
+      if (f.z1 > 0.2) { ball.vz = 0; land(ball, f, v * 0.1); return; }   // met in the air: it drops where it is
+      // it comes down on the grass: the bounce takes half its pace and gives back a little over half of its fall
+      const down = f.kind === 'air' ? (4 * f.h + f.fz - f.z1) / f.dur : 0;
+      ball.vz = down > 2.5 ? down * 0.52 : 0; ball.fell = true;
+      land(ball, f, v * (f.kind === 'air' ? 0.5 : 0.35), f.kind === 'air' ? 1.8 : 1);
     }
   } else if (ball.state === 'roll') {
-    const k = Math.exp(-1.6 * dt);
-    const travel = (1 - k) / 1.6;
-    ball.x += ball.vx * travel; ball.y += ball.vy * travel;
+    let cx = ball.vx * MX, cy = ball.vy * MY;
+    const v = Math.hypot(cx, cy), up = ball.z > 0 || ball.vz > 0;
+    const to = Math.max(0, v - (up ? DRAG * v * v : (GRASS + AIR * v * v) * (ball.q || 1)) * dt), k = v > 1e-6 ? to / v : 0;
+    ball.x += (cx * (1 + k) * dt) / 2 / MX; ball.y += (cy * (1 + k) * dt) / 2 / MY;
     ball.vx *= k; ball.vy *= k;
-    if (ball.hop) { const H = ball.hop; H.t += dt; const u = H.t / H.dur; if (u >= 1) { ball.hop = null; ball.z = 0; } else ball.z = H.z0 * (1 - u) + 4 * H.h * u * (1 - u); }
-    if (Math.hypot(ball.vx * MX, ball.vy * MY) < 0.2 && !ball.hop) ball.state = 'dead';
-  } else if (ball.hop || ball.z) { ball.hop = null; ball.z = 0; }
+    if (up) bounce(ball, dt, 0.8);
+    if (to < 0.25 && !(ball.z > 0)) { ball.state = 'dead'; ball.vx = ball.vy = 0; }
+  } else {
+    // dead: it lies still; in the net it runs out of pace in the mesh and drops
+    if (ball.net) { const n = ball.net, k = Math.exp(-15 * dt); ball.x += (n.x * dt) / MX; ball.y += (n.y * dt) / MY; n.x *= k; n.y *= k; if (Math.hypot(n.x, n.y) < 0.1) ball.net = null; }
+    if (ball.z > 0 || ball.vz > 0) bounce(ball, dt, 1);
+  }
+}
+const trace = (ball) => { if (ball.trail.length > 14) ball.trail.shift(); ball.trail.push([ball.x, ball.y, ball.z]); };
+// falling and bouncing: every bounce gives back half of the fall and takes some pace off the ball
+function bounce(ball, dt, keep) {
+  ball.vz = (ball.vz || 0) - 9.81 * dt;
+  ball.z += ball.vz * dt;
+  if (ball.z > 0) return;
+  ball.z = 0;
+  if (ball.vz < -1.6) { ball.vz *= -0.5; ball.vx *= keep; ball.vy *= keep; } else ball.vz = 0;
+}
+// a pass on the ground. f.who (the director): the man it is for; f.wait(): the seconds until he is where it is going.
+// He takes it when it is at his feet. If he needs a moment longer the ball holds up for him, as a well weighted pass does
+function rolling(ball, f, dt, bodies) {
+  const left = f.L - f.s, natural = (GRASS + AIR * f.w * f.w) * f.q;
+  let a = natural;
+  const late = f.wait ? f.wait() : 0;
+  if (late > 0 && left > 0.3) {
+    const end = speedAfter(f.w, left, f.q), T = end > 0 ? rollTime(f.w, end) / f.q : 9;
+    if (late > T + 0.04) a = clamp((2 * (f.w * late - left)) / (late * late), natural, Math.min(Math.max(natural, 5.5), ((f.w * f.w) / (2 * left)) * 0.93));
+  }
+  f.w = Math.max(1.5, f.w - a * dt);
+  f.s = Math.min(f.L, f.s + f.w * dt);
+  const k = f.s / f.L;
+  ball.x = f.fx + (f.tx - f.fx) * k; ball.y = f.fy + (f.ty - f.fy) * k;
+  ball.z = f.fz > 0 ? Math.max(0, f.fz - 4.9 * f.t * f.t) : 0;
+  trace(ball);
+  const b = f.who && f.t > 0.16 ? bodies(f.who) : null;
+  if (f.s >= f.L || (b && Math.hypot((b.x - ball.x) * MX, (b.y - ball.y) * MY) < 0.75)) { f.dur = Math.max(f.t, 0.15); land(ball, f, f.w, f.q); }
+}
+/** Where a free ball comes to rest if nobody touches it. */
+export function restOf(ball) {
+  const v = Math.hypot(ball.vx * MX, ball.vy * MY); if (v < 0.05) return { x: ball.x, y: ball.y };
+  const d = rollOut(v, ball.q || 1);
+  return { x: ball.x + (ball.vx / v) * d, y: ball.y + (ball.vy / v) * d };
+}
+/** Where it is in t seconds. */
+export function ballIn(ball, t) {
+  const v = Math.hypot(ball.vx * MX, ball.vy * MY), q = ball.q || 1, T = Math.min(t, rollTime(v, 0) / q); if (v < 0.05) return { x: ball.x, y: ball.y };
+  const phi = Math.atan(v / VK), d = (Math.log(Math.cos(phi - K * q * T)) - Math.log(Math.cos(phi))) / (AIR * q);
+  return { x: ball.x + (ball.vx / v) * d, y: ball.y + (ball.vy / v) * d };
 }
 /**
  * A player takes the ball. First touch: a ball arriving with pace keeps a little of it (cushion share) and dies at his
  * feet over a few tenths of a second; it is not stopped dead.
  */
 export const giveBall = (ball, id, cushion = 0.28) => {
-  const moving = ball.state === 'roll';
-  ball.dv = moving ? { x: (ball.vx || 0) * MX * cushion, y: (ball.vy || 0) * MY * cushion } : { x: 0, y: 0 };
-  ball.owner = id; ball.state = 'held'; ball.flight = null; ball.trail = []; ball.hop = null; ball.vx = ball.vy = 0; ball.tt = 0; ball.pin = false;
+  const vx = (ball.vx || 0) * MX, vy = (ball.vy || 0) * MY, v = Math.hypot(vx, vy), k = ball.state === 'roll' && v > 0.1 ? Math.min(cushion, 2.6 / v) : 0;
+  ball.dv = { x: vx * k, y: vy * k };
+  ball.owner = id; ball.state = 'held'; ball.flight = null; ball.trail = []; ball.vx = ball.vy = ball.vz = 0; ball.q = 1; ball.tt = 0; ball.pin = false; ball.net = null; ball.first = true; ball.os = undefined;
 };
 // the ball with a player (state 'held'), in metres. Standing or walking with it, it is under control at the foot he
-// plays it with. Running with it, he plays it ahead with a touch — the ball rolls into his stride, he catches it up and
-// touches it again (a bigger touch the faster he goes, a closer one for a good dribbler); a ball drifting off his line
-// is touched back onto it. A ball put down for a set piece (pin) stays on its spot until he moves off with it.
+// plays it with. Running with it, he plays it ahead with a touch, the grass slows it and it is at his foot again a few
+// strides later: every touch is just firm enough for that (a good dribbler touches it more often and softer, at full
+// speed it runs further ahead). A ball drifting off his line is touched back onto it. A ball put down for a set piece
+// (pin) stays on its spot until he moves off with it.
+// (2026: every touch sent it off at twice his speed and it nearly stopped before the next one)
+const TOUCH = 3.4;   // m/s²: a ball that is stroked along loses pace quicker than one that rolls
 function dribble(ball, o, dt) {
-  const sp = Math.hypot(o.vx * MX, o.vy * MY);
+  const vx = o.vx * MX, vy = o.vy * MY, sp = Math.hypot(vx, vy);
   if (ball.pin && sp < 1.5) { ball.z = 0; return; }
   ball.pin = false;
-  let bx = ball.x * MX, by = ball.y * MY;
   const ox = o.x * MX, oy = o.y * MY;
-  const fx = ox + Math.cos(o.face) * 0.5, fy = oy + Math.sin(o.face) * 0.5;
-  const dv = ball.dv || (ball.dv = { x: 0, y: 0 });
+  let bx = ball.x * MX, by = ball.y * MY;
+  const dv = ball.dv || (ball.dv = { x: 0, y: 0 });   // the ball's own velocity (m/s)
+  const push = (sp - (ball.os ?? sp)) / dt; ball.os = sp;   // how hard he is speeding up
+  ball.op = (ball.op ?? 0) + (clamp(push, -4, 4) - (ball.op ?? 0)) * Math.min(1, dt / 0.12);
   ball.tt = (ball.tt || 0) + dt;
-  bx += dv.x * dt; by += dv.y * dt;
-  if (sp < 1.3 || o.state === 'duel') {
-    const k = Math.exp(-7 * dt); dv.x *= k; dv.y *= k;
-    const e = 1 - Math.exp(-dt / 0.14); bx += (fx - bx) * e; by += (fy - by) * e;
+  const gap = Math.hypot(bx - ox, by - oy);
+  if (sp < 1.3 || o.state === 'duel' || gap > 2.6) {
+    // at his feet: the sole draws it to the foot he plays it with, never faster than a foot moves
+    // (also after a sudden stop or a sharp turn that left it behind)
+    const fx = ox + Math.cos(o.face) * 0.5 - bx, fy = oy + Math.sin(o.face) * 0.5 - by, d = Math.hypot(fx, fy) || 1;
+    const w = Math.min(gap > 2.6 ? 7 : 2.8, d / 0.17), e = 1 - Math.exp(-dt / 0.06);
+    dv.x += (vx + (fx / d) * w - dv.x) * e; dv.y += (vy + (fy / d) * w - dv.y) * e;
+    ball.first = false;
   } else {
-    const k = Math.exp(-1.6 * dt); dv.x *= k; dv.y *= k;
-    const ux = (o.vx * MX) / sp, uy = (o.vy * MY) / sp;
-    const rx = bx - ox, ry = by - oy, along = rx * ux + ry * uy, lat = -rx * uy + ry * ux;
-    if (ball.tt > 0.2 && (along < 0.55 || Math.abs(lat) > 0.9)) {
+    const w = Math.hypot(dv.x, dv.y), k = w > 1e-6 ? Math.max(0, w - (TOUCH + AIR * w * w) * dt) / w : 0; dv.x *= k; dv.y *= k;
+    const ux = vx / sp, uy = vy / sp, rx = bx - ox, ry = by - oy, along = rx * ux + ry * uy, lat = -rx * uy + ry * ux;
+    const foot = 0.5 + 0.045 * sp;
+    // (taken on the run: the first touch already goes the way he is going)
+    if (ball.first || (ball.tt > 0.2 && (along < foot || Math.abs(lat) > 0.75))) {
       let hx = ((o.sx ?? o.tx) - o.x) * MX, hy = ((o.sy ?? o.ty) - o.y) * MY;
       const hl = Math.hypot(hx, hy);
       if (hl > 1.5) { hx /= hl; hy /= hl; } else { hx = ux; hy = uy; }
-      const ahead = 1.0 + 0.45 * sp;
-      const ax = ox + hx * ahead - bx, ay = oy + hy * ahead - by, al = Math.hypot(ax, ay) || 1;
-      const v0 = sp * (1.85 + 0.35 * (1 - clamp(o.dri ?? 65, 1, 99) / 100));
-      dv.x = (ax / al) * v0; dv.y = (ay / al) * v0; ball.tt = 0;
+      // the next touch comes after `beat` seconds: where he will be then, with the ball at his foot
+      const beat = (0.34 + 0.0105 * sp * sp) * (1.22 - (0.44 * clamp(o.dri ?? 65, 1, 99)) / 100);
+      const run = Math.max(1.2, sp + clamp(ball.op, -2, 3.5) * beat * 0.5) * beat;
+      let mx = ux + hx, my = uy + hy; const ml = Math.hypot(mx, my);
+      if (ml > 0.4) { mx /= ml; my /= ml; } else { mx = hx; my = hy; }
+      const tx = ox + mx * run + hx * (foot + 0.1) - bx, ty = oy + my * run + hy * (foot + 0.1) - by, d = Math.hypot(tx, ty) || 1;
+      const v0 = Math.min(d / beat + ((TOUCH + AIR * sp * sp) * beat) / 2, sp * 1.2 + 2.2);
+      dv.x = (tx / d) * v0; dv.y = (ty / d) * v0; ball.tt = 0; ball.first = false;
     }
-    // never far from him (a sudden stop, a sharp turn): beyond 3 m the ball is brought back to his feet
-    if (Math.hypot(bx - ox, by - oy) > 3) { const e = 1 - Math.exp(-dt / 0.2); bx += (fx - bx) * e; by += (fy - by) * e; }
   }
-  ball.x = bx / MX; ball.y = by / MY; ball.z = 0;
+  ball.x = (bx + dv.x * dt) / MX; ball.y = (by + dv.y * dt) / MY; ball.z = 0;
 }

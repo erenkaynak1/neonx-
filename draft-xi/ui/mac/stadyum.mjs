@@ -33,18 +33,21 @@ export function turf(g, b) {
   g.beginPath();
   g.rect(edge,top,width-2*edge,height-2*top);
   g.clip();
-  const light = g.createRadialGradient(width/2,height/2,0,width/2,height/2,h*.68);
-  light.addColorStop(0,'#285e1a');
-  light.addColorStop(.72,'#164514');
-  light.addColorStop(1,'#09220d');
+  // a night match: the grass is dark towards the stands and the floodlights leave their light on the middle of the pitch
+  // (the white LED lines in cizim.mjs are the brightest thing on it)
+  const light = g.createRadialGradient(width/2,height/2,0,width/2,height/2,h*.7);
+  light.addColorStop(0,'#1b4522');
+  light.addColorStop(.45,'#133619');
+  light.addColorStop(.8,'#0a2010');
+  light.addColorStop(1,'#050f09');
   g.fillStyle=light;
   g.fillRect(0,0,width,height);
-  g.fillStyle='#020e0340';
+  g.fillStyle='#01060599';   // round the pitch it is darker still
   g.fillRect(edge,0,x-edge,height);
   g.fillRect(x+w,0,x-edge,height);
   g.fillRect(x,0,w,y);
   g.fillRect(x,y+h,w,y);
-  g.fillStyle='#abdf5011';
+  g.fillStyle='#a8e6c20e';
   for(let i=0;i<14;i+=2) g.fillRect(x+i*w/14,y,w/14,h);
   const tile=document.createElement('canvas');
   tile.width=tile.height=160;
@@ -176,6 +179,10 @@ function stand(b,side,dpr) {
       g.drawImage(atlas,pose*96,f.variant*96,96,96,-size/2,-size/2,size,size);
       g.restore();
     }
+    // the stand lies in the dark, darkest at the back; its flags and the boards in front of it keep their light
+    const shade=g.createLinearGradient(0,0,w,0);
+    shade.addColorStop(0,'rgba(2,5,9,.74)'); shade.addColorStop(1,'rgba(2,5,9,.38)');
+    g.fillStyle=shade; g.fillRect(0,0,w,h);
     if(w>=pitch*1.85) {
       for(let k=0;k<4;k++) flag(g,w*.23,h*(.09+.254*k+side*.04),Math.min(w*.4,pitch*(reaction>0?1.88:1.26)),accent[side],t*(reaction>0?4:2)+k);
     }

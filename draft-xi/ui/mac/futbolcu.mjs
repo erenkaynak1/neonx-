@@ -13,8 +13,9 @@ export function action(p, b, flight, flip, previous, preparing) {
     slide = kind === 'slide' || kind === 'lunge';
   if (!keeper && !kick && !slide && !preparing) return {};
   const sign = flip ? -1 : 1;
+  // (preparing: the seconds until he strikes it, or true while he waits for the run)
   let target = b,
-    t = -7;
+    t = typeof preparing === 'number' ? -min(9, preparing * 50) : -7;
   if (kick) {
     if (flight) target = { x: flight.fx, y: flight.fy };
     t = max(0, ((flight?.kind === 'shot' ? 0.35 : 0.25) - p.stateT) * 50 - 1);
@@ -85,7 +86,7 @@ export function athletes() {
         W.ball.flight,
         flip,
         states[j],
-        j === owner && (!!info.ctl?.windup || b.aim?.until > W.time),
+        j === owner && (!!info.ctl?.windup || (b.aim?.until > W.time && min(9, b.aim.until - W.time))),
       );
       states[j] = a;
       const X = x * V.z + V.ox,

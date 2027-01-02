@@ -4,6 +4,7 @@
 //   tekrar   her golün tekrarı var; vuruşu ve golü içeriyor, 3–8 sn sürüyor, görüntü kesintisinin üstünden geçmiyor ve
 //            sahada görülenin aynısı; vuruştan itibaren top ve kale birlikte görüntüde
 //   özet     hiçbir gol, öncesi gösterilmeden başlamıyor (penaltı, serbest vuruş ve kendi kalesine goller dahil)
+//   top      yerden pas ayaktan hızlı çıkar, yolda hep yavaşlar, alıcının ayağında biter; ayaktaki top sıçramaz
 //   hareket  atakta takım öne çıkıyor, savunma topa üşüşmüyor (gerçek maç ölçüleri taktik.mjs içinde)
 import assert from 'node:assert/strict';
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
@@ -23,8 +24,9 @@ const PLAN = ['dengeli', 'tikitaka', 'kontra', 'kanat', 'pres', 'otobus'], DIZI 
 const box = stadiumLayout(374, 503.5, true), view = { w: 37400 / box.w, h: 50350 / box.h };
 const tm = (s, p) => (s === 0 ? { X: p.x * MX, Y: p.y * MY } : { X: (100 - p.x) * MX, Y: (100 - p.y) * MY });
 const ort = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-const O = { kare: 0, oluKare: 0, disarida: 0, adim: [], zoomHiz: [], kurulum: [], son: [], gerilim: [0, 1], geride: [], cevre: [], gol: 0, film: [], filmKare: 0, filmYakin: [], kalesiz: 0, hata: [] };
+const O = { kare: 0, oluKare: 0, disarida: 0, adim: [], zoomHiz: [], kurulum: [], son: [], gerilim: [0, 1], geride: [], cevre: [], gol: 0, film: [], filmKare: 0, filmYakin: [], kalesiz: 0, pas: [], hizlanan: 0, ayakta: 0, tekme: 0, hata: [] };
 
+let hizi = 0, pas = null;   // topun son hızı ve yoldaki pas
 for (let m = 0; m < N; m++) {
   const [home, away] = ikiKadro(900 + m, 'denge', 'denge', DIZI[m % 6], DIZI[(m * 5 + 2) % 6]);
   const r = simulateMatch({ home, away, seed: 700 + m, tacticHome: planTaktik(PLAN[m % 6]), tacticAway: planTaktik(PLAN[(m * 5 + 3) % 6]), frames: true });
@@ -48,7 +50,9 @@ for (let m = 0; m < N; m++) {
         acc -= DT; W.time += DT; saat += DT; dir.step(DT);
         for (const L of W.bodies) for (const b of L) if (b) stepBody(b, DT, W.minute);
         separate(W.bodies, DT, !!dir.ctl?.celebrate);
-        stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i]);
+        const B = W.ball, ucus = B.flight, yer = { x: B.x, y: B.y }, durum = B.state;
+        stepBall(B, DT, ([s, i]) => W.bodies[s][i]);
+        topuDenetle(W, ucus, yer, durum);
         if (bitti) break;
         if (!gol || W.time < gol.at + 1) rec.push(W, dir.ctl);
         if (gol && !gol.film && W.time >= gol.at + 4.1) filmiDenetle(rec, W, gol, m);
@@ -81,6 +85,21 @@ for (let m = 0; m < N; m++) {
   }
 }
 
+// topun hızı adım adım: pas yavaşlar, alıcıda biter, ayaktaki top bir anda fırlamaz
+function topuDenetle(W, ucus, yer, durum) {
+  const B = W.ball, v = Math.hypot((B.x - yer.x) * MX, (B.y - yer.y) * MY) / DT;
+  if (ucus?.who && ucus.kind === 'ground') {
+    if (pas?.f !== ucus) pas = { f: ucus, ilk: v, son: v, bitti: 0 };
+    else if (B.flight === ucus) { if (v > pas.son + 0.4) O.hizlanan++; pas.son = v; }
+    if (B.flight !== ucus) pas.bitti = W.time;
+  }
+  if (pas?.bitti) {
+    const alindi = B.state === 'held' && B.owner[0] === pas.f.who[0] && B.owner[1] === pas.f.who[1];
+    if (alindi || W.time > pas.bitti + 1) { O.pas.push({ ilk: pas.ilk, son: pas.son, gec: alindi ? W.time - pas.bitti : 9, L: pas.f.L }); pas = null; }
+  }
+  if (durum === 'held' && B.state === 'held') { O.ayakta += DT; if (v - hizi > 5) O.tekme++; }
+  hizi = v;
+}
 // görüntünün ortası ve yarı eni/boyu: çizimdeki gibi sahada tutulur
 function kenar(cam) {
   const orta = (v, yari, alt, ust) => (ust - alt > 2 * yari ? Math.min(ust - yari, Math.max(alt + yari, v)) : 50);
@@ -122,7 +141,13 @@ console.log(`${N} maç, ${O.kare} kare, ${O.gol} gol`);
 console.log(`kamera: top görüntü dışında %${((100 * O.disarida) / (O.kare - O.oluKare)).toFixed(2)} · kare başına kayma p99 ${p(O.adim, 0.99).toFixed(2)} m, en çok ${p(O.adim, 0.99999).toFixed(2)} m · yakınlık kurulumda ${ort(O.kurulum).toFixed(2)}, son 30 metrede ${ort(O.son).toFixed(2)} · yakınlaşma hızı en çok ${p(O.zoomHiz, 0.99999).toFixed(2)}/sn`);
 console.log(`tekrar: ${O.film.length} film, ${Math.min(...O.film).toFixed(1)}–${Math.max(...O.film).toFixed(1)} sn, ortalama ${ort(O.film).toFixed(1)} sn · vuruşta yakınlık ${ort(O.filmYakin).toFixed(2)}, kale görünmeyen kare %${((100 * O.kalesiz) / O.filmKare).toFixed(2)}`);
 console.log(`hareket: top son 30 metredeyken kendi yarısında ${ort(O.geride).toFixed(2)} hücumcu, topun 10 m çevresinde ${ort(O.cevre).toFixed(2)} savunmacı`);
+const uzun = O.pas.filter((x) => x.L > 12);
+console.log(`top: ${O.pas.length} yerden pas, 12 m üstünde çıkış ${ort(uzun.map((x) => x.ilk)).toFixed(1)} → varış ${ort(uzun.map((x) => x.son)).toFixed(1)} m/sn · 0,15 sn içinde ayakta %${((100 * O.pas.filter((x) => x.gec < 0.15).length) / O.pas.length).toFixed(0)} · yolda hızlanan kare ${O.hizlanan} · ayaktaki topun fırlaması dakikada ${(O.tekme / (O.ayakta / 60)).toFixed(1)}`);
 assert.deepEqual(O.hata.slice(0, 8), [], 'seyir hataları');
+assert.ok(ort(uzun.map((x) => x.son)) < 0.65 * ort(uzun.map((x) => x.ilk)), 'pas yolda yavaşlamalı');
+assert.equal(O.hizlanan, 0, 'yerdeki pas yolda hızlanmaz');
+assert.ok(O.pas.filter((x) => x.gec < 0.15).length > 0.9 * O.pas.length, 'pas alıcının ayağında bitmeli (önce %36; kalanında top boşta ölüyordu)');
+assert.ok(O.tekme / (O.ayakta / 60) < 6, 'ayaktaki top fırlamamalı (önce dakikada 39)');
 assert.ok(O.disarida / (O.kare - O.oluKare) < 0.005, 'top görüntüde kalmalı');
 assert.ok(p(O.adim, 0.99999) < 1.5 && p(O.zoomHiz, 0.99999) < 1.2, 'kamera sıçramamalı');
 assert.ok(ort(O.kurulum) < 1.2 && ort(O.son) > 1.5, 'kamera atakla yaklaşmalı, kurulumda bütün sahayı göstermeli');
@@ -130,5 +155,5 @@ assert.ok(O.gerilim[0] === 1 && O.gerilim[1] < 0.1, 'gerilim sakin oyunda düş�
 assert.equal(O.film.length, O.gol, 'her golün tekrarı olmalı');
 assert.ok(O.kalesiz / O.filmKare < 0.01 && ort(O.filmYakin) > 2.2, 'tekrar yakından ve kaleyle birlikte');
 assert.ok(ort(O.geride) < 2.3, 'atakta takım öne çıkmalı (önce 3,1; gerçek 1,1)');
-assert.ok(ort(O.cevre) < 3.5, 'savunma topa üşüşmemeli (önce 3,8; gerçek 2,3)');
+assert.ok(ort(O.cevre) < 3.5, 'savunma topa üşüşmemeli (önce 3,8)');
 console.log('Seyir: kamera, tekrar ve takım hareketi sınırların içinde.');

@@ -2,14 +2,14 @@
 // Canvas renderer, independent of the simulation: it reads body and ball state and interpolates between the last
 // two physics steps (alpha), so motion stays smooth at any frame rate. The pitch is drawn once into an offscreen
 // canvas and reused; the stands update separately at 16 Hz. Coordinates come in 0–100 pitch units.
-import { athletes } from './futbolcu.mjs?v=4';
+import { athletes } from './futbolcu.mjs?v=20270102-06da';
 import { football } from './top.mjs?v=1';
 import { net } from './file.mjs?v=1';
 import { labels } from './isim.mjs?v=1';
 import { MX, MY, BOX } from './saha.mjs?v=2';
 import { createCamera, WIDE } from './kamera.mjs?v=1';
 
-import { stadiumLayout, stadium, turf } from './stadyum.mjs?v=1';
+import { stadiumLayout, stadium, turf } from './stadyum.mjs?v=20270102-06da';
 
 // Where the name of the man on the ball goes: under him, or over him when it would run off the bottom of the view (the
 // taker of a corner, a keeper on his line), and moved in from the sides so it is never cut. All in the same pixels:
@@ -78,9 +78,19 @@ export function createRenderer(canvas, W, info) {
       }
       for (const [x, y, a0] of [[0, 0, -Math.PI / 2], [100, 0, Math.PI], [0, 100, 0], [100, 100, Math.PI / 2]]) { g.moveTo(sx(x) + Math.cos(a0) * u, sy(y) + Math.sin(a0) * u); g.arc(sx(x), sy(y), u, a0, a0 + Math.PI / 2); }
     };
-    const w = Math.max(1.2, u * 0.15);
-    lines(); g.strokeStyle = '#eef4e8'; g.lineWidth = w; g.stroke();
-    const spot = (x, y, r) => { g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(235,250,255,.95)'; g.shadowBlur = 8; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; };
+    // white LED lines let into the grass: their light lies on the turf on both sides, a dark channel holds the strip and
+    // the strip itself is the brightest thing on the pitch. All of it is painted once, into the pitch.
+    const w = Math.max(1.3, u * 0.17);
+    const glow = (width, blur, colour, light) => { lines(); g.strokeStyle = colour; g.lineWidth = width; g.shadowColor = light; g.shadowBlur = blur * dpr; g.stroke(); };
+    g.globalCompositeOperation = 'lighter';
+    glow(w * 2, u * 4, 'rgba(190,222,255,.04)', 'rgba(140,195,255,.85)');
+    glow(w * 2, u * 1.9, 'rgba(195,225,255,.07)', 'rgba(165,210,255,.75)');
+    glow(w * 2, u * 0.9, 'rgba(205,230,255,.10)', 'rgba(195,225,255,.6)');
+    g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0;
+    lines(); g.strokeStyle = 'rgba(1,8,6,.55)'; g.lineWidth = w + Math.max(1, u * 0.14); g.stroke();
+    glow(w, u * 0.5, '#f4fbff', 'rgba(225,242,255,.95)');
+    g.shadowBlur = 0; lines(); g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.55; g.stroke();
+    const spot = (x, y, r) => { g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(200,230,255,.95)'; for (const k of [1.6, 0.7]) { g.shadowBlur = u * k * dpr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); } g.shadowBlur = 0; };
     spot(sx(50), sy(50), u * 0.38);
     for (const end of [0, 100]) {
       const s = end === 0 ? 1 : -1;

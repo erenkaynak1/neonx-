@@ -567,7 +567,7 @@ function attack(W, P, side, out, C) {
     if (!n || !n.to || n.to[0] !== side || n.to[1] === holderI || !bodies[n.to[1]]) continue;
     const i = n.to[1], cur = out[i] ? tf(side, out[i]) : tf(side, bodies[i]);
     if (n.type === 'pass' && n.at) {
-      const e = tf(side, n.at), X = lerp(cur.X, e.X, 0.65), Y = lerp(cur.Y, e.Y, 0.65);
+      const e = tf(side, n.at), X = lerp(cur.X, e.X, 0.85), Y = lerp(cur.Y, e.Y, 0.85);
       out[i] = { ...pf(side, X, onside(Y)), mode: dM(tf(side, bodies[i]), { X, Y }) > 6 ? 'run' : 'jog', run: 1 };
     } else if (n.type === 'through' && n.at) {
       const e = tf(side, n.at);
@@ -577,7 +577,7 @@ function attack(W, P, side, out, C) {
   }
   // the man the ball is going to meets it at the pace it takes to be there when it arrives (not a sprint to every pass)
   if (P.receiver && P.receiver.side === side && bodies[P.receiver.i]) {
-    const rb = bodies[P.receiver.i], d = metres(rb, P.receiver.at), left = P.receiver.eta != null ? Math.max(0.25, P.receiver.eta - now) : 0.4, need = d / left;
+    const rb = bodies[P.receiver.i], d = metres(rb, P.receiver.at), left = P.receiver.eta != null ? Math.max(0.25, P.receiver.eta - now - (d > 2 ? 0.35 : 0.1)) : 0.4, need = d / left;   // (he has to get going and slow down again)
     out[P.receiver.i] = { ...P.receiver.at, mode: need > 5 || d > 16 ? 'sprint' : need > 3 ? 'run' : 'jog', free: true };
   }
   if (P.runner && P.runner[0] === side && P.runner.at && bodies[P.runner[1]]) out[P.runner[1]] = { ...P.runner.at, mode: 'sprint', free: true };
