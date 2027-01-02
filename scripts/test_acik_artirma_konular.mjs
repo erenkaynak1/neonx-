@@ -73,6 +73,13 @@ import { yeniOyun, hamle, secenekler, oynanabilir, harcanan, maddeyiBaslat, BUTC
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const konular = oynanabilir(KONULAR);
   assert.ok(konular.length >= 10 && konular.every((k) => !k.taslak));
+  for (const [id, scope] of [['balon-futbolcular', 'beklentinin'], ['kotu-yabanci-golculer', 'golcülüğünü']]) {
+    const konu = konular.find(k => k.id === id);
+    assert.equal(konu?.yon, 'kotu');
+    const sides = [0, 5].map(i => ({ maddeler: konu.maddeler.slice(i, i + 5).map(m => ({ ...m, fiyat: 1 })) }));
+    const { metin } = hakemIstegi(konu, sides, () => 0.1);
+    assert.ok(metin.includes('YÖN: EN KÖTÜ') && metin.split('Taraf 1')[0].includes(scope));
+  }
   const nedenler = new Set();
   for (let g = 0; g < 3000; g++) {
     const s = yeniOyun({ konu: konular[g % konular.length], rnd });
