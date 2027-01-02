@@ -16,6 +16,12 @@ for (const f of paket) {
   }
 }
 assert.equal(eksik.size, 0, 'pakette olmayan dosyayı açan sayfalar: ' + [...eksik].map(([y, f]) => `${f} → ${y}`).slice(0, 10).join('; '));
+// Yolu parça parça kurulan dosyalar ('./parts/' + ad, `social/icons/${ad}.webp`): klasörün tamamı pakette olmalı
+const klasor = new Map(), acan = new Map(); for (const f of hepsi) { const d = posix.dirname(f) + '/'; klasor.set(d, [...(klasor.get(d) || []), f]); }
+for (const f of paket) if (/\.(html|js|mjs|css|txt)$/.test(f)) for (const [, s] of oku(f).matchAll(/["'`(]((?:\.{0,2}\/)?[\w@.\/-]*\/)(?:["'`]|\$\{)/g))
+  for (const d of [posix.normalize(posix.join(posix.dirname(f), s)), posix.normalize(s.replace(/^\//, ''))]) if (klasor.has(d) && d !== './' && d !== 'admin/') acan.set(d, f);   // kök klasör değil; admin/ yalnız sitede
+assert.ok(acan.size >= 10 && acan.has('side-games/parts/') && acan.has('social/icons/'), 'klasör taraması çalışmıyor: ' + [...acan.keys()]);
+for (const [d, f] of acan) { const yok = klasor.get(d).filter((x) => !P.has(x) && !x.endsWith('.md')); assert.deepEqual(yok, [], `${f} bu klasörden dosya açıyor, pakette yok`); }
 
 // Yedekleri pakette olmadığı için ince havuzlar eksiksiz olmalı
 for (const [ince, en] of [['side-games/career-twin/data/players.slim.json', 20000], ['side-games/data/master/xox-players.slim.json', 20000], ['side-games/higher-lower/data/players.slim.json', 2500],
@@ -37,9 +43,9 @@ for (const f of paket.filter((x) => x.endsWith('.html'))) {
 for (const f of paket.filter((x) => x.endsWith('.html') && !/(inceleme|lab)\.html$/.test(x))) assert.match(oku(f).slice(0, 700), /<style media="\(prefers-reduced-motion:no-preference\)">@view-transition\{navigation:auto\}<\/style>/, f + ': sayfa geçişi kuralı <head> başında yok');
 
 // Yazı tipleri depoda (docs/DESIGN_SYSTEM.md). Dışarıdan istenen bir yazı tipi ilk çizimi bekletir, internet yokken başka bir tipe düşer
-for (const f of paket) if (/\.(html|css|js|mjs)$/.test(f)) assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(oku(f)), f + ': Google Fonts isteği');
+for (const f of paket) if (/\.(html|css|js|mjs|txt)$/.test(f)) assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(oku(f)), f + ': Google Fonts isteği');
 
 // Uygulama kabuğu: Türkçe harfler ve geri tuşu (Capacitor'ın captureInput ayarı ğ ı ö ş ü harflerini düşürüyor)
 assert.ok(!JSON.parse(oku('android-app/capacitor.config.json')).android.captureInput, 'captureInput açılmamalı');
-assert.match(oku('android-app/android/app/src/main/java/com/neonxi/app/MainActivity.java'), /handleOnBackPressed\(\)[\s\S]*canGoBack\(\)\) view\.goBack\(\);\s*else moveTaskToBack\(true\)/);
+assert.match(oku('android-app/android/app/src/main/java/com/neonxi/app/MainActivity.java'), /new OnBackPressedCallback\(true\)[\s\S]*handleOnBackPressed\(\)[\s\S]*canGoBack\(\)\) view\.goBack\(\);\s*else moveTaskToBack\(true\)/);
 console.log(`Uygulama paketi: ${paket.length} dosya, ${mb.toFixed(1)} MB; sayfaların açtığı bütün dosyalar içinde.`);

@@ -18,7 +18,7 @@ FILES = (
     "side-games/higher-lower/index.html",
     "side-games/higher-lower/hl-game-v1.js",
     "side-games/higher-lower/data/meta.json",
-    "side-games/higher-lower/data/players.json",
+    "side-games/higher-lower/data/players.slim.json",
     "side-games/nx-fx-v1.js",
     "side-games/audio/dogru-cevap.mp3",
     "side-games/audio/yanlis-cevap.mp3",

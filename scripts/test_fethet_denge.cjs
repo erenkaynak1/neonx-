@@ -1,6 +1,6 @@
 // Saha Fethi denge benzetimi (tarayıcısız): soru seçimi, bot kararı, harita, komşuluk ve başlangıç üsleri oyunun kendi
 // kodundan alınır; tur döngüsü oyundakiyle aynı kurallarla burada yürütülür. Denetlenenler:
-//   · eşit güçte botlarda hiçbir koltuk (oyuncu sırası) üstün ya da şanssız değil, · zorluk seviyeleri sıralı ve aradaki fark uçurum değil,
+//   · eşit güçte botlarda hiçbir koltuk (oyuncu sırası) ve hiçbir başlangıç üssü üstün ya da şanssız değil, · zorluk seviyeleri sıralı ve aradaki fark uçurum değil,
 //   · her sorunun cevabı şıklarda, · filtre şampiyonluk sorularını silmiyor, · maç geçerli bir durumda bitiyor.
 //   node scripts/test_fethet_denge.cjs [satır başına maç]     varsayılan 60 (yaklaşık 1 dakika)
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
@@ -43,9 +43,12 @@ function mac(n, level, insan) {
   return { kazanan: tablo.filter((x) => x.n === tablo[0].n && x.k === tablo[0].k).map((x) => x.id), tur: tur - 1, elendi };
 }
 for (const n of [2, 3, 4]) {
-  const w = Array(n).fill(0); let tek = 0, tur = 0; const T = N * 3; for (let i = 0; i < T; i++) { const m = mac(n, ['easy', 'normal', 'hard'][i % 3]); tur += m.tur; if (m.kazanan.length === 1) { w[m.kazanan[0]]++; tek++; } }
-  const bek = tek / n, pay = 3.5 * Math.sqrt(tek * (1 / n) * (1 - 1 / n)); console.log(`${n} oyuncu · ${T} maç · koltukların galibiyeti ${w.map((x) => '%' + ((100 * x) / T).toFixed(0)).join(' / ')} · berabere %${((100 * (T - tek)) / T).toFixed(0)} · ortalama ${(tur / T).toFixed(1)} tur`);
+  const w = Array(n).fill(0), us = {}; let tek = 0, tur = 0; const T = N * 3; for (let i = 0; i < T; i++) { const m = mac(n, ['easy', 'normal', 'hard'][i % 3]); tur += m.tur; if (m.kazanan.length === 1) { const k = m.kazanan[0]; w[k]++; us[S.players[k].base] = (us[S.players[k].base] || 0) + 1; tek++; } }
+  const bek = tek / n, pay = 3.5 * Math.sqrt(tek * (1 / n) * (1 - 1 / n)), usler = S.map.starts[String(n)];
+  console.log(`${n} oyuncu · ${T} maç · koltukların galibiyeti ${w.map((x) => '%' + ((100 * x) / T).toFixed(0)).join(' / ')} · üslerin ${usler.map((b) => `${S.byId[b].name} %${((100 * (us[b] || 0)) / tek).toFixed(0)}`).join(' / ')} · berabere %${((100 * (T - tek)) / T).toFixed(0)} · ortalama ${(tur / T).toFixed(1)} tur`);
   w.forEach((x, i) => assert.ok(Math.abs(x - bek) <= pay, `${n} kişilik maçta ${i + 1}. koltuk dengesiz: ${x}, beklenen ${bek.toFixed(0)} ± ${pay.toFixed(0)}`));
+  // koltuk karılınca herkese aynı ihtimalle kötü üs düşer; üssün kendisi de kazanabilmeli (eski üslerde İstanbul %4, Trabzon %1 idi)
+  for (const b of usler) assert.ok((us[b] || 0) >= tek / n / 2.5, `${n} kişilik maçta ${S.byId[b].name} üssü neredeyse kazanamıyor: ${us[b] || 0}/${tek}`);
 }
 // insan modeli bir varsayımdır (çoktan seçmelide %70/50/35 isabet, tahminde yaklaşık %35 hata); yalnız seviyeleri kıyaslamak için
 const norm = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());

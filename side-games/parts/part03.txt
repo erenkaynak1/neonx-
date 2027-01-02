@@ -1,4 +1,4 @@
-;border:1px solid rgba(57,255,136,.38);background:rgba(4,10,8,.78);backdrop-filter:blur(10px);color:#bfffd8;text-decoration:none;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;box-shadow:0 0 18px rgba(57,255,136,.10)}
+;border:1px solid rgba(57,255,136,.38);background:rgba(4,10,8,.78);backdrop-filter:blur(10px);color:#bfffd8;text-decoration:none;font-family:'Barlow',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;box-shadow:0 0 18px rgba(57,255,136,.10)}
 .sidegames-return:active{transform:scale(.97)}
 </style>
 </head>

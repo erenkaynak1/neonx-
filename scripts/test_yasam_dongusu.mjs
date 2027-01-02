@@ -36,7 +36,7 @@ try {
       const sustu = await kadar(async () => { const s = await ses(p); return s.every((x) => !x.motor.includes('running') && !x.calan) && s; }, 2500);
       assert.ok(sustu, `${ad}: arka planda ses motoru açık kaldı ${JSON.stringify(await ses(p))}`);
       await arkaPlan(p, false);
-      const dondu = await kadar(async () => { const s = await ses(p); return s.flatMap((x) => x.motor).filter((v) => v === 'running').length >= acik - 1 && s.reduce((t, x) => t + x.calan, 0) >= calan && s; }, 3000);
+      const dondu = await kadar(async () => { const s = await ses(p); return s.flatMap((x) => x.motor).filter((v) => v === 'running').length >= acik - (yol === 'index.html' ? 1 : 0) && s.reduce((t, x) => t + x.calan, 0) >= calan && s; }, 3000);
       assert.ok(dondu, `${ad}: dönünce ses geri gelmedi. önce ${JSON.stringify(once)} sonra ${JSON.stringify(await ses(p))}`);
       assert.equal((await ses(p)).reduce((t, x) => t + x.calan, 0), calan, `${ad}: dönünce aynı ses iki kez çalıyor`);
       await p.close();

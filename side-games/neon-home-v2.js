@@ -34,6 +34,13 @@
   ];
 
   const norm=s=>(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  /* Google Play link: the web site only. Not inside the Android app itself, and not on iPhone/iPad where it leads nowhere. */
+  const PLAY_URL="https://play.google.com/store/apps/details?id=io.github.erenkaynak1.twa&referrer=utm_source%3Dneonfootball.com%26utm_medium%3Dsite";
+  const showPlay=()=>{
+    const ua=navigator.userAgent||"";
+    const inApp=window.NEON_IN_APP===true||/; wv\)/.test(ua)||Boolean(window.Capacitor?.isNativePlatform?.());
+    return !inApp&&!/iPhone|iPad|iPod/.test(ua)&&!(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  };
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const controlText=n=>norm(`${n?.textContent||""} ${n?.getAttribute?.("aria-label")||""} ${n?.title||""}`);
   function findAction(root,needles,exclude=[]){
@@ -111,6 +118,7 @@
           <div class="nxh-section-head"><h2 id="nxh-quiz-title">OYUNLAR <small>DRAFT XI + ${GAMES.length} YAN OYUN</small></h2><a class="nxh-more" href="./side-games/index.html" aria-label="Tüm yan oyunlar">TÜMÜ${icon("chevron")}</a></div>
           <div class="nxh-grid">${games}</div>
         </section>
+        ${showPlay()?`<a class="nxh-store" href="${PLAY_URL.replace(/&/g,"&amp;")}" target="_blank" rel="noopener"><span class="nxh-store-copy"><b>NEON XI ANDROID'DE</b><span>Uygulamayı telefonuna kur.</span></span><span class="nxh-store-go">GOOGLE PLAY${icon("arrow")}</span></a>`:""}
         <footer class="nxh-foot">
           <a class="nxh-link" href="./side-games/how-to-play.html" data-help="how">${icon("help")}Nasıl oynanır</a>
           <details class="nx-feedback-section" data-nx-feedback>

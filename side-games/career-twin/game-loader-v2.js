@@ -1,6 +1,7 @@
 'use strict';
 (async()=>{
-  const res=await fetch('./game.js?v=20261231-online',{cache:'no-store'});
+  // the same cache rules as for this file: a fresh game.js under a cached loader no longer fits the patches below
+  const res=await fetch('./game.js?v=20261231-online');
   if(!res.ok) throw new Error('Career Twin core could not load');
   let src=await res.text();
   if(!src.includes('configureMetrics')||!src.includes('data/players.json')){

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8"><style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>
-<script src="../../neon-android-ads.js?v=1"></script>
+<script src="../../neon-android-ads.js?v=20270101-tek"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#020605">
 <title>NEON XI — Football Wordle</title>
@@ -55,8 +55,8 @@ h1{font:900 clamp(18px,5.7vw,28px) "Barlow Condensed",sans-serif;letter-spacing:
 @media(max-width:370px){body{padding-inline:8px}.boardWrap{padding-inline:5px}.guessRow{gap:3px}.keyRow{gap:3px}.keyboard{gap:4px;padding-inline:3px}.key{height:42px}.top{grid-template-columns:62px minmax(0,1fr) 62px;gap:4px}.back,.new{padding:0 7px;font-size:9px}.eyebrow{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.tile,.key,.back,.new{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261222-dokunma">
-<link rel="stylesheet" href="../sidegame-skin-v2.css?v=20261222-dokunma">
+<link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20270101-tek">
+<link rel="stylesheet" href="../sidegame-skin-v2.css?v=20270101-tek">
 <link rel="stylesheet" href="../nx-fx-v1.css?v=3">
 <link rel="stylesheet" href="./wd-sahne-v1.css?v=1">
 <link rel="prefetch" href="./assets/wd-kure-yesil-v1.webp"><link rel="prefetch" href="./assets/wd-kure-altin-v1.webp"><link rel="prefetch" href="./assets/wd-kure-gri-v1.webp">
@@ -91,14 +91,14 @@ h1{font:900 clamp(18px,5.7vw,28px) "Barlow Condensed",sans-serif;letter-spacing:
   </section>
   <p class="note"><b>Sözlük/isim doğrulaması yok.</b> Kutucuk sayısı kadar istediğin harfi yazıp ENTER'a basabilirsin. Önceki tüm tahminler ve renk sonuçları ekranda kalır.</p>
 </main>
-<script src="../nx-fx-v1.js?v=5" data-sounds="winner"></script>
+<script src="../nx-fx-v1.js?v=20270101-tek" data-sounds="winner"></script>
 <script src="./players.js?v=1"></script>
 <script>
 (()=>{
 'use strict';
 const MAX_GUESSES=6;
 // Two-word surnames, and Korean names written surname first
-const OVERRIDES={'Matthijs de Ligt':'DELIGT','Micky van de Ven':'VANDEVEN','Giorgian de Arrascaeta':'DEARRASCAETA','Del Piero':'DELPIERO','Di Lorenzo':'DILORENZO','Di Gregorio':'DIGREGORIO','Le Normand':'LENORMAND','Kim Min-jae':'KIM','Son Heung-min':'SON','Hwang Hee-chan':'HWANG','Lee Jae-sung':'LEE',
+const OVERRIDES={'Alexis Mac Allister':'MACALLISTER','Matthijs de Ligt':'DELIGT','Micky van de Ven':'VANDEVEN','Giorgian de Arrascaeta':'DEARRASCAETA','Del Piero':'DELPIERO','Di Lorenzo':'DILORENZO','Di Gregorio':'DIGREGORIO','Le Normand':'LENORMAND','Kim Min-jae':'KIM','Son Heung-min':'SON','Hwang Hee-chan':'HWANG','Lee Jae-sung':'LEE',
   'Lionel Messi':'MESSI','Cristiano Ronaldo':'RONALDO','Kevin De Bruyne':'DEBRUYNE','De Bruyne':'DEBRUYNE','Virgil van Dijk':'VANDIJK','Van Dijk':'VANDIJK','Frenkie de Jong':'DEJONG','De Jong':'DEJONG','Donny van de Beek':'VANDEBEEK','Marc-Andre ter Stegen':'TERSTEGEN','Ter Stegen':'TERSTEGEN','Vinicius Junior':'VINICIUS','Ronaldo Nazario':'RONALDO','Emile Smith Rowe':'SMITHROWE','Park Ji-sung':'PARK','Van Persie':'VANPERSIE','Van Nistelrooy':'VANNISTELROOY','Van Basten':'VANBASTEN','Van der Vaart':'VANDERVAART','De Ligt':'DELIGT','De Paul':'DEPAUL','De Rossi':'DEROSSI','De Ketelaere':'DEKETELAERE','De Gea':'DEGEA','Lo Celso':'LOCELSO','El Shaarawy':'ELSHAARAWY','Abedi Pele':'ABEDI','Alisson Becker':'ALISSON','Joao Pedro':'JOAOPEDRO','Ruben Dias':'DIAS','Joško Gvardiol':'GVARDIOL','Sadio Mane':'MANE','Riyad Mahrez':'MAHREZ','Jay-Jay Okocha':'OKOCHA',"Samuel Eto'o":'ETOO','Pierre-Emerick Aubameyang':'AUBAMEYANG','Eric Maxim Choupo-Moting':'CHOUPOMOTING','DaMarcus Beasley':'BEASLEY','Rustü Recber':'RECBER','Ugürcan Cakir':'CAKIR','Mac Allister':'MACALLISTER','Van de Ven':'VANDEVEN'
 };
 const board=document.getElementById('board');
@@ -112,9 +112,15 @@ let target=null,row=0,current=[],ended=false,cells=[],keyStates=new Map(),finish
 function normalize(text){return String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z]/g,'').toUpperCase()}
 function answerFor(name){if(OVERRIDES[name])return OVERRIDES[name];const parts=String(name).trim().split(/\s+/);return normalize(parts[parts.length-1])}
 const rawPool=(window.NX_WORDLE_PLAYERS||[]).map(name=>({name,answer:answerFor(name)})).filter(p=>p.answer.length>=3&&p.answer.length<=13);
-// One entry per surname; the result names everyone who carries it (Roberto Carlos was lost behind Diego Carlos)
-const bySurname=new Map();
-for(const p of rawPool){const q=bySurname.get(p.answer);if(!q)bySurname.set(p.answer,{...p});else if(q.name.split(' · ').length<3)q.name+=' · '+p.name}
+// One entry per surname; the result names everyone who carries it (Roberto Carlos was lost behind Diego Carlos), and nobody
+// twice: the list has both "Frenkie de Jong" and "De Jong"
+const bySurname=new Map(),sameMan=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();return a.includes(b)||b.includes(a)};
+for(const p of rawPool){
+  const q=bySurname.get(p.answer);if(!q){bySurname.set(p.answer,{...p});continue}
+  const names=q.name.split(' · '),i=names.findIndex(n=>sameMan(n,p.name));
+  if(i<0){if(names.length<3)names.push(p.name)}else if(p.name.length>names[i].length)names[i]=p.name;
+  q.name=names.join(' · ');
+}
 const pool=[...bySurname.values()];
 poolCount.textContent=pool.length;
 function randomItem(list){if(!list.length)return null;if(window.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return list[a[0]%list.length]}return list[Math.floor(Math.random()*list.length)]}
@@ -166,9 +172,9 @@ document.addEventListener('keydown',e=>{if(menuHost.firstChild)return;if(e.ctrlK
 if(document.documentElement.dataset.nxOnlineWordle==='1')newGame();else menu();
 })();
 </script>
-<script type="module" src="../../social/neon-social.js?v=20261231-online"></script>
-<script type="module" src="../../social/neon-safety-v1.js?v=20261224-kvkk"></script>
-<script type="module" src="../../social/party-ready-notify-v1.js?v=20261116-fx-online"></script>
+<script type="module" src="../../social/neon-social.js?v=20270101-tek"></script>
+<script type="module" src="../../social/neon-safety-v1.js?v=20270101-tek"></script>
+<script type="module" src="../../social/party-ready-notify-v1.js?v=20270101-tek"></script>
 <script src="../neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 <script type="module" src="../../social/neon-social-consistency-v1.js?v=20261231-online"></script>
 <script defer src="../neon-tutorial-v1.js?v=2" data-lesson="wordle"></script>
