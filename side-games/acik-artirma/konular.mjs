@@ -393,6 +393,9 @@ const RAW = [
       ['Ante Rebić', 'Beşiktaş · 2023-24'],
       ['Vincent Janssen', 'Fenerbahçe · 2017-18'],
       ['Florin Andone', 'Galatasaray · 2019-20'],
+      ['Cyle Larin', 'Beşiktaş · 2018-19'],
+      ['Papiss Cissé', 'Fenerbahçe · 2020-21'],
+      ['Mërgim Berisha', 'Fenerbahçe · 2021-22'],
     ],
   },
 
