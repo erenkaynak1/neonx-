@@ -134,7 +134,7 @@ def elle(p: dict, d: dict) -> tuple[str, object] | str:
         if d["sil"] not in (v or []):
             return f"{d['sil']!r} listede yok"
         return alan, [x for x in v if x != d["sil"]]
-    if v == d["yeni"]:
+    if v == d["yeni"] or (d["yeni"] is None and v != d["eski"]):   # boşaltılan bozuk değer kaynakta düzelmiş
         return "zaten düzeltilmiş"
     if v != d["eski"]:
         return f"havuzdaki değer {v!r}, beklenen {d['eski']!r}: satırı yeniden inceleyin"

@@ -45,7 +45,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: transfermarkt-master-player-pool
+  group: transfermarkt-master-player-pool${{ inputs.deneme && '-deneme' || '' }}   # bir daldaki deneme, main'deki gerçek koşuyu durdurmasın
   cancel-in-progress: true
 
 jobs:
@@ -123,11 +123,11 @@ jobs:
         run: |
           set -o pipefail
           python scripts/oyuncu_verisi/karsilastir.py --eski-git HEAD ${{ inputs.degisimi_onayla && ' ' || '--engelle' }} --cikti artifacts/oyuncu-verisi/karsilastirma.md \
-            --gunluk side-games/data/master/veri-gunlugu.json --not "haftalık yenileme" | tee -a "$GITHUB_STEP_SUMMARY"
+            --gunluk side-games/data/master/veri-gunlugu.json --not "haftalık yenileme" ${{ inputs.deneme && '--ayrinti 400' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Veri kurallarını denetle
         run: |
           set -o pipefail
-          python scripts/oyuncu_verisi/denetim.py --denetle --haftalik --cikti artifacts/oyuncu-verisi | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/oyuncu_verisi/denetim.py --denetle --haftalik --son-yaz --cikti artifacts/oyuncu-verisi | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Veri raporunu sakla
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -144,7 +144,7 @@ jobs:
           git add side-games/data/master/transfermarkt-meta.json
           git add side-games/data/master/xox-players.json side-games/data/master/xox-players.slim.json
           git add side-games/data/master/xox-meta.json
-          git add side-games/data/master/veri-gunlugu.json scripts/oyuncu_verisi/kanit-milli.json
+          git add side-games/data/master/veri-gunlugu.json scripts/oyuncu_verisi/kanit-milli.json scripts/oyuncu_verisi/taban.json
           git add side-games/data/master/country-tr.json
           git add side-games/career-twin/data
           git add side-games/en11/data
@@ -152,4 +152,10 @@ jobs:
           git add side-games/fethet/data/questions.json side-games/reverse-xi/data/names.json side-games/havuz-surum.json
           git diff --cached --quiet && exit 0
           git commit -m "Transfermarkt ve Wikidata oyuncu havuzlarını yenile"
-          git push
+          # İş 40 dakika sürer; o sırada main'e başka değişiklik girerse itme reddedilir (1 Ocak 2027: bütün denetimlerden geçen veri bu yüzden kaydedilmedi).
+          # Veri, yeni değişikliklerin üstüne taşınır. Aynı veri dosyasına dokunulmuşsa rebase çakışır ve iş durur.
+          for deneme in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          exit 1
