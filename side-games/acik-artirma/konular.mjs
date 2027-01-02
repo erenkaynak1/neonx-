@@ -448,7 +448,7 @@ const RAW = [
       ['Lionel Messi · Real Madrid', 'Barcelona, 2017 · Bernabéu’da son anlarda köşeye plaseyle 3-2 ve forma sevinci.'],
       ['Andrés Iniesta · Chelsea', 'Barcelona, 2009 · 90+3’te ceza sahası dışından şutla gelen final bileti.'],
       ['Sergio Agüero · QPR', 'Manchester City, 2012 · 93:20’de dar açıdan şampiyonluğu getiren gol.'],
-      ['Wayne Rooney · Manchester City', 'Manchester United, 2011 · Derbiyi 2-1 kazandıran röveşata.'],
+      ['Wayne Rooney · Man City', 'Manchester United, 2011 · Derbiyi 2-1 kazandıran röveşata.'],
       ['Lamine Yamal · Fransa', 'İspanya, EURO 2024 · Yarı finalde uzaktan falsolu şutla eşitliği sağladı.'],
     ],
   },
