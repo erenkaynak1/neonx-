@@ -12,9 +12,17 @@ export function pairLink(a, b) {
     2 * Number(same(a.league, b.league)) + 2 * Number(Boolean(former))) / 10;
 }
 
-// All listed positions are natural. The draft's existing extra positions
-// are playable; a forced unlisted role costs tactical adaptation, not pace.
+// NeonXI position values describe familiarity, not footballing ability.
+// Use the supplied score for tactical adaptation only; do not modify skill
+// ratings or draft eligibility. Preserve the previous behaviour when the
+// source does not contain a position value (including keepers/fallbacks).
 export function roleFit(player, role) {
+  const score = player.positionRatings?.[role];
+  if (Number.isInteger(score) && score >= 1 && score <= 99) {
+    // The existing forced-role penalty is the floor; a position score of 99
+    // is full familiarity, and eligible adjacent positions can still differ.
+    return clamp(score / 99, 0.45, 1);
+  }
   return player.positions?.includes(role) ? 1 : player.positions?.length && uygun(player, role) ? 0.85 : 0.45;
 }
 
