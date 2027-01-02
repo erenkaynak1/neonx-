@@ -360,6 +360,13 @@ const RAW = [
       ['Darwin Núñez', 'Benfica → Liverpool'],
       ['Harry Maguire', 'Leicester City → Manchester United'],
       ['Ansu Fati', 'Barcelona → Brighton · 2023-24, kiralık'],
+      ['Rasmus Højlund', 'Atalanta → Manchester United'],
+      ['André Onana', 'Inter → Manchester United'],
+      ['Marcus Rashford', 'Manchester United altyapısı → Manchester United A takımı'],
+      ['Federico Chiesa', 'Juventus → Liverpool'],
+      ['Cengiz Ünder', 'Marsilya → Fenerbahçe'],
+      ['Tetê', 'Shakhtar Donetsk → Galatasaray'],
+      ['Emre Mor', 'Fatih Karagümrük → Fenerbahçe'],
     ],
   },
   {
