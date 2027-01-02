@@ -91,12 +91,21 @@ export function pose(p, j, k, a, t, ball) {
     put(name, from, axis(v, right), [1, 1, hypot(...v)], material);
   };
   put('hip', hip, flat);
-  put('shirt', hip, basis, [1, 1, 0.64]);
+  put('shirt', hip, basis, [1.06, 1.04, 0.64]);
+  // Raised neck binding and shoulder piping follow the turning torso.
+  put('tape', loc(hip, basis, 0, 0, 0.616), basis, [2.52, 2.37, 0.72], 'ink');
+  for (const side of [-1, 1]) {
+    put('patch', loc(hip, basis, side * 0.197, 0, 0.605), basis, [1.64, 6.6, 0.68], 'detail');
+  }
   put('neck', top);
   const head = loc(top, basis, 0, 0.035, 0.17);
   put('head', head);
-  put('crop', head);
   const style = (j * 7 + 3) % 5;
+  put('crop', head, basis, style === 1 ? [1, 1, 0.92] : [1.04, 1.03, 1.08]);
+  if (style === 3) {
+    for (let n = -1; n <= 1; n++)
+      put('tuft', loc(head, basis, n * 0.078, 0.065, 0.183 - n * 0.025), basis, [0.92, 1.28, 0.93]);
+  }
   if (style === 0 || style === 2)
     for (let l = 0; l < 7; l++)
       put('tuft', loc(head, basis, 0.104 * cos((l * PI * 2) / 7), 0.115 * sin((l * PI * 2) / 7), 0.146), basis, [
@@ -106,7 +115,7 @@ export function pose(p, j, k, a, t, ball) {
       ]);
   if (style === 4) put('tuft', loc(head, basis, 0, -0.165, 0.14), basis, [1.25, 1.15, 1.26]);
   put('nose', loc(head, basis, 0, 0.158, -0.032));
-  put('patch', loc(hip, basis, -0.117, 0.165, 0.44));
+  put('patch', loc(hip, basis, -0.117, 0.169, 0.44), basis, [1.13, 1, 1.12]);
 
   for (const s of [-1, 1]) {
     put('ear', loc(head, basis, s * 0.142, -0.017, -0.027));
@@ -145,6 +154,8 @@ export function pose(p, j, k, a, t, ball) {
     bone('shorts', base, knee);
     bone('sock', knee, ankle);
     put('boot', ankle, flat);
+    put('patch', loc(ankle, flat, 0, 0.108, 0.052), flat, [1.45, 1.9, 0.36], 'kit');
+    put('tape', mix(knee, ankle, 0.34), axis(sub(ankle, knee), right), [1.51, 1.41, 0.46], 'kit');
     const sh = loc(hip, basis, s * 0.247, 0, 0.52);
     let wrist = loc(
       sh,

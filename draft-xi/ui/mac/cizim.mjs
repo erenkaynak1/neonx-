@@ -2,7 +2,7 @@
 // Canvas renderer, independent of the simulation: it reads body and ball state and interpolates between the last
 // two physics steps (alpha), so motion stays smooth at any frame rate. The pitch is drawn once into an offscreen
 // canvas and reused; the stands update separately at 16 Hz. Coordinates come in 0–100 pitch units.
-import { athletes } from './futbolcu.mjs?v=3';
+import { athletes } from './futbolcu.mjs?v=4';
 import { football } from './top.mjs?v=1';
 import { net } from './file.mjs?v=1';
 import { labels } from './isim.mjs?v=1';
@@ -32,8 +32,10 @@ export function createRenderer(canvas, W, info) {
   let camT = 0;
   function resize() {
     const r = canvas.getBoundingClientRect();
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+
     cw = Math.max(200, r.width); ch = Math.max(240, r.height);
+    // Use native phone density while bounding the cost of the two full-size buffers.
+    dpr = Math.min(3, window.devicePixelRatio || 1, Math.max(2, Math.sqrt(3000000 / (cw * ch))));
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     box = stadiumLayout(cw, ch, matchMedia('(max-width:899px)').matches);
     arena = stadium(box, dpr, matchMedia('(prefers-reduced-motion: reduce)'));

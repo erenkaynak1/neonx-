@@ -1,4 +1,4 @@
-import { unit, height } from './rig.mjs?v=1';
+import { unit, height } from './rig.mjs?v=2';
 export function raster(mesh, N = 192) {
   const c = document.createElement('canvas');
   c.width = c.height = N;
@@ -12,10 +12,10 @@ export function raster(mesh, N = 192) {
     return {
       kit,
       ink: [16, 26, 39],
-      shade: kit.map((x) => x * 0.75),
+      shade: kit.map((x) => x * 0.63),
       white: [248, 254, 255],
       detail: [245, 255, 241],
-      shoe: [32, 37, 54],
+      shoe: [42, 50, 64],
       skin: [
         [215, 138, 90],
         [132, 74, 46],
@@ -25,7 +25,7 @@ export function raster(mesh, N = 192) {
       ][(j * 3) % 5],
       hair: [
         [34, 21, 17],
-        [62, 39, 22],
+        [154, 102, 49],
         [21, 18, 22],
         [109, 71, 35],
         [33, 24, 19],
@@ -64,9 +64,9 @@ export function raster(mesh, N = 192) {
           ny = a[1] * v[3] + b[1] * v[4] + d[1] * v[5],
           nz = a[2] * v[3] + b[2] * v[4] + d[2] * v[5];
         vs[h + 3] =
-          0.57 +
-          0.53 * Math.max(0, -nx * 0.56 - ny * 0.29 + nz * 0.78) +
-          0.33 * Math.max(0, nx * 0.86 + ny * 0.44 + nz * 0.19);
+          0.49 +
+          0.62 * Math.max(0, -nx * 0.56 - ny * 0.29 + nz * 0.78) +
+          0.29 * Math.max(0, nx * 0.86 + ny * 0.44 + nz * 0.19);
       }
       for (const tri of t) {
         const A = 4 * tri[0],
@@ -102,10 +102,11 @@ export function raster(mesh, N = 192) {
             Z[off] = dep;
             const L = h * vs[A + 3] + s * vs[B + 3] + w * vs[C + 3],
               q = off * 4;
-            const light = col === palette.kit || col === palette.shade ? L * 1.14 : L;
-            pix[q] = col[0] * light;
-            pix[q + 1] = col[1] * light;
-            pix[q + 2] = col[2] * light + 4;
+            const light = col === palette.kit || col === palette.shade ? 0.22 + L * 0.89 : L;
+            const sheen = Math.max(0, L - 0.94) * (col === palette.hair ? 100 : 64);
+            pix[q] = col[0] * light + sheen;
+            pix[q + 1] = col[1] * light + sheen;
+            pix[q + 2] = col[2] * light + 4 + sheen;
             pix[q + 3] = 255;
           }
       }
