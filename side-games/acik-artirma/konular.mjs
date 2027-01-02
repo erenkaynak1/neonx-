@@ -367,6 +367,7 @@ const RAW = [
       ['Cengiz Ünder', 'Marsilya → Fenerbahçe'],
       ['Tetê', 'Shakhtar Donetsk → Galatasaray'],
       ['Emre Mor', 'Fatih Karagümrük → Fenerbahçe'],
+      ['Memphis Depay', 'PSV → Manchester United'],
     ],
   },
   {
