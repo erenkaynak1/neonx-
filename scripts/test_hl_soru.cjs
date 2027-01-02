@@ -9,8 +9,25 @@ const ust = kod.slice(kod.indexOf("'use strict';"), kod.indexOf('  /* ----------
 let tohum = 7; const rng = () => { tohum = (tohum + 0x6d2b79f5) >>> 0; let t = tohum; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const M = Object.create(Math); M.random = rng; const depo = new Map();
 const c = vm.createContext({ Math: M, Intl, Date, Set, Map, JSON, document: { getElementById: () => ({}) }, localStorage: { getItem: (k) => depo.get(k) ?? null, setItem: (k, v) => depo.set(k, String(v)) } });
-vm.runInContext(`(() => { ${ust}\n${fresh}\nglobalThis.API = { S, QUESTIONS, valueOf, shown, poolFor, pickChallenger, chooseQuestion, freshPair }; })()`, c);
+vm.runInContext(`(() => { ${ust}\n${fresh}\nglobalThis.API = { S, familiar, QUESTIONS, valueOf, shown, poolFor, pickChallenger, chooseQuestion, freshPair }; })()`, c);
 const { S, valueOf, shown, poolFor, pickChallenger, chooseQuestion, freshPair } = c.API; S.players = havuz; S.meta = meta;
+
+// The shipped compact data and the full pool must select the same identities.
+const slim = JSON.parse(fs.readFileSync(kok + 'data/players.slim.json'));
+const rows = slim.rows.map(row => Object.fromEntries(slim.keys.map((key,i) => [key,row[i]])));
+const { familiar, QUESTIONS } = c.API;
+const known = rows.filter(p => familiar.has(p.id));
+assert.equal(known.length, familiar.size);
+assert.equal(new Set(known.map(p => p.n)).size, known.length);
+for (const source of [havuz, rows]) {
+  S.players = [...source, { ...known[0], id: -1, r: 999999 }];
+  for (const q of QUESTIONS) {
+    const list = poolFor(q);
+    assert.ok(list.length >= 85, q.id + ': yetersiz havuz ' + list.length);
+    assert.ok(list.every(p => familiar.has(p.id)), q.id + ': liste dışı futbolcu');
+  }
+}
+S.players = process.argv[3] === 'slim' ? rows : havuz;
 
 let soru = 0, kalanHakli = 0, kalanli = 0, yakin = 0; const tur = {}, sayim = { rc: [0, 0], cl: [0, 0], wc: [0, 0] };
 while (soru < N) {

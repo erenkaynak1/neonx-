@@ -46,7 +46,90 @@
 
   /* ---------- pairing ---------- */
   // positive: only players who have the stat at all (Süper Lig questions skip players who never played there).
-  function poolFor(q) { return S.players.filter(p => { const v = valueOf(q, p); return v != null && (!q.positive || v > 0); }); }
+  // Explicit player IDs keep weekly imports and same-name players out of the quiz.
+  const familiar = new Set([
+    8198, 28003, 342229, 418560, // Cristiano Ronaldo, Lionel Messi, Kylian Mbappé, Erling Haaland
+    937958, 401923, 17121, 371998, // Lamine Yamal, Victor Osimhen, Pelé, Vinicius Junior
+    861410, 683840, 502670, 581678, // Arda Güler, Pedri, Khvicha Kvaratskhelia, Jude Bellingham
+    487469, 8024, 357662, 68290, // Vitinha, Diego Maradona, Declan Rice, Neymar
+    192565, 28396, 433177, 27992, // Leroy Sané, Edin Dzeko, Bukayo Saka, Luka Modrić
+    128223, 288230, 3111, 433049, // Álvaro Morata, Ousmane Dembélé, Zinedine Zidane, Youssef En-Nesyri
+    3139, 341429, 204069, 369081, // David Beckham, Davinson Sánchez, Milan Škriniar, Federico Valverde
+    39152, 349066, 132098, 503482, // Radamel Falcao, Alexander Isak, Harry Kane, Min-jae Kim
+    296622, 33706, 225083, 36139, // Marco Asensio, Nani, N'Golo Kanté, Dušan Tadić
+    287579, 598577, 451276, 56416, // Sofyan Amrabat, Florian Wirtz, Dominik Szoboszlai, Dries Mertens
+    5023, 580195, 58088, 3455, // Gianluigi Buffon, Jamal Musiala, Fernando Muslera, Zlatan Ibrahimović
+    147487, 105521, 53622, 44352, // Vincent Aboubakar, Ciro Immobile, İlkay Gündoğan, Luis Suárez
+    179184, 369316, 454567, 398073, // Michy Batshuayi, Ferdi Kadıoğlu, Orkun Kökçü, Achraf Hakimi
+    15185, 406625, 495666, 576024, // Lukas Podolski, Lautaro Martínez, William Saliba, Julián Alvarez
+    38253, 238223, 217111, 318077, // Robert Lewandowski, Ederson, Hakim Ziyech, Lucas Torreira
+    228645, 382528, 207929, 3140, // Wout Weghorst, Kerem Aktürkoğlu, Dele Alli, Ronaldo
+    541537, 568177, 68863, 316264, // Barış Alper Yılmaz, Cole Palmer, Mauro Icardi, Martin Ødegaard
+    139503, 341647, 3373, 320141, // Enner Valencia, Cengiz Ünder, Ronaldinho, Çağlar Söyüncü
+    145988, 88103, 406635, 45671, // Wilfried Zaha, James Rodríguez, Phil Foden, Cenk Tosun
+    3979, 119031, 191614, 648195, // Iker Casillas, Kaan Ayhan, Fred, Enzo Fernández
+    39333, 292199, 236471, 25557, // Caner Erkin, Uğurcan Çakır, Ozan Tufan, Sergio Ramos
+    4257, 480692, 3207, 148455, // Samuel Eto'o, Luis Díaz, Thierry Henry, Mohamed Salah
+    44068, 40433, 8021, 216603, // Juan Mata, Alexis Sánchez, Johan Cruyff, İrfan Can Kahveci
+    72347, 125781, 10, 7600, // Franz Beckenbauer, Antoine Griezmann, Miroslav Klose, Andrés Iniesta
+    82442, 337800, 411295, 238055, // Olivier Giroud, Gedson Fernandes, Raphinha, Rafa Silva
+    413112, 96341, 396908, 357565, // Aurélien Tchouaméni, Romelu Lukaku, Yunus Akgün, Rodri
+    3163, 18922, 3332, 42460, // Frank Lampard, Karim Benzema, Wayne Rooney, Ivan Perišić
+    7607, 118287, 5958, 613725, // Xavi, Rachid Ghezzal, Francesco Totti, İsmail Yüksek
+    88755, 48280, 45320, 35664, // Kevin De Bruyne, Edinson Cavani, Ángel Di María, Mesut Özil
+    200512, 55605, 51894, 3408, // Sadio Mané, Hasan Ali Kaldırım, Mert Günok, Diego Forlán
+    258004, 17259, 7518, 199316, // Rúben Dias, Manuel Neuer, Roberto Carlos, Abdülkerim Bardakcı
+    240306, 475413, 475959, 17965, // Bruno Fernandes, Sacha Boey, Josko Gvardiol, Hugo Lloris
+    58358, 161056, 314353, 5775, // Thomas Müller, Joshua Kimmich, Trent Alexander-Arnold, Fabio Cannavaro
+    91845, 15951, 411975, 258626, // Heung-min Son, Dani Alves, Jules Koundé, Talisca
+    7767, 241641, 50202, 3109, // Fernando Torres, Bernardo Silva, Eden Hazard, Steven Gerrard
+    4380, 315858, 5817, 3372, // Robin van Persie, Gianluigi Donnarumma, Andrea Pirlo, Rivaldo
+    336077, 258923, 7980, 65230, // Altay Bayındır, Marcus Rashford, David Villa, Sergio Busquets
+    39381, 22068, 845654, 108390, // Gareth Bale, Franck Ribéry, Kenan Yıldız, Thibaut Courtois
+    357164, 3516, 35518, 4360, // Rafael Leão, Edwin van der Sar, David Silva, Arjen Robben
+    4673, 29241, 18944, 26399, // Wesley Sneijder, Thiago Silva, Gerard Piqué, Sergio Agüero
+    171424, 139208, 32467, 5803, // Riyad Mahrez, Virgil van Dijk, Ivan Rakitic, Paolo Maldini
+    3522, 31909, 58864, 326330, // Andriy Shevchenko, Toni Kroos, Pierre-Emerick Aubameyang, Frenkie de Jong
+    45146, 5658, 15511, 640428, // Mario Balotelli, Petr Cech, Robinho, Eduardo Camavinga
+    4289, 306462, 86792, 38593, // Alessandro Del Piero, Mert Hakan Yandaş, Xherdan Shaqiri, Marek Hamsik
+    412363, 7939, 2219, 121483, // Rodrygo, Gheorghe Hagi, Philipp Lahm, Jan Oblak
+    3183, 29260, 164770, 122153, // Patrick Vieira, Giorgio Chiellini, Raphaël Varane, Paul Pogba
+    34572, 63, 462250, 3924, // Mario Mandzukic, Michael Ballack, João Félix, Didier Drogba
+    3182, 2514, 126414, 3226, // Ashley Cole, Bastian Schweinsteiger, Hakan Çalhanoğlu, Nicolas Anelka
+    424204, 16306, 39153, 206, // Alphonso Davies, Casemiro, Gonzalo Higuaín, Oliver Kahn
+    1397, 26485, 16135, 14132, // Michael Owen, Jérôme Boateng, Ryan Babel, Pepe
+    238407, 3406, 4010, 34987, // Alexander Sørloth, Ryan Giggs, Dirk Kuyt, Burak Yilmaz
+    21369, 3160, 7476, 77, // Arda Turan, John Terry, Xabi Alonso, Lúcio
+    82130, 7594, 57162, 3407, // Gökhan Töre, Carles Puyol, Sofiane Feghouli, Ruud van Nistelrooy
+    52920, 3235, 95424, 3363, // Marcelo, Rio Ferdinand, Kyle Walker, Hakan Şükür
+    59016, 4188, 8806, 3187, // David Alaba, Ricardo Quaresma, Cesc Fàbregas, Dennis Bergkamp
+    7825, 85864, 77966, 22388, // Pepe Reina, Loris Karius, Oğuzhan Özyakup, Bafétimbi Gomis
+    101045, 401173, 3216, 44402, // Ruud Gullit, Jadon Sancho, Milan Baros, Mehmet Topal
+    602105, 33793, 131789, 186590, // Antony, Gökhan Gönül, Roberto Firmino, John Stones
+    44779, 6288, 80562, 39728, // Diego Costa, Mario Gómez, Hulk, Mats Hummels
+    4592, 86202, 74471, 203460, // Ji-sung Park, Antonio Rüdiger, Marco van Basten, Jack Grealish
+    5937, 156617, 16101, 59377, // Cafu, Marcelo Brozović, Atiba Hutchinson, David de Gea
+    4077, 177907, 13091, 339808, // Rüştü Reçber, Harry Maguire, Yaya Touré, Theo Hernández
+    5800, 7942, 111873, 9594, // Dida, Romário, Emiliano Martínez, Vincent Kompany
+    4153, 5782, 206050, 117619, // Roberto Baggio, Emre Belözoglu, Paulo Dybala, Zico
+    646740, 35207, 5588, 4385, // Gavi, Marco Reus, Michael Essien, Patrick Kluivert
+    5758, 39679, 5813, 85288, // Edgar Davids, Marouane Fellaini, Gennaro Gattuso, Isco
+    3397, 4171, 971570, 74857, // Paul Scholes, Alessandro Nesta, Endrick, Marc-André ter Stegen
+    546543, 225693, 207834, 4276, // Darwin Núñez, Fabinho, Yassine Bounou, Carlos Tevez
+    197838, 40205, 12000, 5876, // Jamie Vardy, Demba Ba, Eric Cantona, Adriano
+    340879, 4146, 31095, 46741, // Merih Demiral, David Trezeguet, Nuri Sahin, David Luiz
+    466810, 120630, 35537, 6934, // Ansu Fati, Emmanuel Emenike, Felipe Melo, Tuncay Sanli
+    60444, 35026, 22382, 3241, // Thiago Alcántara, Selcuk Inan, Moussa Sow, Harry Kewell
+    5821, 7079, 13829, 7237, // Filippo Inzaghi, Volkan Demirel, Diego Lugano, Sabri Sarioglu
+    3966, 5354, 5855, 1792, // Djibril Cissé, Juninho Pernambucano, Cláudio Taffarel, Hamit Altintop
+    3129, 7043, 3520, 239878, // Gheorghe Popescu, Semih Sentürk, Pierre van Hooijdonk, Fatih Terim
+    6875, 3708, 8186, 7041, // İlhan Mansız, Jay-Jay Okocha, Daniel González Güiza, Servet Cetin
+    3380, 5791, 3381, 6102, // Bülent Korkmaz, Okan Buruk, Ümit Davala, Hasan Şaş
+    114619, 3377, 6904, 6924, // Şenol Güneş, Arif Erdem, Sergen Yalçın, Fatih Tekke
+    175988, 90976, 6914, 84880, // Anthony Nwakaeme, Tanju Çolak, İbrahim Üzülmez, Hami Mandıralı
+    6871, 92225, 92222, 37944, // Gökdeniz Karadeniz, Aykut Kocaman, Rıdvan Dilmen, Bobô
+  ]);
+  function poolFor(q) { return S.players.filter(p => { if (!familiar.has(p.id)) return false; const v = valueOf(q, p); return v != null && (!q.positive || v > 0); }); }
   // Returns a challenger for `stay`. The newcomer is higher or lower than the stayer with equal odds,
   // so "always keep the player on screen" is no strategy. `want` forces a direction ('up'/'down').
   // Gap between two values on a fair scale: counts and money by ratio (so 3 vs 4 cards is as close as
@@ -62,7 +145,6 @@
   function pickChallenger(q, stay, want) {
     const pool = S.pool, sv = valueOf(q, stay);
     const dir = want || (Math.random() < 0.5 ? 'up' : 'down');
-    const depth = Math.min(pool.length, 550 + S.streak * 130);  // better-known players first
     const nearest = Math.max(6, 16 - S.streak);          // 16 closest at the start, 6 from streak 10
     // A minimum gap that shrinks as the streak grows: ~35% apart (or 4 cm, 3 years) on the first answers,
     // half of that at streak 7-8, and never below a quarter of it, so long streaks stay fair.
@@ -72,8 +154,7 @@
     const apart = COUNTS.has(q.key) && S.streak < 10 ? 2 : 0;
     const onSide = p => { const v = valueOf(q, p); return dir === 'up' ? v > sv : v < sv; };
     const free = p => p.id !== stay.id && p.n.trim().toLowerCase() !== stay.n.trim().toLowerCase() && !S.used.has(p.id);
-    let list = pool.slice(0, depth).filter(p => free(p) && onSide(p));
-    if (!list.length) list = pool.filter(p => free(p) && onSide(p));
+    let list = pool.filter(p => free(p) && onSide(p));
     if (!list.length) return null; // nobody on that side (e.g. the stayer is the top value): caller draws a new pair
     list.sort((x, y) => gap(q, valueOf(q, x), sv) - gap(q, valueOf(q, y), sv));
     const wide = list.filter(p => gap(q, valueOf(q, p), sv) >= minGap && Math.abs(valueOf(q, p) - sv) >= apart);
@@ -235,9 +316,8 @@
   const MAX_STAYS = 2;
   // Fresh pair: a new stayer (value hidden again) and a challenger for it.
   function freshPair() {
-    const depth = Math.min(S.pool.length, 320 + S.streak * 110);
     for (let tries = 0; tries < 40; tries++) {
-      const stay = S.pool[Math.floor(Math.random() * depth)];
+      const stay = S.pool[Math.floor(Math.random() * S.pool.length)];
       if (!stay || S.used.has(stay.id)) continue;
       const chal = pickChallenger(S.q, stay);
       if (chal) { S.used.add(stay.id); S.used.add(chal.id); return { stay, chal }; }
