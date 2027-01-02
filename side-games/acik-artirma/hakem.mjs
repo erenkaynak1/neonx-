@@ -39,6 +39,7 @@ export function hakemIstegi(konu, taraflar, rnd = Math.random) {
   const satirlar = [`KONU: ${konu.baslik}`, `YÖN: ${yon}`, ''];
   if (konu.id === 'balon-futbolcular') satirlar.push('Karttaki transferden sonra gidilen kulüpte beklentinin en çok altında kalan set kazanır. Diğer kulüplerdeki performansı puanlama.', '');
   if (konu.id === 'kotu-yabanci-golculer') satirlar.push('Sadece karttaki kulüp ve sezonda Süper Lig golcülüğünü değerlendir. Süreyi ve gol katkısını dikkate al. Kupa ve Avrupa maçlarını sayma.', '');
+  if (konu.id === 'en-guzel-goller') satirlar.push('Yalnızca karttaki golü değerlendir. Vuruşun estetiğini ve teknik zorluğunu, golün maç, tur veya şampiyonluk üzerindeki etkisini ve Türkiye’de ne kadar hatırlandığını birlikte tart. Oyuncunun şöhretini ve kariyerini puanlama.', '');
   // Kadrolar fiyatsız gider (kazanan yalnızca futbol değerine göre seçilsin); fiyatlar en sonda, ayrı ve etiketli.
   sira.forEach((oyuncu, i) => {
     satirlar.push(`Taraf ${i + 1}`);
