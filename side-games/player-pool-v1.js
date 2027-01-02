@@ -9,7 +9,7 @@ window.loadPlayerRows = async function loadPlayerRows(url, options) {
   const sira = typeof MessageChannel === 'function'
     ? () => new Promise(devam => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); devam(); }; c.port2.postMessage(0); })
     : () => new Promise(devam => setTimeout(devam, 0));
-  let bas = performance.now(), keys = null;
+  let bas = performance.now(), keys = null, son = false;   // son: dosyanın bitiş işareti okundu
   const players = [];
   const baslik = k => {
     if (!Array.isArray(k) || !k.includes('id') || !(k.includes('name') || k.includes('n')) || !k.every(a => /^[a-z][a-zA-Z_]*$/.test(a))) throw new Error('Oyuncu havuzu biçimi');
@@ -26,9 +26,10 @@ window.loadPlayerRows = async function loadPlayerRows(url, options) {
       if (i % 128 === 127 && performance.now() - bas >= DILIM) { await sira(); bas = performance.now(); }
     }
   };
-  const butun = async d => { baslik(d.keys); await ekle(d.rows); };
+  const butun = async d => { baslik(d.keys); await ekle(d.rows); son = true; };
   const satir = async s => {
-    if (!s || s === ']}') return;                            // dosyanın sonu
+    if (!s) return;
+    if (s === ']}') { son = true; return; }
     if (keys) return ekle(JSON.parse('[' + (s.endsWith(',') ? s.slice(0, -1) : s) + ']'));
     if (s.endsWith('"rows":[')) return baslik(JSON.parse(s + ']}').keys);
     return butun(JSON.parse(s));                             // satırlara bölünmemiş eski dosya
@@ -45,6 +46,6 @@ window.loadPlayerRows = async function loadPlayerRows(url, options) {
     }
     await satir(yarim.join('').trim());
   } else await butun(await response.json());
-  if (!players.length) throw new Error('Oyuncu havuzu biçimi');
+  if (!players.length || !son) throw new Error('Oyuncu havuzu eksik');   // satır sonunda kesilmiş dosya da hatasız okunurdu: oyun oyuncuların yarısıyla açılır, doğru cevap bulunmazdı
   return players;
 };

@@ -3,7 +3,7 @@
 // Her senaryo 31 Aralık 2026 denetiminde yeniden üretilmiş bir hatadır; ayrıntılar docs/CEVRIMICI_DAYANIKLILIK.md.
 // Veri tabanı security/database.rules.json kurallarını uygular: kuralın reddettiği bir okuma ya da yazma senaryoyu düşürür (adı "kurallar:" ile başlayanlar dışında).
 import assert from 'node:assert/strict';
-import { bekle, bitir, ic, kadar, kop, kur, macAdresi, metin, oldur, redler } from './cevrimici/duzenek.mjs';
+import { ETIKET, bekle, bitir, ic, kacaklar, kadar, kop, kur, macAdresi, metin, oldur, redler } from './cevrimici/duzenek.mjs';
 
 const OYUN = {
   xox: ['side-games/football-xox/index.html', 'rooms/XOX-4321', /Pas geç/],
@@ -124,7 +124,10 @@ const SENARYO = {
     const turlar = []; const oyna = setInterval(async () => { for (const p of kalan) await T(p, () => { const i = document.querySelector('#app input'), e = document.querySelector('.og-em'); if (e && !e.disabled) e.click(); else if (i && !i.disabled) { i.value = 'top'; [...document.querySelectorAll('#app button')].find((b) => /GÖNDER/.test(b.textContent))?.click(); } }).catch(() => {}); }, 250);
     assert.ok(await kadar(() => { const d = durum(); turlar.push(d.gamePhase + d.talkRound); return d.gamePhase === 'voting'; }, 40000), 'oylamaya geçilmedi: ' + durum().gamePhase); clearInterval(oyna);
     assert.deepEqual(durum().responses.map((r) => r.roundKey), ['round-1', 'round-1', 'round-1', 'round-2', 'round-2', 'round-2', 'emoji', 'emoji', 'emoji']);
-    for (const p of kalan) await T(p, () => document.querySelector('.og-vote').click()); assert.ok(await kadar(() => ['result', 'tiebreak'].includes(durum().gamePhase), 6000), 'oylama bitmedi: ' + durum().voteCount); await k.kapat();
+    for (const p of kalan) await T(p, () => document.querySelector('.og-vote').click()); assert.ok(await kadar(() => ['result', 'tiebreak'].includes(durum().gamePhase), 6000), 'oylama bitmedi: ' + durum().voteCount);
+    // ilk konuşan hep ev sahibiydi: yeni turda sıra rastgele bir oyuncudan başlar, çember bozulmaz
+    const ilk = await T(sayfalar[0], () => { const s = {}; for (let i = 0; i < 60; i++) { startOnlineRound(); const l = state.online.players.map((p) => p.id); s[l[0]] = [...l, ...l].join(' '); } return s; });
+    assert.equal(Object.keys(ilk).length, 3, 'konuşmaya hep aynı oyuncu başlıyor'); for (const [id, l] of Object.entries(ilk)) assert.ok(l.startsWith(id) && Object.values(ilk).every((x) => x.includes(l.split(' ').slice(0, 2).join(' '))), 'oyuncu sırası karıştı: ' + JSON.stringify(ilk)); await k.kapat();
   },
   // Lobi hazırken yükleme ekranı ev sahibinde 20 saniye açık kalıyor, oyun başlasa da rolünü göremiyordu.
   async 'imposter: yükleme ekranı lobi gelince kalkar'() {
@@ -146,6 +149,24 @@ const SENARYO = {
     const dene = async (o, neden) => { for (const yol of [OYUN.xox[0], OYUN.en11[0], OYUN.fethet[0]]) { const p = await o.sayfa(macAdresi(yol, 'host', o.uid, 'u9', o.ad)); assert.ok(await kadar(async () => { const t = await metin(p); return /Oda kurulamadı/.test(t) && neden.test(t); }, 15000), `${yol}: ${(await metin(p)).slice(0, 200)}`); await p.close(); } assert.equal(k.s.get('rooms'), null); };
     await dene(await k.oyuncu('u1', 'Ali'), /askıya alındı: deneme sebebi/); k.s.set('gameControl/settings', { maintenance: true }); await dene(await k.oyuncu('u2', 'Veli'), /bakımda/); await k.kapat();
   },
+  // Her oyuncunun adında bir HTML etiketi vardır (düzenek); yukarıdaki maçların hepsi bunu da dener. Burada maç dışı ekranlar: başka oyuncunun yazabildiği her metin.
+  async 'sosyal ekranlar: başka oyuncunun yazdığı ad ve metin HTML olarak işlenmez'() {
+    const k = await kur(kok), A = await k.oyuncu('u1', 'Ali', { anon: false }), simdi = Date.now(), H = (x) => x + ETIKET, koy = (y, v) => k.s.set(y, v), g = new Date(), pzt = new Date(g); pzt.setUTCDate(g.getUTCDate() - ((g.getUTCDay() + 6) % 7));
+    for (const u of ['u2', 'u3', 'u4']) { koy(`social/profiles/${u}`, { uid: u, username: H('ad' + u), displayName: H('gor'), key: u, avatar: H('a06'), accountType: 'guest', createdAt: 1, higherLowerBest: 7 }); koy(`social/presence/${u}`, { connections: { a: true }, lastSeen: simdi }); }
+    koy('social/friends/u1', { u2: true, u3: true }); koy('social/friendRequests/u1/u4', { from: 'u4', username: H('istek'), createdAt: simdi }); koy('social/partyInvites/u1/p9', { from: 'u2', fromName: H('davet'), partyId: 'p9', createdAt: simdi, expiresAt: simdi + 9e6 });
+    koy('social/parties/p1', { partyId: 'p1', leaderUid: 'u2', createdAt: simdi, updatedAt: simdi, members: { u1: { username: 'Ali', ready: false, joinedAt: 1 }, u2: { username: H('lider'), ready: true, joinedAt: 1 }, u3: { username: H('uye'), ready: true, joinedAt: 2 } },
+      rally: { id: 'r_1', games: ['xox', 'twin', 'auction'], index: 1, status: 'playing', leaderUid: 'u2', startedAt: simdi, points: { u1: 3, u2: 3, u3: 1 }, names: { u1: 'Ali', u2: H('lider'), u3: H('uye') } } });
+    const tablo = { u2: { username: H('birinci'), wins: 9, draws: 1, losses: 0, games: 10, points: 28, hlBest: 30, hlQuestionLabel: H('soru') }, u3: { username: H('ikinci'), wins: 8, draws: 1, losses: 1, games: 10, points: 25, hlBest: 20 } }, rekor = { u2: { username: H('rekor'), best: 30, question: 'caps', questionLabel: H('soru') } };
+    for (const y of ['allTime', 'weekly/' + pzt.toISOString().slice(0, 10)]) { koy('social/leaderboards/' + y, tablo); koy('social/higherLower/' + y, rekor); }
+    const gorunen = new Set(), bak = async (p) => { await bekle(900); for (const f of p.frames()) for (const x of (await f.evaluate(() => document.body?.innerText || '').catch(() => '')).match(/\p{L}+(?=u?\d?'"><x-zz>)/giu) || []) gorunen.add(x.toLocaleLowerCase('tr')); };
+    for (const parti of [null, 'p1']) {
+      koy('social/userParty/u1', parti); const p = await A.sayfa('index.html'), c = () => p.frames().at(-1); assert.ok(await kadar(() => c().evaluate(() => !!window.NEON_SOCIAL?.open), 15000), 'sosyal panel açılmadı'); await bekle(1500); await bak(p);
+      for (const s of ['friends', 'party', 'leaderboard', 'profile']) { await c().evaluate((x) => { window.NEON_SOCIAL.open(x); document.querySelector(`[data-tab="${x}"]`)?.click(); }, s); await bak(p); }
+      await c().evaluate(() => document.querySelector('[data-lb-player="u2"]')?.click()); await bak(p); await p.close();
+    }
+    const p = await A.sayfa('side-games/higher-lower/index.html'); await kadar(() => ic(p).evaluate(() => !!document.querySelector('[data-lb-player]')), 8000); await bak(p);
+    for (const x of ['istek', 'davet', 'lider', 'uye', 'rekor']) assert.ok(gorunen.has(x), `deneme metni hiç görünmedi, senaryo bir şey sınamıyor: ${x} (görünenler: ${[...gorunen]})`); await k.kapat();
+  },
   async 'imposter: oyuncu adı kod olarak çalışmaz'() {
     const k = await kur(kok), init = 'window.a=()=>{window.top.__xss=1}', adres = (r, u, ad) => `side-games/futbol-imposter.html?nxAuto=1&nxRole=${r}&nxCode=ABCDE&nxPartySize=5&nxName=${encodeURIComponent(ad)}&nxUid=${u}&nxMatch=mac_1`;
     const ev = await (await k.oyuncu('u1', 'Ali', { init })).sayfa(adres('host', 'u1', 'Ali')); assert.ok(await kadar(() => k.s.get('rooms/IMP-ABCDE'), 15000)); const mis = await (await k.oyuncu('u2', 'Veli', { init })).sayfa(adres('guest', 'u2', 'Veli'));
@@ -157,8 +178,10 @@ const SENARYO = {
 
 const suz = process.argv[2] || '', liste = Object.entries(SENARYO).filter(([ad]) => ad.includes(suz)); let kotu = 0;
 for (const [ad, f] of liste) {
-  const t = Date.now(); let hata = null; redler.length = 0;
-  try { await Promise.race([f(), bekle(110000).then(() => { throw new Error('110 sn içinde bitmedi'); })]); if (!ad.startsWith('kurallar:')) assert.deepEqual([...new Set(redler.map((r) => `${r.tur} ${r.uid} ${r.yol.slice(0, 120)}`))], [], 'kurallar oyunun yaptığı işi reddetti'); } catch (e) { hata = e; kotu++; }
+  const t = Date.now(); let hata = null; redler.length = kacaklar.length = 0;
+  try { await Promise.race([f(), bekle(110000).then(() => { throw new Error('110 sn içinde bitmedi'); })]); if (!ad.startsWith('kurallar:')) assert.deepEqual([...new Set(redler.map((r) => `${r.tur} ${r.uid} ${r.yol.slice(0, 120)}`))], [], 'kurallar oyunun yaptığı işi reddetti'); } catch (e) { hata = e; }
+  if (kacaklar.length) hata = 'başka oyuncunun yazdığı metin HTML olarak işlendi: ' + [...new Set(kacaklar)].join('\n');
+  if (hata) kotu++;
   console.log(`${hata ? 'HATA  ' : 'geçti '}${((Date.now() - t) / 1000).toFixed(1).padStart(5)} sn  ${ad}${hata ? '\n        ' + String(hata.stack || hata).split('\n').slice(0, 4).join('\n        ') : ''}`);
 }
 await bitir();

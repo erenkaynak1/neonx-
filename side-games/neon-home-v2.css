@@ -114,6 +114,16 @@
 .nxh .nxh-cta.is-launching::after{left:0;width:auto;transform:none;background:#fff}
 @keyframes nxh-launch{30%{opacity:.22}100%{opacity:0}}
 
+/* ---------- Google Play link (web site only) ---------- */
+.nxh .nxh-store{display:flex;align-items:center;justify-content:space-between;gap:var(--nxu-3);min-height:64px;margin-top:var(--nxu-5);padding:var(--nxu-2) var(--nxu-2) var(--nxu-2) var(--nxu-4);border:1px solid var(--nxu-line-strong);border-radius:var(--nxu-radius-l);background:var(--nxu-surface-1);color:var(--nxu-text);text-decoration:none;transition:transform var(--nxu-fast) var(--nxu-ease)}
+.nxh-store-copy{display:grid;gap:3px;min-width:0}
+.nxh-store-copy b{font:700 18px/1.05 var(--nxu-display);letter-spacing:.03em}
+.nxh-store-copy span{color:var(--nxu-text-2);font:500 13px/1.35 var(--nxu-body)}
+.nxh-store-go{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 14px;border-radius:var(--nxu-radius);background:var(--nxu-surface-3);color:var(--nxu-action);font:700 15px/1 var(--nxu-display);letter-spacing:.06em}
+.nxh-store-go svg{width:18px;height:18px}
+.nxh .nxh-store:active{transform:scale(.985)}
+.nxh .nxh-store:focus-visible{outline:2px solid var(--nxu-action);outline-offset:2px}
+
 /* ---------- Help row ---------- */
 .nxh-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--nxu-2) var(--nxu-5);margin-top:var(--nxu-6);padding-top:var(--nxu-4);border-top:1px solid var(--nxu-line)}
 .nxh .nxh-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--nxu-text-2);font-size:13px;transition:color var(--nxu-fast) ease}
@@ -184,7 +194,8 @@
   .nxh-section-head{order:3;grid-column:1/-1;margin:var(--nxu-2) 0 0}
   .nxh-hero{order:4;grid-column:1;grid-row:span 3;display:flex;flex-direction:column;min-width:0}
   .nxh-tile{order:5;grid-column:auto}
-  .nxh-foot{order:6;grid-column:1/-1}
+  .nxh .nxh-store{order:6;grid-column:1/-1;margin-top:var(--nxu-2)}
+  .nxh-foot{order:7;grid-column:1/-1}
   .nxh-hero-stage{flex:1;min-height:0;padding:12px 12px 10px}
   .nxh-hero-art{width:100%;object-position:50% 0%} /* portrait art (hero-draft-v2-m) on phones and tablets */
   .nxh-hero-stage::before{background:linear-gradient(0deg,var(--nxu-surface-1) 0%,rgba(16,21,26,.82) 34%,rgba(16,21,26,.2) 68%,transparent 85%)}
@@ -214,12 +225,13 @@
 /* ---------- Desktop: game on the left, quiz shelf on the right ---------- */
 @media(min-width:900px){
   .nxh-scroll{padding:var(--nxu-4) var(--nxu-8) calc(var(--nxu-nav-h) + 48px)}
-  .nxh-wrap{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-areas:"top top" "hero quiz" "foot foot";column-gap:var(--nxu-8);max-width:1160px}
+  .nxh-wrap{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);grid-template-areas:"top top" "hero quiz" "store store" "foot foot";column-gap:var(--nxu-8);max-width:1160px}
   .nxh-top{grid-area:top;min-height:64px;margin-bottom:var(--nxu-5)}
   .nxh-brand{position:absolute;top:var(--nxu-4);left:50%;transform:translateX(-50%);margin:0;height:64px;align-content:center}
   .nxh-brand img{width:176px}
   .nxh-main{grid-area:hero;min-width:0}
   .nxh-quiz{grid-area:quiz;min-width:0}
+  .nxh .nxh-store{grid-area:store;padding-left:var(--nxu-5)}
   .nxh-foot{grid-area:foot}
   .nxh-hero-stage{min-height:min(52vh,460px);padding:var(--nxu-8)}
   .nxh-hero h1{font-size:88px}

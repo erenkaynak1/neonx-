@@ -1,6 +1,6 @@
 /* Shared Draft XI steps */
-#planEkran,#izleme{position:relative;isolation:isolate;color:#f5f7fa;--ice:#92e8ff}
-#planEkran::before,#izleme::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#05070870,#050708b0 16%,#050708 48%),url(../../side-games/football-xox/assets/xox-stadium-approved-v3.webp) center 12%/cover no-repeat,#050708}
+#planEkran,#izleme,.tv{position:relative;isolation:isolate;color:#f5f7fa;--ice:#92e8ff}
+#planEkran::before,#izleme::before,.tv::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#05070870,#050708b0 16%,#050708 48%),url(../../side-games/football-xox/assets/xox-stadium-approved-v3.webp) center 12%/cover no-repeat,#050708}
 .dx-top,.dx-step,.dx-team,.dx-label{display:flex;align-items:center;gap:12px;font:700 16px/1 var(--disp)}
 .dx-top{height:34px;color:#c6ced6;letter-spacing:.16em}
 .dx-top a{display:flex;align-items:center;min-height:40px;color:white;text-decoration:none;font:34px/1 system-ui}

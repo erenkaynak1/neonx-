@@ -2,14 +2,14 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8"><style media="(prefers-reduced-motion:no-preference)">@view-transition{navigation:auto}</style>
-<script src="../../neon-android-ads.js?v=1"></script>
+<script src="../../neon-android-ads.js?v=20270101-tek"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050708">
   <title>EN 11 — Neon XI</title>
 <meta name="description" content="EN 11: yedi kişilik kadronu kur; belirlenen futbol verisinde rakibinden daha yüksek, daha düşük ya da hedefe daha yakın ol. Online 1v1 futbol kadro oyunu.">
 <link rel="canonical" href="https://neonfootball.com/side-games/en11/index.html">
-  <link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20261222-dokunma">
-  <link rel="stylesheet" href="../sidegame-skin-v2.css?v=20261230-en11">
+  <link rel="stylesheet" href="../neon-arcade-ui-v1.css?v=20270101-tek">
+  <link rel="stylesheet" href="../sidegame-skin-v2.css?v=20270101-tek">
   <link rel="stylesheet" href="../nx-fx-v1.css?v=3">
   <link rel="stylesheet" href="./en11-sahne-v1.css?v=3">
   <link rel="preload" as="image" href="./assets/en11-saha-v1.webp">
@@ -20,7 +20,7 @@
   <div id="overlayRoot"></div>
   <script src="./corrections-runtime.js"></script>
   <script src="../player-search-v1.js?v=1"></script>
-  <script src="../player-pool-v1.js?v=2"></script>
+  <script src="../player-pool-v1.js?v=20270101-5480"></script>
   <script src="../career-twin/firebase-peer-shim-v1.js?v=20261231-online" data-game-type="en11" data-prefix="neonxi-en11-" data-room-prefix="E11-"></script>
 <script>
   (function(){
@@ -164,6 +164,7 @@
       ];
     }
     function makeGame(names,metricId,direction,target){
+      try{localStorage.setItem('en11-son-parametre',metricId)}catch(e){}
       const start=Math.random()<.5?0:1;
       return{metric:metricId,direction:direction,target:direction==='target'&&typeof target==='number'?target:null,mode:metric(metricId).mode,teams:names.map(function(n){return{name:n,squad:emptySquad()}}),turns:createTurns(start),turnIndex:0,used:[],phase:'draft',reveal:null,winner:null};
     }
@@ -433,15 +434,13 @@
     }
     // Each visit starts on a random parameter that has enough verified data; the player can still change it.
     function pickRandomMetric(){
-      const ready=METRICS.filter(metricReady);if(!ready.length)return;
+      // not the parameter of the last match again (makeGame remembers it)
+      let last='';try{last=localStorage.getItem('en11-son-parametre')||''}catch(e){}
+      const all=METRICS.filter(metricReady),rest=all.filter(function(x){return x.id!==last}),ready=rest.length?rest:all;if(!ready.length)return;
       // About two matches in five are a target match when the data supports one.
       const targeted=ready.filter(function(x){return Array.isArray(x.targets)&&x.targets.length});
       if(targeted.length&&Math.random()<0.4){const t=targeted[Math.floor(Math.random()*targeted.length)];S.metric=t.id;S.direction='target';S.target=t.targets[Math.floor(Math.random()*t.targets.length)];return}
-      // not the parameter of the last match again
-      let last='';try{last=localStorage.getItem('en11-son-parametre')||''}catch(e){}
-      const other=ready.filter(function(x){return x.id!==last}),m=(other.length?other:ready)[Math.floor(Math.random()*(other.length||ready.length))];
-      try{localStorage.setItem('en11-son-parametre',m.id)}catch(e){}
-      S.metric=m.id;S.direction=m.default;S.target=null;
+      const m=ready[Math.floor(Math.random()*ready.length)];S.metric=m.id;S.direction=m.default;S.target=null;
     }
     function init(){
       app.innerHTML=shell()+'<p class="yukleniyor" role="status">Oyuncu verisi hazırlanıyor…</p>';
@@ -451,12 +450,12 @@
     init();
   })();
   </script>
-<script src="../nx-fx-v1.js?v=5" data-sounds="turn winner"></script>
+<script src="../nx-fx-v1.js?v=20270101-tek" data-sounds="turn winner"></script>
 <script src="./en11-intro-v1.js?v=20261230-en11"></script>
-<script type="module" src="../../social/party-match-broker-v1.js?v=20261215-parti"></script>
-<script type="module" src="../../social/neon-social.js?v=20261231-online"></script>
-<script type="module" src="../../social/neon-safety-v1.js?v=20261224-kvkk"></script>
-<script type="module" src="../../social/party-ready-notify-v1.js?v=20261116-fx-online"></script>
+<script type="module" src="../../social/party-match-broker-v1.js?v=20270101-tek"></script>
+<script type="module" src="../../social/neon-social.js?v=20270101-tek"></script>
+<script type="module" src="../../social/neon-safety-v1.js?v=20270101-tek"></script>
+<script type="module" src="../../social/party-ready-notify-v1.js?v=20270101-tek"></script>
 <script src="../neon-arcade-ui-v1.js?v=20261222-hareket"></script>
 <script defer src="../neon-tutorial-v1.js?v=2" data-lesson="en11"></script>
 </body>

@@ -22,7 +22,7 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 - **Tur sonuçları ve tablolar:** biten tur sırayla açılır (senin maçın üstte); gol krallığı ve takımlar listesi (DEVAM / ELENDİ / ŞAMPİYON).
 - **Şampiyonluk ekranı:** kupa, şampiyonun yolu, gol kralı ve turnuvanın yıldızı (en yüksek ortalama maç puanı).
 - **Elendiysen:** kalan turlar tek tek ya da hepsi birden oynatılır.
-- **Gece stadyumu zemini:** düz siyah yerine koyu lacivert, tepeden iki projektör ışığı ve alttan hafif saha ışıltısı (neon renkler üstünde daha canlı).
+- **Görünüm (2027-01-01):** taktik ve maç önü ekranlarıyla aynı dil: gece stadyumu zemini, `hazirlik.css` başlıkları (`.dx-top`, `.dx-step`, `.dx-label`), lime ana renk, rakip kendi renginde. Ana düğme ekranın altında sabit durur. Ağaçta takımının geçtiği yol parlak çizgiyle gösterilir, açılışta oynanan tur görünür. Kupa: `ui/kupa-v2.webp` (oyunun renkleriyle hazırlanmış 3B neon kupa; kaynağı `scripts/art/kupa-v2.py` ve `kupa-v2-isle.py`).
 - **Kalıcı kayıt:** turnuva cihazda tutulur (`localStorage`); uygulama kapanınca kaybolmaz. Draft menüsünde devam eden turnuva gösterilir, TURNUVADAN ÇIK onaylıdır.
 
 **Adil seçim sırası:** turnuva draftında sıra her seferinde kurayla çekilir ve draft başlamadan gösterilir (önceden ilk seçim hep oyuncudaydı). Ardından yılan sırası 3. tur dönüşüyle uygulanır: 1. tur 1→N, 2. ve 3. tur N→1, sonra yön her tur değişir. Erken seçim daha değerli sayıldığında (her seçimde değeri azalan ölçü) takımlar arası seçim değeri farkı yaklaşık üçte birine iner (8 takım: 0,22 → 0,08). Açgözlü bot draftlarında, seçim sırasına göre ortalama takım gücü farkı 0,38 → 0,34.

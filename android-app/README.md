@@ -30,7 +30,7 @@ Base64 hali: Windows PowerShell'de
 `[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\yol\upload.jks")) | Set-Clipboard`
 (panoya kopyalar; secret kutusuna yapıştır). macOS/Linux: `base64 -i upload.jks | pbcopy` / `base64 -w0 upload.jks`.
 Secret'lar şifreli saklanır; GitHub yalnızca derleme sırasında kullanır, kimse geri okuyamaz. Anahtar dosyası depoya **asla** konmaz.
-Secret yoksa iş akışı imzasız AAB üretir (Play kabul etmez; yalnızca derlemenin çalıştığını gösterir).
+`main` üzerinde yükleme anahtarı eksikse derleme durur. Diğer dallarda yalnızca imzasız deneme paketi üretilir. Higher or Lower için paket ve web karşılaştırması, oyunun açtığı `side-games/higher-lower/data/players.slim.json` dosyasını doğrular.
 
 ## Neler var
 - `capacitor.config.json`: paket `io.github.erenkaynak1.twa` (Java kodu `com.neonxi.app` altında), sayfalar `https://localhost` kökeninden açılır.

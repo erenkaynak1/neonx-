@@ -1,6 +1,6 @@
 # Draft XI motoru 0.10.0: denge ve gerçekçilik
 
-Çevrim içi maçlar, turnuvalar, klasik özet ve spiker modu `draft-xi/engine/match.mjs` ile oynanır. Bu belge 0.8.0'dan 0.10.0'a neyin neden değiştiğini, ölçüm sonuçlarını ve bilinen sınırları anlatır. 0.9.0 geri alınmıştı (#320), numarası kullanılmadı. `draft-xi/engine/live` altındaki canlı deneme motoru bu değişikliğin dışındadır.
+Çevrim içi maçlar, turnuvalar, klasik özet ve spiker modu `draft-xi/engine/match.mjs` ile oynanır. Bu belge 0.8.0'dan 0.10.0'a neyin neden değiştiğini, ölçüm sonuçlarını ve bilinen sınırları anlatır. 0.9.0 geri alınmıştı (#320), numarası kullanılmadı. `draft-xi/engine/live` altındaki canlı deneme motoru bu değişikliğin dışındadır; yalnız hücum dizilişlerini aynı `formations.mjs` dosyasından okuduğu için onun 4-5-1'i de değişti.
 
 Maç süresi, maç öncesi ekranlar, izleme tasarımı, oyuncu puanları ve ayarların adları değişmedi.
 

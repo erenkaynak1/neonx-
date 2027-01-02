@@ -62,6 +62,9 @@ jobs:
       - name: Home screen v2 contracts
         if: ${{ !cancelled() }}
         run: node scripts/test_home_v2.cjs
+      - name: Nasıl oynanır metni oyunun kurallarıyla aynı
+        if: ${{ !cancelled() }}
+        run: node scripts/test_nasil_oynanir.mjs
       - name: OYNA game shelf contract
         if: ${{ !cancelled() }}
         run: node scripts/test_oyna_shelf.cjs
