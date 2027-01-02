@@ -6,7 +6,7 @@
 // same move list on the same starting state. Timeouts are decided by the host only.
 // The AI judge is called through the Worker in HAKEM_URL. Until it exists the players pick the winner themselves
 // (same phone: one tap; online: both vote, a disagreement is a draw) — never a silent random verdict.
-import { KONULAR as PAKET } from './konular.mjs?v=20261128';
+import { KONULAR as PAKET } from './konular.mjs?v=20270102-377';
 import { havuz, havuzTazele } from '../nx-havuz-v1.mjs?v=1';
 import { yeniOyun, hamle, secenekler, oynanabilir, harcanan, BUTCE, SECIM, MADDE } from './oyun.mjs';
 import { hakemCevabi } from './hakem.mjs';
