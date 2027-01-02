@@ -149,13 +149,16 @@ export function highlights(S, { budget = 300, lead = 6 } = {}) {
     // to the duel or interception that won the ball when it is that close; a very short attack also shows how it was won
     let a = anchor, passes = 0;
     const wall = (x) => ['half_time', 'goal', 'full_time'].includes(x.type) || (x.type === 'possession' && x.how === 'kickoff');
-    while (a > 0 && anchor - a < lead * 2 && passes < lead && chain[a - 1] === chain[anchor] && !wall(E[a - 1]) && !wall(E[a])) { a--; if (PASSY.has(E[a].type)) passes++; }
+    // (the anchor can itself be a goal: penalties, direct free kicks and own goals have no shot event before them. It was
+    // taken for a wall, so those goals were shown without the foul, the cross or the move that led to them)
+    const blocked = () => wall(E[a - 1]) || (a !== anchor && wall(E[a]));
+    while (a > 0 && anchor - a < lead * 2 && passes < lead && chain[a - 1] === chain[anchor] && !blocked()) { a--; if (PASSY.has(E[a].type)) passes++; }
     // a short attack: keep going back through how the ball was won (the other side's move that broke down, the tackle
     // or interception that ended it), so a highlight has a passing move and a duel in it, not just the last touches;
     // a restart (free kick, goal kick, throw-in, corner) is a natural start
     const restart = (x) => x.type === 'possession' && RESTART.has(x.how);
-    while (a > 0 && anchor - a < lead * 2 && passes < lead && !wall(E[a - 1]) && !wall(E[a]) && !restart(E[a])) { a--; if (PASSY.has(E[a].type)) passes++; }
-    if (anchor - a < 2) while (a > 0 && anchor - a < 3 && !wall(E[a - 1]) && !wall(E[a])) a--;
+    while (a > 0 && anchor - a < lead * 2 && passes < lead && !blocked() && !restart(E[a])) { a--; if (PASSY.has(E[a].type)) passes++; }
+    if (anchor - a < 2) while (a > 0 && anchor - a < 3 && !blocked()) a--;
     // end: the outcome and what follows it (a goal keeps the celebration and stops before the kick-off)
     let b = k;
     const stop = (x) => !x || ['half_time', 'full_time'].includes(x.type) || (x.type === 'possession' && x.how === 'kickoff');

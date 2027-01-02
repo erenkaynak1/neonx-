@@ -7,6 +7,7 @@ import { football } from './top.mjs?v=1';
 import { net } from './file.mjs?v=1';
 import { labels } from './isim.mjs?v=1';
 import { MX, MY, BOX } from './saha.mjs?v=2';
+import { createCamera, WIDE } from './kamera.mjs?v=1';
 
 import { stadiumLayout, stadium, turf } from './stadyum.mjs?v=1';
 
@@ -26,10 +27,11 @@ export function createRenderer(canvas, W, info) {
   const cues = [];   // short-lived drawings: pass lines, net ripple, flashes
   const players=athletes(), roll=football(), label=labels();
   let spin,impact;
-  // broadcast camera: the whole pitch while the ball is played about; a measured zoom towards the goal for crosses,
-  // corners, shots and goals. It eases in and out (never jumps) and only changes the view, never a position.
-  const cam = { x: 50, y: 50, z: 1 };
-  let camT = 0;
+  // broadcast camera (kamera.mjs): where to look comes from info.focus, the easing is its own. It only changes the view,
+  // never a position. Under a cut (the picture is black) and for a replay it starts where it should be.
+  const cam = createCamera();
+  let camT = 0, snapped;
+  const live = W;   // the match itself; world() puts a replay in its place for a few seconds
   function resize() {
     const r = canvas.getBoundingClientRect();
 
@@ -95,12 +97,12 @@ export function createRenderer(canvas, W, info) {
     }else cues.push({ ...c, t0: performance.now() });
   }
 
+  const view = () => ({ w: (100 * cw) / box.w, h: (100 * ch) / box.h });   // what is visible at zoom 1, in pitch units
   function camera(now) {
     const dt = camT ? Math.min(0.1, (now - camT) / 1000) : 0; camT = now;
-    const f = info.focus || null;
-    const tz = f ? f.z : 1, tx = f ? f.x : 50, ty = f ? f.y : 50;
-    const k = 1 - Math.exp(-dt * (f ? 1.8 : 1.3));          // ease: in a little quicker than out
-    cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k * 1.4; cam.y += (ty - cam.y) * k * 1.4;
+    const a = info.focus || WIDE;
+    if (info.dim > 0.95 || a.snap !== snapped) { snapped = a.snap; cam.snap(a); }
+    else cam.step(dt, a, W.ball.state === 'dead' ? null : W.ball, view());   // a ball put down for a corner: it pans there, no whip
     // keep the view on the pitch: centre of the view in screen pixels, clamped so no empty space opens up
     const z = cam.z, hw = cw / (2 * z), hh = ch / (2 * z);
     let fx = sx(cam.x), fy = sy(cam.y);
@@ -157,15 +159,15 @@ export function createRenderer(canvas, W, info) {
     const sh = 1 / (1 + bz * 0.22);                        // shadow scale: 1 on the ground, smaller in the air
     ctx.fillStyle = `rgba(0,0,0,${0.5 * sh + 0.1})`;
     ctx.beginPath(); ctx.ellipse(ground.x + zpx * 0.28, ground.y + 1, u * 0.29 * sh + 1, u * 0.21 * sh + 0.6, 0, 0, Math.PI * 2); ctx.fill();
-    if (ball.trail.length > 2) {
+    if (ball.trail.length > 2) {   // (in a replay in the scorer's colour)
       // the flight path drawn at its height; a faint line down to the ground marks the highest point
       // thin and faint at the tail, thicker and brighter near the ball
       const T = ball.trail, n = T.length, w0 = Math.max(1.2, u * 0.34);
       let X0 = sx(T[0][0]) + T[0][2] * u * H * 0.28, Y0 = sy(T[0][1]) - T[0][2] * u * H;
-      ctx.lineCap = 'round'; ctx.strokeStyle = '#fff';
+      ctx.lineCap = 'round'; ctx.strokeStyle = ball.glow || '#fff';
       for (let j = 1; j < n; j++) {
         const [tx, ty, tz] = T[j], X = sx(tx) + tz * u * H * 0.28, Y = sy(ty) - tz * u * H, f = j / (n - 1);
-        ctx.globalAlpha = 0.05 + 0.45 * f; ctx.lineWidth = w0 * (0.25 + 0.75 * f);
+        ctx.globalAlpha = (ball.glow ? 1.6 : 1) * (0.05 + 0.45 * f); ctx.lineWidth = w0 * (0.25 + 0.75 * f);
         ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X, Y); ctx.stroke(); X0 = X; Y0 = Y;
       }
       ctx.globalAlpha = 1; ctx.lineCap = 'butt';
@@ -182,16 +184,21 @@ export function createRenderer(canvas, W, info) {
     if(!spin||spin.dir!==dir||info.dim>.65)spin={x:bx,y:by,dir};
     roll(ctx,X,Y,br,dir*(bx-spin.x)*MX,dir*(spin.y-by)*MY);
     spin={x:bx,y:by,dir};ctx.globalAlpha=1;
+    const keep=boxes.slice();   // what a name label may not cover: the players and the two goals (the keeper's name stood on the finish)
     for(const end of [0,100]){
       const line=sy(end), side=line<box.y+box.h/2?-1:1;
       const age=impact&&(impact.y>50)===(end===100)?W.time-impact.time:-1;
       const hit=3.66+dir*((impact?.x??50)-50)*MX;
-      net(ctx,sx(50)*V.z+V.ox-3.66*U,line*V.z+V.oy,U,side,hit,age,impact?.power??1,ch);
+      const gx=sx(50)*V.z+V.ox, gy=line*V.z+V.oy;
+      net(ctx,gx-3.66*U,gy,U,side,hit,age,impact?.power??1,ch);
+      keep[end?23:22]=[gx-3.9*U,gy-(side<0?2.4:0.6)*U,gx+3.9*U,gy+(side<0?0.6:2.4)*U];
     }
-    label(ctx,W,info,boxes,[X-br-1,Y-br-1,X+br+1,Y+br+1],cw,ch);
+    label(ctx,W,info,keep,[X-br-1,Y-br-1,X+br+1,Y+br+1],cw,ch);
     if (info.dim > 0) { ctx.fillStyle = `rgba(7,11,10,${info.dim})`; ctx.fillRect(0, 0, cw, ch); }
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  return { draw, cue, resize, react, dispose: () => observer.disconnect(), toScreen: (p) => ({ x: sx(p.x), y: sy(p.y) }), get zoom() { return cam.z; }, get cam() { return { ...cam }; } };
+  /** draw another world (a replay) instead of the match; null: the match again */
+  function world(w) { W = w || live; spin = null; cues.length = 0; }
+  return { draw, cue, resize, react, world, dispose: () => observer.disconnect(), toScreen: (p) => ({ x: sx(p.x), y: sy(p.y) }), get zoom() { return cam.z; }, get view() { return pitch ? view() : null; }, get cam() { return { x: cam.x, y: cam.y, z: cam.z }; } };
 }

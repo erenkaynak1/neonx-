@@ -11,8 +11,8 @@
 // and the distance, not from the log clock, and an outcome event is played inside its shot.
 import { MX, MY, clamp, lerp, metres, rng, GOAL_HALF, fromRel, fromEngine } from './saha.mjs?v=2';
 import { kick, giveBall, setState, runDistance } from './fizik.mjs?v=11';
-import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=17';
-import { applyChanges } from './durum.mjs?v=8';
+import { updateTargets, discipline, offsideLine } from './taktik.mjs?v=20270102-1d34';
+import { applyChanges } from './durum.mjs?v=20270102-1d34';
 
 // m/s along the path. A ground pass is struck harder the longer it is (a 5 m pass leaves the foot at ~8 m/s, a
 // 30 m one at ~22 m/s; it used to leave at ~21 m/s whatever the distance); a through ball is played firmer into space.
@@ -119,6 +119,29 @@ export function createDirector(S, W, hooks) {
     }
     return out;
   }
+  // how long the receiver has the ball at his feet before he passes it on. The engine logs the actions, not the looking up
+  // in between: every pass left the moment the last one had arrived, so the ball pinged about faster than anybody could
+  // follow and the team never caught up with its own attack. He takes longer with room round him and on a patient plan,
+  // plays it quickly under pressure or at a fast tempo, and not at all slower on a break
+  function onTheBall(k, key, at) {
+    const n = S.E[k + 1], side = key[0], T = W.tactic?.[side] || {};
+    if (!n || n.type !== 'pass' || id2(n.p)?.[0] !== side || ctl.set || (W.ts?.[side]?.counterUntil ?? -99) > (W.time || 0)) return 0;
+    let near = 99;
+    for (const o of W.bodies[1 - side]) if (o) near = Math.min(near, metres(o, at));
+    const base = T.tempo === 'patient' ? 0.85 : T.tempo === 'fast' ? 0.25 : 0.55;
+    return base * clamp((near - 1.5) / 6, 0.2, 1) * (0.7 + 0.6 * dice(k));
+  }
+  const dice = (k) => { let h = Math.imul(k + 11, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; };   // the same match always looks the same
+  // how far up the pitch this move gets in the next few events, as long as the same side keeps the ball: its back line
+  // and its late runners set off with the move instead of after it
+  function ahead(k) {
+    const side = ctl.poss; let v = -1;
+    for (let j = k; side != null && j < Math.min(S.E.length, k + 5); j++) {
+      if (S.poss[j] !== side || ['goal', 'half_time', 'full_time'].includes(S.E[j].type)) break;
+      v = Math.max(v, rel(side, S.F[j].b).v);
+    }
+    return v < 0 ? null : { side, v };
+  }
   function resetBall(p, fresh = false) { const b = W.ball; b.x = b.px = p.x; b.y = b.py = p.y; b.z = b.pz = 0; b.flight = null; b.trail = []; b.state = 'dead'; b.owner = null; b.vx = b.vy = 0; if (fresh) b.fresh = 0.45; }
 
   function next() {
@@ -210,7 +233,7 @@ export function createDirector(S, W, hooks) {
     ctl.windup = null; ctl.carryFast = false; ctl.claim = null; ctl.meet = null; ctl.contest = null; ctl.trap = null; ctl.receiver = null; ctl.runner = null; ctl.presser = null; ctl.dead = false; ctl.gate = null; ctl.carryTo = null; ctl.duel = null;
     // the side in possession: after the event — except where the ball still has to be won (then when the winner has it)
     if (!TURN.has(e.type) || ctl.poss == null) ctl.poss = S.poss[k];
-    ctl.next = lookahead(k);
+    ctl.next = lookahead(k); ctl.ahead = ahead(k);
     // a set piece lasts until it is taken: a corner until the delivery, a free kick at goal / penalty until the shot
     if (ctl.set) {
       const keep = (ctl.set.kind === 'corner' && ['cross', 'cross_bad', 'corner_short'].includes(e.type))
@@ -241,9 +264,10 @@ export function createDirector(S, W, hooks) {
       if (kicker) setState(body(kicker), 'kick', 0.25);
       // Scale loft to distance and time aloft, keeping short crosses below long switches.
       const apex = kind === 'air' ? Math.min(h, dist * 0.24, 9.81 * dur * dur / 8) : h;
+      if (ctl.set?.kind !== 'throw') hooks.cue({ kind: 'kick', far: dist, air: kind === 'air' });   // (a throw-in is thrown)
       kick(W.ball, dest, dur, kind, apex, () => { if (rcv) claim(rcv); end?.(); }, z1, plan?.spin ? swing(W.ball, dest, plan.spin, plan.goalY) : null);
       ctl.holder = null;
-      return dur + (rcv ? 0.25 : 0.1);
+      return dur + (rcv ? 0.25 + onTheBall(k, rcv, dest) : 0.1);
     }));
     // aerial duel: both go up, the winner heads it on to the next toucher (or keeps it)
     const header = () => {
@@ -846,6 +870,7 @@ export function createDirector(S, W, hooks) {
     const d = metres(W.ball, { x: tx, y: ty });
     const fly = clamp(d / vShot, 0.25, 1.6);
     if (shooter) setState(body(shooter), head ? 'jump' : 'kick', 0.35);
+    hooks.cue({ kind: 'shot', head });
     ctl.holder = null;
     const after = S.E[k + (direct ? 1 : 2)];
     const toCorner = after?.type === 'corner';

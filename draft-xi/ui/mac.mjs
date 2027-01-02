@@ -1,4 +1,4 @@
-import { matchSoundLevels, playCrowdReaction, playMatchSound, setCrowdBed, unlockMatchSounds } from './mac/ses.mjs?v=2';
+import { matchSoundLevels, playCrowdReaction, playKick, playMatchSound, setCrowdBed, setCrowdTension, unlockMatchSounds } from './mac/ses.mjs?v=20270102-1d34';
 // Draft XI — match screen. Layers (see ui/mac/): durum (game state + stats + highlight reel), taktik (tactical engine),
 // fizik (players and ball), yonetmen (engine events → actions), cizim (canvas). The match engine computes the whole
 // match first; this screen plays its highlights in full with physical movement, and runs the clock between them.
@@ -10,13 +10,15 @@ import { PLANLAR, planTaktik, hangiPlan, kisaAd, kisaAdlar, etkinGuc, takimKimya
 import { connectRoom, reportResult } from './online.mjs?v=20261231-online';
 import { odaBilgi, odaAc, turnuvaGorevi } from './oda.mjs?v=20270101-motor10';
 import { maçAnalizi } from './analiz.mjs?v=5';
-import { buildState, createStats, highlights } from './mac/durum.mjs?v=8';
+import { buildState, createStats, highlights } from './mac/durum.mjs?v=20270102-1d34';
 import { makeBody, makeBall, stepBody, stepBall, separate, DT } from './mac/fizik.mjs?v=11';
-import { basePositions } from './mac/taktik.mjs?v=17';
+import { basePositions } from './mac/taktik.mjs?v=20270102-1d34';
 import { fromRel } from './mac/saha.mjs?v=2';
-import { createDirector } from './mac/yonetmen.mjs?v=22';
-import { createRenderer } from './mac/cizim.mjs?v=15';
-import { liveMatch } from './mac/canli.mjs?v=20270102-hd';
+import { WIDE, aimCamera, aimFilm, tension } from './mac/kamera.mjs?v=1';
+import { createRecorder, filmSpeed } from './mac/tekrar.mjs?v=1';
+import { createDirector } from './mac/yonetmen.mjs?v=20270102-1d34';
+import { createRenderer } from './mac/cizim.mjs?v=20270102-1d34';
+import { liveMatch } from './mac/canli.mjs?v=20270102-1d34';
 import { macOzeti } from "./turnuva-ortak.mjs?v=20270101-motor10";
 
 const $ = (id) => document.getElementById(id);
@@ -174,13 +176,14 @@ function start(given) {
   M?.render?.dispose();
   M = { r, S, W, seed, short, ht: devreAni(S.E), names: S.names, stats: createStats(S), spiker: createSpiker(r, short, S.names, { jokes: komik, seed }),
     view: izle, reel: izle === 'spiker' ? [] : highlights(S, { budget: MODES[izle].budget, lead: MODES[izle].lead }), hi: -1, tt: 0, mode: 'cut', cutT: 0, cutFrom: 0, playing: true, speed: 1, score: [0, 0],
-    acc: 0, last: performance.now(), dim: 0, recent: [], shown: -1, online: given?.online || null, turnuva: given?.turnuva || null, reported: false };
+    acc: 0, last: performance.now(), dim: 0, recent: [], shown: -1, online: given?.online || null, turnuva: given?.turnuva || null, reported: false,
+    rec: createRecorder(), film: null, filmAt: 0, filmNo: 0, goalAt: 0, gerilim: 0, agir: 1 };
   M.render = createRenderer($('saha'), W, {
     score: M.score,
     number: (s, i) => String(NUM[S.lineup[s][i].slot] ?? ''),
     name: ([s, i]) => short(S.lineup[s][i].id),
     get dim() { return M.dim; },
-    get ctl() { return M.dir?.ctl; },
+    get ctl() { return M.film?.on ? M.film.ctl : M.dir?.ctl; },
     get flip() { return M.flip; },
     get focus() { return camFocus(); },
   });
@@ -197,6 +200,7 @@ function showMatch() {
   $('oynat').disabled = $('hiz').disabled = $('atla').disabled = false;
   $('atla').textContent = 'SONUCA ATLA';
   $('ozet').hidden = $('kutlama').hidden = $('anlik').hidden = true;
+  filmUI(false); $('perde').hidden = true;
   $('oynat').setAttribute('aria-label', 'Duraklat');
   document.documentElement.dataset.nxMusic = 'game';
   $('adA').textContent = M.names[0]; $('adB').textContent = M.names[1];
@@ -230,7 +234,7 @@ function simulate(real) {
   // the whole pitch suddenly speeding up and slowing down read as players surging and stalling
   M.hiz = M.hiz ?? 1;
   M.hiz += ((M.dir.hurry ? 1.5 : 1) - M.hiz) * (1 - Math.exp(-real / 0.7));
-  M.acc += real * RATE[M.speed] * FAST * M.hiz;
+  M.acc += real * RATE[M.speed] * FAST * M.hiz * pace(real);
   let n = 0;
   while (M.acc >= DT && n < 400) {
     M.acc -= DT; n++;
@@ -241,18 +245,75 @@ function simulate(real) {
     separate(W.bodies, DT, !!M.dir.ctl?.celebrate);
     stepBall(W.ball, DT, ([s, i]) => W.bodies[s][i]);
     if (M.mode !== mode || (mode === 'cut' && !M.cutPlayed)) break;   // a highlight ended inside this frame: the cut takes over
+    if (!M.goalAt || W.time < M.goalAt + 1) M.rec.push(W, M.dir.ctl);
+    if (M.filmAt && W.time >= M.filmAt) startFilm();
   }
   // a short broadcast cut inside a highlight (a set piece being set up): the picture dips and comes back
   if (M.fade && M.mode === 'play') {
     const u = (M.W.time - M.fade.t0) / M.fade.dur;
     M.dim = u >= 1 ? 0 : Math.min(1, Math.sin(Math.PI * Math.max(0, u)) * 1.7);
-    if (u >= 1) M.fade = null;
+    if (u >= 1) { M.fade = null; M.rec.cut(); }
   }
+}
+// the pace of the picture: a touch quicker while a side builds up, calmer in front of goal, and for the moment a shot is
+// in the air it slows right down. The same value (kamera.mjs) brings the crowd up. Only the clock of the screen changes:
+// what happens, and in which order, is the engine's
+function pace(real) {
+  const W = M.W, ctl = M.dir.ctl, g = tension(W, ctl, W.minute, M.score[0] - M.score[1]);
+  M.gerilim += (g - M.gerilim) * (1 - Math.exp(-real / (g > M.gerilim ? 0.5 : 1.2)));
+  setCrowdTension(M.gerilim);
+  const shot = W.ball.state === 'flight' && W.ball.flight?.kind === 'shot' && !ctl?.celebrate && !reduced(), to = shot ? 0.5 : 1;
+  M.agir += (to - M.agir) * (1 - Math.exp(-real / (shot ? 0.05 : 0.22)));
+  return M.agir * (1.12 - 0.22 * M.gerilim);   // (with the replays a match still takes about as long as the menu says: ≈ 6 and ≈ 11 min)
+}
+
+// ── goal replay (mac/tekrar.mjs): after the first seconds of the celebration the picture wipes to the goal in slow motion,
+// the match behind it waits; a tap anywhere on the pitch goes back ──
+const FILM_AFTER = 4.1, WIPE = 0.26;   // match seconds of celebration first; real seconds to the middle of the wipe
+function startFilm() {
+  M.filmAt = 0;
+  const plan = M.mode === 'play' && M.rec.plan();
+  if (!plan) return;
+  const f = M.rec.world(M.W);
+  f.W.ball.glow = M.goalTeam === 0 ? '#baff18' : '#2fe0ff';
+  M.film = { ...f, plan, u: plan.a, t: 0, on: false, out: false, team: M.goalTeam };
+  // the badges stand at the end of the pitch away from the goal, so they never cover the finish
+  $('filmUst').className = 'film-ust' + (M.goalTeam === 1 ? ' b' : '') + ((M.goalTeam === 0) === !M.flip ? ' alt' : '');
+  wipe(M.goalTeam);
+}
+function stepFilm(real) {
+  const F = M.film;
+  F.t += real;
+  if (!F.on) {                                     // the wipe comes in over the celebration
+    simulate(real);
+    if (M.film !== F || F.t < WIPE) return;
+    F.on = true; F.t = 0; M.filmNo++;
+    F.at(F.u); M.render.world(F.W); filmUI(true);
+    return;
+  }
+  const before = F.u;
+  F.u = Math.min(F.plan.b, F.u + (real / DT) * filmSpeed(F.plan, F.u) * (M.speed === 2 ? 1.6 : 1));
+  if (before < F.plan.shot && F.u >= F.plan.shot) playKick(40, 0.7);
+  F.at(F.u);
+  if (!F.out && (F.skip || F.u >= F.plan.b)) { F.out = true; F.t = 0; wipe(F.team); }
+  if (F.out && F.t >= WIPE) { M.film = null; M.filmNo++; M.render.world(null); filmUI(false); }
+}
+function filmUI(on) {
+  $('filmUst').hidden = $('tekrarGec').hidden = !on;
+  if (on) { $('golSerit').hidden = true; clearTimeout(scoreGoal.s); clearTimeout(scoreGoal.s2); }   // its name and minute are on the badge now
+}
+// a band in the scorer's colour sweeps across; the scene changes while it covers the pitch
+function wipe(team) {
+  const p = $('perde');
+  p.hidden = true; void p.offsetWidth;
+  p.className = 'perde' + (team === 1 ? ' b' : ''); p.hidden = false;
+  clearTimeout(wipe.h); wipe.h = setTimeout(() => { p.hidden = true; }, WIPE * 2000 + 40);
 }
 function playHighlight() {
   const h = M.reel[M.hi];
-  M.cutPlayed = true; M.fade = null;
+  M.cutPlayed = true; M.fade = null; M.goalAt = M.filmAt = 0;
   M.dir.play(h, () => { onEvent(h.b, false); nextHighlight(); });
+  M.rec.cut();
 }
 
 // ── events: stats, clock, commentary, on-pitch cues ──
@@ -301,27 +362,20 @@ function onEvent(k, silent) {
   $('baski').style.width = `${Math.round(sh * 100)}%`;
   if (k % 6 === 0 || silent || M.mode === 'text') renderStats();   // commentary only: the stats are on screen, keep them live
 }
-// camera: zoom in on the goalmouth while a cross, corner, header or shot is on, and for the goal celebration
 // match minute with this match's half-time whistle (0.7: stoppage time 45+2', 90+4')
 const dakika = (t) => dakikaT(t, M?.ht ?? 27000);
 /** goal list suffix: penalty (P), own goal (K.K.) */
 const golEk = (ev) => (ev.own ? ' (K.K.)' : ev.shotType === 'pen' ? ' (P)' : '');
-const FOCUS = new Set(['shot', 'goal', 'save', 'miss', 'post', 'block', 'cross', 'aerial', 'corner', 'fk_wall', 'keeper_rush', 'claim', 'punch']);
+// where the camera looks (mac/kamera.mjs); `snap` changes when the scene does, so it starts there instead of travelling
 function camFocus() {
-  if (!M || M.mode !== 'play' || reduced()) return null;
+  if (!M || reduced()) return null;
+  if (M.film?.on) return { ...aimFilm(M.film.W.ball, M.film.plan, M.film.team, M.render.view), snap: M.filmNo };
+  if (M.mode === 'cut' && !M.cutPlayed) return M.aim;   // going dark: the picture stays where it is
+  const ctl = M.dir?.ctl;
   // Keep the close-up through the finish, then let the crowd enter the shot during the celebration.
-  if (M.dir?.ctl?.celebrate && M.W.time - M.goalViewStart >= 1.25) return null;
-  const E = M.S.E, k = M.W.k;
-  let on = false, close = !!M.dir?.ctl?.celebrate;
-  for (let j = Math.max(0, k - 1); j <= Math.min(E.length - 1, k + 2); j++) {
-    if (FOCUS.has(E[j].type)) on = true;
-    if (j >= k && ['shot', 'goal', 'save', 'post', 'fk_wall'].includes(E[j].type)) close = true;
-  }
-  if (!on && !close) return null;
-  const b = M.W.ball;
-  // towards the goal being attacked: frame the ball with the goal in view
-  const goalY = b.y > 50 ? 100 : 0;
-  return { x: 50 + (b.x - 50) * 0.6, y: b.y + (goalY - b.y) * 0.35, z: close ? 1.75 : 1.4 };
+  const crowd = ctl?.celebrate && M.W.time - M.goalViewStart >= 1.25;
+  const next = M.S.E[M.W.k + 1]?.type, now = M.S.E[M.W.k]?.type;
+  return (M.aim = { ...(crowd ? WIDE : aimCamera(M.W, ctl, now === 'shot' || next === 'shot')), snap: M.filmNo });
 }
 function scoreGoal(ev) {
   if (M.scored?.has(ev.t + ':' + ev.p)) return;
@@ -364,9 +418,12 @@ function onGoal(k) {
   const ev = M.S.E[k];
   scoreGoal(ev);
   M.goalViewStart = M.W.time;
+  M.goalTeam = ev.team;
+  if (M.mode === 'play' && !reduced() && FAST === 1) { M.goalAt = M.W.time; M.filmAt = M.goalAt + FILM_AFTER; }
   M.render.react(ev.team, true);
   renderStats();
   $('kutlamaAd').textContent = `${M.short(ev.p)} · ${M.names[ev.team]}`;
+  $('tekrarAd').textContent = `${M.short(ev.p)} ${dakika(ev.t)}${golEk(ev)}`;
   $('kutlama').className = 'kutlama' + (ev.team === 1 ? ' b' : '');
   $('kutlama').hidden = false;
   try { navigator.vibrate?.([60, 40, 60]); } catch { /* ignore */ }
@@ -375,7 +432,8 @@ function onGoal(k) {
 function onCue(c) {
   if (c.kind === 'duel') { M.render.cue({ kind: 'ring', x: M.W.ball.x, y: M.W.ball.y, color: c.team === 0 ? '#baff18' : '#2fe0ff', life: 0.6 }); return; }
   if (c.kind === 'save') toast('KURTARIŞ!');
-  else if (c.kind === 'shot') window.NXFX?.playSound('shot');
+  else if (c.kind === 'shot') { if (c.head) playKick(20, 0.8); else window.NXFX?.playSound('shot'); }
+  else if (c.kind === 'kick') playKick(c.far);
   else if (c.kind === 'post') { window.NXFX?.playSound('post'); toast('DİREK!'); }
   else if (c.kind === 'offside') toast('OFSAYT', 'yel');
   else if (c.kind === 'oline') M.render.cue({ kind: 'oline', y: c.y, life: 2.2 });
@@ -427,9 +485,10 @@ function loop(now) {
       if (!M.cutPlayed && (u >= 0.5 || M.hi === 0)) playHighlight();
       else if (M.cutPlayed) simulate(real);
       if (u >= 1 && M.mode === 'cut') { M.dim = 0; M.mode = 'play'; $('ozet').hidden = true; }
-    } else simulate(real);
+    } else if (M.film) stepFilm(real);
+    else simulate(real);
   }
-  if (M.mode !== 'text') M.render.draw(M.mode === 'play' || M.cutPlayed ? Math.min(1, M.acc / DT) : 1);
+  if (M.mode !== 'text') M.render.draw(M.film?.on ? 1 : M.mode === 'play' || M.cutPlayed ? Math.min(1, M.acc / DT) : 1);
   requestAnimationFrame(loop);
 }
 
@@ -499,7 +558,7 @@ function classicResult() {
 function finish() {
   if (!M || M.finished) return;
   M.finished = true;
-  M.playing = false;
+  M.playing = false; M.film = null;
   syncCrowdAudio();
   if (M.sim) {
     const goals = M.goals.map(e => '<li>' + esc(M.names[e.team]) + ' · ' + esc(M.short(e.p)) + ' ' + dakika(e.t) + golEk(e) + '</li>');
@@ -538,6 +597,7 @@ $('oynat').addEventListener('click', () => { M.playing = !M.playing; M.last = pe
 $('hiz').addEventListener('click', () => { M.speed = M.speed === 1 ? 2 : 1; $('hiz').textContent = `${M.speed}x`; });
 $('oynat').addEventListener('click', () => { unlockMatchSounds(); syncCrowdAudio(); });
 $('atla').addEventListener('click', () => M?.sim ? M.skip() : finish());
+$('tekrarGec').addEventListener('click', () => { if (M?.film) M.film.skip = true; });
 $('istAc').addEventListener('click', () => { const open = $('istPanel').classList.toggle('acik'); $('istAc').setAttribute('aria-expanded', String(open)); renderStats(); });
 $('tekrarOyna').addEventListener('click', () => {
   if (Q.has('draft')) { location.href = M?.turnuva?.oda ? './turnuva.html?oda=1' : M?.turnuva ? './turnuva.html' : M?.online ? '../index.html' : './draft.html'; return; }
