@@ -396,6 +396,8 @@ const RAW = [
       ['Cyle Larin', 'Beşiktaş · 2018-19'],
       ['Papiss Cissé', 'Fenerbahçe · 2020-21'],
       ['Mërgim Berisha', 'Fenerbahçe · 2021-22'],
+      ['João Pedro', 'Fenerbahçe · 2022-23'],
+      ['Edu', 'Beşiktaş · 2011-12'],
     ],
   },
 
