@@ -18,29 +18,51 @@ const FOOTBALLERS = [
   "Karim Benzema","Luka Modrić","Toni Kroos","Sergio Ramos","Zlatan Ibrahimović",
   "Ronaldinho","Zinedine Zidane","Ronaldo Nazário","David Beckham","Andrés Iniesta",
   "Xavi Hernández","Pelé","Diego Maradona","Thierry Henry","Paolo Maldini",
-  "Franz Beckenbauer","Johan Cruyff","Wesley Sneijder","Didier Drogba",
-  "Arda Güler","Hakan Çalhanoğlu","Kerem Aktürkoğlu","Cengiz Ünder","Barış Alper Yılmaz",
-  "Merih Demiral","Zeki Çelik","Uğurcan Çakır","Orkun Kökçü","Yunus Akgün",
-  "Salih Özcan","İrfan Can Kahveci","Burak Yılmaz","Arda Turan","Hakan Şükür",
-  "Rüştü Reçber","Emre Belözoğlu","Nuri Şahin","Tuncay Şanlı","Alex de Souza",
-  "Antony","Hasan Ali Kaldırım","Dani Güiza","Sabri Sarıoğlu","Nicklas Bendtner",
-  "Mario Balotelli","Harry Maguire","Peter Crouch","Marouane Fellaini","Adama Traoré",
-  "Michu","Adebayo Akinfenwa","Hatem Ben Arfa","Ricardo Quaresma","Guti",
-  "Adriano","Roberto Carlos","Marcelo","Pepe","Mesut Özil",
+  "Franz Beckenbauer","Johan Cruyff","Wesley Sneijder","Didier Drogba","Arda Güler",
+  "Hakan Çalhanoğlu","Kerem Aktürkoğlu","Cengiz Ünder","Barış Alper Yılmaz","Merih Demiral",
+  "Zeki Çelik","Uğurcan Çakır","Orkun Kökçü","Yunus Akgün","İrfan Can Kahveci",
+  "Burak Yılmaz","Arda Turan","Hakan Şükür","Rüştü Reçber","Emre Belözoğlu",
+  "Nuri Şahin","Tuncay Şanlı","Alex de Souza","Antony","Hasan Ali Kaldırım",
+  "Dani Güiza","Sabri Sarıoğlu","Mario Balotelli","Harry Maguire","Peter Crouch",
+  "Marouane Fellaini","Adama Traoré","Michu","Adebayo Akinfenwa","Hatem Ben Arfa",
+  "Ricardo Quaresma","Guti","Roberto Carlos","Marcelo","Pepe",
   "Kaká","Fernando Torres","Iker Casillas","Gianluigi Buffon","Manuel Neuer",
-  "Yaya Touré","Park Ji-sung","Nani","Mario Gómez","Lukas Podolski",
-  "Demba Ba","Bafétimbi Gomis","Moussa Sow","Emmanuel Emenike","Volkan Demirel",
-  "Felipe Melo","Selçuk İnan","İlhan Mansız","Sergen Yalçın","Tümer Metin",
-  "Pascal Nouma","Pierre van Hooijdonk","Jay-Jay Okocha","Djibril Cissé","Colin Kazım-Richards",
-  "Servet Çetin"
+  "Yaya Touré","Mario Gómez","Lukas Podolski","Demba Ba","Bafétimbi Gomis",
+  "Moussa Sow","Emmanuel Emenike","Volkan Demirel","Felipe Melo","Selçuk İnan",
+  "Sergen Yalçın","Tümer Metin","Pascal Nouma","Pierre van Hooijdonk","Jay-Jay Okocha",
+  "Servet Çetin","Kenan Yıldız","Ferdi Kadıoğlu","Mert Günok","Altay Bayındır",
+  "Çağlar Söyüncü","Abdülkerim Bardakcı","İsmail Yüksek","Yusuf Yazıcı","Enes Ünal",
+  "Mert Müldür","Ozan Tufan","Kerem Demirbay","Emre Mor","Hamit Altıntop",
+  "Yıldıray Baştürk","Hasan Şaş","Alpay Özalan","Fatih Terim","Metin Oktay",
+  "Rıdvan Dilmen","Lefter Küçükandonyadis","Tanju Çolak","Gökhan Gönül","Caner Erkin",
+  "Mehmet Topal","Tolga Zengin","Semih Şentürk","Mauro Icardi","Victor Osimhen",
+  "Fernando Muslera","Dries Mertens","Lucas Torreira","Davinson Sánchez","Sacha Boey",
+  "Gheorghe Hagi","Cláudio Taffarel","Edin Džeko","Dušan Tadić","Anderson Talisca",
+  "Youssef En-Nesyri","Diego Lugano","Nicolas Anelka","Dirk Kuyt","Rafa Silva",
+  "Gedson Fernandes","Vincent Aboubakar","Ciro Immobile","Atiba Hutchinson","Rachid Ghezzal",
+  "Bobô","Alexander Sørloth","Anthony Nwakaeme","Marek Hamšík","Óscar Cardozo",
+  "Florent Malouda","Olivier Giroud","Samuel Eto’o","Franck Ribéry","Wout Weghorst",
+  "Lamine Yamal","Pedri","Gavi","Raphinha","Ansu Fati",
+  "Jules Koundé","Marc-André ter Stegen","Rodrygo","Federico Valverde","Eduardo Camavinga",
+  "Aurélien Tchouaméni","Thibaut Courtois","Dani Carvajal","Antonio Rüdiger","Trent Alexander-Arnold",
+  "Brahim Díaz","Bukayo Saka","Cole Palmer","Phil Foden","Declan Rice",
+  "Harry Kane","Marcus Rashford","Jack Grealish","Jamal Musiala","Florian Wirtz",
+  "Bruno Fernandes","Bernardo Silva","João Félix","Rúben Dias","Rafael Leão",
+  "Vitinha","Rodri","Martin Ødegaard","İlkay Gündoğan","Virgil van Dijk",
+  "Alisson Becker","Ederson","Emiliano Martínez","Gianluigi Donnarumma","Jan Oblak",
+  "Yassine Bounou","Achraf Hakimi","Alphonso Davies","Joško Gvardiol","Lautaro Martínez",
+  "Julián Álvarez","Paulo Dybala","Ángel Di María","Enzo Fernández","Luis Suárez",
+  "Darwin Núñez","Edinson Cavani","James Rodríguez","Radamel Falcao","Son Heung-min",
+  "Mohamed Kudus","Sadio Mané","Riyad Mahrez","Hakim Ziyech","Khvicha Kvaratskhelia",
+  "Ousmane Dembélé","Désiré Doué","Antoine Griezmann","Paul Pogba"
 ];
 
 function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-// Not one of the last 20 names: with 95 names and no memory, half of all evenings brought a repeat within 12 rounds
+// Not one of the last 20 names: keep this history across local and online rounds
 function pickFootballer(){
   let last = [];
   try { last = JSON.parse(localStorage.getItem('neon-imposter-son-v1') || '[]'); } catch(e) {}
-  if(!Array.isArray(last)) last = [];
+  last = Array.isArray(last) ? last.slice(-20) : [];
   const name = pick(FOOTBALLERS.filter(f => !last.includes(f)));
   try { localStorage.setItem('neon-imposter-son-v1', JSON.stringify([...last, name].slice(-20))); } catch(e) {}
   return name;
