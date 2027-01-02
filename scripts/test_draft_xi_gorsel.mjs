@@ -1,15 +1,15 @@
 // No browser or live services. The same poses are projected from both ends.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { action } from '../draft-xi/ui/mac/futbolcu.mjs?v=1';
-import { pose, unit, height } from '../draft-xi/ui/mac/rig.mjs?v=1';
+import { action } from '../draft-xi/ui/mac/futbolcu.mjs?v=4';
+import { pose, unit, height } from '../draft-xi/ui/mac/rig.mjs?v=2';
 import { nodeAt } from '../draft-xi/ui/mac/file.mjs?v=1';
 import mesh from '../draft-xi/ui/mac/forma.mjs?v=1';
 import { labels } from '../draft-xi/ui/mac/isim.mjs?v=1';
 const atlas = fs.readFileSync(new URL('../draft-xi/ui/mac/kosu.webp', import.meta.url));
 assert.equal(atlas.toString('ascii', 8, 12), 'WEBP');
-assert.equal(atlas.readUIntLE(24, 3) + 1, 1536);
-assert.equal(atlas.readUIntLE(27, 3) + 1, 1344);
+assert.equal(atlas.readUIntLE(24, 3) + 1, 3072);
+assert.equal(atlas.readUIntLE(27, 3) + 1, 2688);
 function gap(parts, part, k, dx, dy) {
   let d = Infinity;
   for (const { name, B, at, sz } of parts)

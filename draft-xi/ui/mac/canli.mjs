@@ -1,6 +1,6 @@
 import { session } from '../../engine/live/session.mjs';
 import { HZ } from '../../engine/live/physics.mjs';
-import { createRenderer } from './cizim.mjs?v=14';
+import { createRenderer } from './cizim.mjs?v=15';
 import { kisaAdlar } from '../ortak.mjs?v=9';
 import { playCrowdReaction, playMatchSound } from './ses.mjs?v=2';
 

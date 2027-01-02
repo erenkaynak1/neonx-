@@ -1,5 +1,5 @@
-import { pose } from './rig.mjs?v=1';
-import { raster } from './draw.mjs?v=2';
+import { pose } from './rig.mjs?v=2';
+import { raster } from './draw.mjs?v=3';
 import mesh from './forma.mjs?v=1';
 
 const { hypot, round, max, min, sin, cos, PI } = Math;
@@ -47,8 +47,8 @@ export function action(p, b, flight, flip, previous, preparing) {
 
 export function athletes() {
   const atlas = new Image();
-  atlas.src = new URL('./kosu.webp?v=2', import.meta.url).href;
-  const paint = raster(mesh, 96),
+  atlas.src = new URL('./kosu.webp?v=3', import.meta.url).href;
+  const paint = raster(mesh, 160),
     states = [],
     sizes = Array(22).fill(1);
   let last = 0,
@@ -104,24 +104,24 @@ export function athletes() {
       ctx.beginPath();
       ctx.ellipse(x + 0.1 * h, y + 0.05 * h, 0.78 * h, 0.36 * h, -0.18, 0, 7);
       ctx.fill();
-      if (atlas.naturalWidth && atlas.complete && !p.state && j !== owner && !a.kind) {
+      if (atlas.naturalWidth === 3072 && atlas.naturalHeight === 2688 && atlas.complete && !p.state && j !== owner && !a.kind) {
         const speed = hypot(p.vx * 0.68, p.vy * 1.05),
           frames = speed < 3.5 ? 8 : 12;
         const phase = (p.stride * 1.39 + model * 2.2) / (2 * PI);
         const col = ((round((p.face * 8) / PI) % 16) + 16) % 16;
-        const frame = speed < 0.4 ? 0 : (frames === 8 ? 1 : 9) + (round(phase * frames) % frames);
+        const frame = speed < 0.4 ? 0 : (frames === 8 ? 1 : 9) + ((round(phase * frames) % frames + frames) % frames);
         ctx.drawImage(
           atlas,
-          (variant * 16 + col) * 32,
-          (21 * s + frame) * 32,
-          32,
-          32,
-          x - 2 * h,
-          y - 3 * h,
-          4 * h,
-          4 * h,
+          (variant * 16 + col) * 64,
+          (21 * s + frame) * 64,
+          64,
+          64,
+          x - 2.5 * h,
+          y - 3.4375 * h,
+          5 * h,
+          5 * h,
         );
-        boxes[j] = [X - 1.18 * h * V.z, Y - 3 * h * V.z, X + 1.18 * h * V.z, Y + h * V.z];
+        boxes[j] = [X - 1.18 * h * V.z, Y - 3 * h * V.z, X + 1.18 * h * V.z, Y + 1.5 * h * V.z];
       } else {
         const carried = {
           owner: owner === j ? model : -1,
