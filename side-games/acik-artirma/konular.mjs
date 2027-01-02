@@ -386,6 +386,13 @@ const RAW = [
       ['Jackson Muleka', 'Beşiktaş · 2023-24'],
       ['Maxi Gómez', 'Trabzonspor · 2022-23'],
       ['Daniel Sturridge', 'Trabzonspor · 2019-20'],
+      ['Emmanuel Emenike', 'Fenerbahçe · 2014-15'],
+      ['Carlos Vinícius', 'Galatasaray · 2023-24'],
+      ['Benik Afobe', 'Trabzonspor · 2020-21'],
+      ['Mbaye Diagne', 'Galatasaray · 2021-22'],
+      ['Ante Rebić', 'Beşiktaş · 2023-24'],
+      ['Vincent Janssen', 'Fenerbahçe · 2017-18'],
+      ['Florin Andone', 'Galatasaray · 2019-20'],
     ],
   },
 
