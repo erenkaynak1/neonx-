@@ -1,5 +1,5 @@
 // Futbol Imposter rol dağıtımı: oyunun kendi kodu binlerce tur oynatılır (tek telefon ve çevrimiçi).
-//   · her turda tam bir imposter, herkes eşit olasılıkla, · futbolcu son 20 turda tekrar etmez, · çevrimiçi turda sıradaki ilk konuşan değişir.
+//   · her turda tam bir imposter, herkes eşit olasılıkla, · futbolcu son 20 turda tekrar etmez, · çevrimiçi turu yalnızca en az üç kişilik odanın sahibi başlatır.
 //   node scripts/test_imposter_roller.cjs [tur]      varsayılan 20.000
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const kok = path.join(__dirname, '..', 'side-games/'), oku = (p) => fs.readFileSync(kok + p, 'utf8'), N = Number(process.argv[2]) || 20000;
@@ -26,4 +26,34 @@ const bozuk = new Map(depo); depo.set('neon-imposter-son-v1', '{bozuk'); c.start
 // sonuç ekranı ve ele vermeyen titreşim
 const p5 = oku('parts/part05.txt'); assert.match(p5, /İMPOSTERİ GÖSTER/); assert.match(p5, /who\.textContent = state\.local\.order\[state\.local\.imposterIdx\]/);
 assert.doesNotMatch(oku('imposter-xox-family-v1.js'), /vibrate\(\[/, 'imposter kartı farklı titreşmemeli');
-console.log(`Futbol Imposter: ${N} tur (3, 4, 6, 8 kişi), rol dağılımı eşit, ${c.FOOTBALLERS.length} futbolcunun hepsi geldi, son 20 turda tekrar yok.`);
+// Aynı cihazdaki son 20 isim çevrimiçi turlara da taşınır.
+const p6 = oku('parts/part06.txt');
+let yayin = 0;
+c.broadcastLobbyState = () => { yayin++; };
+vm.runInContext(fn(p6, 'startOnlineRound'), c);
+const oda = c.state.online;
+oda.players = Array.from({ length: 12 }, (_, id) => ({ id: 'u' + id }));
+oda.round = 0;
+oda.isHost = false;
+c.startOnlineRound();
+oda.isHost = true;
+const oyuncular = oda.players;
+oda.players = oyuncular.slice(0, 2);
+c.startOnlineRound();
+assert.equal(yayin, 0);
+oda.players = oyuncular;
+const roller = Array(oyuncular.length).fill(0), gorulen = new Set();
+for (let i = 0; i < N; i++) {
+  c.startOnlineRound();
+  const idx = oyuncular.findIndex(p => p.id === oda.imposterId);
+  assert.ok(idx >= 0);
+  roller[idx]++;
+  assert.equal(oda.round, i + 1);
+  assert.equal(yayin, oda.round);
+  assert.ok(c.FOOTBALLERS.includes(oda.footballer) && !son.includes(oda.footballer), oda.footballer);
+  son.push(oda.footballer); son.shift();
+  gorulen.add(oda.footballer);
+}
+esit(roller, N, 'çevrimiçi');
+assert.equal(gorulen.size, c.FOOTBALLERS.length);
+console.log(`Futbol Imposter: ${N} yerel + ${N} çevrimiçi tur, ${gorulen.size} futbolcu, son 20 turda tekrar yok.`);
