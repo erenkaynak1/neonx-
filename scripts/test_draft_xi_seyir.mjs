@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { simulateMatch } from '../draft-xi/engine/match.mjs';
 import { planTaktik } from '../draft-xi/ui/ortak.mjs';
 import { buildState, highlights } from '../draft-xi/ui/mac/durum.mjs';
-import { makeBody, makeBall, stepBody, stepBall, separate, DT } from '../draft-xi/ui/mac/fizik.mjs';
+import { makeBody, makeBall, kick, stepBody, stepBall, separate, DT } from '../draft-xi/ui/mac/fizik.mjs';
 import { basePositions } from '../draft-xi/ui/mac/taktik.mjs';
 import { fromRel, GOAL_HALF, MX, MY } from '../draft-xi/ui/mac/saha.mjs';
 import { createDirector } from '../draft-xi/ui/mac/yonetmen.mjs';
@@ -156,4 +156,8 @@ assert.equal(O.film.length, O.gol, 'her golün tekrarı olmalı');
 assert.ok(O.kalesiz / O.filmKare < 0.01 && ort(O.filmYakin) > 2.2, 'tekrar yakından ve kaleyle birlikte');
 assert.ok(ort(O.geride) < 2.3, 'atakta takım öne çıkmalı (önce 3,1; gerçek 1,1)');
 assert.ok(ort(O.cevre) < 3.5, 'savunma topa üşüşmemeli (önce 3,8)');
+// topun yolu adım boyuna bağlı değil: havadan iner, seker, yuvarlanır ve durur
+const yol = (dt) => { const b = Object.assign(makeBall(), { x: 20, y: 20 }), iz = []; kick(b, { x: 45, y: 50 }, 2, 'air', 6); for (let i = 1; i <= 8 / dt; i++) { stepBall(b, dt); if (i % Math.round(0.1 / dt) === 0) iz.push([b.x * MX, b.y * MY, b.z]); } assert.equal(b.state, 'dead'); return iz; };
+const seyrek = yol(0.1);
+yol(DT).forEach((q, i) => assert.ok(Math.hypot(...q.map((v, k) => v - seyrek[i][k])) < 0.02, `adım boyu topun yolunu değiştiriyor (${i / 10} sn)`));
 console.log('Seyir: kamera, tekrar ve takım hareketi sınırların içinde.');

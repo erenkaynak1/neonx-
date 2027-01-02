@@ -171,6 +171,13 @@ export const leaveSpeed = (d, ve) => Math.sqrt(((GRASS + AIR * ve * ve) * Math.e
 export const rollTime = (v0, ve = 0) => (Math.atan(v0 / VK) - Math.atan(ve / VK)) / K;
 /** How far it rolls from v until it stops (q: how much heavier than short grass the ground is for it). */
 export const rollOut = (v, q = 1) => Math.log(1 + (AIR * v * v) / GRASS) / (2 * AIR * q);
+/** Rolling at v for t seconds, solved exactly (the path is the same however long a step is): [metres covered, speed left]. */
+function roll(v, t, q = 1) {
+  const p = Math.atan(v / VK), e = Math.max(0, p - K * q * t);
+  return [Math.log(Math.cos(e) / Math.cos(p)) / (AIR * q), VK * Math.tan(e)];
+}
+/** The same for a ball in the air. */
+const fly = (v, t) => { const k = 1 + DRAG * v * t; return [Math.log(k) / DRAG, v / k]; };
 /** The speed left after d more metres (0: it stops before that). */
 const speedAfter = (v, d, q = 1) => Math.sqrt(Math.max(0, ((GRASS + AIR * v * v) * Math.exp(-2 * AIR * q * d) - GRASS) / AIR));
 // the weight of a ball that has to cover L metres in T seconds: the speed it leaves with, and the friction (1, or less
@@ -238,40 +245,46 @@ export function stepBall(ball, dt, bodies) {
       land(ball, f, v * (f.kind === 'air' ? 0.5 : 0.35), f.kind === 'air' ? 1.8 : 1);
     }
   } else if (ball.state === 'roll') {
-    let cx = ball.vx * MX, cy = ball.vy * MY;
-    const v = Math.hypot(cx, cy), up = ball.z > 0 || ball.vz > 0;
-    const to = Math.max(0, v - (up ? DRAG * v * v : (GRASS + AIR * v * v) * (ball.q || 1)) * dt), k = v > 1e-6 ? to / v : 0;
-    ball.x += (cx * (1 + k) * dt) / 2 / MX; ball.y += (cy * (1 + k) * dt) / 2 / MY;
-    ball.vx *= k; ball.vy *= k;
-    if (up) bounce(ball, dt, 0.8);
-    if (to < 0.25 && !(ball.z > 0)) { ball.state = 'dead'; ball.vx = ball.vy = 0; }
+    free(ball, dt);
+    if (!(ball.z > 0) && Math.hypot(ball.vx * MX, ball.vy * MY) < 0.25) { ball.state = 'dead'; ball.vx = ball.vy = 0; }
   } else {
     // dead: it lies still; in the net it runs out of pace in the mesh and drops
-    if (ball.net) { const n = ball.net, k = Math.exp(-15 * dt); ball.x += (n.x * dt) / MX; ball.y += (n.y * dt) / MY; n.x *= k; n.y *= k; if (Math.hypot(n.x, n.y) < 0.1) ball.net = null; }
-    if (ball.z > 0 || ball.vz > 0) bounce(ball, dt, 1);
+    if (ball.net) { const n = ball.net, k = Math.exp(-13 * dt), g = (1 - k) / 13; ball.x += (n.x * g) / MX; ball.y += (n.y * g) / MY; n.x *= k; n.y *= k; if (Math.hypot(n.x, n.y) < 0.1) ball.net = null; }
+    if (ball.z > 0 || ball.vz > 0) free(ball, dt);
   }
 }
 const trace = (ball) => { if (ball.trail.length > 14) ball.trail.shift(); ball.trail.push([ball.x, ball.y, ball.z]); };
-// falling and bouncing: every bounce gives back half of the fall and takes some pace off the ball
-function bounce(ball, dt, keep) {
-  ball.vz = (ball.vz || 0) - 9.81 * dt;
-  ball.z += ball.vz * dt;
-  if (ball.z > 0) return;
-  ball.z = 0;
-  if (ball.vz < -1.6) { ball.vz *= -0.5; ball.vx *= keep; ball.vy *= keep; } else ball.vz = 0;
+// a ball nobody has: it rolls, or flies and falls. A step in which it comes down is split where it meets the grass: every
+// bounce gives back half of the fall and takes a fifth of its pace
+function free(ball, dt) {
+  while (dt > 1e-9) {
+    const vz = ball.vz || 0, v = Math.hypot(ball.vx * MX, ball.vy * MY), up = ball.z > 0 || vz > 0;
+    const fall = up ? Math.sqrt(vz * vz + 2 * 9.81 * ball.z) : 0, down = up ? (vz + fall) / 9.81 : Infinity, t = Math.min(dt, down);
+    if (v > 1e-6) {
+      const [d, to] = up ? fly(v, t) : roll(v, t, ball.q || 1), k = (to / v) * (down <= dt && fall > 1.6 ? 0.8 : 1);
+      ball.x += (ball.vx / v) * d; ball.y += (ball.vy / v) * d;
+      ball.vx *= k; ball.vy *= k;
+    }
+    if (down <= dt) { ball.z = 0; ball.vz = fall > 1.6 ? fall / 2 : 0; }
+    else if (up) { ball.z += vz * t - 4.905 * t * t; ball.vz = vz - 9.81 * t; }
+    dt -= t;
+  }
 }
 // a pass on the ground. f.who (the director): the man it is for; f.wait(): the seconds until he is where it is going.
 // He takes it when it is at his feet. If he needs a moment longer the ball holds up for him, as a well weighted pass does
 function rolling(ball, f, dt, bodies) {
-  const left = f.L - f.s, natural = (GRASS + AIR * f.w * f.w) * f.q;
-  let a = natural;
-  const late = f.wait ? f.wait() : 0;
+  const left = f.L - f.s, late = f.wait ? f.wait() : 0;
+  let [d, w] = roll(f.w, dt, f.q);
   if (late > 0 && left > 0.3) {
     const end = speedAfter(f.w, left, f.q), T = end > 0 ? rollTime(f.w, end) / f.q : 9;
-    if (late > T + 0.04) a = clamp((2 * (f.w * late - left)) / (late * late), natural, Math.min(Math.max(natural, 5.5), ((f.w * f.w) / (2 * left)) * 0.93));
+    if (late > T + 0.04) {
+      const grass = (GRASS + AIR * f.w * f.w) * f.q;
+      w = f.w - clamp((2 * (f.w * late - left)) / (late * late), grass, Math.min(Math.max(grass, 5.5), ((f.w * f.w) / (2 * left)) * 0.93)) * dt;
+      d = ((f.w + w) / 2) * dt;
+    }
   }
-  f.w = Math.max(1.5, f.w - a * dt);
-  f.s = Math.min(f.L, f.s + f.w * dt);
+  f.w = Math.max(1.5, w);
+  f.s = Math.min(f.L, f.s + d);
   const k = f.s / f.L;
   ball.x = f.fx + (f.tx - f.fx) * k; ball.y = f.fy + (f.ty - f.fy) * k;
   ball.z = f.fz > 0 ? Math.max(0, f.fz - 4.9 * f.t * f.t) : 0;
@@ -287,8 +300,8 @@ export function restOf(ball) {
 }
 /** Where it is in t seconds. */
 export function ballIn(ball, t) {
-  const v = Math.hypot(ball.vx * MX, ball.vy * MY), q = ball.q || 1, T = Math.min(t, rollTime(v, 0) / q); if (v < 0.05) return { x: ball.x, y: ball.y };
-  const phi = Math.atan(v / VK), d = (Math.log(Math.cos(phi - K * q * T)) - Math.log(Math.cos(phi))) / (AIR * q);
+  const v = Math.hypot(ball.vx * MX, ball.vy * MY); if (v < 0.05) return { x: ball.x, y: ball.y };
+  const [d] = roll(v, t, ball.q || 1);
   return { x: ball.x + (ball.vx / v) * d, y: ball.y + (ball.vy / v) * d };
 }
 /**
