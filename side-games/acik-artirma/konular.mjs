@@ -398,6 +398,7 @@ const RAW = [
       ['Mërgim Berisha', 'Fenerbahçe · 2021-22'],
       ['João Pedro', 'Fenerbahçe · 2022-23'],
       ['Edu', 'Beşiktaş · 2011-12'],
+      ['Denis Drăguș', 'Trabzonspor · 2024-25'],
     ],
   },
 
