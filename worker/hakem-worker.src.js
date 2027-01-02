@@ -141,7 +141,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (request.method === 'GET') {
       const modeller = env.GEMINI_API_KEY ? await uygunModeller(env) : [];
-      return json({ hakem: 'NEON Hakem', anahtar: !!(env.DEEPSEEK_API_KEY || env.GEMINI_API_KEY), deepseek: !!env.DEEPSEEK_API_KEY, gemini: !!env.GEMINI_API_KEY,
+      return json({ hakem: 'NEON Hakem', konular: KONULAR.length, kartlar: KONULAR.reduce((n, k) => n + k.maddeler.length, 0), anahtar: !!(env.DEEPSEEK_API_KEY || env.GEMINI_API_KEY), deepseek: !!env.DEEPSEEK_API_KEY, gemini: !!env.GEMINI_API_KEY,
         model: env.DEEPSEEK_API_KEY ? (env.DEEPSEEK_MODEL || 'deepseek-chat') : env.GEMINI_MODEL || modeller[0] || YEDEK_MODEL, modeller: modeller.slice(0, 6) }, 200, origin);
     }
     if (request.method !== 'POST') return json({ hata: 'yalnızca POST' }, 405, origin);
