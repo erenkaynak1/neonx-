@@ -80,6 +80,12 @@ import { yeniOyun, hamle, secenekler, oynanabilir, harcanan, maddeyiBaslat, BUTC
     const { metin } = hakemIstegi(konu, sides, () => 0.1);
     assert.ok(metin.includes('YÖN: EN KÖTÜ') && metin.split('Taraf 1')[0].includes(scope));
   }
+  assert.ok(!konular.some(k => k.id === 'dk-kadrolari'));
+  const goals = konular.find(k => k.id === 'en-guzel-goller');
+  assert.equal(goals?.yon, 'iyi');
+  const teams = [0, 5].map(i => ({ maddeler: goals.maddeler.slice(i, i + 5).map(m => ({ ...m, fiyat: 1 })) }));
+  const prompt = hakemIstegi(goals, teams, () => 0.1).metin;
+  for (const term of ['YÖN: EN İYİ', 'estetiğini', 'etkisini', 'hatırlandığını']) assert.ok(prompt.includes(term));
   const nedenler = new Set();
   for (let g = 0; g < 3000; g++) {
     const s = yeniOyun({ konu: konular[g % konular.length], rnd });
