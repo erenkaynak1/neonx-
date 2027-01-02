@@ -368,6 +368,8 @@ const RAW = [
       ['Tetê', 'Shakhtar Donetsk → Galatasaray'],
       ['Emre Mor', 'Fatih Karagümrük → Fenerbahçe'],
       ['Memphis Depay', 'PSV → Manchester United'],
+      ['Alejandro Garnacho', 'Manchester United altyapısı → Manchester United A takımı'],
+      ['Bukayo Saka', 'Arsenal altyapısı → Arsenal A takımı'],
     ],
   },
   {
