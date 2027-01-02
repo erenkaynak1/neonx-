@@ -77,7 +77,25 @@ a.go{display:grid;place-items:center;text-decoration:none}
 .kutlama span{font:700 16px/1.2 system-ui}
 .anlik{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%);padding:8px 16px;border-radius:10px;background:rgba(7,11,10,.85);border:2px solid var(--b);color:#fff;font:900 26px/1 system-ui;letter-spacing:.08em;animation:gir .25s ease;pointer-events:none}
 .anlik.red{border-color:var(--red);color:var(--red)}.anlik.yel{border-color:var(--yel);color:var(--yel)}
-.tekrar{position:absolute;top:10px;left:10px;padding:4px 8px;border-radius:6px;background:var(--red);color:#fff;font:800 11px/1 system-ui;letter-spacing:.14em}
+/* goal replay: a badge with the scorer, a way out (the whole pitch is the button) and the band that sweeps across */
+.film-ust{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+.film-ust.alt{top:auto;bottom:10px}
+.tekrar{display:flex;align-items:baseline;gap:9px;min-width:0;padding:8px 12px;border-left:4px solid var(--a);border-radius:4px;background:rgba(7,11,10,.86);color:var(--fg)}
+.film-ust.b .tekrar{border-color:var(--b)}
+.tekrar b{color:var(--a)}
+.film-ust.b .tekrar b{color:var(--b)}
+.tekrar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.film-ust .gec{flex:none;padding:9px 12px;border-radius:4px;background:rgba(7,11,10,.72);color:var(--fg)}
+.tekrar-gec{position:absolute;inset:0;z-index:5;width:100%;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tekrar-gec:focus-visible{outline-offset:-3px}
+.perde{position:absolute;inset:0;z-index:7;overflow:hidden;pointer-events:none}
+.perde i{position:absolute;top:-4%;bottom:-4%;left:-32%;width:164%;display:grid;place-items:center;transform:translateX(-118%) skewX(-14deg);animation:perde .52s cubic-bezier(.5,.1,.5,.9) both;
+  background:linear-gradient(90deg,var(--a) 0 2%,var(--bg) 2% 3.4%,var(--a) 3.4% 4.2%,var(--s1) 4.2% 95.8%,var(--a) 95.8% 96.6%,var(--bg) 96.6% 98%,var(--a) 98%)}
+.perde.b i{background:linear-gradient(90deg,var(--b) 0 2%,var(--bg) 2% 3.4%,var(--b) 3.4% 4.2%,var(--s1) 4.2% 95.8%,var(--b) 95.8% 96.6%,var(--bg) 96.6% 98%,var(--b) 98%)}
+.perde b{font-weight:800;font-size:46px;color:var(--fg);letter-spacing:.02em}
+.perde u{text-decoration:none;color:var(--a)}
+.perde.b u{color:var(--b)}
+@keyframes perde{to{transform:translateX(118%) skewX(-14deg)}}
 
 /* phone: pitch + commentary; stats behind a button */
 /* phone: pitch on the left at its own proportions, compact stats on the right, commentary underneath */
@@ -288,7 +306,10 @@ body{font-family:var(--body)}
 .gol-serit b{font:800 14px/1 var(--disp)}
 .kutlama b{font-family:var(--disp)}
 .anlik{font-family:var(--disp);font-weight:800}
-.tekrar{font:700 12px/1 var(--disp)}
+.tekrar{font:600 16px/1 var(--disp);letter-spacing:.03em}
+.tekrar b{font-weight:800;letter-spacing:.08em}
+.film-ust .gec{font:700 15px/1 var(--disp);letter-spacing:.08em}
+.perde b{font-family:var(--disp)}
 
 @media (max-width:899px){
   .tk .ad{font-size:16px}

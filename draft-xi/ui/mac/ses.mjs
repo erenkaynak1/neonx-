@@ -8,13 +8,16 @@ let crowdNoise;
 const CROWD_FILES = {
   bed: 'tribun-ambiyans.mp3', goal: 'tribun-gol.mp3', miss: 'tribun-kacti.mp3', save: 'tribun-kurtaris.mp3',
   corner: 'tribun-korner.mp3', foul: 'tribun-faul.mp3', yellow: 'tribun-sari-kart.mp3', red: 'tribun-kirmizi-kart.mp3',
-  full_time: 'tribun-mac-sonu.mp3',
+  full_time: 'tribun-mac-sonu.mp3', kick: 'sut.mp3',
 };
 const CROWD_GAIN = { goal: 0.62, miss: 0.4, save: 0.38, corner: 0.3, foul: 0.26, yellow: 0.34, red: 0.42, full_time: 0.5 };
 const BED_GAIN = 0.14;   // the old 120 s recording played at 0.18 and was 2.4 dB quieter than this one
 const crowdBuffers = new Map();
 let crowdLoading = null;
-const bed = { want: false, volume: 0, source: null, gain: null };
+const bed = { want: false, volume: 0, source: null, gain: null, tone: null, tension: 0 };
+// calm play: quieter and duller than before; a ball in front of goal: louder and brighter, as a stand gets to its feet
+// (11 dB between the two: the recording itself wanders by 8 dB, a smaller rise could not be heard over it)
+const swell = () => ({ gain: BED_GAIN * (0.6 + 1.6 * bed.tension), tone: 1500 * 7 ** bed.tension });
 
 function level(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) / 100 : fallback;
@@ -64,27 +67,62 @@ function applyBed() {
   const buffer = crowdBuffers.get('bed');
   const now = context.currentTime;
   if (bed.want && buffer && context.state !== 'closed') {
-    const target = BED_GAIN * bed.volume;
+    const target = swell();
     if (!bed.source) {
       bed.gain = context.createGain();
       bed.gain.gain.setValueAtTime(0, now);
+      bed.tone = context.createBiquadFilter();
+      bed.tone.type = 'lowpass';
+      bed.tone.frequency.setValueAtTime(target.tone, now);
       bed.source = context.createBufferSource();
       bed.source.buffer = buffer;
       bed.source.loop = true;
-      bed.source.connect(bed.gain).connect(context.destination);
+      bed.source.connect(bed.tone).connect(bed.gain).connect(context.destination);
       bed.source.start(now, Math.random() * buffer.duration);   // not the same seconds at every kick-off
     }
     bed.gain.gain.cancelScheduledValues(now);
     bed.gain.gain.setValueAtTime(bed.gain.gain.value, now);
-    bed.gain.gain.linearRampToValueAtTime(target, now + 0.6);
+    bed.gain.gain.linearRampToValueAtTime(target.gain * bed.volume, now + 0.6);
   } else if (!bed.want && bed.source) {
     const { source, gain } = bed;
-    bed.source = bed.gain = null;
+    bed.source = bed.gain = bed.tone = null;
     gain.gain.cancelScheduledValues(now);
     gain.gain.setValueAtTime(gain.gain.value, now);
     gain.gain.linearRampToValueAtTime(0, now + 0.35);
     source.stop(now + 0.4);
   }
+}
+
+/** How close the play is to a goal (0 … 1, kamera.mjs): the stands rise quickly and settle slowly. */
+export function setCrowdTension(x) {
+  const v = Math.round(Math.min(1, Math.max(0, x)) * 20) / 20;
+  if (v === bed.tension) return;
+  const rising = v > bed.tension;
+  bed.tension = v;
+  if (!bed.source || !context || context.state === 'closed') return;
+  const now = context.currentTime, t = swell();
+  bed.gain.gain.cancelScheduledValues(now);
+  bed.gain.gain.setTargetAtTime(t.gain * bed.volume, now, rising ? 0.35 : 1.1);
+  bed.tone.frequency.cancelScheduledValues(now);
+  bed.tone.frequency.setTargetAtTime(t.tone, now, rising ? 0.35 : 1.1);
+}
+
+// A foot on the ball: the recorded shot, lighter and shorter. far: metres the ball is played; slow: pace of the film.
+let lastKick = -1;
+export function playKick(far = 15, slow = 1) {
+  if (document.hidden || context?.state !== 'running') return;
+  const { master, effects } = matchSoundLevels(), buffer = crowdBuffers.get('kick'), now = context.currentTime;
+  if (!buffer || !(master * effects) || now - lastKick < 0.09) return;
+  lastKick = now;
+  const k = Math.min(1, Math.max(0, (far - 6) / 34));             // a tap … a long ball
+  const source = context.createBufferSource(), gain = context.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = (1.7 - 0.4 * k) * slow;
+  gain.gain.setValueAtTime((0.12 + 0.17 * k) * master * effects, now);
+  gain.gain.setTargetAtTime(0, now + 0.07, 0.03);
+  source.connect(gain).connect(context.destination);
+  source.start(now);
+  source.stop(now + 0.25);
 }
 
 const patterns = {

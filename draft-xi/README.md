@@ -39,6 +39,47 @@ Run the lab: `node scripts/draft_xi_lab.mjs 400` (add `--meta` for the meta hunt
 `ui/mac.mjs` + `ui/mac/` beş katman (kullanıcının 2D maç motoru istemi): **durum** (olay kaydından oyun durumu, takım/oyuncu istatistikleri, önemli anlar), **taktik** (diziliş + taktik ayarlarından her oyuncunun hedefi: düz savunma çizgisi, bloğun topa kayması, pres + kademe + pas yolu kapatma, son üçte birde markaj; hücumda stoperlerin açılması, kanat genişliği, bindiren bek, pas üçgenleri, savunma arkasına koşu, ortada ceza sahası doldurma; duran toplar ve gol sevinci), **fizik** (oyuncu hız/ivme Hız'dan, yorgunluk; top yerden/havadan/şut/yuvarlanma; sabit 50 Hz), **yönetmen** (motor olayı → aksiyon: pas, orta, şut + kaleci, müdahale, faul, duran top), **çizim** (canvas, adımlar arası ara değer). Sonucu motor belirler; ekran onu oynatır. Oyuncu görevleri kullanılmaz (davranış mevkiden).
 Kurallar: top yalnızca bir oyuncu dokununca hareket eder (vuran topa koşar, kafa topunu kazanan vurur, sahipsiz topa koşulur, kurtarış kalecinin erişiminde); top bir sonraki oyuncunun motordaki konumuna gider; oyundaki ölü top atışı kullanan oyuncuca noktaya taşınır, oyun dışına çıkan top yerine yeni top konur; korner her zaman topun çizgiyi geçmesiyle başlar; santralar (maç başı, ikinci yarı) iki yarıda dizilişle; devre arasında taraflar değişir. İzleme şekilleri: **Sadece spiker** (saha yok, ~1,5 dk), **Önemli anlar** (~4 dk), **Uzun özet** (~7 dk, daha uzun atak kuruluşları); hızlı maç kurulumunda ve draft→maç geçişinde seçilir, son seçim hatırlanır (`?izle=spiker|onemli|uzun`). Önemli anlar tam oynanır (1x: maç saniyesi ×1,6, ölü top hazırlığı hızlı), aralarda saat ilerler; maç 1x'te ~2,5–4 dk. Test yardımcıları: `?tohum=N`, `?an=N`, `?hizli`. CI: `scripts/test_draft_xi_mac.mjs` (istatistikler = motor, goller özette).
 
+## Maç ekranı: seyir — atak, top, gol tekrarı, kamera, gerilim, gece stadı (2027-01-02)
+
+Yalnızca maç ekranı değişti; **motor (`engine/`), sonuçlar ve olasılıklar, oyuncu güçleri, kimya, taktiklerin motora etkisi, draft, online eşleme aynı** (`git diff draft-xi/engine` boş, altın maçlar aynı).
+
+- **Atak ve savunma (`ui/mac/taktik.mjs`, `ui/mac/yonetmen.mjs`)**: oyuncuların yeri iki gerçek maçın konum verisine göre ayarlandı (Metrica Sports örnek verisi, github.com/metrica-sports/sample-data).
+  - Top ilerledikçe takım da çıkar: stoperler orta çizgiye, bekler ve orta saha topun hizasına gelir. Şekil topla sürekli kayar; faz değişince ya da top sahanın ortasını geçince kimse yeni yerine 10 m koşmaz. Orta sahadan ceza sahasına geç koşu ve uzak kanattan arka direk koşusu eklendi.
+  - Savunma kalesine yaklaştıkça topa daha az kayar, üçüncü adam yalnızca top ortadayken basar, ilk adam top kazanılana kadar 2,5–3,6 m'den bekler.
+  - Topu alan oyuncu pas vermeden önce kısa bir an topu tutar (boşsa uzun, baskıdaysa kısa; sabırlı planda uzun, hızlı planda kısa).
+  - Uzun kale vuruşunu kaleci kullanır (motor topu alan oyuncuyu yazıyor; ekranda forvet geri dönüp topu kendisi dikiyordu).
+
+| 12 maç, önemli anlar, açık oyun | önce | sonra | gerçek maç |
+|---|---|---|---|
+| top son 30 metredeyken kendi yarısında kalan hücumcu | 3,1 | 1,5 | 1,1 |
+| son 35 metredeki hücumcu | 4,9 | 5,6 | 5,9 |
+| 5 m/sn üstü ileri koşu (aynı anda) | 0,4 | 0,6 | 0,6 |
+| topun 10 m çevresindeki savunmacı, son 30 m, ortada / kenarda | 3,8 / 3,3 | 3,6 / 2,0 | 3,6 / 1,9 |
+| top kenardayken arka dörtlünün topa kayması | 11,4 m | 8,7 m | 6,5 m |
+| topu tutanın 15 m içindeki pas seçeneği, son 30 m | 1,4 | 1,9 | 1,6 |
+
+- **Top (`ui/mac/fizik.mjs`, `ui/mac/yonetmen.mjs`)**: hareketi gerçek fiziğe göre yeniden yazıldı.
+  - Yerdeki top ayaktan hızlı çıkar, çim (1,7 m/sn²) ve hava (0,02·v²) onu yol boyunca yavaşlatır; 12 m'den uzun paslar ortalama 17 m/sn ile çıkıp 7 m/sn ile varır (19 m'lik pasın ortalaması 11,4 m/sn, izlenen gerçek maçlarda 13).
+  - Pas, alıcının yetişeceği ağırlıkta atılır; alıcı top çıkar çıkmaz koşar ve topu ayağında karşılar. Boştaki topa, olduğu yere değil olacağı yere koşulur.
+  - Havadan top hava direnciyle yavaşlar, yere inince seker ve yuvarlanır; uzaklaştırılan ve seken top oyuncunun önüne düşer, oradan ona doğru yuvarlanır. Gol olan top ağda durur ve yere düşer.
+  - Top sürerken dokunuşlar yumuşaktır; koşu hızlandıkça top biraz daha öne açılır. Vuruştan önce bacak geri çekilir (0,14 sn).
+
+| 12 maç, önemli anlar | önce | sonra |
+|---|---|---|
+| alıcının ayağında biten yerden pas (varınca 0,1 sn içinde) | %36 | %99 |
+| top vardığında alıcının uzaklığı (ortanca) | 2,5 m | 0,7 m |
+| sahipsiz topun peşinde geçen süre, maç başına | 54 sn | 13 sn |
+| top sürerken topun hızı / oyuncunun hızı (p10–p90) | 0,49–1,72 | 0,80–1,35 |
+| ayaktaki topun bir anda 5 m/sn'den fazla fırlaması, dakikada | 39 | 1 |
+
+- **Gece stadı (`ui/mac/stadyum.mjs`, `ui/mac/cizim.mjs`; kullanıcının isteği)**: çim ve tribün karardı, saha çizgileri beyaz LED şerit: ışığı çime vurur. Hepsi bir kez saha resmine çizilir, kare başına ek yük yoktur.
+- **Gol tekrarı (`ui/mac/tekrar.mjs`)**: ekran son 12,8 maç saniyesini kaydeder. Golden yaklaşık 3 sn sonra perde geçer, golü hazırlayan pas ya da orta, vuruş ve top ağda yakın kamerayla ağır çekim oynar (4,4–6,4 sn). Hiçbir şey yeniden hesaplanmaz; maç arkada bekler. Sahaya dokununca geçilir. Hareket azaltma açıksa tekrar ve kamera hareketi yoktur.
+- **Kamera (`ui/mac/kamera.mjs`)**: kurulumda bütün saha görünür, top orta sahayı geçince yavaşça yaklaşır (son 30 metrede ×1,7), topu hep görüntüde tutar; geri pasta hemen uzaklaşmaz. Tekrarda topu, vuranı ve kaleyi birlikte tutan en yakın görüntü (×2,8'e kadar). Yalnızca görüntü değişir; oyuncu ve top konumlarına dokunmaz.
+- **Gerilim**: top kaleye yaklaştıkça tribün sesi yükselir ve parlaklaşır, oyun biraz sakinleşir; şut havadayken görüntü yarı hıza iner. Paslarda hafif vuruş sesi var. Şut sesi (`sut.mp3`) yükleniyor ama hiç çalınmıyordu, artık çalıyor.
+- **Özetler (`ui/mac/durum.mjs`)**: penaltı, direkt serbest vuruş ve kendi kalesine goller doğrudan golle başlıyordu (200 maçta 698 golün 78'i); artık faulü, ortayı ya da atağı da gösteriliyor.
+- Maç süresi (1x, tekrarlar dahil): önemli anlar 5,9 → 6,3 dk, uzun özet 10,6 → 10,7 dk; mod seçimindeki ≈ 6 ve ≈ 11 dk etiketleri geçerli.
+- Denetim: `scripts/test_draft_xi_seyir.mjs` (kamera topu kaçırmaz ve sıçramaz, her golün tekrarı var ve kaleyle birlikte görünür, hiçbir gol öncesiz başlamaz; pas yolda yavaşlar ve alıcının ayağında biter, ayaktaki top fırlamaz; hareket ölçüleri).
+
 ## Motor 0.7.1 · bire bir, ceza sahası şutları, ofsayt, duran top, xG (2026-12-25)
 
 Denetim raporunun kalan motor bulguları. 800 maçlık pano (kulüp kadroları, karışık planlar; önce 0.7.0 → sonra 0.7.1):
