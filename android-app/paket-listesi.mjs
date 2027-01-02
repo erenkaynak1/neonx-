@@ -17,6 +17,8 @@ const SKIP_FILES = new Set(['CNAME', '_config.yml', 'ads.txt', 'app-ads.txt', 'r
   'side-games/en11/data/players-goalkeeper.json', 'side-games/en11/data/players-defender.json', 'side-games/en11/data/players-midfield.json', 'side-games/en11/data/players-attack.json',
   // the pool before NeonXI (scripts only) and its source
   'draft-xi/data/havuz.mjs', 'draft-xi/data/kaynak-havuz.json',
+  // build-time inputs of the Draft XI pool; no page loads them (same list as _config.yml)
+  'draft-xi/data/kulup-adlari.json', 'draft-xi/data/yaz-2026-transferleri.json',
   // earlier versions of pictures; nothing shows them (7.8 MB)
   'side-games/assets/entry/first-login-v1.png', 'assets/entry/first-login-v1.png',
   'side-games/assets/premium-home/neon-xi-foreground-v4.png', 'side-games/assets/premium-home/neon-xi-background-v4.png', 'side-games/assets/premium-home/neon-xi-foreground-ice-v5.png']);
