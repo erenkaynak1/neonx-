@@ -7,10 +7,10 @@
    "sha": "8d74d2233c41504395aa67596850e51db909505199f28395419a93da01b58fb3"
   },
   "auction": {
-   "v": 2027010211,
+   "v": 2027010212,
    "sema": 1,
    "yol": "acik-artirma/konular.json",
-   "sha": "bcd9e673123f4271fdafebcff5373bfc642169d8bccd6d4166b462bccc5983bb"
+   "sha": "4e4dc46e4a4ca5e6b91c9ce33dba2e6f7496c992d1cc9a7548754688ed663bcb"
   }
  }
 }
