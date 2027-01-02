@@ -107,7 +107,7 @@
     101045, 401173, 3216, 44402, // Ruud Gullit, Jadon Sancho, Milan Baros, Mehmet Topal
     602105, 33793, 131789, 186590, // Antony, Gökhan Gönül, Roberto Firmino, John Stones
     44779, 6288, 80562, 39728, // Diego Costa, Mario Gómez, Hulk, Mats Hummels
-    4592, 86202, 74471, 203460, // Ji-sung Park, Antonio Rüdiger, Marco van Basten, Jack Grealish
+    86202, 74471, 203460, // Antonio Rüdiger, Marco van Basten, Jack Grealish
     5937, 156617, 16101, 59377, // Cafu, Marcelo Brozović, Atiba Hutchinson, David de Gea
     4077, 177907, 13091, 339808, // Rüştü Reçber, Harry Maguire, Yaya Touré, Theo Hernández
     5800, 7942, 111873, 9594, // Dida, Romário, Emiliano Martínez, Vincent Kompany
@@ -121,14 +121,28 @@
     466810, 120630, 35537, 6934, // Ansu Fati, Emmanuel Emenike, Felipe Melo, Tuncay Sanli
     60444, 35026, 22382, 3241, // Thiago Alcántara, Selcuk Inan, Moussa Sow, Harry Kewell
     5821, 7079, 13829, 7237, // Filippo Inzaghi, Volkan Demirel, Diego Lugano, Sabri Sarioglu
-    3966, 5354, 5855, 1792, // Djibril Cissé, Juninho Pernambucano, Cláudio Taffarel, Hamit Altintop
+    5354, 5855, 1792, // Juninho Pernambucano, Cláudio Taffarel, Hamit Altintop
     3129, 7043, 3520, 239878, // Gheorghe Popescu, Semih Sentürk, Pierre van Hooijdonk, Fatih Terim
     6875, 3708, 8186, 7041, // İlhan Mansız, Jay-Jay Okocha, Daniel González Güiza, Servet Cetin
     3380, 5791, 3381, 6102, // Bülent Korkmaz, Okan Buruk, Ümit Davala, Hasan Şaş
-    114619, 3377, 6904, 6924, // Şenol Güneş, Arif Erdem, Sergen Yalçın, Fatih Tekke
-    175988, 90976, 6914, 84880, // Anthony Nwakaeme, Tanju Çolak, İbrahim Üzülmez, Hami Mandıralı
-    6871, 92225, 92222, 37944, // Gökdeniz Karadeniz, Aykut Kocaman, Rıdvan Dilmen, Bobô
+    114619, 6904, 6924, // Şenol Güneş, Sergen Yalçın, Fatih Tekke
+    175988, 90976, 6914, // Anthony Nwakaeme, Tanju Çolak, İbrahim Üzülmez
+    92225, 92222, 37944, // Aykut Kocaman, Rıdvan Dilmen, Bobô
+    18537, 3366, // Alex de Souza, Kaká
   ]);
+  function quizPlayers(rows) {
+    const players = rows.filter(p => familiar.has(p.id)).map(p => {
+      // Incomplete historical assist and disciplinary records.
+      if (p.id === 18537) return { ...p, n: 'Alex de Souza', a: null, yc: null, rc: null };
+      return p;
+    });
+    // Kaká is missing from the weekly feed. Use only documented metrics.
+    if (!players.some(p => p.id === 3366)) {
+      players.push({ id: 3366, n: 'Kaká', nat: 'Brezilya', pos: 'Midfield', st: 'legend',
+        b: '1982-04-22', h: 186, caps: 92, ig: 29, wc: 3, cl: 4, r: 0 });
+    }
+    return players;
+  }
   function poolFor(q) { return S.players.filter(p => { if (!familiar.has(p.id)) return false; const v = valueOf(q, p); return v != null && (!q.positive || v > 0); }); }
   // Returns a challenger for `stay`. The newcomer is higher or lower than the stayer with equal odds,
   // so "always keep the player on screen" is no strategy. `want` forces a direction ('up'/'down').
@@ -400,7 +414,7 @@
         meta.active_metrics=meta.active_metrics.filter(k=>k!==key);
         if(meta.coverage[key]>=150)meta.active_metrics.push(key);
       }
-      S.players = rows; S.meta = meta; return true;
+      S.players = quizPlayers(rows); S.meta = meta; return true;
     } catch (e) { app.innerHTML = '<div class="hl-loading">Oyuncu verisi yüklenemedi. Sayfayı yenile.</div>'; return false; }
   }
   window.NEON_HL = { refreshBoard: () => { if (S.screen === 'menu') fillBoard(); }, questions: QUESTIONS };
