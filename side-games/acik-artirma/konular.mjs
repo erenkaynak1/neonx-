@@ -359,6 +359,7 @@ const RAW = [
       ['Paul Pogba', 'Juventus → Manchester United'],
       ['Darwin Núñez', 'Benfica → Liverpool'],
       ['Harry Maguire', 'Leicester City → Manchester United'],
+      ['Ansu Fati', 'Barcelona → Brighton · 2023-24, kiralık'],
     ],
   },
   {
